@@ -10,10 +10,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Trigger Coolify redeploy
+        env:
+          COOLIFY_WEBHOOK_URL: ${{ secrets.COOLIFY_WEBHOOK_URL }}
+          COOLIFY_API_TOKEN: ${{ secrets.COOLIFY_API_TOKEN }}
         run: |
+          if [ -z "$COOLIFY_WEBHOOK_URL" ] || [ -z "$COOLIFY_API_TOKEN" ]; then
+            echo "ℹ️ COOLIFY_WEBHOOK_URL / COOLIFY_API_TOKEN not set, skipping"
+            exit 0
+          fi
           curl --silent --show-error --fail \
-            --request GET \
-            "https://host.silverhorse.fr/api/v1/deploy?uuid=og78cnruazg5wkwx9aygludb&force=false" \
-            --header "Authorization: Bearer 4|7cY6lhB2GAxgdyjHtB1THZL0UJSr1UEreDmm1RnI62906306" \
+            --request POST \
+            "$COOLIFY_WEBHOOK_URL" \
+            --header "Authorization: Bearer $COOLIFY_API_TOKEN" \
             && echo "✅ Coolify redeploy triggered" \
             || echo "⚠️ Coolify webhook failed"
