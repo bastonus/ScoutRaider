@@ -509,7 +509,7 @@ export default function MarkdownRenderer({
         .markdown-renderer .cipher-card-body { padding: 10px 14px; line-height: 1.6; word-break: break-word; }
         .markdown-renderer .cipher-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
         .markdown-renderer .cipher-badge { font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 4px; background: rgba(255,255,255,0.08); color: var(--text-primary); text-transform: none; letter-spacing: normal; font-family: var(--font-mono); }
-        .markdown-renderer .cipher-mode-chip { margin-left: auto; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 4px; background: rgba(37,99,235,0.15); color: var(--accent-hover); text-transform: uppercase; letter-spacing: 0.05em; }
+        .markdown-renderer .cipher-mode-chip { margin-left: auto; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 4px; background: rgba(171,241,186,0.15); color: var(--accent-hover); text-transform: uppercase; letter-spacing: 0.05em; }
         .markdown-renderer .cipher-inline { padding: 2px 5px; border-radius: 4px; background: rgba(255,255,255,0.04); border-bottom: 2px dashed; font-size: 1.05em; }
         .markdown-renderer .font-morse { font-family: "Morse", "Courier New", monospace; font-size: 1.2em; letter-spacing: 0.12em; display: inline-block; }
         .markdown-renderer .font-templier { font-family: "TemplarsCipherPlus", "Times New Roman", serif; font-size: 1.25em; letter-spacing: 0.08em; display: inline-block; }

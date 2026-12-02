@@ -683,7 +683,7 @@ export default function UnifiedContextMenu({
                                                     padding: '4px 0',
                                                     borderRadius: '6px',
                                                     border: isCurrent ? '1px solid var(--accent-default)' : '1px solid var(--border-subtle)',
-                                                    background: isCurrent ? 'rgba(37, 99, 235, 0.15)' : 'transparent',
+                                                    background: isCurrent ? 'rgba(171, 241, 186, 0.15)' : 'transparent',
                                                     color: isCurrent ? 'var(--accent-hover)' : 'var(--text-dim)',
                                                     fontSize: '10.5px',
                                                     fontWeight: isCurrent ? 700 : 500,

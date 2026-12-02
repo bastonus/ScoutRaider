@@ -76,19 +76,19 @@ maritime, .font-maritime, [data-cipher="maritime"] {
     --border-focus:   #52525B;
     --panel-width:    min(360px, calc(100vw - 32px));
 
-    /* Couleurs fonctionnelles — Bleu de mise en avant */
-    --accent:              #2563EB;
-    --accent-primary:      #2563EB;
-    --accent-primary-text: #FFFFFF;
-    --accent-primary-hover:#1D4ED8;
+    /* Couleurs fonctionnelles — Vert du logo (CTA) */
+    --accent:              #ABF1BA;
+    --accent-primary:      #ABF1BA;
+    --accent-primary-text: #141519;
+    --accent-primary-hover:#93E6A5;
 
     /* Accent d'état actif & mise en avant */
-    --accent-default:     #2563EB;
-    --accent-hover:       #3B82F6;
-    --accent-muted:       #1D4ED8;
-    --accent-pill:        #1D4ED8;
-    --accent-transparent: rgba(37, 99, 235, 0.12);
-    --accent-transparent-hover: rgba(59, 130, 246, 0.22);
+    --accent-default:     #ABF1BA;
+    --accent-hover:       #C9F7D4;
+    --accent-muted:       #93E6A5;
+    --accent-pill:        #93E6A5;
+    --accent-transparent: rgba(171, 241, 186, 0.14);
+    --accent-transparent-hover: rgba(171, 241, 186, 0.24);
 
     /* ── Marketplace neutral & highlight tokens (design system) ── */
     --neutral-active-bg:     #2D2F38;
@@ -2460,7 +2460,7 @@ div.sr-decode-dashed {
 }
 .sr-wysiwyg-cipher-pill.is-active {
   box-shadow: 0 0 0 1.5px var(--accent-default) !important;
-  background: rgba(37, 99, 235, 0.10);
+  background: rgba(171, 241, 186, 0.10);
   max-width: 100%;
 }
 
@@ -2970,8 +2970,8 @@ div.sr-decode-dashed {
   --text-secondary: #3f3f46;
   --text-dim: #52525b;
   --text-muted: #52525b;
-  --accent-hover: #1d4ed8;
-  --accent-transparent: rgba(37, 99, 235, 0.10);
+  --accent-hover: #2F7D4F;
+  --accent-transparent: rgba(47, 125, 79, 0.10);
   --semantic-green: #15803d;
   --semantic-success: #15803d;
   --semantic-orange: #b45309;

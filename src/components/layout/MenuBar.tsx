@@ -475,7 +475,7 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                                     }}
                                     onMouseEnter={(e) => { if (document.activeElement !== e.currentTarget) { e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.22)'; e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.05)'; } }}
                                     onMouseLeave={(e) => { if (document.activeElement !== e.currentTarget) { e.currentTarget.style.borderColor = 'transparent'; e.currentTarget.style.backgroundColor = 'transparent'; } }}
-                                    onFocusCapture={(e) => { e.currentTarget.style.borderColor = 'var(--accent-default)'; e.currentTarget.style.backgroundColor = 'rgba(0, 0, 0, 0.35)'; e.currentTarget.style.boxShadow = '0 0 0 2px rgba(37, 99, 235, 0.25)'; e.currentTarget.style.cursor = 'text'; }}
+                                    onFocusCapture={(e) => { e.currentTarget.style.borderColor = 'var(--accent-default)'; e.currentTarget.style.backgroundColor = 'rgba(0, 0, 0, 0.35)'; e.currentTarget.style.boxShadow = '0 0 0 2px rgba(171, 241, 186, 0.28)'; e.currentTarget.style.cursor = 'text'; }}
                                     onBlurCapture={(e) => { e.currentTarget.style.borderColor = 'transparent'; e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.boxShadow = 'none'; e.currentTarget.style.cursor = 'pointer'; }}
                                 />
                                 <div
@@ -483,7 +483,7 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                                     title={isGuest ? "Mode Invité" : cloudSyncStatus === 'saving' ? "Enregistrement..." : cloudSyncStatus === 'error' ? "Erreur sync" : "Synchronisé"}
                                     style={{
                                         display: 'flex', alignItems: 'center', flexShrink: 0,
-                                        color: isGuest ? 'rgba(255,255,255,0.35)' : cloudSyncStatus === 'error' ? '#ef4444' : cloudSyncStatus === 'saving' ? '#60a5fa' : 'var(--accent-default)',
+                                        color: isGuest ? 'rgba(255,255,255,0.35)' : cloudSyncStatus === 'error' ? '#ef4444' : cloudSyncStatus === 'saving' ? 'var(--accent-hover)' : 'var(--accent-default)',
                                         opacity: 0.85, padding: '2px', borderRadius: '4px', cursor: 'pointer'
                                     }}
                                 >
@@ -671,13 +671,13 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                             style={{ width: `${titleWidth}px`, maxWidth: '320px', height: '22px', background: 'transparent', border: '1px solid transparent', borderRadius: '4px', color: '#ffffff', fontSize: '15px', fontWeight: 600, lineHeight: '20px', padding: '1px 4px', outline: 'none', cursor: 'pointer', transition: 'all 0.15s ease', textOverflow: 'ellipsis' }}
                             onMouseEnter={(e) => { if (document.activeElement !== e.currentTarget) { e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.22)'; e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.05)'; } }}
                             onMouseLeave={(e) => { if (document.activeElement !== e.currentTarget) { e.currentTarget.style.borderColor = 'transparent'; e.currentTarget.style.backgroundColor = 'transparent'; } }}
-                            onFocusCapture={(e) => { e.currentTarget.style.borderColor = 'var(--accent-default)'; e.currentTarget.style.backgroundColor = 'rgba(0, 0, 0, 0.35)'; e.currentTarget.style.boxShadow = '0 0 0 2px rgba(37, 99, 235, 0.25)'; e.currentTarget.style.cursor = 'text'; }}
+                            onFocusCapture={(e) => { e.currentTarget.style.borderColor = 'var(--accent-default)'; e.currentTarget.style.backgroundColor = 'rgba(0, 0, 0, 0.35)'; e.currentTarget.style.boxShadow = '0 0 0 2px rgba(171, 241, 186, 0.28)'; e.currentTarget.style.cursor = 'text'; }}
                             onBlurCapture={(e) => { e.currentTarget.style.borderColor = 'transparent'; e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.boxShadow = 'none'; e.currentTarget.style.cursor = 'pointer'; }}
                         />
                         <div
                             onClick={() => { if (isGuest) setAuthModalOpen(true); else setProjectsModalOpen(true); }}
                             title={isGuest ? "Mode Invité" : cloudSyncStatus === 'saving' ? "Enregistrement..." : cloudSyncStatus === 'error' ? "Erreur sync" : "Synchronisé cloud PostgreSQL"}
-                            style={{ display: 'flex', alignItems: 'center', gap: '3px', color: isGuest ? 'rgba(255,255,255,0.35)' : cloudSyncStatus === 'error' ? '#ef4444' : cloudSyncStatus === 'saving' ? '#60a5fa' : 'var(--accent-default)', opacity: 0.85, padding: '2px 4px', borderRadius: '4px', cursor: 'pointer' }}
+                            style={{ display: 'flex', alignItems: 'center', gap: '3px', color: isGuest ? 'rgba(255,255,255,0.35)' : cloudSyncStatus === 'error' ? '#ef4444' : cloudSyncStatus === 'saving' ? 'var(--accent-hover)' : 'var(--accent-default)', opacity: 0.85, padding: '2px 4px', borderRadius: '4px', cursor: 'pointer' }}
                         >
                             {isGuest ? <CloudOff size={13} /> : cloudSyncStatus === 'saving' ? <Loader2 size={13} style={{ animation: 'spin 1s linear infinite' }} /> : cloudSyncStatus === 'error' ? <CloudOff size={13} /> : <Cloud size={13} />}
                         </div>
@@ -877,7 +877,7 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                             <button
                                 type="button"
                                 onClick={() => (window as any).electronAPI?.quitAndInstall()}
-                                style={{ background: 'var(--accent-primary)', border: 'none', borderRadius: '12px', padding: '3px 10px', fontSize: '10.5px', fontWeight: 600, color: '#FFFFFF', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px' }}
+                                style={{ background: 'var(--accent-primary)', border: 'none', borderRadius: '12px', padding: '3px 10px', fontSize: '10.5px', fontWeight: 600, color: 'var(--accent-primary-text)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px' }}
                             >
                                 Redémarrer pour mettre à jour
                             </button>

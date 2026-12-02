@@ -31,7 +31,7 @@ export default function RouterRoot() {
                 <div style={{
                     width: '36px',
                     height: '36px',
-                    border: '3px solid rgba(37, 99, 235, 0.2)',
+                    border: '3px solid rgba(171, 241, 186, 0.2)',
                     borderTopColor: 'var(--accent-primary)',
                     borderRadius: '50%',
                     animation: 'spin 0.8s linear infinite',

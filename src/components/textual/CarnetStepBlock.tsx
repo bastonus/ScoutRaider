@@ -1779,7 +1779,7 @@ function ComputedStepLine({
                 } : undefined}
                 style={{
                     flex: 1, minWidth: 0, position: 'relative',
-                    background: isSelected ? 'rgba(37, 99, 235, 0.08)' : 'transparent',
+                    background: isSelected ? 'rgba(171, 241, 186, 0.08)' : 'transparent',
                     outline: isSelected ? '1px solid var(--accent-default)' : 'none',
                     borderRadius: '6px', padding: '2px 0', boxSizing: 'border-box',
                     transition: 'background-color 120ms ease',
@@ -1803,7 +1803,7 @@ function ComputedStepLine({
                                     wordBreak: 'break-word',
                                     lineHeight: 1.65,
                                     boxShadow: '0 0 0 1.5px var(--accent-default)',
-                                    background: 'rgba(37, 99, 235, 0.08)',
+                                    background: 'rgba(171, 241, 186, 0.08)',
                                     borderRadius: '4px',
                                 }}>
                                     {isGraphicCipher ? (

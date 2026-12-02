@@ -114,7 +114,7 @@ export default function CloudProjectsModal({ onClose }: { onClose: () => void })
                             padding: '6px 12px',
                             background: 'var(--accent-primary)',
                             border: '1px solid var(--accent-primary)',
-                            color: '#FFFFFF',
+                            color: 'var(--accent-primary-text)',
                             borderRadius: 'var(--radius-xs)',
                             fontSize: '11.5px',
                             fontWeight: 600,

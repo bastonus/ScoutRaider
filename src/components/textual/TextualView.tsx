@@ -135,7 +135,7 @@ function MultiSelectBatchBar({
                 padding: '0 10px',
                 height: '32px',
                 borderRadius: '9px',
-                background: 'rgba(37, 99, 235, 0.15)',
+                background: 'rgba(171, 241, 186, 0.15)',
                 color: 'var(--accent-hover)',
                 fontSize: '11px',
                 fontWeight: 700,
@@ -580,7 +580,7 @@ function CarnetDocumentTitle({ onEnterToBody }: { onEnterToBody?: () => void }) 
                     height: '96px',
                     borderRadius: 0,
                     marginBottom: '16px',
-                    background: 'linear-gradient(135deg, rgba(37, 99, 235, 0.22), rgba(15, 23, 42, 0.85))',
+                    background: 'linear-gradient(135deg, rgba(171, 241, 186, 0.22), rgba(15, 23, 42, 0.85))',
                     border: '1px solid var(--border-subtle)',
                     position: 'relative',
                 }}>
@@ -1677,7 +1677,7 @@ export default function TextualView({ viewMode = 'split', onViewModeChange }: Te
                                                 height: `${box.height}px`,
                                                 borderRadius: '6px',
                                                 boxShadow: '0 0 0 1.5px var(--accent-default)',
-                                                background: 'rgba(37, 99, 235, 0.08)',
+                                                background: 'rgba(171, 241, 186, 0.08)',
                                                 pointerEvents: 'none',
                                                 zIndex: 2,
                                             }}
@@ -1835,13 +1835,13 @@ export default function TextualView({ viewMode = 'split', onViewModeChange }: Te
                                         style={{
                                             display: 'inline-flex', alignItems: 'center', gap: '7px',
                                             height: '32px', padding: '0 13px', borderRadius: '9999px',
-                                            background: 'rgba(37, 99, 235, 0.16)',
+                                            background: 'rgba(171, 241, 186, 0.16)',
                                             border: '1px solid rgba(59, 130, 246, 0.32)',
-                                            color: '#60a5fa', fontSize: '13px', fontWeight: 500,
+                                            color: 'var(--accent-hover)', fontSize: '13px', fontWeight: 500,
                                             cursor: 'pointer', transition: 'background 100ms ease',
                                         }}
-                                        onMouseEnter={e => (e.currentTarget.style.background = 'rgba(37, 99, 235, 0.24)')}
-                                        onMouseLeave={e => (e.currentTarget.style.background = 'rgba(37, 99, 235, 0.16)')}
+                                        onMouseEnter={e => (e.currentTarget.style.background = 'rgba(171, 241, 186, 0.24)')}
+                                        onMouseLeave={e => (e.currentTarget.style.background = 'rgba(171, 241, 186, 0.16)')}
                                     >
                                         <Lock size={14} />
                                         <span>Message en Morse</span>

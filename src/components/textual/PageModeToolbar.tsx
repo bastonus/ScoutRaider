@@ -198,9 +198,9 @@ export default function PageModeToolbar({
         onClick={() => onChangeLayout({ ...layout, separatePages: !separate })}
         style={{
           ...btnBase,
-          border: separate ? '1px solid rgba(59, 130, 246, 0.4)' : '1px solid var(--border-subtle)',
-          background: separate ? 'rgba(37, 99, 235, 0.14)' : 'var(--bg-surface)',
-          color: separate ? '#60a5fa' : 'var(--text-primary)',
+          border: separate ? '1px solid rgba(171, 241, 186, 0.45)' : '1px solid var(--border-subtle)',
+          background: separate ? 'rgba(171, 241, 186, 0.14)' : 'var(--bg-surface)',
+          color: separate ? 'var(--accent-hover)' : 'var(--text-primary)',
         }}
       >
         <SplitSquareVertical size={12} />
@@ -335,9 +335,9 @@ export default function PageModeToolbar({
           height: '26px',
           padding: '0 9px',
           borderRadius: '6px',
-          border: '1px solid rgba(37, 99, 235, 0.45)',
-          background: 'rgba(37, 99, 235, 0.18)',
-          color: '#60a5fa',
+          border: '1px solid rgba(171, 241, 186, 0.45)',
+          background: 'rgba(171, 241, 186, 0.18)',
+          color: 'var(--accent-hover)',
           fontSize: '11.5px',
           fontWeight: 600,
           cursor: busyFormat ? 'wait' : 'pointer',

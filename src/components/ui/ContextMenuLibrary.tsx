@@ -2491,7 +2491,7 @@ export function CipherPickerSubmenu({
         style={{
           minHeight: '28px',
           fontSize: '12.5px',
-          background: isCurrent ? 'rgba(37, 99, 235, 0.22)' : undefined,
+          background: isCurrent ? 'rgba(171, 241, 186, 0.22)' : undefined,
           border: isCurrent ? '1px solid rgba(59, 130, 246, 0.45)' : undefined,
           color: isCurrent ? '#60a5fa' : undefined,
           fontWeight: isCurrent ? 600 : 500,

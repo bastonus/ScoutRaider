@@ -144,8 +144,8 @@ export default function LoginPage() {
         <div style={styles.page}>
             <style>{`
                 @keyframes spin { to { transform: rotate(360deg); } }
-                .sr-input:focus { border-color: #2563EB !important; box-shadow: 0 0 0 2px rgba(37,99,235,0.15) !important; }
-                .sr-submit:hover:not(:disabled) { background: #1D4ED8 !important; }
+                .sr-input:focus { border-color: var(--accent-primary) !important; box-shadow: 0 0 0 2px rgba(171,241,186,0.18) !important; }
+                .sr-submit:hover:not(:disabled) { background: var(--accent-primary-hover) !important; }
                 .sr-guest:hover { border-color: #3F3F46 !important; color: #FAFAFA !important; }
             `}</style>
 
@@ -469,8 +469,8 @@ const styles: Record<string, React.CSSProperties> = {
         display: 'block',
     },
     submitBtn: {
-        background: '#2563EB',
-        color: '#FFFFFF',
+        background: 'var(--accent-primary)',
+        color: 'var(--accent-primary-text)',
         border: 'none',
         borderRadius: '10px',
         padding: '12px',
@@ -532,7 +532,7 @@ const styles: Record<string, React.CSSProperties> = {
         width: '28px',
         height: '28px',
         border: '2px solid #27272A',
-        borderTopColor: '#2563EB',
+        borderTopColor: 'var(--accent-primary)',
         borderRadius: '50%',
         animation: 'spin 0.8s linear infinite',
     },

@@ -773,11 +773,11 @@ export default function ModuleEditorModal({ onClose, activeModuleId, onSaved }: 
               style={{
                 display: 'flex', alignItems: 'center', gap: '8px',
                 padding: '8px 16px', borderRadius: '8px',
-                background: 'linear-gradient(135deg, #0284c7, #2563eb)', border: 'none',
-                color: '#fff', fontSize: '12.5px', fontWeight: 700,
+                background: 'linear-gradient(135deg, var(--cta-green-bg), var(--cta-green-hover))', border: 'none',
+                color: 'var(--cta-green-text)', fontSize: '12.5px', fontWeight: 700,
                 cursor: isPublishingS3 ? 'not-allowed' : 'pointer',
                 opacity: isPublishingS3 ? 0.7 : 1,
-                boxShadow: '0 2px 8px rgba(37, 99, 235, 0.3)'
+                boxShadow: '0 2px 8px rgba(171, 241, 186, 0.22)'
               }}
             >
               {isPublishingS3 ? <Loader2 size={14} className="animate-spin" /> : <CloudUpload size={14} />}
