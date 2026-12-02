@@ -132,6 +132,13 @@ interface UnifiedResourceHubProps {
   onItemInserted?: () => void;
 }
 
+function normalizeSearch(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
 function resolveActionLabel(item: UnifiedResourceItem): { label: string; icon: React.ReactNode } {
   if (item.isActive) {
     return { label: 'Actif', icon: <Check size={12} strokeWidth={2.4} aria-hidden="true" /> };
@@ -2246,12 +2253,13 @@ export default function UnifiedResourceHub({
       }
 
       if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
+        const q = normalizeSearch(searchQuery.trim());
         if (
-          !item.name.toLowerCase().includes(q) &&
-          !item.description.toLowerCase().includes(q) &&
-          !(item.subtitle?.toLowerCase().includes(q) ?? false) &&
-          !item.categoryLabel.toLowerCase().includes(q)
+          !normalizeSearch(item.name).includes(q) &&
+          !normalizeSearch(item.description).includes(q) &&
+          !(item.subtitle ? normalizeSearch(item.subtitle).includes(q) : false) &&
+          !normalizeSearch(item.categoryLabel).includes(q) &&
+          !normalizeSearch(item.id).includes(q)
         ) {
           return false;
         }

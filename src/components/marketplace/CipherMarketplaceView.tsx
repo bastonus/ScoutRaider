@@ -142,6 +142,13 @@ const DEFAULT_SPECIMEN_OPTS: EncodeOptions = {
   cirthFont: 'svg',
 };
 
+function normalizeSearchText(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
 function renderGraphicToolPreviewSvg(modId: string, isDark: boolean): string | null {
   if (modId === 'gilwell') {
     return renderGilwellSvgPreview(
@@ -2423,23 +2430,24 @@ export default function CipherMarketplaceView({
   );
 
   const filteredModules = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = normalizeSearchText(searchQuery.trim());
     const list = IMPLEMENTED_MODULES.filter((mod) => {
       if (externalInstalledOnly && !installedSet.has(mod.id)) return false;
       const profile = MODULE_HISTORY_CATALOG[mod.id];
       const modFamily = getModuleFamily(mod.id);
       if (familyFilter !== 'all' && modFamily !== familyFilter) return false;
       if (q) {
-        const keywordsText = getModuleKeywords(mod.id)
-          .map((k) => `${k} ${formatKeywordLabel(k)}`)
-          .join(' ')
-          .toLowerCase();
+        const keywordsText = normalizeSearchText(
+          getModuleKeywords(mod.id)
+            .map((k) => `${k} ${formatKeywordLabel(k)}`)
+            .join(' '),
+        );
         return (
-          mod.label.toLowerCase().includes(q) ||
-          mod.id.toLowerCase().includes(q) ||
-          mod.shortDesc.toLowerCase().includes(q) ||
+          normalizeSearchText(mod.label).includes(q) ||
+          normalizeSearchText(mod.id).includes(q) ||
+          normalizeSearchText(mod.shortDesc).includes(q) ||
           keywordsText.includes(q) ||
-          profile?.shortHistory.toLowerCase().includes(q)
+          (profile ? normalizeSearchText(profile.shortHistory).includes(q) : false)
         );
       }
       return true;
