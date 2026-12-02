@@ -13,6 +13,7 @@ interface ModalProps {
   isMobile?: boolean;
   headerBadge?: React.ReactNode;
   zIndex?: number;
+  hideHeader?: boolean;
 }
 
 const FOCUSABLE_SELECTOR = [
@@ -40,6 +41,7 @@ export default function Modal({
   isMobile = false,
   headerBadge,
   zIndex = 999999,
+  hideHeader = false,
 }: ModalProps) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -110,7 +112,8 @@ export default function Modal({
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-labelledby={titleId}
+        aria-labelledby={hideHeader ? undefined : titleId}
+        aria-label={hideHeader && typeof title === 'string' ? title : undefined}
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
         style={{
@@ -129,54 +132,56 @@ export default function Modal({
           outline: 'none',
         }}
       >
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '12px 16px',
-            borderBottom: '1px solid var(--border-subtle)',
-            flexShrink: 0,
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
-            <h2
-              id={titleId}
-              style={{
-                margin: 0,
-                fontSize: '13px',
-                fontWeight: 600,
-                color: 'var(--text-primary)',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {title}
-            </h2>
-            {headerBadge}
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Fermer la fenêtre"
+        {!hideHeader && (
+          <div
             style={{
-              background: 'transparent',
-              border: '1px solid transparent',
-              color: 'var(--text-dim)',
-              cursor: 'pointer',
-              padding: '6px',
-              minWidth: '28px',
-              minHeight: '28px',
-              borderRadius: 'var(--radius-xs)',
               display: 'flex',
               alignItems: 'center',
-              justifyContent: 'center',
+              justifyContent: 'space-between',
+              padding: '12px 16px',
+              borderBottom: '1px solid var(--border-subtle)',
+              flexShrink: 0,
             }}
           >
-            <X size={16} aria-hidden="true" />
-          </button>
-        </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+              <h2
+                id={titleId}
+                style={{
+                  margin: 0,
+                  fontSize: '13px',
+                  fontWeight: 600,
+                  color: 'var(--text-primary)',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {title}
+              </h2>
+              {headerBadge}
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Fermer la fenêtre"
+              style={{
+                background: 'transparent',
+                border: '1px solid transparent',
+                color: 'var(--text-dim)',
+                cursor: 'pointer',
+                padding: '6px',
+                minWidth: '28px',
+                minHeight: '28px',
+                borderRadius: 'var(--radius-xs)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <X size={16} aria-hidden="true" />
+            </button>
+          </div>
+        )}
 
         <div
           className="sr-dialog-scroll"

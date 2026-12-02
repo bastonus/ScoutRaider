@@ -147,7 +147,13 @@ export function uiReducer(state: AppState, action: AppAction, getInitialState: (
 
         case 'LOAD_PROJECT':
             clearHistory();
-            return { ...action.state, notifications: [], is_loading: false, loading_text: '' };
+            return {
+                ...action.state,
+                marketplace_nav: action.state.marketplace_nav ?? getInitialState().marketplace_nav,
+                notifications: [],
+                is_loading: false,
+                loading_text: '',
+            };
 
         case 'NEW_PROJECT':
             clearHistory();
@@ -157,14 +163,32 @@ export function uiReducer(state: AppState, action: AppAction, getInitialState: (
         case 'SET_LOADING':
             return { ...state, is_loading: action.isLoading, loading_text: action.text || '' };
 
+        case 'SET_MARKETPLACE_NAV':
+            return {
+                ...state,
+                marketplace_nav: {
+                    ...(state.marketplace_nav || {
+                        activeCategory: 'all',
+                        savedOnly: false,
+                        selectedCodeId: null,
+                        selectedResourceKey: null,
+                        searchQuery: '',
+                        proximityRefId: '',
+                    }),
+                    ...action.patch,
+                },
+            };
+
         case 'ADD_NOTIFICATION':
             return {
                 ...state,
                 notifications: [...state.notifications, {
                     id: `notif-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
                     message: action.message,
-                    type: action.notifType,
-                    expiresAt: Date.now() + (action.duration || 5000)
+                    type: action.notifType ?? 'info',
+                    actionLabel: action.actionLabel,
+                    onAction: action.onAction,
+                    expiresAt: Date.now() + (action.duration || (action.onAction ? 6000 : 5000))
                 }].slice(-30)
             };
 

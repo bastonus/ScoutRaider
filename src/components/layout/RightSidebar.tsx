@@ -1,11 +1,12 @@
 import React from 'react';
-import { X, Boxes, Maximize2 } from 'lucide-react';
-import UnifiedResourceHub from '../panels/UnifiedResourceHub';
+import UnifiedResourceHub, { UnifiedCategory } from '../panels/UnifiedResourceHub';
+import MarketplaceLogoIcon from '../marketplace/MarketplaceLogoIcon';
 
 export type SectionId = 'layers' | 'orchestration' | 'themes' | 'modules' | 'maps' | 'export' | 'hub';
 
 interface RightSidebarProps {
   activeSection?: SectionId;
+  initialCategory?: UnifiedCategory;
   onSectionChange?: (id: SectionId) => void;
   onPreferencesOpen?: () => void;
   onMarketplaceOpen?: () => void;
@@ -13,75 +14,67 @@ interface RightSidebarProps {
   width: number | string;
 }
 
-export default function RightSidebar({ 
+export default function RightSidebar({
   width,
+  initialCategory,
   onClose,
   onMarketplaceOpen,
-  onPreferencesOpen
+  onPreferencesOpen,
 }: RightSidebarProps) {
   const isFull = width === '100%' || width === 'auto';
 
-  return (
-    <div style={{ 
-      width: typeof width === 'number' ? `${width}px` : width, 
-      flexShrink: 0, 
-      display: 'flex', 
-      flexDirection: 'column', 
-      borderLeft: isFull ? 'none' : '1px solid var(--border-subtle)',
-      background: 'var(--bg-base)',
-      height: '100%',
-      overflow: 'hidden',
-      position: 'relative'
-    }}>
-      {/* Sleek top header for the sidebar */}
-      <div style={{
-        display: 'flex',
+  const sidebarTitleSlot = (
+    <div
+      style={{
+        display: 'inline-flex',
         alignItems: 'center',
-        justifyContent: 'space-between',
-        padding: '10px 14px',
-        borderBottom: '1px solid var(--border-subtle)',
-        background: 'var(--bg-panel)',
-        flexShrink: 0
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <Boxes size={16} color="var(--accent-hover)" aria-hidden="true" />
-          <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
-            Marketplace & Ressources
-          </span>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-          {onMarketplaceOpen && (
-            <button
-              type="button"
-              className="btn-icon"
-              onClick={onMarketplaceOpen}
-              title="Agrandir la Marketplace"
-              aria-label="Agrandir la Marketplace en grand écran"
-            >
-              <Maximize2 size={14} aria-hidden="true" />
-            </button>
-          )}
-          {onClose && (
-            <button
-              type="button"
-              className="btn-icon"
-              onClick={onClose}
-              title="Fermer le panneau (Ctrl+])"
-              aria-label="Fermer le panneau"
-            >
-              <X size={15} aria-hidden="true" />
-            </button>
-          )}
-        </div>
-      </div>
+        gap: '7px',
+        flexShrink: 0,
+      }}
+    >
+      <MarketplaceLogoIcon size={18} />
+      <span
+        style={{
+          fontSize: '13.5px',
+          fontWeight: 650,
+          lineHeight: 1,
+          color: 'var(--text-primary)',
+          whiteSpace: 'nowrap',
+          display: 'inline-flex',
+          alignItems: 'center',
+        }}
+      >
+        Marketplace
+      </span>
+    </div>
+  );
 
-      {/* Main Unified Resource Hub content */}
+  return (
+    <aside
+      aria-label="Panneau Marketplace"
+      style={{
+        width: typeof width === 'number' ? `${width}px` : width,
+        flexShrink: 0,
+        display: 'flex',
+        flexDirection: 'column',
+        borderLeft: isFull ? 'none' : '1px solid var(--border-subtle)',
+        background: 'var(--bg-base)',
+        height: '100%',
+        overflow: 'hidden',
+        position: 'relative',
+      }}
+    >
       <div style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}>
-        <UnifiedResourceHub 
-          isCompact={!isFull}
+        <UnifiedResourceHub
+          initialCategory={initialCategory}
+          disposition={isFull ? 'modal' : 'sidebar'}
+          isCompact={false}
+          headerLeftSlot={sidebarTitleSlot}
+          onExpandFullscreen={onMarketplaceOpen}
+          onCloseModal={onClose}
           onPreferencesOpen={onPreferencesOpen}
         />
       </div>
-    </div>
+    </aside>
   );
 }

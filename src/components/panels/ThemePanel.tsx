@@ -5,7 +5,9 @@ export default function ThemePanel() {
   return (
     <UnifiedResourceHub
       initialCategory="theme"
-      isCompact={true}
+      lockedCategory="theme"
+      disposition="panel"
+      isCompact={false}
     />
   );
 }

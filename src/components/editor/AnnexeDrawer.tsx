@@ -44,6 +44,7 @@ export function ModuleAnnexeBody({
   onApplyColorToAll,
   onCloseAnnexe,
   insideBlock = false,
+  readOnly = false,
 }: {
   moduleId: string;
   moduleOptions?: EncodeOptions;
@@ -54,6 +55,7 @@ export function ModuleAnnexeBody({
   onApplyColorToAll?: (color: string) => void;
   onCloseAnnexe?: () => void;
   insideBlock?: boolean;
+  readOnly?: boolean;
 }) {
   const [localConfig, setLocalConfig] = useState<AnnexeConfigInput>({});
   const [inlineHeaderEdit, setInlineHeaderEdit] = useState<'title' | 'subtitle' | 'explanation' | null>(null);
@@ -215,7 +217,7 @@ export function ModuleAnnexeBody({
         background: 'transparent',
       }}
       onContextMenu={
-        insideBlock
+        insideBlock || readOnly
           ? undefined
           : (e) => {
               e.preventDefault();
@@ -237,7 +239,7 @@ export function ModuleAnnexeBody({
       >
         <div style={{ minWidth: 0, flex: '1 1 220px' }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '10px' }}>
-            {inlineHeaderEdit === 'title' ? (
+            {!readOnly && inlineHeaderEdit === 'title' ? (
               <input
                 type="text"
                 autoFocus
@@ -259,12 +261,16 @@ export function ModuleAnnexeBody({
               />
             ) : (
               <h3
-                title="Cliquer pour modifier le titre"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setHeaderDraft(customLabels.title ?? def.title);
-                  setInlineHeaderEdit('title');
-                }}
+                title={readOnly ? undefined : 'Cliquer pour modifier le titre'}
+                onClick={
+                  readOnly
+                    ? undefined
+                    : (e) => {
+                        e.stopPropagation();
+                        setHeaderDraft(customLabels.title ?? def.title);
+                        setInlineHeaderEdit('title');
+                      }
+                }
                 style={{
                   margin: 0,
                   fontSize: '17px',
@@ -272,7 +278,7 @@ export function ModuleAnnexeBody({
                   letterSpacing: '-0.015em',
                   color: 'var(--text-primary)',
                   lineHeight: 1.3,
-                  cursor: 'text',
+                  cursor: readOnly ? 'default' : 'text',
                 }}
               >
                 {def.title}
@@ -291,7 +297,7 @@ export function ModuleAnnexeBody({
             )}
           </div>
 
-          {inlineHeaderEdit === 'subtitle' ? (
+          {!readOnly && inlineHeaderEdit === 'subtitle' ? (
             <input
               type="text"
               autoFocus
@@ -313,18 +319,22 @@ export function ModuleAnnexeBody({
             />
           ) : (
             <p
-              title="Cliquer pour modifier le sous-titre"
-              onClick={(e) => {
-                e.stopPropagation();
-                setHeaderDraft(customLabels.subtitle ?? def.subtitle);
-                setInlineHeaderEdit('subtitle');
-              }}
+              title={readOnly ? undefined : 'Cliquer pour modifier le sous-titre'}
+              onClick={
+                readOnly
+                  ? undefined
+                  : (e) => {
+                      e.stopPropagation();
+                      setHeaderDraft(customLabels.subtitle ?? def.subtitle);
+                      setInlineHeaderEdit('subtitle');
+                    }
+              }
               style={{
                 margin: '4px 0 0',
                 fontSize: '12.5px',
                 lineHeight: 1.45,
                 color: 'var(--text-secondary)',
-                cursor: 'text',
+                cursor: readOnly ? 'default' : 'text',
               }}
             >
               {def.subtitle}
@@ -352,7 +362,7 @@ export function ModuleAnnexeBody({
       </div>
 
       {def.explanation &&
-        (inlineHeaderEdit === 'explanation' ? (
+        (!readOnly && inlineHeaderEdit === 'explanation' ? (
           <textarea
             rows={2}
             autoFocus
@@ -371,18 +381,22 @@ export function ModuleAnnexeBody({
           />
         ) : (
           <p
-            title="Cliquer pour modifier ce texte"
-            onClick={(e) => {
-              e.stopPropagation();
-              setHeaderDraft(customLabels.explanation ?? def.explanation ?? '');
-              setInlineHeaderEdit('explanation');
-            }}
+            title={readOnly ? undefined : 'Cliquer pour modifier ce texte'}
+            onClick={
+              readOnly
+                ? undefined
+                : (e) => {
+                    e.stopPropagation();
+                    setHeaderDraft(customLabels.explanation ?? def.explanation ?? '');
+                    setInlineHeaderEdit('explanation');
+                  }
+            }
             style={{
               margin: 0,
               fontSize: '12.5px',
               lineHeight: 1.55,
               color: 'var(--text-secondary)',
-              cursor: 'text',
+              cursor: readOnly ? 'default' : 'text',
             }}
           >
             <strong style={{ color: 'var(--text-primary)', fontWeight: 600 }}>Comment ça marche :</strong>{' '}
@@ -394,7 +408,7 @@ export function ModuleAnnexeBody({
         <div
           className="sr-annexe-diagram-grid"
           style={{ color: 'var(--text-primary)' }}
-          onClick={handleDiagramClick}
+          onClick={readOnly ? undefined : handleDiagramClick}
         >
           {def.diagramSvgs.map((fig) => (
             <div
@@ -411,7 +425,7 @@ export function ModuleAnnexeBody({
         <div
           className="sr-annexe-diagram"
           style={{ color: 'var(--text-primary)' }}
-          onClick={handleDiagramClick}
+          onClick={readOnly ? undefined : handleDiagramClick}
           dangerouslySetInnerHTML={{ __html: def.diagramSvg }}
         />
       )}
@@ -550,17 +564,21 @@ export function ModuleAnnexeBody({
 
       {def.moduleId === 'beale_cipher' ? (
         <div
-          onClick={(e) => {
-            e.stopPropagation();
-            setSvgTextEdit(null);
-            setStandaloneMenuPos(null);
-            setElementPopover({
-              kind: 'beale_text',
-              x: e.clientX,
-              y: e.clientY,
-            });
-          }}
-          title="Cliquer pour modifier le texte de base et ses paramètres"
+          onClick={
+            readOnly
+              ? undefined
+              : (e) => {
+                  e.stopPropagation();
+                  setSvgTextEdit(null);
+                  setStandaloneMenuPos(null);
+                  setElementPopover({
+                    kind: 'beale_text',
+                    x: e.clientX,
+                    y: e.clientY,
+                  });
+                }
+          }
+          title={readOnly ? undefined : 'Cliquer pour modifier le texte de base et ses paramètres'}
           style={{
             display: 'flex',
             flexWrap: 'wrap',
@@ -571,7 +589,7 @@ export function ModuleAnnexeBody({
             margin: 0,
             border: 'none',
             background: 'transparent',
-            cursor: 'pointer',
+            cursor: readOnly ? 'default' : 'pointer',
           }}
         >
           {(def.pairs || []).map((p, idx) => (

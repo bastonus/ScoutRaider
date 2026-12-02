@@ -108,6 +108,12 @@ export interface PresetOverrides {
 
 export interface PresetData {
     name: string;
+    id?: string;
+    isCustom?: boolean;
+    stagesCount?: number;
+    maxDistanceKm?: number;
+    alternatingCiphers?: boolean;
+    constraints?: string[];
     polygonalisation?: {
         tolerance_angle: number;
         hors_piste: boolean;
@@ -128,6 +134,9 @@ export interface PresetsFile {
 // ─────────────────────────────────────────────────────────────────────────────
 
 export interface ThemeData {
+    id?: string;
+    name?: string;
+    accent?: string;
     description?: string;
     icon?: string;
     preview_image?: string;
@@ -383,8 +392,10 @@ export interface BackgroundJob {
 export interface Notification {
     id: string;
     message: string;
-    type: 'info' | 'warning' | 'error';
+    type: 'info' | 'success' | 'warning' | 'error';
     expiresAt: number;
+    actionLabel?: string;
+    onAction?: () => void;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -509,6 +520,15 @@ export interface TextAnnotation {
 export type AppMode = 'map' | 'textual';
 export type CarnetView = 'participant' | 'solution';
 
+export interface MarketplaceNavState {
+    activeCategory: 'all' | 'maps' | 'routing' | 'code' | 'orchestration' | 'theme';
+    savedOnly: boolean;
+    selectedCodeId: string | null;
+    selectedResourceKey: string | null;
+    searchQuery: string;
+    proximityRefId: string;
+}
+
 export interface AppState {
     version: string;
     document_title: string;
@@ -582,6 +602,9 @@ export interface AppState {
 
     // Export
     export_queue: ExportJob[];
+
+    // Marketplace navigation (shared across sidebar, modal, page and panels)
+    marketplace_nav: MarketplaceNavState;
 
     // UI transient state (not persisted in .scoutproj)
     is_loading: boolean;

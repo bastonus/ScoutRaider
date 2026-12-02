@@ -5,7 +5,9 @@ export default function LibraryPanel() {
   return (
     <UnifiedResourceHub
       initialCategory="code"
-      isCompact={true}
+      lockedCategory="code"
+      disposition="panel"
+      isCompact={false}
     />
   );
 }

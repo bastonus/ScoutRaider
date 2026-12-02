@@ -243,16 +243,14 @@ jobs:
           body: |
             ## 🏕️ ScoutRaider ${{ github.ref_name }}
 
-            ### 🆕 Nouveautés — Carnet textuel interactif
-            - 🏷️ **Badges azimut déroulants** : preview des 4 formats (Tournant, Horaire, Cardinaux, Azimut°), sélection persistante.
-            - 📍 **Badges POI déroulants** : fond coloré + flèche, sélection exclusive d'un POI à la fois.
-            - 🎨 **Couleurs conservées sur texte encodé** : tokens azimut/distance/POI visibles même chiffrés.
-            - 🔗 **Icône sync dans la gouttière** pour blocs calculés vs manuels.
-            - 📚 **Bibliothèque de modules dynamique** chargée depuis `ModuleManagementService`.
-            - 📝 **Markdown dans les commentaires** : balises cipher, blocs de code, inline.
-            - 🐛 Fix `CIPHER_cassis_0` affiché brut (placeholder `__x__` → bold markdown).
-            - 🐛 Fix solutions : hover + bouton bas fonctionnels.
-            - 🐛 Fix hover stable lors de l'ouverture des dropdowns POI/azimut.
+            ### 🆕 Nouveautés — Marketplace unifiée
+            - 🧭 **Un seul hub, quatre dispositions** : page plein écran (menu Projets), modale, barre latérale dockée et panneaux mono-catégorie.
+            - 🔎 **Navigation partagée** : catégorie, recherche, filtres et fiche ouverte conservés entre toutes les vues (`marketplace_nav`).
+            - 🃏 **Nouvelles cartes de codes** : aperçus SVG/annexe réels, favoris, insertion immédiate, historique et recommandations de proximité.
+            - 🖼️ **Fiche module repensée** : barre fixe (retour, Enregistrer, Insérer), carrousel d'aperçus et encodage en direct.
+            - ☁️ **Connexion backend** : catalogue communautaire et bibliothèque synchronisés (`listMarketplaceModules`, `getUserLibrary`, `add/removeFromUserLibrary`) avec repli local.
+            - 🎨 **Design system Marketplace** : cartes concentriques, accents verts, skeleton de chargement, onglets overflow et responsive bottom-sheet.
+            - 🔔 **Notifications actionnables** : état succès et bouton d'action (ex. Annuler) dans l'overlay.
             - 📝 Voir le détail complet dans le [CHANGELOG](https://github.com/bastonus/ScoutRaider/blob/main/CHANGELOG.md).
 
             ### 💾 Installation — Desktop

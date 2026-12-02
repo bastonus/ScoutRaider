@@ -27,6 +27,7 @@ export { useRoutes, useAnnotations, useCarnet, useUI };
 // ACTION TYPES
 // ─────────────────────────────────────────────────────────────────────────────
 
+export type { MarketplaceNavState } from './logic/types';
 export type AppAction =
     // Mode & Tool
     | { type: 'SET_MODE'; mode: 'map' | 'textual' }
@@ -162,6 +163,7 @@ export type AppAction =
     | { type: 'SET_IGN_LAYER'; layer: string }
     | { type: 'SET_MAP_API_KEYS'; mapyKey?: string; ignKey?: string }
     | { type: 'SET_AUTO_CHECK_UPDATES'; enabled: boolean }
+    | { type: 'SET_MARKETPLACE_NAV'; patch: Partial<import('./logic/types').MarketplaceNavState> }
 
     // Persistence
     | { type: 'UNDO' }
@@ -180,7 +182,14 @@ export type AppAction =
 
     // UI transient
     | { type: 'SET_LOADING'; isLoading: boolean; text?: string }
-    | { type: 'ADD_NOTIFICATION'; message: string; notifType: 'info' | 'warning' | 'error'; duration?: number }
+    | {
+        type: 'ADD_NOTIFICATION';
+        message: string;
+        notifType?: 'info' | 'success' | 'warning' | 'error';
+        duration?: number;
+        actionLabel?: string;
+        onAction?: () => void;
+      }
     | { type: 'REMOVE_NOTIFICATION'; id: string };
 
 // ─────────────────────────────────────────────────────────────────────────────

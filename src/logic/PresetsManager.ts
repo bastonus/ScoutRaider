@@ -115,16 +115,25 @@ export class PresetsManager {
         }
     }
 
-    /** Get all presets (factory + custom) for UI display */
-    getAllPresets(): { id: string; name: string; isCustom: boolean }[] {
-        const result: { id: string; name: string; isCustom: boolean }[] = [];
+    /** Get all presets (factory + custom) with their display metadata */
+    getAllPresets(): Array<PresetData & { id: string; isCustom: boolean }> {
+        const result: Array<PresetData & { id: string; isCustom: boolean }> = [];
         for (const [id, data] of Object.entries(this.data.factory)) {
-            result.push({ id, name: data.name, isCustom: false });
+            result.push({ ...data, id, isCustom: false });
         }
         for (const [id, data] of Object.entries(this.data.custom)) {
-            result.push({ id, name: data.name, isCustom: true });
+            result.push({ ...data, id, isCustom: true });
         }
         return result;
+    }
+
+    /** Get a single preset by id (factory or custom). */
+    getPreset(presetId: string): (PresetData & { id: string; isCustom: boolean }) | null {
+        const factory = this.data.factory[presetId];
+        if (factory) return { ...factory, id: presetId, isCustom: false };
+        const custom = this.data.custom[presetId];
+        if (custom) return { ...custom, id: presetId, isCustom: true };
+        return null;
     }
 
     /** Get raw data (for persistence) */

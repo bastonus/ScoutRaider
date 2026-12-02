@@ -3,7 +3,7 @@ import { AlertTriangle, AlertOctagon, Info, CheckCircle2 } from 'lucide-react';
 import { useUI } from '../../hooks';
 
 export default function NotificationOverlay() {
-  const { notifications } = useUI();
+  const { notifications, dispatch } = useUI();
   const [currentTime, setCurrentTime] = useState(Date.now());
   const lastProcessedId = React.useRef<string | null>(null);
 
@@ -50,6 +50,7 @@ export default function NotificationOverlay() {
       {activeNotifs.map(notif => {
         const isError = notif.type === 'error';
         const isWarn = notif.type === 'warning';
+        const isSuccess = notif.type === 'success';
         const isInfo = notif.type === 'info';
 
         return (
@@ -62,7 +63,7 @@ export default function NotificationOverlay() {
             width: 'clamp(260px, 90vw, 360px)',
             pointerEvents: 'all',
             background: isError ? 'rgba(50, 15, 15, 0.92)' : isWarn ? 'rgba(30, 20, 10, 0.92)' : 'var(--glass-bg)',
-            borderColor: isError ? 'var(--semantic-red)' : isWarn ? 'var(--semantic-orange-bg)' : 'rgba(110, 201, 126, 0.08)',
+            borderColor: isError ? 'var(--semantic-red)' : isWarn ? 'var(--semantic-orange-bg)' : isSuccess ? 'var(--semantic-green)' : 'rgba(110, 201, 126, 0.08)',
             backdropFilter: 'blur(16px)',
             borderRadius: 'var(--radius-lg)',
             boxShadow: '0 8px 32px rgba(0,0,0,0.4)',
@@ -77,15 +78,40 @@ export default function NotificationOverlay() {
             }}>
               {isError ? <AlertOctagon size={16} color="var(--semantic-red)" /> : 
                isWarn ? <AlertTriangle size={16} color="var(--semantic-orange)" strokeWidth={2.5} /> : 
+               isSuccess ? <CheckCircle2 size={16} color="var(--semantic-green)" /> :
                <Info size={16} color="var(--semantic-green)" />}
             </div>
-            <div>
+            <div style={{ minWidth: 0, flex: 1 }}>
               <div style={{ fontWeight: 800, fontSize: '13px', color: '#fff', marginBottom: '2px' }}>
-                {isError ? "Erreur" : isWarn ? "Vigilance" : "Information"}
+                {isError ? "Erreur" : isWarn ? "Vigilance" : isSuccess ? "Succès" : "Information"}
               </div>
               <div style={{ fontSize: '11.5px', lineHeight: '1.4', color: 'var(--text-default)', opacity: 0.9 }}>
                 {notif.message}
               </div>
+              {notif.actionLabel && notif.onAction && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    notif.onAction?.();
+                    dispatch({ type: 'REMOVE_NOTIFICATION', id: notif.id });
+                  }}
+                  className="sr-btn-ghost"
+                  style={{
+                    marginTop: '8px',
+                    height: '24px',
+                    padding: '0 8px',
+                    fontSize: '11px',
+                    fontWeight: 600,
+                    color: 'var(--text-bright)',
+                    border: '1px solid var(--border-strong)',
+                    borderRadius: '6px',
+                    background: 'transparent',
+                    cursor: 'pointer',
+                  }}
+                >
+                  {notif.actionLabel}
+                </button>
+              )}
             </div>
           </div>
         )

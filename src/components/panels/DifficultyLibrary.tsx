@@ -5,7 +5,9 @@ export default function DifficultyLibrary() {
   return (
     <UnifiedResourceHub
       initialCategory="orchestration"
-      isCompact={true}
+      lockedCategory="orchestration"
+      disposition="panel"
+      isCompact={false}
     />
   );
 }

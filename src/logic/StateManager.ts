@@ -136,6 +136,16 @@ export class StateManager {
 
             export_queue: [],
 
+            // Marketplace navigation (session-level, shared across all dispositions)
+            marketplace_nav: {
+                activeCategory: 'all',
+                savedOnly: false,
+                selectedCodeId: null,
+                selectedResourceKey: null,
+                searchQuery: '',
+                proximityRefId: '',
+            },
+
             // Transient UI state
             is_loading: false,
             loading_text: '',
@@ -163,6 +173,7 @@ export class StateManager {
         delete persistable.is_loading;
         delete persistable.loading_text;
         delete persistable.notifications;
+        delete persistable.marketplace_nav;
         delete persistable.mapy_api_key;
         delete persistable.ign_api_key;
         delete persistable.current_filepath;

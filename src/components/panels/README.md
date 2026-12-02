@@ -1,7 +1,9 @@
 # panels
 
 ## Overview
-Sidebar panels and modals for route editing, layer management, exports, cloud auth, the updated Cryptography Marketplace (`UnifiedResourceHub.tsx` + `MarketplaceModal.tsx` embedding `../marketplace/CipherMarketplaceView.tsx`), and the Documentation & Code Catalog pop-up (`CodeCatalogModal.tsx`).
+Sidebar panels and modals for route editing, layer management, exports, cloud auth, the unified Marketplace (`UnifiedResourceHub.tsx` + `MarketplaceModal.tsx` embedding `../marketplace/CipherMarketplaceView.tsx`), and the Documentation & Code Catalog pop-up (`CodeCatalogModal.tsx`).
+
+`UnifiedResourceHub` supports four dispositions: `page` (Projects → Marketplace), `modal` (expand from the studio sidebar), `sidebar` (docked right panel) and `panel` (locked single-category libraries). All four share `state.marketplace_nav`; see [docs/MARKETPLACE_UI_ARCHITECTURE.md](../../../docs/MARKETPLACE_UI_ARCHITECTURE.md).
 
 ## Interface
 - `[CodeCatalogModal.tsx] function CodeCatalogModal()` (modal pop-up hosting `../catalog/CodeCatalogView.tsx` and `../workbench/ModuleTestWorkbench.tsx`, triggered from `MenuBar` `'Aide'` / `'Marketplace'` submenus, `CommandPalette`, and `scoutraider:open-catalog`)

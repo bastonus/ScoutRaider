@@ -6,6 +6,8 @@ Ce dossier regroupe la documentation produit, technique, pédagogique et histori
 
 ## 🧭 Feuille de Route & Spécifications Actives
 
+- **[MARKETPLACE_UI_ARCHITECTURE.md](./MARKETPLACE_UI_ARCHITECTURE.md)** : **[NOUVEAU]** Architecture du hub Marketplace unifié (dispositions page / modale / sidebar / panneau), état `marketplace_nav`, sources de données et conventions du design system.
+- **[RELEASE_CHECKLIST.md](./RELEASE_CHECKLIST.md)** : **[NOUVEAU]** Procédure complète de préparation, tag, publication GitHub/Docker et vérification d'une release.
 - **[ROADMAP.md](./ROADMAP.md)** : Feuille de route produit et technique consolidée (objectifs court et moyen terme).
 - **[HUB_MODULE_STANDARD_SPECIFICATION.md](./HUB_MODULE_STANDARD_SPECIFICATION.md)** : **[NOUVEAU]** Spécification technique du standard de module v2.0 (format .zip, schéma de manifeste v2, typologie spatiale/altimétrique, compatibilité S3).
 - **[TRAMES_ET_DEPENDANCES.md](./TRAMES_ET_DEPENDANCES.md)** : **[NOUVEAU]** Spécification des Trames de Raid (ex-orchestrations), pédagogie scoute et graphe de dépendances déclaratives.

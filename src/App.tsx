@@ -380,6 +380,7 @@ function App() {
             <div style={{ flex: 1, minHeight: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column', overscrollBehavior: 'contain' }}>
               <UnifiedResourceHub
                 initialCategory="all"
+                disposition="modal"
                 isCompact={false}
                 onPreferencesOpen={() => {
                   setMobileMarketplaceOpen(false);

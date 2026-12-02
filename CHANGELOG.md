@@ -5,6 +5,42 @@ Tous les changements notables apportés à ce projet seront documentés dans ce 
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.0] - 2026-12-02
+
+### Marketplace unifiée, dispositions multiples & synchronisation des ressources
+
+#### Architecture unifiée de la Marketplace (`UnifiedResourceHub.tsx`)
+- **Quatre dispositions pilotées par le même hub** : `page` (grand écran depuis le menu Projets), `modal` (pop-up centrale 1260 px), `sidebar` (panneau docké à droite du studio) et `panel` (bibliothèques mono-catégorie : Codes, Cartes, Trames, Thèmes).
+- **En-tête intégré au hub** : logo Marketplace, retour, onglets de catégories avec dépassement (`CategoryOverflowBar`), recherche centrale, filtre/ralentisseur, bascule **Enregistrés (n)**, bouton d'agrandissement et de fermeture. Sur la page Electron, la barre reste déplaçable (`-webkit-app-region: drag`) tout en conservant les contrôles de fenêtre natifs à droite.
+- **Navigation partagée entre toutes les vues** : nouvel état `marketplace_nav` (`activeCategory`, `savedOnly`, `selectedCodeId`, `selectedResourceKey`, `searchQuery`, `proximityRefId`) et action `SET_MARKETPLACE_NAV`, afin qu'une recherche ou un détail ouvert dans la barre latérale soit retrouvé à l'identique dans la modale et sur la page.
+- **Recommandations de proximité** : tri par affinité (`marketplacePreviewPrefs`, `manifestAffinity`) et exploration « codes proches » depuis la fiche d'un module.
+
+#### Codes & énigmes (`CipherMarketplaceView.tsx`)
+- **Cartes `CipherModuleCard`** : aperçu réel (SVG, spécimen encodé, annexe), favori persistant, action **Insérer**, nature/famille, badges d'installation et infobulle historique.
+- **Fiche `CipherDetailView`** : barre supérieure fixe (retour, Enregistrer/Retirer, Insérer, fermer), carrousel d'aperçus (spécimen, annexe, encodage en direct), zone « Informations techniques », liens externes, et section **Codes proches**.
+- **Aperçus différés** (`LazyPreviewSlot`, `ScrollFadeRow`) pour limiter le coût de rendu des 400+ modules et conserver un scroll fluide.
+
+#### Données, bibliothèque & backend
+- **Connexion intelligente** : `CloudAuthService.listMarketplaceModules()` et `getUserLibrary()` alimentent les cartes communautaires ; `addToUserLibrary()` / `removeFromUserLibrary()` synchronisent les favoris. En cas d'API indisponible, le hub retombe proprement sur les ressources locales (modules, cartes IGN, moteurs de routage, trames, thèmes).
+- **Notation enrichie des trames et thèmes** : `PresetData` accepte `id`, `isCustom`, `stagesCount`, `maxDistanceKm`, `alternatingCiphers`, `constraints` ; `ThemeData` accepte `id`, `name` et `accent`. `PresetsManager.getAllPresets()` / `getPreset()` renvoient désormais les métadonnées complètes.
+- **Chronologie** : ajout de `parseEraToYear()` / `getModuleChronologyYear()` (`moduleHistoryCatalog.ts`) pour trier les modules par époque (Antiquité, Moyen Âge, Renaissance…).
+
+#### Panneaux, notifications & édition
+- **Panneaux latéraux refondus** : `RightSidebar` porte le titre Marketplace et délègue l'en-tête au hub ; `MarketplaceModal` masque son ancien header (`hideHeader`) pour laisser le hub gérer la mise en page ; `MarketplacePage` n'a plus de barre 56 px séparée et conserve les contrôles Electron.
+- **Notifications actionnables** : `Notification` supporte `success`, `actionLabel` et `onAction` ; `NotificationOverlay` affiche un bouton d'action (ex. **Annuler** après activation d'un fond de carte ou d'un thème) et un état de succès.
+- **Annexes en lecture seule** : `ModuleAnnexeBody` accepte `readOnly` pour les aperçus Marketplace (pas d'édition inline, pas de menu contextuel), tout en conservant l'édition complète dans le carnet.
+
+#### Design system & accessibilité
+- **Nouveaux jetons CSS** : `--neutral-active-*`, `--mkt-ref-green`, `--cta-green-*`, et bloc `MARKETPLACE SYSTEM` (cartes concentriques 12 → 8 → 6 px, onglets, recherche, skeleton, carrousels, focus visibles).
+- **Composants partagés** : `MarketplaceLogoIcon`, `CategoryOverflowBar`, `FamiliesOverflowBar`, `LazyPreviewSlot`, `ScrollFadeRow` ; ajout de `hideHeader` accessible au primitif `Modal` (`aria-label` de repli).
+- **Responsive** : bascule automatique bottom-sheet sur tablette/mobile, en-tête qui passe sur deux lignes, et conservation des cibles tactiles de 30 px minimum.
+
+#### Qualité & build
+- `npm run typecheck` : 0 erreur.
+- `npm run test` : 5 fichiers / 41 tests passés (`vitest run`).
+- `npm run build` : bundle Vite compilé avec succès (CSS Marketplace ajoutée, ~118 kB).
+- **Migration douce** : `marketplace_nav` est hydraté par défaut pour les documents existants et exclu de la sérialisation `.srdoc` (état de session, non persistant).
+
 ## [0.5.1] - 2026-12-02
 
 ### Carnet Text Studio, 370+ modules de chiffrement, Marketplace & Catalogue pop-up

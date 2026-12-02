@@ -1,26 +1,21 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
   ArrowRight,
-  BookOpen,
-  Check,
+  Bookmark,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Copy,
-  Download,
+  ChevronUp,
   ExternalLink,
-  ImagePlus,
-  Plus,
-  RotateCcw,
+  Filter,
+  Info,
   Search,
-  SlidersHorizontal,
-  Trash2,
-  Type,
   X,
 } from 'lucide-react';
 import {
   IMPLEMENTED_MODULES,
-  getCipherNature,
   getModuleSettingsSchema,
   getSennaarLanguages,
   getSennaarLanguageMeta,
@@ -36,109 +31,60 @@ import { isAnnexeDisabledForModule, getModuleAnnexeDefinition } from '../../logi
 import {
   MODULE_HISTORY_CATALOG,
   getMergedLinksForModule,
+  getModuleChronologyYear,
 } from '../../logic/moduleHistoryCatalog';
+import { type MarketplaceSlideKind } from '../../logic/marketplacePreviewPrefs';
 import {
-  buildOrderedSlides,
-  getAvailableSlidesForModule,
-  getEffectivePrimarySlide,
-  loadMarketplacePreviewPrefs,
-  saveMarketplacePreviewPrefs,
-  type MarketplacePreviewPrefsMap,
-  type MarketplaceSlideKind,
-  type ModuleMarketplacePreviewPref,
-} from '../../logic/marketplacePreviewPrefs';
-import {
-  CAPABILITY_FILTERS,
   COMPANION_FAMILIES,
-  NATURE_FILTERS,
   computeModuleAffinity,
   formatKeywordLabel,
-  formatNatureLabel,
   getModuleFamily,
   getModuleKeywords,
   getRelatedModules,
   getRelatedPlannedCatalogEntries,
-  matchesCapabilityFilter,
-  type CapabilityFilterId,
   type ManifestFamilyId,
-  type NatureFilterId,
 } from '../../logic/manifestAffinity';
-import { ALL_IMPLEMENTED_MODULE_IDS } from '../../logic/installedModules';
-import { RESOURCE_NEEDED_CATALOG_ENTRIES } from '../../modules/plannedCatalog';
-import { getMissingGraphicAnnexeSpec, hasMissingGraphicAnnexe } from '../../logic/annexeRegistry';
 import { ModuleAnnexeBody } from '../editor/AnnexeDrawer';
 import { CipherEncodedOutput } from '../editor/UnifiedCipherEditor';
 import { useResolvedTheme } from '../ui/ContextMenuLibrary';
 import {
-  copyPlainTextToClipboard,
-  resolveClassicLatinCopyText,
-  type CodeExportTarget,
-} from '../../logic/codeExport';
-import { CodeExportModal, HoverExportButton } from '../export/CodeExportModal';
+  CardGridSkeleton,
+  LazyPreviewSlot,
+  useProgressiveBatch,
+} from '../common/LazyPreviewSlot';
+import FamiliesOverflowBar from './FamiliesOverflowBar';
 
 interface CipherMarketplaceViewProps {
   installedModuleIds: ImplementedModuleId[];
   onToggleInstallModule: (moduleId: ImplementedModuleId) => void;
-  onInstallAllModules: () => void;
-  onSendToEditor: (
+  onInstallAllModules?: () => void;
+  onSendToEditor?: (
     moduleId: ImplementedModuleId,
     sampleText: string,
     vigenereKey: string,
   ) => void;
   onInsertToolIntoEditor: (moduleId: ImplementedModuleId, sampleText?: string) => void;
+  onTestModule?: (moduleId: ImplementedModuleId, label: string, sampleText?: string) => void;
+  embeddedHeader?: boolean;
+  compact?: boolean;
+  scrollContainerRef?: React.RefObject<HTMLDivElement | null>;
+  selectedModuleId?: ImplementedModuleId | null;
+  onOpenModuleDetail?: (moduleId: ImplementedModuleId) => void;
+  onCloseModuleDetail?: () => void;
+  externalReferenceModuleId?: ImplementedModuleId | '';
+  onExternalReferenceChange?: (refId: ImplementedModuleId | '') => void;
+  externalSearchQuery?: string;
+  onExternalSearchChange?: (query: string) => void;
+  externalFamilyFilter?: ManifestFamilyId | 'all';
+  onExternalFamilyChange?: (fam: ManifestFamilyId | 'all') => void;
+  externalSortMode?: MarketplaceSortMode;
+  onExternalSortModeChange?: (mode: MarketplaceSortMode) => void;
+  externalInstalledOnly?: boolean;
+  hideEmbeddedControls?: boolean;
+  onCloseModal?: () => void;
 }
 
-type MarketplaceSortMode = 'default' | 'capability' | 'alpha' | 'affinity';
-
-const CAPABILITY_LABELS: Record<ImplementedModuleInfo['dataCapability'], string> = {
-  alphabetic: 'Alphabétique',
-  numeric: 'Numérique',
-  alphanumeric: 'Alphanumérique',
-  symbolic_visual: 'Visuel & SVG',
-  map_path: 'Itinéraire',
-  elevation_profile: 'Altimétrie',
-  map_overview: 'Cartographie',
-};
-
-const CAROUSEL_FEATURED_IDS: ImplementedModuleId[] = [
-  'tengwar',
-  'noir_parler',
-  'cirth',
-  'moon_runes',
-  'templier',
-  'sceau_templiers',
-  'pigpen',
-  'rosicrucien',
-  'wizpen',
-  'cistercien',
-  'maritime',
-  'maya',
-  'morse',
-  'runes_futhark',
-  'ogham',
-  'braille',
-  'drapeaux',
-  'semaphore',
-  'dancing_men',
-  'dice_cipher',
-  'dorabella',
-  'fontana_cipher',
-  'mandalorian_mandoa',
-  'hexahue',
-  'klingon_piqad',
-  'aurebesh',
-  'star_wars_trade_code',
-  'gnommish',
-  'sheikah_botw',
-  'hylian_botw',
-  'gerudo',
-  'hylian_tp',
-  'hylian_ww',
-  'map_cipher',
-  'codage_vertical',
-  'vigenere',
-  'gilwell',
-];
+export type MarketplaceSortMode = 'default' | 'alpha' | 'date_asc' | 'date_desc' | 'affinity';
 
 const GRAPHIC_TOOL_IDS = new Set<string>([
   'gilwell',
@@ -146,6 +92,55 @@ const GRAPHIC_TOOL_IDS = new Set<string>([
   'apercu_carte',
   'carte_simple',
 ]);
+
+const SLIDE_KIND_LABELS: Record<MarketplaceSlideKind, string> = {
+  encoded: 'Encodé',
+  annexe: 'Annexe',
+  image: 'Image',
+};
+
+const DEFAULT_SPECIMEN_OPTS: EncodeOptions = {
+  maritimeMode: 'svg',
+  templierMode: 'svg',
+  drapeauxMode: 'svg',
+  semaphoreMode: 'svg',
+  dancingMenMode: 'svg',
+  diceCipherMode: 'origin_single',
+  diceRenderStyle: 'svg',
+  dorabellaMode: 'svg',
+  fontanaMode: 'svg',
+  mandalorianMode: 'svg',
+  hexahueMode: 'svg',
+  hexahueSpaceStyle: 'black',
+  klingonMode: 'svg',
+  klingonStyle: 'hasta',
+  aurebeshMode: 'svg',
+  aurebeshStyle: 'standard',
+  aurebeshDigraphs: true,
+  tradeCodeMode: 'svg',
+  gnommishMode: 'svg',
+  deadspaceMode: 'svg',
+  gerudoMode: 'svg',
+  sheikahMode: 'svg',
+  sheikahStyle: 'regular',
+  hylianBotwMode: 'svg',
+  hylianSsMode: 'svg',
+  hylianTpMode: 'svg',
+  hylianTpStyle: 'gcn_regular',
+  hylianWwMode: 'svg',
+  hylian64Mode: 'svg',
+  chineseVariant: 'classic',
+  chineseDigits: false,
+  chineseRotate90: false,
+  mapCipherMode: 'svg',
+  verticalStyle: 'courbes',
+  verticalDirection: 'rows_bottom_up',
+  verticalRotationMode: 'fixed_90',
+  verticalMaxRows: 0,
+  verticalRuledLines: false,
+  verticalMode: 'svg',
+  cirthFont: 'svg',
+};
 
 function renderGraphicToolPreviewSvg(modId: string, isDark: boolean): string | null {
   if (modId === 'gilwell') {
@@ -178,7 +173,7 @@ function renderGraphicToolPreviewSvg(modId: string, isDark: boolean): string | n
     const stroke = isDark ? '#E4E4E7' : '#1E293B';
     const muted = isDark ? '#A1A1AA' : '#475569';
     const border = isDark ? '#3F3F46' : '#CBD5E1';
-    const accent = '#3B82F6';
+    const accent = isDark ? '#F4F4F5' : '#0F172A';
     const title = modId === 'apercu_carte' ? 'CARTOUCHE IGN 1:25 000' : 'EXTRAIT SECTEUR A';
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 92" width="320" height="92" fill="none">
       <rect x="2" y="2" width="316" height="88" rx="8" stroke="${border}" stroke-width="1.2"/>
@@ -197,80 +192,46 @@ function renderGraphicToolPreviewSvg(modId: string, isDark: boolean): string | n
   return null;
 }
 
-function ImageWithFallback({
-  src,
-  alt,
-  height,
-  className = '',
-  style,
-}: {
-  src: string;
-  alt: string;
-  height?: number | string;
-  className?: string;
-  style?: React.CSSProperties;
-}) {
-  const [failed, setFailed] = useState(false);
-
-  if (failed || !src) {
-    return (
-      <div
-        className={className}
-        style={{
-          height: height ?? '100%',
-          width: '100%',
-          background:
-            'radial-gradient(circle at 25% 30%, rgba(37, 99, 235, 0.22), transparent 60%), linear-gradient(135deg, var(--bg-dark), var(--bg-surface))',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          color: 'var(--text-dim)',
-          fontSize: '12px',
-          ...style,
-        }}
-        aria-label={alt}
-      >
-        ScoutRaider Archive
-      </div>
-    );
-  }
-
-  return (
-    <img
-      src={src}
-      alt={alt}
-      referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
-      className={className}
-      style={{
-        width: '100%',
-        height: height ?? '100%',
-        objectFit: 'cover',
-        display: 'block',
-        ...style,
-      }}
-    />
-  );
+function isWideDiagramSvg(svg: string): boolean {
+  const wMatch = svg.match(/\bwidth="([0-9.]+)"/);
+  if (wMatch && Number(wMatch[1]) > 260) return true;
+  const vbMatch = svg.match(/\bviewBox="[0-9.\s-]+ ([0-9.]+) ([0-9.]+)"/);
+  if (vbMatch && Number(vbMatch[1]) > 260) return true;
+  return false;
 }
-
-const SLIDE_KIND_LABELS: Record<MarketplaceSlideKind, string> = {
-  encoded: 'Encodé',
-  annexe: 'Annexe',
-  image: 'Image',
-};
 
 function PreviewFitBox({
   children,
   allowWrap = false,
+  maxScale = 1,
+  contentKey,
 }: {
-  children: React.ReactNode;
+  children: React.ReactNode | ((wrapWidthPx: number) => React.ReactNode);
   allowWrap?: boolean;
+  maxScale?: number;
+  contentKey?: string | number;
 }) {
   const outerRef = useRef<HTMLDivElement | null>(null);
   const innerRef = useRef<HTMLDivElement | null>(null);
-  const [fit, setFit] = useState<{ scale: number; outerWidth: number }>({
+  const [fit, setFit] = useState<{ scale: number; wrapWidth: number }>({
     scale: 1,
-    outerWidth: 0,
+    wrapWidth: 320,
+  });
+  const fitRef = useRef(fit);
+  fitRef.current = fit;
+
+  const trackerRef = useRef<{
+    contentKey: string | number | undefined;
+    ow: number;
+    oh: number;
+    phase: 'measure' | 'settled' | 'reflowing';
+    adjusts: number;
+  }>({
+    contentKey,
+    ow: 0,
+    oh: 0,
+    phase: 'measure',
+    adjusts: 0,
   });
 
   useLayoutEffect(() => {
@@ -278,20 +239,109 @@ function PreviewFitBox({
     const inner = innerRef.current;
     if (!outer || !inner) return;
 
+    const quantizeWidth = (w: number) => Math.max(150, Math.floor(w / 4) * 4);
+    const quantizeScale = (s: number) => Math.max(0.18, Math.floor(s * 50) / 50);
+
     const recompute = () => {
       const ow = outer.clientWidth;
       const oh = outer.clientHeight;
       if (ow <= 0 || oh <= 0) return;
+
+      if (!allowWrap) {
+        const cw = Math.max(inner.scrollWidth, inner.offsetWidth);
+        const ch = Math.max(inner.scrollHeight, inner.offsetHeight);
+        if (cw <= 0 || ch <= 0) return;
+        const rawScale = Math.min(maxScale, (ow * 0.96) / cw, (oh * 0.94) / ch);
+        const nextScale = Math.max(0.18, Math.floor(rawScale * 1000) / 1000);
+        setFit((prev) =>
+          Math.abs(prev.scale - nextScale) < 0.002 && prev.wrapWidth === ow
+            ? prev
+            : { scale: nextScale, wrapWidth: ow },
+        );
+        return;
+      }
+
+      const tracker = trackerRef.current;
+      const sizeChanged = Math.abs(tracker.ow - ow) > 4 || Math.abs(tracker.oh - oh) > 4;
+      const keyChanged = tracker.contentKey !== contentKey;
+
+      if (tracker.ow === 0 || sizeChanged || keyChanged) {
+        tracker.contentKey = contentKey;
+        tracker.ow = ow;
+        tracker.oh = oh;
+        tracker.phase = 'measure';
+        tracker.adjusts = 0;
+        const baseWrap = quantizeWidth(ow);
+        if (
+          Math.abs(fitRef.current.scale - 1) > 0.015 ||
+          Math.abs(fitRef.current.wrapWidth - baseWrap) > 4
+        ) {
+          setFit({ scale: 1, wrapWidth: baseWrap });
+          return;
+        }
+      }
+
+      if (tracker.adjusts >= 6) return;
+
+      const cur = fitRef.current;
       const cw = Math.max(inner.scrollWidth, inner.offsetWidth);
       const ch = Math.max(inner.scrollHeight, inner.offsetHeight);
       if (cw <= 0 || ch <= 0) return;
-      const rawScale = Math.min(1, ow / cw, oh / ch);
-      const nextScale = Math.max(0.18, Math.floor(rawScale * 1000) / 1000);
-      setFit((prev) =>
-        Math.abs(prev.scale - nextScale) < 0.002 && Math.abs(prev.outerWidth - ow) < 1
-          ? prev
-          : { scale: nextScale, outerWidth: ow },
-      );
+
+      const fitsWidth = cw * cur.scale <= ow + 2;
+      const fitsHeight = ch * cur.scale <= oh + 2;
+
+      if (fitsWidth && fitsHeight) {
+        if (tracker.phase === 'measure' && maxScale > 1.05) {
+          // If it's a single wide horizontal strip with vertical room left, try a soft wrap first
+          // while preserving a reasonable minimum line width (never 1-token skinny columns).
+          if (
+            ch < oh * 0.42 &&
+            cw > ow * 0.62 &&
+            cur.wrapWidth > Math.max(156, Math.floor(ow * 0.68))
+          ) {
+            const softWrap = quantizeWidth(Math.max(ow * 0.64, cw * 0.56));
+            if (softWrap < cur.wrapWidth - 12) {
+              tracker.phase = 'reflowing';
+              tracker.adjusts += 1;
+              setFit({ scale: 1, wrapWidth: softWrap });
+              return;
+            }
+          }
+
+          // Upscale smoothly up to maxScale without shrinking wrapWidth below 150px
+          const targetMax = Math.min(maxScale, (ow * 0.94) / cw, (oh * 0.9) / ch);
+          const upScale = quantizeScale(targetMax);
+          if (upScale > 1.06) {
+            const targetWrap = quantizeWidth(Math.max(cw, Math.min(cur.wrapWidth, ow / upScale)));
+            const safeScale = quantizeScale(Math.min(upScale, (ow * 0.96) / Math.max(cw, 1), (oh * 0.94) / Math.max(ch, 1)));
+            tracker.phase = 'settled';
+            tracker.adjusts += 1;
+            setFit({ scale: Math.max(1, safeScale), wrapWidth: targetWrap });
+            return;
+          }
+        }
+        tracker.phase = 'settled';
+        return;
+      }
+
+      // Overflowed container: compute smaller scale and allow wider unscaled line width
+      tracker.phase = 'reflowing';
+      const vertTarget = fitsHeight ? cur.scale : (oh * 0.94) / ch;
+      const horizTarget = fitsWidth ? cur.scale : (ow * 0.96) / cw;
+      let quantizedScale = quantizeScale(Math.min(cur.scale, vertTarget, horizTarget));
+      if (quantizedScale >= cur.scale - 0.005 && cur.scale > 0.18) {
+        quantizedScale = Math.max(0.18, Math.round((cur.scale - 0.05) * 50) / 50);
+      }
+      const nextWrapWidth = quantizeWidth(ow / quantizedScale);
+
+      if (
+        Math.abs(quantizedScale - cur.scale) >= 0.015 ||
+        Math.abs(nextWrapWidth - cur.wrapWidth) >= 4
+      ) {
+        tracker.adjusts += 1;
+        setFit({ scale: quantizedScale, wrapWidth: nextWrapWidth });
+      }
     };
 
     recompute();
@@ -299,7 +349,10 @@ function PreviewFitBox({
     ro.observe(outer);
     ro.observe(inner);
     return () => ro.disconnect();
-  }, [children, allowWrap]);
+  }, [allowWrap, maxScale, contentKey, fit.scale, fit.wrapWidth]);
+
+  const renderedChildren =
+    typeof children === 'function' ? children(fit.wrapWidth) : children;
 
   return (
     <div
@@ -317,38 +370,35 @@ function PreviewFitBox({
       <div
         ref={innerRef}
         style={{
-          width: allowWrap ? (fit.outerWidth > 0 ? `${fit.outerWidth}px` : '100%') : 'max-content',
+          width: allowWrap ? 'fit-content' : 'max-content',
+          maxWidth: allowWrap ? `${fit.wrapWidth}px` : undefined,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           overflowWrap: allowWrap ? 'anywhere' : undefined,
-          transform: fit.scale < 0.999 ? `scale(${fit.scale})` : undefined,
+          transform: Math.abs(fit.scale - 1) > 0.002 ? `scale(${fit.scale})` : undefined,
           transformOrigin: 'center center',
           flexShrink: 0,
         }}
       >
-        {children}
+        {renderedChildren}
       </div>
     </div>
   );
 }
 
-function isWideDiagramSvg(svg: string): boolean {
-  const wMatch = svg.match(/\bwidth="([0-9.]+)"/);
-  if (wMatch && Number(wMatch[1]) > 260) return true;
-  const vbMatch = svg.match(/\bviewBox="[0-9.\s-]+ ([0-9.]+) ([0-9.]+)"/);
-  if (vbMatch && Number(vbMatch[1]) > 260) return true;
-  return false;
-}
-
 function EncodedSpecimenPreview({
   mod,
   sampleText,
+  encodeOptsOverride,
   isDark,
+  maxScale = 1,
 }: {
   mod: ImplementedModuleInfo;
   sampleText: string;
+  encodeOptsOverride?: EncodeOptions;
   isDark: boolean;
+  maxScale?: number;
 }) {
   const graphicSvg = useMemo(
     () => (GRAPHIC_TOOL_IDS.has(mod.id) ? renderGraphicToolPreviewSvg(mod.id, isDark) : null),
@@ -357,7 +407,7 @@ function EncodedSpecimenPreview({
 
   if (graphicSvg) {
     return (
-      <PreviewFitBox>
+      <PreviewFitBox maxScale={maxScale} contentKey={`${mod.id}:graphic:${isDark}:${maxScale}`}>
         <div
           className="sr-marketplace-svg-thumb"
           style={{
@@ -372,58 +422,30 @@ function EncodedSpecimenPreview({
     );
   }
 
+  const baseOpts: EncodeOptions = encodeOptsOverride ?? {
+    ...DEFAULT_SPECIMEN_OPTS,
+    key: mod.id === 'vigenere' ? 'MOUSTACHE' : undefined,
+    tengwarFont: mod.id === 'noir_parler' ? 'svg_ring' : 'svg',
+  };
+
   return (
-    <PreviewFitBox allowWrap={mod.renderType === 'text'}>
-      <CipherEncodedOutput
-        moduleId={mod.id}
-        clearText={sampleText}
-        encodeOpts={{
-          key: mod.id === 'vigenere' ? 'MOUSTACHE' : undefined,
-          maritimeMode: 'svg',
-          templierMode: 'svg',
-          drapeauxMode: 'svg',
-          semaphoreMode: 'svg',
-          dancingMenMode: 'svg',
-          diceCipherMode: 'origin_single',
-          diceRenderStyle: 'svg',
-          dorabellaMode: 'svg',
-          fontanaMode: 'svg',
-          mandalorianMode: 'svg',
-          hexahueMode: 'svg',
-          hexahueSpaceStyle: 'black',
-          klingonMode: 'svg',
-          klingonStyle: 'hasta',
-          aurebeshMode: 'svg',
-          aurebeshStyle: 'standard',
-          aurebeshDigraphs: true,
-          tradeCodeMode: 'svg',
-          gnommishMode: 'svg',
-          deadspaceMode: 'svg',
-          gerudoMode: 'svg',
-          sheikahMode: 'svg',
-          sheikahStyle: 'regular',
-          hylianBotwMode: 'svg',
-          hylianSsMode: 'svg',
-          hylianTpMode: 'svg',
-          hylianTpStyle: 'gcn_regular',
-          hylianWwMode: 'svg',
-          hylian64Mode: 'svg',
-          chineseVariant: 'classic',
-          chineseDigits: false,
-          chineseRotate90: false,
-          mapCipherMode: 'svg',
-          verticalStyle: 'courbes',
-          verticalDirection: 'rows_bottom_up',
-          verticalRotationMode: 'fixed_90',
-          verticalMaxRows: 0,
-          verticalRuledLines: false,
-          verticalMode: 'svg',
-          tengwarFont: mod.id === 'noir_parler' ? 'svg_ring' : 'svg',
-          cirthFont: 'svg',
-        }}
-        effectiveView="participant"
-        textAlign="center"
-      />
+    <PreviewFitBox
+      allowWrap
+      maxScale={maxScale}
+      contentKey={`${mod.id}:${sampleText}:${maxScale}:${JSON.stringify(baseOpts)}`}
+    >
+      {(wrapWidthPx) => (
+        <CipherEncodedOutput
+          moduleId={mod.id}
+          clearText={sampleText}
+          encodeOpts={{
+            ...baseOpts,
+            maxSvgWordWidthPx: Math.max(140, wrapWidthPx - 8),
+          }}
+          effectiveView="participant"
+          textAlign="center"
+        />
+      )}
     </PreviewFitBox>
   );
 }
@@ -431,63 +453,30 @@ function EncodedSpecimenPreview({
 function AnnexeVisualPreview({
   mod,
   compact = false,
+  maxScale = 1,
+  isDark = true,
 }: {
   mod: ImplementedModuleInfo;
   compact?: boolean;
+  maxScale?: number;
+  isDark?: boolean;
 }) {
+  const annexeGreen = isDark ? '#ABF1BA' : '#15803D';
   const annexeDef = useMemo(
     () =>
       !isAnnexeDisabledForModule(mod.id)
         ? getModuleAnnexeDefinition(
             mod.id,
             {
+              ...DEFAULT_SPECIMEN_OPTS,
               key: mod.id === 'vigenere' ? 'MOUSTACHE' : undefined,
-              maritimeMode: 'svg',
-              templierMode: 'svg',
-              drapeauxMode: 'svg',
-              semaphoreMode: 'svg',
-              dancingMenMode: 'svg',
-              diceCipherMode: 'origin_single',
-              diceRenderStyle: 'svg',
-              dorabellaMode: 'svg',
-              fontanaMode: 'svg',
-              mandalorianMode: 'svg',
-              hexahueMode: 'svg',
-              hexahueSpaceStyle: 'black',
-              klingonMode: 'svg',
-              klingonStyle: 'hasta',
-              aurebeshMode: 'svg',
-              aurebeshStyle: 'standard',
-              aurebeshDigraphs: true,
-              tradeCodeMode: 'svg',
-              gnommishMode: 'svg',
-              deadspaceMode: 'svg',
-              gerudoMode: 'svg',
-              sheikahMode: 'svg',
-              sheikahStyle: 'regular',
-              hylianBotwMode: 'svg',
-              hylianSsMode: 'svg',
-              hylianTpMode: 'svg',
-              hylianTpStyle: 'gcn_regular',
-              hylianWwMode: 'svg',
-              hylian64Mode: 'svg',
-              chineseVariant: 'classic',
-              chineseDigits: false,
-              chineseRotate90: false,
-              mapCipherMode: 'svg',
-              verticalStyle: 'courbes',
-              verticalDirection: 'rows_bottom_up',
-              verticalRotationMode: 'fixed_90',
-              verticalRuledLines: false,
-              verticalMode: 'svg',
               tengwarFont: mod.id === 'noir_parler' ? 'svg_ring' : 'svg',
-              cirthFont: 'svg',
             },
             {},
-            { annexeColorMode: 'by_module' },
+            { annexeColorMode: 'single', accentColor: annexeGreen },
           )
         : null,
-    [mod.id],
+    [mod.id, annexeGreen],
   );
 
   if (!annexeDef) return null;
@@ -496,17 +485,18 @@ function AnnexeVisualPreview({
     const firstIsWide = isWideDiagramSvg(annexeDef.diagramSvgs[0].svg);
     const slice = firstIsWide
       ? annexeDef.diagramSvgs.slice(0, 1)
-      : annexeDef.diagramSvgs.slice(0, compact ? 3 : 4);
+      : annexeDef.diagramSvgs.slice(0, maxScale > 1 ? 8 : compact ? 3 : 4);
     return (
-      <PreviewFitBox>
+      <PreviewFitBox maxScale={maxScale}>
         <div
           className="sr-annexe-diagram-grid"
           style={{
-            flexWrap: 'nowrap',
+            flexWrap: maxScale > 1 ? 'wrap' : 'nowrap',
             width: 'max-content',
+            maxWidth: maxScale > 1 ? '640px' : undefined,
             justifyContent: 'center',
             alignItems: 'center',
-            gap: compact ? '8px' : '10px',
+            gap: compact ? '8px' : '12px',
             color: 'var(--text-primary)',
           }}
         >
@@ -528,7 +518,7 @@ function AnnexeVisualPreview({
 
   if (annexeDef.diagramSvg) {
     return (
-      <PreviewFitBox>
+      <PreviewFitBox maxScale={maxScale}>
         <div
           className="sr-annexe-diagram"
           style={{
@@ -546,15 +536,16 @@ function AnnexeVisualPreview({
   }
 
   if (annexeDef.svgItems && annexeDef.svgItems.length > 0) {
-    const slice = annexeDef.svgItems.slice(0, compact ? 5 : 6);
+    const slice = annexeDef.svgItems.slice(0, maxScale > 1 ? 14 : compact ? 5 : 6);
     return (
-      <PreviewFitBox>
+      <PreviewFitBox maxScale={maxScale}>
         <div
           style={{
             display: 'flex',
             alignItems: 'flex-end',
             justifyContent: 'center',
-            flexWrap: 'nowrap',
+            flexWrap: maxScale > 1 ? 'wrap' : 'nowrap',
+            maxWidth: maxScale > 1 ? '520px' : undefined,
             gap: compact ? '8px' : '10px',
           }}
         >
@@ -585,11 +576,11 @@ function AnnexeVisualPreview({
   }
 
   if (annexeDef.gridRows && annexeDef.gridRows.length > 0) {
-    const maxRows = compact ? 4 : 5;
-    const maxCols = compact ? 6 : 7;
+    const maxRows = maxScale > 1 ? 10 : compact ? 4 : 5;
+    const maxCols = maxScale > 1 ? 12 : compact ? 6 : 7;
     const rowSlice = annexeDef.gridRows.slice(0, maxRows);
     return (
-      <PreviewFitBox>
+      <PreviewFitBox maxScale={maxScale}>
         <table
           className="font-mono tabular-nums"
           style={{
@@ -616,7 +607,7 @@ function AnnexeVisualPreview({
                           rIdx === 0 && cIdx === 0
                             ? 'var(--text-dim)'
                             : isHeader
-                              ? 'var(--accent-hover)'
+                              ? 'var(--text-primary)'
                               : 'var(--text-primary)',
                         background: isHeader ? 'var(--bg-surface)' : 'transparent',
                       }}
@@ -634,9 +625,9 @@ function AnnexeVisualPreview({
   }
 
   if (annexeDef.pairs && annexeDef.pairs.length > 0) {
-    const slice = annexeDef.pairs.slice(0, compact ? 6 : 8);
+    const slice = annexeDef.pairs.slice(0, maxScale > 1 ? 16 : compact ? 6 : 8);
     return (
-      <PreviewFitBox allowWrap>
+      <PreviewFitBox allowWrap maxScale={maxScale}>
         <div
           style={{
             display: 'flex',
@@ -678,7 +669,7 @@ function AnnexeVisualPreview({
 
   const noteText = annexeDef.notes?.[0] || annexeDef.subtitle;
   return (
-    <PreviewFitBox allowWrap>
+    <PreviewFitBox allowWrap maxScale={maxScale}>
       <div
         style={{
           display: 'flex',
@@ -708,211 +699,363 @@ function AnnexeVisualPreview({
   );
 }
 
-function CardPreviewCarousel({
-  mod,
-  sampleText,
-  imageAlt,
-  isDark,
-  pref,
-  height = 148,
-  compact = false,
-}: {
-  mod: ImplementedModuleInfo;
-  sampleText: string;
-  imageAlt: string;
-  isDark: boolean;
-  pref?: ModuleMarketplacePreviewPref;
-  height?: number;
-  compact?: boolean;
-}) {
-  const slides = useMemo(() => buildOrderedSlides(mod.id, pref), [mod.id, pref]);
-  const [slideIdx, setSlideIdx] = useState(0);
-  const primarySlide = slides[0];
-
-  useEffect(() => {
-    setSlideIdx(0);
-  }, [primarySlide, slides.length]);
-
-  const safeIdx = slideIdx < slides.length ? slideIdx : 0;
-  const activeSlide = slides[safeIdx];
-  const hasMultiple = slides.length > 1;
-
-  const stepSlide = (dir: -1 | 1, e: React.MouseEvent) => {
-    e.stopPropagation();
-    setSlideIdx((prev) => (prev + dir + slides.length) % slides.length);
-  };
-
-  return (
-    <div
-      style={{
-        position: 'relative',
-        height: `${height}px`,
-        background: 'var(--bg-dark)',
-        borderBottom: compact ? 'none' : '1px solid var(--border-subtle)',
-        border: compact ? '1px solid var(--border-subtle)' : undefined,
-        borderRadius: compact ? '8px' : undefined,
-        overflow: 'hidden',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding:
-          activeSlide === 'image'
-            ? 0
-            : compact
-              ? `10px 34px ${hasMultiple ? 22 : 10}px`
-              : `12px 38px ${hasMultiple ? 24 : 12}px`,
-      }}
-    >
-      {activeSlide === 'image' && pref?.customImage ? (
-        <ImageWithFallback
-          src={pref.customImage}
-          alt={imageAlt}
-          height={`${height}px`}
-        />
-      ) : activeSlide === 'annexe' ? (
-        <AnnexeVisualPreview mod={mod} compact={compact} />
-      ) : (
-        <EncodedSpecimenPreview
-          mod={mod}
-          sampleText={sampleText}
-          isDark={isDark}
-        />
-      )}
-
-      {hasMultiple && (
-        <>
-          <button
-            type="button"
-            onClick={(e) => stepSlide(-1, e)}
-            aria-label={`Aperçu précédent pour ${mod.label}`}
-            style={{
-              position: 'absolute',
-              left: '6px',
-              top: '50%',
-              transform: 'translateY(-50%)',
-              width: '24px',
-              height: '24px',
-              borderRadius: '9999px',
-              border: '1px solid var(--border-subtle)',
-              background:
-                activeSlide === 'image' ? 'rgba(9, 9, 11, 0.65)' : 'var(--bg-surface)',
-              color: activeSlide === 'image' ? '#FAFAFA' : 'var(--text-secondary)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              cursor: 'pointer',
-              padding: 0,
-            }}
-          >
-            <ChevronLeft size={13} />
-          </button>
-          <button
-            type="button"
-            onClick={(e) => stepSlide(1, e)}
-            aria-label={`Aperçu suivant pour ${mod.label}`}
-            style={{
-              position: 'absolute',
-              right: '6px',
-              top: '50%',
-              transform: 'translateY(-50%)',
-              width: '24px',
-              height: '24px',
-              borderRadius: '9999px',
-              border: '1px solid var(--border-subtle)',
-              background:
-                activeSlide === 'image' ? 'rgba(9, 9, 11, 0.65)' : 'var(--bg-surface)',
-              color: activeSlide === 'image' ? '#FAFAFA' : 'var(--text-secondary)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              cursor: 'pointer',
-              padding: 0,
-            }}
-          >
-            <ChevronRight size={13} />
-          </button>
-
-          <div
-            style={{
-              position: 'absolute',
-              bottom: '6px',
-              left: '50%',
-              transform: 'translateX(-50%)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '5px',
-              padding: activeSlide === 'image' ? '3px 6px' : '2px 4px',
-              borderRadius: '9999px',
-              background: activeSlide === 'image' ? 'rgba(9, 9, 11, 0.55)' : 'transparent',
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            {slides.map((kind, idx) => (
-              <button
-                key={kind}
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setSlideIdx(idx);
-                }}
-                aria-label={`Afficher ${SLIDE_KIND_LABELS[kind]}`}
-                title={SLIDE_KIND_LABELS[kind]}
-                style={{
-                  width: idx === safeIdx ? '14px' : '6px',
-                  height: '6px',
-                  borderRadius: '9999px',
-                  border: 'none',
-                  padding: 0,
-                  cursor: 'pointer',
-                  background:
-                    idx === safeIdx
-                      ? 'var(--accent-hover)'
-                      : activeSlide === 'image'
-                        ? 'rgba(255,255,255,0.45)'
-                        : 'var(--border-strong)',
-                  transition: 'width 140ms ease, background-color 140ms ease',
-                }}
-              />
-            ))}
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
-
-function ToolDetailModal({
+/**
+ * Standardized single-block full-size card shared across all dispositions (Modal, Page, Sidebar, Panels, and Related Codes).
+ */
+export function CipherModuleCard({
   mod,
   isInstalled,
   isDark,
-  previewPref,
-  onUpdatePreviewPref,
-  onClose,
+  highlighted = false,
+  isReference = false,
+  showEraSubtitle = false,
+  badgeText,
+  badgeTooltip,
+  onOpen,
   onToggleInstall,
-  onInsertIntoEditor,
-  onSelectModule,
-  onExploreProximity,
+  onInsert,
 }: {
   mod: ImplementedModuleInfo;
   isInstalled: boolean;
   isDark: boolean;
-  previewPref?: ModuleMarketplacePreviewPref;
-  onUpdatePreviewPref: (next: ModuleMarketplacePreviewPref) => void;
+  compact?: boolean;
+  highlighted?: boolean;
+  isReference?: boolean;
+  showEraSubtitle?: boolean;
+  badgeText?: string;
+  badgeTooltip?: string;
+  onOpen: () => void;
+  onToggleInstall?: () => void;
+  onInsert: (sample: string) => void;
+  onTest?: (sample: string) => void;
+}) {
+  const profile = MODULE_HISTORY_CATALOG[mod.id];
+  const [badgeHoverRect, setBadgeHoverRect] = useState<DOMRect | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const justDraggedRef = useRef(false);
+
+  const tooltipLabel = isReference
+    ? 'Code de référence pour le tri par proximité'
+    : badgeTooltip;
+
+  return (
+    <article
+      role="button"
+      tabIndex={0}
+      draggable
+      data-active={highlighted ? 'true' : 'false'}
+      data-reference={isReference ? 'true' : 'false'}
+      className="sr-marketplace-card"
+      onDragStart={(e) => {
+        setIsDragging(true);
+        justDraggedRef.current = true;
+        e.dataTransfer.setData('application/x-scoutraider-module', mod.id);
+        e.dataTransfer.setData(
+          'application/x-scoutraider-resource',
+          JSON.stringify({
+            kind: 'code',
+            id: mod.id,
+            name: mod.label,
+            sampleClear: profile?.sampleClear || 'SCOUT',
+          }),
+        );
+        e.dataTransfer.setData('text/plain', mod.label);
+        e.dataTransfer.effectAllowed = 'copy';
+        try {
+          e.dataTransfer.setDragImage(e.currentTarget, 24, 24);
+        } catch {}
+      }}
+      onDragEnd={() => {
+        setIsDragging(false);
+        requestAnimationFrame(() => {
+          justDraggedRef.current = false;
+        });
+      }}
+      onClick={() => {
+        if (justDraggedRef.current) return;
+        onOpen();
+      }}
+      onKeyDown={(e) => {
+        if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          onOpen();
+        }
+      }}
+      style={{
+        cursor: isDragging ? 'grabbing' : 'grab',
+        opacity: isDragging ? 0.62 : 1,
+        display: 'flex',
+        flexDirection: 'column',
+      }}
+    >
+      {/* Reserved HTML/SVG specimen frame (uniform 136px height across every disposition) */}
+      <div
+        style={{
+          position: 'relative',
+          height: '136px',
+          width: '100%',
+          background: 'var(--bg-dark)',
+          borderBottom: '1px solid var(--border-subtle)',
+          overflow: 'hidden',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: isReference || badgeText ? '30px 14px 10px' : '22px 14px 12px',
+          flexShrink: 0,
+        }}
+      >
+        {isReference ? (
+          <span
+            tabIndex={0}
+            aria-label="Code de référence pour le tri par proximité"
+            onMouseEnter={(e) => setBadgeHoverRect(e.currentTarget.getBoundingClientRect())}
+            onMouseLeave={() => setBadgeHoverRect(null)}
+            onFocus={(e) => setBadgeHoverRect(e.currentTarget.getBoundingClientRect())}
+            onBlur={() => setBadgeHoverRect(null)}
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              position: 'absolute',
+              top: '8px',
+              left: '8px',
+              zIndex: 2,
+              height: '24px',
+              display: 'inline-flex',
+              alignItems: 'center',
+              fontSize: '11px',
+              fontWeight: 600,
+              letterSpacing: '-0.01em',
+              lineHeight: 1,
+              padding: '0 8px',
+              borderRadius: '6px',
+              color: 'var(--neutral-active-text)',
+              background: 'var(--neutral-active-bg)',
+              border: '1px solid var(--neutral-active-border)',
+              cursor: 'help',
+            }}
+          >
+            Référence
+          </span>
+        ) : badgeText ? (
+          <span
+            className="font-mono tabular-nums"
+            tabIndex={tooltipLabel ? 0 : undefined}
+            aria-label={tooltipLabel || badgeText}
+            onMouseEnter={(e) =>
+              tooltipLabel && setBadgeHoverRect(e.currentTarget.getBoundingClientRect())
+            }
+            onMouseLeave={() => setBadgeHoverRect(null)}
+            onFocus={(e) =>
+              tooltipLabel && setBadgeHoverRect(e.currentTarget.getBoundingClientRect())
+            }
+            onBlur={() => setBadgeHoverRect(null)}
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              position: 'absolute',
+              top: '10px',
+              left: '12px',
+              fontSize: '14px',
+              fontWeight: 700,
+              letterSpacing: '-0.02em',
+              lineHeight: 1,
+              color: 'var(--text-secondary)',
+              cursor: tooltipLabel ? 'help' : undefined,
+              zIndex: 2,
+            }}
+          >
+            {badgeText}
+          </span>
+        ) : null}
+
+        {badgeHoverRect &&
+          tooltipLabel &&
+          typeof document !== 'undefined' &&
+          createPortal(
+            <div
+              role="tooltip"
+              style={{
+                position: 'fixed',
+                top: `${Math.min(window.innerHeight - 36, badgeHoverRect.bottom + 6)}px`,
+                left: `${Math.max(8, Math.min(badgeHoverRect.left, window.innerWidth - 280))}px`,
+                maxWidth: '272px',
+                padding: '5px 8px',
+                borderRadius: '6px',
+                background: 'var(--tooltip-bg)',
+                border: '1px solid var(--tooltip-border)',
+                color: 'var(--tooltip-text)',
+                fontSize: '11.5px',
+                fontWeight: 500,
+                lineHeight: 1.35,
+                boxShadow: 'var(--shadow-md)',
+                pointerEvents: 'none',
+                zIndex: 10000010,
+              }}
+            >
+              {tooltipLabel}
+            </div>,
+            document.body,
+          )}
+
+        <div
+          style={{
+            position: 'absolute',
+            top: '8px',
+            right: '8px',
+            zIndex: 3,
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '5px',
+          }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="sr-card-hover-actions">
+            <button
+              type="button"
+              onClick={() => onInsert(profile.sampleClear)}
+              className="sr-btn-primary"
+              style={{
+                height: '26px',
+                fontSize: '11px',
+                padding: '0 8px',
+                borderRadius: '6px',
+              }}
+            >
+              <span>Insérer</span>
+              <ArrowRight size={12} aria-hidden="true" />
+            </button>
+
+            {onToggleInstall && !isInstalled && (
+              <button
+                type="button"
+                onClick={onToggleInstall}
+                aria-pressed={false}
+                aria-label={`Enregistrer ${mod.label}`}
+                title={`Enregistrer ${mod.label}`}
+                className="sr-card-bookmark-btn"
+                data-saved="false"
+              >
+                <Bookmark size={13} aria-hidden="true" />
+              </button>
+            )}
+          </div>
+
+          {onToggleInstall && isInstalled && (
+            <button
+              type="button"
+              onClick={onToggleInstall}
+              aria-pressed={true}
+              aria-label={`Retirer ${mod.label} des enregistrés`}
+              title="Enregistré — cliquer pour retirer"
+              className="sr-card-bookmark-btn"
+              data-saved="true"
+            >
+              <Bookmark size={13} fill="currentColor" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+
+        <LazyPreviewSlot>
+          <EncodedSpecimenPreview
+            mod={mod}
+            sampleText={profile.sampleClear}
+            isDark={isDark}
+            maxScale={1.65}
+          />
+        </LazyPreviewSlot>
+      </div>
+
+      <div
+        style={{
+          padding: '14px 16px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '6px',
+          flex: 1,
+        }}
+      >
+        <h3
+          style={{
+            margin: 0,
+            fontSize: '16px',
+            fontWeight: 700,
+            letterSpacing: '-0.02em',
+            lineHeight: 1.25,
+            color: 'var(--text-primary)',
+          }}
+        >
+          {mod.label}
+        </h3>
+
+        {showEraSubtitle && profile?.era && (
+          <div
+            className="sr-mkt-clamp-1"
+            style={{
+              fontSize: '11px',
+              lineHeight: 1.35,
+              color: 'var(--text-dim)',
+              fontWeight: 500,
+            }}
+          >
+            {profile.era}
+          </div>
+        )}
+
+        <p
+          className="sr-mkt-clamp-2"
+          style={{
+            margin: 0,
+            fontSize: '12.5px',
+            lineHeight: 1.5,
+            color: 'var(--text-secondary)',
+          }}
+        >
+          {profile.shortHistory}
+        </p>
+      </div>
+    </article>
+  );
+}
+
+/**
+ * Detail View:
+ * - Fixed window-aligned top bar outside scroll area: discrete icon-only [←] on left (+ title revealed once Hero h2 scrolls out of view), [Installer] [Insérer] [X] on right
+ * - Hero: 3:2 Preview box (Encodé / Annexe carousel arrows & dots, floating input docked above carousel dots) on left; Title + (i) specs popover + history + principle & links on right
+ * - Below Hero: divider + Index content directly (no "Index" title), divider + Codes proches ("Voir tous" button, full-size cards with top-left affinity percentage)
+ */
+export function CipherDetailView({
+  mod,
+  isInstalled,
+  installedIds,
+  isDark,
+  compact = false,
+  onClose,
+  onToggleInstall,
+  onToggleInstallModuleById,
+  onInsertIntoEditor,
+  onInsertRelatedModule,
+  onSelectModule,
+  onExploreProximity,
+  onCloseModal,
+}: {
+  mod: ImplementedModuleInfo;
+  isInstalled: boolean;
+  installedIds?: Set<string>;
+  isDark: boolean;
+  compact?: boolean;
   onClose: () => void;
   onToggleInstall: () => void;
+  onToggleInstallModuleById?: (moduleId: ImplementedModuleId) => void;
   onInsertIntoEditor: (sampleText: string) => void;
+  onInsertRelatedModule?: (moduleId: ImplementedModuleId, sampleText: string) => void;
   onSelectModule: (moduleId: ImplementedModuleId) => void;
   onExploreProximity: (moduleId: ImplementedModuleId) => void;
+  onCloseModal?: () => void;
 }) {
-  const imageInputRef = useRef<HTMLInputElement | null>(null);
-  const availableSlides = useMemo(
-    () => getAvailableSlidesForModule(mod.id, previewPref),
-    [mod.id, previewPref],
+  const hasAnnexe = !isAnnexeDisabledForModule(mod.id);
+  const availableSlides = useMemo<MarketplaceSlideKind[]>(
+    () => (hasAnnexe ? ['encoded', 'annexe'] : ['encoded']),
+    [hasAnnexe],
   );
-  const effectivePrimarySlide = useMemo(
-    () => getEffectivePrimarySlide(mod.id, previewPref),
-    [mod.id, previewPref],
-  );
+
   const profile = MODULE_HISTORY_CATALOG[mod.id];
   const links = useMemo(() => getMergedLinksForModule(mod.id), [mod.id]);
   const manifestKeywords = useMemo(() => getModuleKeywords(mod.id), [mod.id]);
@@ -924,34 +1067,112 @@ function ToolDetailModal({
     [moduleFamily],
   );
 
+  const defaultOffset =
+    mod.id === 'avocat' ? 10 : mod.id === 'cassis' ? 21 : mod.id === 'cesar_rot13' ? 13 : 3;
   const [demoText, setDemoText] = useState(profile.sampleClear);
+  const [draftText, setDraftText] = useState(profile.sampleClear);
   const [vigenereKey, setVigenereKey] = useState('MOUSTACHE');
-  const [caesarOffset, setCaesarOffset] = useState(
-    mod.id === 'avocat' ? 10 : mod.id === 'cassis' ? 21 : mod.id === 'cesar_rot13' ? 13 : 3,
-  );
+  const [draftKey, setDraftKey] = useState('MOUSTACHE');
+  const [caesarOffset, setCaesarOffset] = useState(defaultOffset);
+  const [draftOffset, setDraftOffset] = useState(defaultOffset);
   const [sennaarLang, setSennaarLang] = useState<SennaarLanguageId>('devotees');
   const [sennaarGrammar, setSennaarGrammar] = useState<'authentic' | 'literal'>('authentic');
-  const [activeSlide, setActiveSlide] = useState<MarketplaceSlideKind>(effectivePrimarySlide);
-  const [copied, setCopied] = useState(false);
-  const [exportTarget, setExportTarget] = useState<CodeExportTarget | null>(null);
+  const [activeSlide, setActiveSlide] = useState<MarketplaceSlideKind>('encoded');
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [infoOpen, setInfoOpen] = useState(false);
+  const [infoPos, setInfoPos] = useState<{ top: number; left: number; width: number }>({
+    top: 80,
+    left: 24,
+    width: 320,
+  });
+  const [heroTitleVisible, setHeroTitleVisible] = useState(true);
+  const infoButtonRef = useRef<HTMLButtonElement | null>(null);
+  const infoDialogRef = useRef<HTMLDivElement | null>(null);
+  const detailScrollRef = useRef<HTMLDivElement | null>(null);
+  const heroTitleRef = useRef<HTMLHeadingElement | null>(null);
 
   useEffect(() => {
     setDemoText(profile.sampleClear);
-    setActiveSlide(effectivePrimarySlide);
-  }, [mod.id, profile.sampleClear, effectivePrimarySlide]);
+    setDraftText(profile.sampleClear);
+    setCaesarOffset(defaultOffset);
+    setDraftOffset(defaultOffset);
+    setActiveSlide('encoded');
+    setLightboxOpen(false);
+    setInfoOpen(false);
+    setHeroTitleVisible(true);
+    if (detailScrollRef.current) {
+      detailScrollRef.current.scrollTop = 0;
+    }
+  }, [mod.id, profile.sampleClear, defaultOffset]);
 
   useEffect(() => {
-    if (!availableSlides.includes(activeSlide)) {
-      setActiveSlide(availableSlides[0] ?? 'encoded');
-    }
-  }, [availableSlides, activeSlide]);
+    const rootEl = detailScrollRef.current;
+    const titleEl = heroTitleRef.current;
+    if (!rootEl || !titleEl) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry) {
+          setHeroTitleVisible(entry.isIntersecting);
+        }
+      },
+      {
+        root: rootEl,
+        threshold: 0,
+      },
+    );
+    observer.observe(titleEl);
+    return () => observer.disconnect();
+  }, [mod.id]);
+
+  const repositionInfoPopover = () => {
+    const btn = infoButtonRef.current;
+    if (!btn) return;
+    const rect = btn.getBoundingClientRect();
+    const popWidth = Math.min(compact ? 280 : 320, window.innerWidth - 24);
+    const left = Math.max(12, Math.min(rect.left, window.innerWidth - popWidth - 12));
+    const estHeight = 190;
+    const top =
+      rect.bottom + 8 + estHeight > window.innerHeight && rect.top - estHeight - 8 > 12
+        ? rect.top - estHeight - 8
+        : rect.bottom + 6;
+    setInfoPos({ top, left, width: popWidth });
+  };
+
+  useEffect(() => {
+    if (!infoOpen) return;
+    repositionInfoPopover();
+    const handleClickOutside = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (
+        infoButtonRef.current &&
+        !infoButtonRef.current.contains(target) &&
+        infoDialogRef.current &&
+        !infoDialogRef.current.contains(target)
+      ) {
+        setInfoOpen(false);
+      }
+    };
+    const handleReposition = () => repositionInfoPopover();
+    document.addEventListener('mousedown', handleClickOutside);
+    window.addEventListener('resize', handleReposition);
+    window.addEventListener('scroll', handleReposition, true);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      window.removeEventListener('resize', handleReposition);
+      window.removeEventListener('scroll', handleReposition, true);
+    };
+  }, [infoOpen, compact]);
 
   const schema = useMemo(() => getModuleSettingsSchema(mod.id), [mod.id]);
   const hasKeyField = schema.some((f) => f.key === 'key');
-  const hasOffsetField = schema.some((f) => f.key === 'offset');
+  const offsetField = schema.find((f) => f.key === 'offset');
+  const hasOffsetField = Boolean(offsetField);
+  const offsetMin = typeof offsetField?.min === 'number' ? offsetField.min : 1;
+  const offsetMax = typeof offsetField?.max === 'number' ? offsetField.max : 25;
   const isGraphic = GRAPHIC_TOOL_IDS.has(mod.id);
   const isSennaar = mod.id === 'langues_sennaar';
-  const hasAnnexe = !isAnnexeDisabledForModule(mod.id);
 
   const sennaarLangs = useMemo(() => (isSennaar ? getSennaarLanguages() : null), [isSennaar]);
   const sennaarActiveMeta = useMemo(
@@ -968,857 +1189,383 @@ function ToolDetailModal({
 
   const encodeOpts: EncodeOptions = useMemo(
     () => ({
+      ...DEFAULT_SPECIMEN_OPTS,
       key: hasKeyField ? vigenereKey : undefined,
       offset: hasOffsetField ? caesarOffset : undefined,
-      maritimeMode: 'svg',
-      templierMode: 'svg',
-      drapeauxMode: 'svg',
-      semaphoreMode: 'svg',
-      dancingMenMode: 'svg',
-      diceCipherMode: 'origin_single',
-      diceRenderStyle: 'svg',
-      dorabellaMode: 'svg',
-      fontanaMode: 'svg',
-      mandalorianMode: 'svg',
-      hexahueMode: 'svg',
-      hexahueSpaceStyle: 'black',
-      klingonMode: 'svg',
-      klingonStyle: 'hasta',
-      aurebeshMode: 'svg',
-      aurebeshStyle: 'standard',
-      aurebeshDigraphs: true,
-      tradeCodeMode: 'svg',
-      gnommishMode: 'svg',
-      deadspaceMode: 'svg',
-      gerudoMode: 'svg',
-      sheikahMode: 'svg',
-      sheikahStyle: 'regular',
-      hylianBotwMode: 'svg',
-      hylianSsMode: 'svg',
-      hylianTpMode: 'svg',
-      hylianTpStyle: 'gcn_regular',
-      hylianWwMode: 'svg',
-      hylian64Mode: 'svg',
-      chineseVariant: 'classic',
-      chineseDigits: false,
-      chineseRotate90: false,
-      mapCipherMode: 'svg',
-      verticalStyle: 'courbes',
-      verticalDirection: 'rows_bottom_up',
-      verticalRotationMode: 'fixed_90',
-      verticalMaxRows: 0,
-      verticalRuledLines: false,
-      verticalMode: 'svg',
+      tengwarFont: mod.id === 'noir_parler' ? 'svg_ring' : 'svg',
       sennaarLanguage: isSennaar ? sennaarLang : undefined,
       sennaarGrammarMode: isSennaar ? sennaarGrammar : undefined,
       sennaarUnknownMode: 'badge',
       sennaarIgnoreArticles: true,
       sennaarShirorekha: true,
     }),
-    [hasKeyField, vigenereKey, hasOffsetField, caesarOffset, isSennaar, sennaarLang, sennaarGrammar],
+    [hasKeyField, vigenereKey, hasOffsetField, caesarOffset, mod.id, isSennaar, sennaarLang, sennaarGrammar],
   );
 
-  const graphicSvg = useMemo(
-    () => (isGraphic ? renderGraphicToolPreviewSvg(mod.id, isDark) : null),
-    [isGraphic, mod.id, isDark],
-  );
-
-  const previewExportTarget = useMemo<CodeExportTarget | null>(() => {
-    if (isGraphic && graphicSvg) {
-      return {
-        kind: 'svg',
-        title: mod.label,
-        filenameBase: `${mod.id}-apercu`,
-        svg: graphicSvg,
-      };
-    }
-    if (!isGraphic && demoText.trim()) {
-      return {
-        kind: 'cipher',
-        title: mod.label,
-        filenameBase: `${mod.id}-apercu`,
-        moduleId: mod.id,
-        clearText: demoText,
-        encodeOpts,
-      };
-    }
-    return null;
-  }, [isGraphic, graphicSvg, mod.id, mod.label, demoText, encodeOpts]);
-
-  const classicLatinCopyText = useMemo(
-    () => resolveClassicLatinCopyText(previewExportTarget),
-    [previewExportTarget],
-  );
-
-  const handleCopy = async () => {
-    if (classicLatinCopyText === null) return;
-    const ok = await copyPlainTextToClipboard(classicLatinCopyText);
-    if (ok) {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1400);
-    }
-  };
-
-  const handleUploadCustomImage = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        onUpdatePreviewPref({
-          ...previewPref,
-          customImage: reader.result,
-          primarySlide: 'image',
-        });
-        setActiveSlide('image');
-      }
-    };
-    reader.readAsDataURL(file);
-    e.target.value = '';
-  };
-
-  const stepCarousel = (dir: -1 | 1) => {
+  const stepSlide = (delta: -1 | 1) => {
     if (availableSlides.length <= 1) return;
-    const curIdx = Math.max(0, availableSlides.indexOf(activeSlide));
-    const nextIdx = (curIdx + dir + availableSlides.length) % availableSlides.length;
+    const idx = availableSlides.indexOf(activeSlide);
+    const nextIdx = (idx + delta + availableSlides.length) % availableSlides.length;
     setActiveSlide(availableSlides[nextIdx]);
   };
 
-  const detailWrapRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    const el = detailWrapRef.current;
-    if (el) {
-      el.scrollIntoView({ block: 'start', behavior: 'instant' as ScrollBehavior });
-    }
-  }, [mod.id]);
-
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !exportTarget) {
+      if (e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
-        onClose();
+        e.stopImmediatePropagation?.();
+        if (lightboxOpen) {
+          setLightboxOpen(false);
+        } else if (infoOpen) {
+          setInfoOpen(false);
+        } else {
+          onClose();
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [exportTarget, onClose]);
+  }, [lightboxOpen, infoOpen, onClose]);
 
-  return (
-    <div
-      ref={detailWrapRef}
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '16px',
-        paddingBottom: '36px',
-        animation: 'popIn 120ms cubic-bezier(0.16, 1, 0.3, 1)',
-      }}
-    >
-      {/* Top In-Place Navigation Bar (transforms the single Marketplace modal instead of nesting popups) */}
+  const showFloatingInput = !isGraphic && activeSlide === 'encoded';
+  const hasMultipleSlides = availableSlides.length > 1;
+  const placeholderText = isSennaar ? 'Saisir un énoncé du lexique fermé…' : 'Texte à encoder…';
+
+  const commitFloatingInput = () => {
+    setDemoText(draftText);
+    if (hasKeyField) setVigenereKey(draftKey);
+    if (hasOffsetField) setCaesarOffset(draftOffset);
+  };
+
+  const stepDraftOffset = (delta: -1 | 1) => {
+    const base = Number.isFinite(Number(draftOffset)) ? Number(draftOffset) : offsetMin;
+    const next = Math.max(offsetMin, Math.min(offsetMax, base + delta));
+    setDraftOffset(next);
+    setCaesarOffset(next);
+  };
+
+  const renderFloatingInput = (insideLightbox = false) => {
+    if (!showFloatingInput) return null;
+    return (
       <div
+        onClick={(e) => e.stopPropagation()}
+        onKeyDown={(e) => e.stopPropagation()}
         style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '12px',
-          flexWrap: 'wrap',
-        }}
-      >
-        <button
-          type="button"
-          onClick={onClose}
-          className="sr-btn-secondary"
-          style={{ height: '32px', fontSize: '12px', padding: '0 12px' }}
-        >
-          <ArrowLeft size={14} />
-          <span>Retour à la Marketplace</span>
-        </button>
-
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-          <button
-            type="button"
-            onClick={onToggleInstall}
-            className={isInstalled ? 'sr-btn-secondary' : 'sr-btn-primary'}
-            style={{ height: '32px', fontSize: '12px', padding: '0 12px' }}
-          >
-            {isInstalled ? <Check size={13} /> : <Plus size={13} />}
-            <span>{isInstalled ? 'Installé' : 'Installer'}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              onInsertIntoEditor(demoText);
-              onClose();
-            }}
-            className="sr-btn-primary"
-            style={{ height: '32px', fontSize: '12px', padding: '0 12px' }}
-          >
-            <span>Insérer dans le carnet</span>
-            <ArrowRight size={13} />
-          </button>
-        </div>
-      </div>
-
-      <div
-        style={{
-          width: '100%',
-          background: 'var(--bg-surface)',
-          border: '1px solid var(--border-subtle)',
-          borderRadius: '14px',
-          overflow: 'hidden',
+          position: 'absolute',
+          bottom: hasMultipleSlides ? (insideLightbox ? '28px' : '22px') : insideLightbox ? '14px' : '10px',
+          left: '50%',
+          transform: 'translateX(-50%)',
+          width: 'max-content',
+          maxWidth: 'calc(100% - 24px)',
+          zIndex: 7,
+          background: 'color-mix(in srgb, var(--bg-elevated) 90%, transparent)',
+          backdropFilter: 'blur(8px)',
+          border: '1px solid var(--border-strong)',
+          borderRadius: '8px',
+          padding: '4px 6px',
+          boxShadow: 'var(--shadow-md)',
           display: 'flex',
           flexDirection: 'column',
+          gap: '4px',
         }}
       >
-        {/* Flat Clean Header (No Gradient): Codes, Keywords, Clickable Links, Title */}
-        <div
-          style={{
-            position: 'relative',
-            flexShrink: 0,
-            background: 'var(--bg-dark)',
-            borderBottom: '1px solid var(--border-subtle)',
-            padding: '18px 24px 16px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '6px',
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            commitFloatingInput();
           }}
+          style={{ display: 'flex', alignItems: 'center', gap: '5px', maxWidth: '100%', minWidth: 0 }}
         >
-
-          {/* 1. Codes & statut */}
           <div
             style={{
-              display: 'flex',
-              flexWrap: 'wrap',
+              display: 'inline-grid',
               alignItems: 'center',
-              gap: '8px',
-              fontSize: '12px',
-              color: 'var(--text-secondary)',
+              flex: '1 1 auto',
+              minWidth: 'min(92px, 100%)',
+              maxWidth: '100%',
+              overflow: 'hidden',
             }}
           >
-            <code
-              className="font-mono"
-              style={{
-                fontSize: '12px',
-                fontWeight: 600,
-                color: 'var(--accent-hover)',
-              }}
-            >
-              [{mod.id}]…[/{mod.id}]
-            </code>
-            <span aria-hidden="true" style={{ color: 'var(--text-dim)' }}>·</span>
-            <span>{CAPABILITY_LABELS[mod.dataCapability]}</span>
-            <span aria-hidden="true" style={{ color: 'var(--text-dim)' }}>·</span>
-            <span>{profile.era}</span>
-            <span aria-hidden="true" style={{ color: 'var(--text-dim)' }}>·</span>
             <span
+              aria-hidden="true"
               style={{
-                fontWeight: 600,
-                color: isInstalled ? 'var(--semantic-green)' : 'var(--text-dim)',
+                gridArea: '1 / 1',
+                visibility: 'hidden',
+                whiteSpace: 'pre',
+                fontSize: '12px',
+                fontFamily: 'var(--font-ui)',
+                padding: '3px 8px',
+                minHeight: '26px',
+                textAlign: 'left',
+                overflow: 'hidden',
+                pointerEvents: 'none',
               }}
             >
-              {isInstalled ? '● Installé dans l’éditeur' : '○ Non installé'}
+              {draftText || placeholderText}
             </span>
+            <input
+              type="text"
+              aria-label="Texte à chiffrer"
+              value={draftText}
+              onChange={(e) => {
+                const val = e.target.value;
+                setDraftText(val);
+                setDemoText(val);
+              }}
+              placeholder={placeholderText}
+              className="sr-input sr-inner-input"
+              style={{
+                gridArea: '1 / 1',
+                width: '100%',
+                minWidth: 0,
+                fontSize: '12px',
+                padding: '3px 8px',
+                height: '26px',
+                background: 'transparent',
+                border: 'none',
+                borderRadius: 0,
+                outline: 'none',
+                boxShadow: 'none',
+                textAlign: 'left',
+              }}
+            />
           </div>
 
-          {/* 2. Mots-clés */}
-          {manifestKeywords.length > 0 && (
-            <div style={{ fontSize: '12px', color: 'var(--text-dim)', lineHeight: 1.45 }}>
-              {manifestKeywords.map(formatKeywordLabel).join(' · ')}
-            </div>
-          )}
-
-          {/* 3. Liens cliquables */}
-          {links.length > 0 && (
-            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px' }}>
-              {links.map((link) => (
-                <a
-                  key={link.url}
-                  href={link.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 hover:underline"
-                  style={{
-                    fontSize: '12px',
-                    fontWeight: 500,
-                    color: 'var(--accent-hover)',
-                    textDecoration: 'none',
-                  }}
-                >
-                  <span>{link.label}</span>
-                  <ExternalLink size={11} />
-                </a>
-              ))}
-            </div>
-          )}
-
-          {/* 4. Titre */}
-          <h2
-            style={{
-              margin: '4px 0 0',
-              fontSize: '24px',
-              fontWeight: 700,
-              letterSpacing: '-0.025em',
-              color: 'var(--text-primary)',
-              lineHeight: 1.15,
-            }}
-          >
-            {mod.label}
-          </h2>
-        </div>
-
-        {/* Scrollable Content */}
-        <div
-          className="sr-dialog-scroll"
-          style={{
-            padding: '20px 24px',
-            overflowY: 'auto',
-            flex: 1,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '22px',
-          }}
-        >
-          {/* Carousel Preview */}
-          <section
-            style={{
-              background: 'var(--bg-dark)',
-              border: '1px solid var(--border-subtle)',
-              borderRadius: '10px',
-              padding: '14px 16px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '12px',
-            }}
-          >
-            {/* Carousel Header Controls */}
-            <div
-              style={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: '8px',
+          {hasKeyField && (
+            <input
+              type="text"
+              aria-label="Clé"
+              value={draftKey}
+              onChange={(e) => {
+                const nextKey = e.target.value.toUpperCase();
+                setDraftKey(nextKey);
+                setVigenereKey(nextKey);
               }}
-            >
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                <div className="sr-chip-tabs" style={{ padding: '2px' }}>
-                  {availableSlides.map((kind) => (
-                    <button
-                      key={kind}
-                      type="button"
-                      data-active={activeSlide === kind}
-                      onClick={() => setActiveSlide(kind)}
-                      className="sr-chip-tab"
-                      style={{ fontSize: '11.5px', padding: '4px 9px' }}
-                    >
-                      {SLIDE_KIND_LABELS[kind]}
-                    </button>
-                  ))}
-                </div>
+              placeholder="CLÉ"
+              className="sr-input font-mono uppercase"
+              style={{ width: '88px', fontSize: '11.5px', padding: '3px 7px', height: '26px', flexShrink: 0 }}
+            />
+          )}
 
-                {availableSlides.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onUpdatePreviewPref({ ...previewPref, primarySlide: activeSlide })
-                    }
-                    className="sr-btn-ghost"
-                    style={{
-                      height: '26px',
-                      fontSize: '11px',
-                      padding: '0 8px',
-                      color:
-                        effectivePrimarySlide === activeSlide
-                          ? 'var(--accent-hover)'
-                          : 'var(--text-dim)',
-                    }}
-                    title="Afficher cette vue en premier sur la carte du marketplace"
-                  >
-                    {effectivePrimarySlide === activeSlide && <Check size={11} />}
-                    <span>
-                      {effectivePrimarySlide === activeSlide
-                        ? 'Aperçu principal carte'
-                        : 'Définir comme aperçu carte'}
-                    </span>
-                  </button>
-                )}
-              </div>
-
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                <input
-                  ref={imageInputRef}
-                  type="file"
-                  accept="image/*"
-                  onChange={handleUploadCustomImage}
-                  style={{ display: 'none' }}
-                />
-                <button
-                  type="button"
-                  onClick={() => imageInputRef.current?.click()}
-                  className="sr-btn-ghost"
-                  style={{ height: '26px', fontSize: '11.5px', padding: '0 8px' }}
-                >
-                  <ImagePlus size={12} />
-                  <span>{previewPref?.customImage ? 'Changer l’image' : 'Image'}</span>
-                </button>
-                {previewPref?.customImage && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onUpdatePreviewPref({
-                        ...previewPref,
-                        customImage: undefined,
-                        primarySlide:
-                          previewPref.primarySlide === 'image'
-                            ? undefined
-                            : previewPref.primarySlide,
-                      })
-                    }
-                    className="sr-btn-ghost"
-                    style={{ height: '26px', fontSize: '11.5px', padding: '0 8px' }}
-                  >
-                    <X size={12} />
-                    <span>Retirer</span>
-                  </button>
-                )}
-                {activeSlide === 'encoded' && classicLatinCopyText !== null && (
-                  <button
-                    type="button"
-                    onClick={handleCopy}
-                    className="sr-btn-ghost"
-                    style={{ height: '26px', fontSize: '11.5px', padding: '0 8px' }}
-                    title="Copier le rendu encodé (alphabet latin classique)"
-                  >
-                    {copied ? <Check size={12} /> : <Copy size={12} />}
-                    <span>{copied ? 'Copié' : 'Copier'}</span>
-                  </button>
-                )}
-                {activeSlide === 'encoded' && previewExportTarget && (
-                  <button
-                    type="button"
-                    onClick={() => setExportTarget(previewExportTarget)}
-                    className="sr-btn-secondary"
-                    style={{ height: '26px', padding: '0 9px', fontSize: '11.5px' }}
-                    title="Exporter (PNG, SVG, fond, proportions…)"
-                  >
-                    <Download size={12} />
-                    <span>Exporter</span>
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* Slide-specific Interactive Inputs */}
-            {activeSlide === 'encoded' && !isGraphic && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
-                  <input
-                    type="text"
-                    value={demoText}
-                    onChange={(e) => setDemoText(e.target.value)}
-                    placeholder={
-                      isSennaar
-                        ? 'Tester un énoncé du lexique fermé (ex. Nous aimer musique)…'
-                        : 'Tester une phrase ou des chiffres…'
-                    }
-                    className="sr-input"
-                    style={{ flex: '1 1 220px', fontSize: '13px', padding: '7px 10px' }}
-                  />
-                  {isSennaar && sennaarLangs && (
-                    <>
-                      <select
-                        value={sennaarLang}
-                        onChange={(e) => {
-                          const nextLang = e.target.value as SennaarLanguageId;
-                          setSennaarLang(nextLang);
-                          const ex = sennaarLangs[nextLang]?.examples[0];
-                          if (ex) setDemoText(ex.input);
-                        }}
-                        className="sr-input"
-                        style={{ fontSize: '12px', padding: '6px 8px' }}
-                        aria-label="Peuple de Sennaar"
-                      >
-                        {Object.values(sennaarLangs).map((lang) => (
-                          <option key={lang.id} value={lang.id}>
-                            {lang.nameFr} ({lang.words.length} mots)
-                          </option>
-                        ))}
-                      </select>
-                      <select
-                        value={sennaarGrammar}
-                        onChange={(e) => setSennaarGrammar(e.target.value as 'authentic' | 'literal')}
-                        className="sr-input"
-                        style={{ fontSize: '12px', padding: '6px 8px' }}
-                        aria-label="Mode grammatical Sennaar"
-                      >
-                        <option value="authentic">Grammaire du jeu</option>
-                        <option value="literal">Mot à mot</option>
-                      </select>
-                    </>
-                  )}
-                  {hasKeyField && (
-                    <label
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                        fontSize: '12px',
-                        color: 'var(--text-secondary)',
-                      }}
-                    >
-                      <span>Clé</span>
-                      <input
-                        type="text"
-                        value={vigenereKey}
-                        onChange={(e) => setVigenereKey(e.target.value.toUpperCase())}
-                        className="sr-input font-mono uppercase"
-                        style={{ width: '120px', fontSize: '12px', padding: '6px 8px' }}
-                      />
-                    </label>
-                  )}
-                  {hasOffsetField && (
-                    <label
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                        fontSize: '12px',
-                        color: 'var(--text-secondary)',
-                      }}
-                    >
-                      <span>Décalage</span>
-                      <input
-                        type="number"
-                        min={1}
-                        max={25}
-                        value={caesarOffset}
-                        onChange={(e) => setCaesarOffset(Number(e.target.value) || 0)}
-                        className="sr-input font-mono tabular-nums"
-                        style={{ width: '64px', fontSize: '12px', padding: '6px 8px' }}
-                      />
-                    </label>
-                  )}
-                </div>
-
-                {isSennaar && sennaarActiveMeta && sennaarStats && (
-                  <div
-                    style={{
-                      display: 'flex',
-                      flexWrap: 'wrap',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: '8px',
-                      fontSize: '11.5px',
-                      color: 'var(--text-secondary)',
-                    }}
-                  >
-                    <span>
-                      Lexique fermé ({sennaarActiveMeta.words.length} concepts, pas un alphabet A–Z) ·{' '}
-                      <strong style={{ color: 'var(--text-primary)' }}>
-                        {sennaarStats.recognizedCount}/{sennaarStats.totalInputWords}
-                      </strong>{' '}
-                      mots reconnus
-                      {sennaarStats.unknownWords.length > 0 && (
-                        <> · hors lexique : {sennaarStats.unknownWords.join(', ')}</>
-                      )}
-                    </span>
-                    <div style={{ display: 'inline-flex', flexWrap: 'wrap', gap: '6px' }}>
-                      {sennaarActiveMeta.examples.map((ex) => (
-                        <button
-                          key={ex.input}
-                          type="button"
-                          onClick={() => setDemoText(ex.input)}
-                          className="sr-btn-ghost"
-                          style={{
-                            height: '22px',
-                            fontSize: '11px',
-                            padding: '0 7px',
-                            border: '1px solid var(--border-subtle)',
-                          }}
-                          title={`${ex.fr} (${ex.gloss})`}
-                        >
-                          {ex.input}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Carousel Stage */}
+          {hasOffsetField && (
             <div
-              className={
-                activeSlide === 'encoded' && previewExportTarget
-                  ? 'sr-marketplace-modal-preview sr-export-hover-wrap'
-                  : 'sr-marketplace-modal-preview'
-              }
               style={{
-                position: 'relative',
-                padding: activeSlide === 'image' ? '0' : '16px 46px',
-                borderRadius: '8px',
-                background: 'var(--bg-surface)',
+                display: 'inline-flex',
+                alignItems: 'center',
+                height: '26px',
+                borderRadius: '6px',
                 border: '1px solid var(--border-subtle)',
-                minHeight: activeSlide === 'encoded' ? '110px' : '180px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                overflow: 'visible',
+                background: 'var(--bg-surface)',
+                overflow: 'hidden',
+                flexShrink: 0,
               }}
             >
-              {activeSlide === 'image' && previewPref?.customImage ? (
-                <div style={{ width: '100%', height: '220px', borderRadius: '7px', overflow: 'hidden' }}>
-                  <ImageWithFallback
-                    src={previewPref.customImage}
-                    alt={profile.imageAlt}
-                    height="220px"
-                  />
-                </div>
-              ) : activeSlide === 'annexe' ? (
-                <div style={{ width: '100%', height: '190px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <AnnexeVisualPreview mod={mod} />
-                </div>
-              ) : isGraphic && graphicSvg ? (
-                <div
-                  className="[&>svg]:max-w-full [&>svg]:h-auto"
-                  style={{ maxWidth: '100%', overflow: 'visible' }}
-                  dangerouslySetInnerHTML={{ __html: graphicSvg }}
-                />
-              ) : (
-                <div style={{ maxWidth: '100%', overflow: 'visible' }}>
-                  <CipherEncodedOutput
-                    moduleId={mod.id}
-                    clearText={demoText}
-                    encodeOpts={encodeOpts}
-                    effectiveView="participant"
-                    textAlign="center"
-                  />
-                </div>
-              )}
-
-              {availableSlides.length > 1 && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => stepCarousel(-1)}
-                    aria-label="Vue précédente du carrousel"
-                    style={{
-                      position: 'absolute',
-                      left: '10px',
-                      top: '50%',
-                      transform: 'translateY(-50%)',
-                      width: '28px',
-                      height: '28px',
-                      borderRadius: '9999px',
-                      border: '1px solid var(--border-subtle)',
-                      background: activeSlide === 'image' ? 'rgba(9, 9, 11, 0.72)' : 'var(--bg-dark)',
-                      color: activeSlide === 'image' ? '#FAFAFA' : 'var(--text-primary)',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      cursor: 'pointer',
-                      zIndex: 4,
-                    }}
-                  >
-                    <ChevronLeft size={15} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => stepCarousel(1)}
-                    aria-label="Vue suivante du carrousel"
-                    style={{
-                      position: 'absolute',
-                      right: '10px',
-                      top: '50%',
-                      transform: 'translateY(-50%)',
-                      width: '28px',
-                      height: '28px',
-                      borderRadius: '9999px',
-                      border: '1px solid var(--border-subtle)',
-                      background: activeSlide === 'image' ? 'rgba(9, 9, 11, 0.72)' : 'var(--bg-dark)',
-                      color: activeSlide === 'image' ? '#FAFAFA' : 'var(--text-primary)',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      cursor: 'pointer',
-                      zIndex: 4,
-                    }}
-                  >
-                    <ChevronRight size={15} />
-                  </button>
-                </>
-              )}
-
-              {activeSlide === 'encoded' && previewExportTarget && (
-                <HoverExportButton
-                  copyText={classicLatinCopyText}
-                  onClick={() => setExportTarget(previewExportTarget)}
-                />
-              )}
-            </div>
-
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: '10px',
-                flexWrap: 'wrap',
-              }}
-            >
-              <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-secondary)' }}>
-                {activeSlide === 'annexe'
-                  ? 'Aperçu rapide de la table de correspondance intégrée.'
-                  : activeSlide === 'image'
-                    ? 'Image personnalisée associée à cet outil.'
-                    : profile.previewCaption}
-              </p>
-
-              {availableSlides.length > 1 && (
-                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                  {availableSlides.map((kind) => (
-                    <button
-                      key={kind}
-                      type="button"
-                      onClick={() => setActiveSlide(kind)}
-                      aria-label={`Aller à la vue ${SLIDE_KIND_LABELS[kind]}`}
-                      style={{
-                        width: activeSlide === kind ? '16px' : '7px',
-                        height: '7px',
-                        borderRadius: '9999px',
-                        border: 'none',
-                        padding: 0,
-                        cursor: 'pointer',
-                        background:
-                          activeSlide === kind ? 'var(--accent-hover)' : 'var(--border-strong)',
-                        transition: 'width 140ms ease, background-color 140ms ease',
-                      }}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
-          </section>
-
-          {/* 1. Contexte historique */}
-          <section style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <h3
-              style={{
-                margin: 0,
-                fontSize: '14.5px',
-                fontWeight: 650,
-                color: 'var(--text-primary)',
-              }}
-            >
-              Contexte historique
-            </h3>
-            {profile.detailedHistory.map((para, i) => (
-              <p
-                key={i}
-                style={{
-                  margin: 0,
-                  fontSize: '13px',
-                  lineHeight: 1.65,
-                  color: 'var(--text-secondary)',
+              <input
+                type="number"
+                aria-label="Décalage"
+                min={offsetMin}
+                max={offsetMax}
+                value={draftOffset}
+                onChange={(e) => {
+                  const val = Number(e.target.value) || 0;
+                  setDraftOffset(val);
+                  setCaesarOffset(val);
                 }}
-              >
-                {para}
-              </p>
-            ))}
-          </section>
-
-          {/* 2. Index de chiffrage intégré */}
-          {hasAnnexe && (
-            <section
-              style={{
-                borderTop: '1px solid var(--border-subtle)',
-                paddingTop: '18px',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '10px',
-              }}
-            >
+                className="sr-no-spin font-mono tabular-nums"
+                style={{
+                  width: '28px',
+                  height: '100%',
+                  fontSize: '11.5px',
+                  padding: '0 2px',
+                  border: 'none',
+                  borderRadius: 0,
+                  background: 'transparent',
+                  color: 'var(--text-primary)',
+                  textAlign: 'center',
+                  outline: 'none',
+                }}
+              />
               <div
                 style={{
                   display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  color: 'var(--text-dim)',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.04em',
+                  flexDirection: 'column',
+                  height: '100%',
+                  width: '18px',
+                  borderLeft: '1px solid var(--border-subtle)',
+                  flexShrink: 0,
                 }}
               >
-                <BookOpen size={13} />
-                <span>Index de chiffrage intégré</span>
+                <button
+                  type="button"
+                  onClick={() => stepDraftOffset(1)}
+                  aria-label="Augmenter le décalage"
+                  title="Augmenter"
+                  style={{
+                    flex: 1,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    border: 'none',
+                    background: 'transparent',
+                    color: 'var(--text-secondary)',
+                    cursor: 'pointer',
+                    padding: 0,
+                  }}
+                >
+                  <ChevronUp size={9} strokeWidth={2.2} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => stepDraftOffset(-1)}
+                  aria-label="Diminuer le décalage"
+                  title="Diminuer"
+                  style={{
+                    flex: 1,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    border: 'none',
+                    borderTop: '1px solid var(--border-subtle)',
+                    background: 'transparent',
+                    color: 'var(--text-secondary)',
+                    cursor: 'pointer',
+                    padding: 0,
+                  }}
+                >
+                  <ChevronDown size={9} strokeWidth={2.2} aria-hidden="true" />
+                </button>
               </div>
-              <ModuleAnnexeBody
-                moduleId={mod.id}
-                moduleOptions={encodeOpts}
-                docColorPrefs={{ annexeColorMode: 'by_module' }}
-              />
-            </section>
+            </div>
           )}
 
-          {/* 3. Principe d'utilisation */}
-          <section
+          <button
+            type="submit"
+            aria-label="Encodage en temps réel"
+            title="Encodage en temps réel"
+            className="sr-pressable"
             style={{
-              borderTop: '1px solid var(--border-subtle)',
-              paddingTop: '18px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '12px',
+              height: '26px',
+              minWidth: '26px',
+              padding: '0 6px',
+              borderRadius: '6px',
+              border: '1px solid var(--border-subtle)',
+              background: 'var(--bg-surface)',
+              color: 'var(--text-primary)',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: '11.5px',
+              fontWeight: 700,
+              letterSpacing: '-0.02em',
+              cursor: 'pointer',
+              flexShrink: 0,
             }}
           >
-            <h3
-              style={{
-                margin: 0,
-                fontSize: '14.5px',
-                fontWeight: 650,
-                color: 'var(--text-primary)',
-              }}
-            >
-              Principe d’utilisation
-            </h3>
-            <p
-              style={{
-                margin: 0,
-                fontSize: '13px',
-                lineHeight: 1.65,
-                color: 'var(--text-secondary)',
-              }}
-            >
-              {profile.howItWorks}
-            </p>
+            Aa
+          </button>
+        </form>
 
+        {isSennaar && sennaarLangs && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', alignItems: 'center', justifyContent: 'center', padding: '0 4px 2px' }}>
+            <select
+              value={sennaarLang}
+              onChange={(e) => {
+                const nextLang = e.target.value as SennaarLanguageId;
+                setSennaarLang(nextLang);
+                const ex = sennaarLangs[nextLang]?.examples[0];
+                if (ex) {
+                  setDraftText(ex.input);
+                  setDemoText(ex.input);
+                }
+              }}
+              className="sr-input"
+              style={{ fontSize: '11px', padding: '2px 6px', height: '24px' }}
+              aria-label="Peuple de Sennaar"
+            >
+              {Object.values(sennaarLangs).map((lang) => (
+                <option key={lang.id} value={lang.id}>
+                  {lang.nameFr}
+                </option>
+              ))}
+            </select>
+            <select
+              value={sennaarGrammar}
+              onChange={(e) => setSennaarGrammar(e.target.value as 'authentic' | 'literal')}
+              className="sr-input"
+              style={{ fontSize: '11px', padding: '2px 6px', height: '24px' }}
+              aria-label="Mode grammatical Sennaar"
+            >
+              <option value="authentic">Grammaire du jeu</option>
+              <option value="literal">Mot à mot</option>
+            </select>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const infoTrigger = (
+    <div style={{ position: 'relative', display: 'inline-flex', flexShrink: 0 }}>
+      <button
+        ref={infoButtonRef}
+        type="button"
+        onClick={() => {
+          if (!infoOpen) repositionInfoPopover();
+          setInfoOpen((p) => !p);
+        }}
+        className="btn-icon"
+        aria-expanded={infoOpen}
+        aria-label="Informations techniques"
+        title="Informations techniques"
+        style={{
+          width: '24px',
+          height: '24px',
+          borderRadius: '999px',
+          border: '1px solid var(--border-subtle)',
+          color: infoOpen ? 'var(--text-primary)' : 'var(--text-dim)',
+          background: infoOpen ? 'var(--bg-hover)' : 'transparent',
+        }}
+      >
+        <Info size={13} aria-hidden="true" />
+      </button>
+
+      {infoOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            ref={infoDialogRef}
+            role="dialog"
+            aria-label="Spécifications du module"
+            style={{
+              position: 'fixed',
+              top: `${infoPos.top}px`,
+              left: `${infoPos.left}px`,
+              width: `${infoPos.width}px`,
+              padding: '12px',
+              borderRadius: '10px',
+              background: 'var(--bg-elevated, var(--bg-panel))',
+              border: '1px solid var(--border-strong)',
+              boxShadow: 'var(--shadow-lg)',
+              zIndex: 10000000,
+            }}
+          >
             <dl
               style={{
                 margin: 0,
-                paddingTop: '10px',
-                borderTop: '1px solid var(--border-subtle)',
                 display: 'grid',
                 gridTemplateColumns: 'auto 1fr',
-                gap: '6px 14px',
+                gap: '6px 12px',
                 fontSize: '12px',
               }}
             >
-              <dt style={{ color: 'var(--text-dim)' }}>Balise Markdown</dt>
-              <dd className="font-mono" style={{ margin: 0, color: 'var(--text-primary)' }}>
+              <dt style={{ color: 'var(--text-dim)' }}>Balise</dt>
+              <dd className="font-mono" style={{ margin: 0, color: 'var(--text-primary)', overflowWrap: 'anywhere' }}>
                 [{mod.id}]…[/{mod.id}]
               </dd>
               <dt style={{ color: 'var(--text-dim)' }}>Famille</dt>
               <dd style={{ margin: 0, color: 'var(--text-primary)' }}>{familyLabel}</dd>
-              <dt style={{ color: 'var(--text-dim)' }}>Nature</dt>
-              <dd style={{ margin: 0, color: 'var(--text-primary)' }}>
-                {formatNatureLabel(getCipherNature(mod.id))}
-              </dd>
-              <dt style={{ color: 'var(--text-dim)' }}>Décodage inverse</dt>
-              <dd style={{ margin: 0, color: 'var(--text-primary)' }}>
-                {mod.supportsDecode ? 'Supporté' : 'Encodage visuel direct'}
-              </dd>
               <dt style={{ color: 'var(--text-dim)' }}>Rendu</dt>
               <dd style={{ margin: 0, color: 'var(--text-primary)' }}>
                 {mod.renderType === 'svg'
@@ -1832,36 +1579,484 @@ function ToolDetailModal({
               {manifestKeywords.length > 0 && (
                 <>
                   <dt style={{ color: 'var(--text-dim)' }}>Mots-clés</dt>
-                  <dd style={{ margin: 0, color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                  <dd style={{ margin: 0, color: 'var(--text-secondary)', lineHeight: 1.4 }}>
                     {manifestKeywords.map(formatKeywordLabel).join(' · ')}
                   </dd>
                 </>
               )}
-              {(() => {
-                const missingSpec = getMissingGraphicAnnexeSpec(mod.id);
-                if (!missingSpec) return null;
-                return (
-                  <>
-                    <dt style={{ color: 'var(--semantic-orange)', fontWeight: 700 }}>Annexe dessin</dt>
-                    <dd style={{ margin: 0, color: 'var(--text-secondary)', lineHeight: 1.45 }}>
-                      <strong style={{ color: 'var(--semantic-orange)' }}>Manquante</strong> ·{' '}
-                      {missingSpec.expectedDrawing} — {missingSpec.hint}
-                    </dd>
-                  </>
-                );
-              })()}
             </dl>
+          </div>,
+          document.body,
+        )}
+    </div>
+  );
+
+  return (
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        height: '100%',
+        minHeight: 0,
+        animation: 'popIn 150ms cubic-bezier(0.16, 1, 0.3, 1)',
+      }}
+    >
+      {/* Fixed Window-Aligned Top Bar aligned with centered 1360px grid */}
+      <div
+        style={{
+          padding: compact ? '12px' : '12px clamp(16px, 3vw, 28px)',
+          background: 'var(--bg-base)',
+          borderBottom: heroTitleVisible ? '1px solid transparent' : '1px solid var(--border-subtle)',
+          flexShrink: 0,
+          transition: 'border-color 140ms ease',
+        }}
+      >
+        <div
+          style={{
+            maxWidth: compact ? 'none' : '1360px',
+            width: '100%',
+            margin: '0 auto',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '8px',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1 }}>
+            <button
+              type="button"
+              onClick={onClose}
+              className="btn-icon"
+              aria-label="Retour"
+              title="Retour"
+              style={{
+                width: '30px',
+                height: '30px',
+                borderRadius: '8px',
+                flexShrink: 0,
+                border: '1px solid var(--border-subtle)',
+                background: 'var(--bg-surface)',
+                color: 'var(--text-secondary)',
+              }}
+            >
+              <ArrowLeft size={14} aria-hidden="true" />
+            </button>
+
+            {!heroTitleVisible && (
+              <span
+                className="sr-mkt-clamp-1"
+                style={{
+                  fontSize: '14px',
+                  fontWeight: 650,
+                  color: 'var(--text-primary)',
+                  minWidth: 0,
+                }}
+              >
+                {mod.label}
+              </span>
+            )}
+          </div>
+
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+            <button
+              type="button"
+              onClick={onToggleInstall}
+              aria-pressed={isInstalled}
+              aria-label={isInstalled ? `Retirer ${mod.label} des enregistrés` : `Enregistrer ${mod.label}`}
+              data-installed={isInstalled ? 'true' : 'false'}
+              className={isInstalled ? 'sr-install-btn' : 'sr-btn-secondary'}
+              style={{
+                height: '30px',
+                fontSize: '12px',
+                padding: compact ? '0 8px' : '0 10px',
+              }}
+            >
+              {isInstalled ? (
+                <>
+                  <span className="sr-install-idle">
+                    <Bookmark size={14} fill="currentColor" aria-hidden="true" />
+                    <span>Enregistré</span>
+                  </span>
+                  <span className="sr-install-hover" aria-hidden="true">
+                    <span>Retirer</span>
+                  </span>
+                </>
+              ) : (
+                <>
+                  <Bookmark size={14} aria-hidden="true" />
+                  <span>Enregistrer</span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                onInsertIntoEditor(draftText || demoText);
+                onClose();
+              }}
+              className="sr-btn-primary"
+              style={{
+                height: '30px',
+                fontSize: '12px',
+                padding: compact ? '0 10px' : '0 12px',
+              }}
+            >
+              <span>Insérer</span>
+              <ArrowRight size={14} aria-hidden="true" />
+            </button>
+
+            {onCloseModal && (
+              <button
+                type="button"
+                className="btn-icon"
+                onClick={onCloseModal}
+                title="Fermer (Échap)"
+                aria-label="Fermer la fenêtre"
+                style={{
+                  width: '30px',
+                  height: '30px',
+                  borderRadius: '8px',
+                  border: '1px solid var(--border-subtle)',
+                  background: 'var(--bg-surface)',
+                }}
+              >
+                <X size={14} aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Scrollable Body */}
+      <div
+        ref={detailScrollRef}
+        className="sr-mkt-scroll"
+        style={{
+          padding: compact ? '14px 12px 24px' : '24px clamp(16px, 3vw, 28px) 44px',
+        }}
+      >
+        <div
+          style={{
+            maxWidth: compact ? 'none' : '1360px',
+            width: '100%',
+            margin: '0 auto',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: compact ? '20px' : '24px',
+          }}
+        >
+          {/* Hero: Left 3:2 Preview with Carousel Arrows & Floating Input above Dots, Right Title + (i), Centered History & Principle, Bottom-Aligned Links */}
+          <section
+            style={{
+              display: 'grid',
+              gridTemplateColumns: compact ? '1fr' : 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))',
+              gap: compact ? '16px' : '28px',
+              alignItems: compact ? 'start' : 'stretch',
+            }}
+          >
+            {/* Left: 3:2 Preview Card (click canvas to open Enlarged Carousel Lightbox) */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0 }}>
+              <div
+                role="button"
+                tabIndex={0}
+                title="Cliquer pour agrandir"
+                aria-label={`Agrandir l'aperçu de ${mod.label}`}
+                onClick={() => setLightboxOpen(true)}
+                onKeyDown={(e) => {
+                  if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                    e.preventDefault();
+                    setLightboxOpen(true);
+                  }
+                }}
+                style={{
+                  position: 'relative',
+                  width: '100%',
+                  aspectRatio: '3 / 2',
+                  minHeight: compact ? '220px' : '260px',
+                  background: 'var(--bg-dark)',
+                  border: '1px solid var(--border-subtle)',
+                  borderRadius: '10px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  padding: hasMultipleSlides
+                    ? showFloatingInput
+                      ? '16px 48px 64px'
+                      : '16px 48px 28px'
+                    : showFloatingInput
+                      ? '16px 18px 54px'
+                      : '18px',
+                  overflow: 'hidden',
+                  cursor: 'zoom-in',
+                }}
+              >
+                {activeSlide === 'annexe' ? (
+                  <AnnexeVisualPreview mod={mod} isDark={isDark} />
+                ) : (
+                  <EncodedSpecimenPreview
+                    mod={mod}
+                    sampleText={demoText}
+                    encodeOptsOverride={encodeOpts}
+                    isDark={isDark}
+                    maxScale={1.65}
+                  />
+                )}
+
+                {hasMultipleSlides && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        stepSlide(-1);
+                      }}
+                      aria-label="Aperçu précédent"
+                      style={{
+                        position: 'absolute',
+                        left: '6px',
+                        top: '50%',
+                        transform: 'translateY(-50%)',
+                        width: '26px',
+                        height: '26px',
+                        borderRadius: '999px',
+                        background: 'var(--bg-surface)',
+                        border: '1px solid var(--border-subtle)',
+                        color: 'var(--text-secondary)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        cursor: 'pointer',
+                        zIndex: 6,
+                      }}
+                    >
+                      <ChevronLeft size={13} aria-hidden="true" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        stepSlide(1);
+                      }}
+                      aria-label="Aperçu suivant"
+                      style={{
+                        position: 'absolute',
+                        right: '6px',
+                        top: '50%',
+                        transform: 'translateY(-50%)',
+                        width: '26px',
+                        height: '26px',
+                        borderRadius: '999px',
+                        background: 'var(--bg-surface)',
+                        border: '1px solid var(--border-subtle)',
+                        color: 'var(--text-secondary)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        cursor: 'pointer',
+                        zIndex: 6,
+                      }}
+                    >
+                      <ChevronRight size={13} aria-hidden="true" />
+                    </button>
+                  </>
+                )}
+
+                {renderFloatingInput(false)}
+
+                {hasMultipleSlides && (
+                  <div
+                    onClick={(e) => e.stopPropagation()}
+                    style={{
+                      position: 'absolute',
+                      bottom: '8px',
+                      left: '50%',
+                      transform: 'translateX(-50%)',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                      zIndex: 6,
+                    }}
+                  >
+                    {availableSlides.map((kind) => {
+                      const active = activeSlide === kind;
+                      return (
+                        <button
+                          key={kind}
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setActiveSlide(kind);
+                          }}
+                          aria-label={SLIDE_KIND_LABELS[kind]}
+                          style={{
+                            width: active ? '14px' : '6px',
+                            height: '6px',
+                            borderRadius: '999px',
+                            border: 'none',
+                            padding: 0,
+                            cursor: 'pointer',
+                            background: active ? 'var(--text-primary)' : 'var(--border-strong)',
+                            transition: 'width 140ms ease, background-color 140ms ease',
+                          }}
+                        />
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {isSennaar && sennaarActiveMeta && sennaarStats && (
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px', alignItems: 'center', fontSize: '11px', color: 'var(--text-dim)' }}>
+                  <span>
+                    {sennaarStats.recognizedCount}/{sennaarStats.totalInputWords} mots reconnus
+                  </span>
+                  {sennaarActiveMeta.examples.map((ex) => (
+                    <button
+                      key={ex.input}
+                      type="button"
+                      onClick={() => {
+                        setDemoText(ex.input);
+                        setActiveSlide('encoded');
+                      }}
+                      className="sr-btn-ghost"
+                      style={{ height: '22px', fontSize: '11px', padding: '0 6px' }}
+                    >
+                      {ex.input}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Right: Top Title + (i) + Era, Centered History & Principle, Bottom Links aligned with carousel */}
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                minWidth: 0,
+                height: compact ? 'auto' : '100%',
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '6px',
+                  marginBottom: compact ? '12px' : '18px',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <h2
+                    ref={heroTitleRef}
+                    style={{
+                      margin: 0,
+                      fontSize: compact ? '22px' : '26px',
+                      fontWeight: 700,
+                      letterSpacing: '-0.025em',
+                      color: 'var(--text-primary)',
+                      lineHeight: 1.15,
+                    }}
+                  >
+                    {mod.label}
+                  </h2>
+                  {infoTrigger}
+                </div>
+
+                <span style={{ fontSize: '12px', color: 'var(--text-dim)' }}>{profile.era}</span>
+              </div>
+
+              <div
+                style={{
+                  flex: compact ? 'none' : 1,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: compact ? 'flex-start' : 'center',
+                  gap: '8px',
+                }}
+              >
+                {profile.detailedHistory.map((para, i) => (
+                  <p
+                    key={i}
+                    style={{
+                      margin: 0,
+                      fontSize: '13.5px',
+                      lineHeight: 1.65,
+                      color: 'var(--text-secondary)',
+                    }}
+                  >
+                    {para}
+                  </p>
+                ))}
+
+                <p style={{ margin: '2px 0 0', fontSize: '13.5px', lineHeight: 1.65, color: 'var(--text-secondary)' }}>
+                  {profile.howItWorks}
+                </p>
+              </div>
+
+              {links.length > 0 && (
+                <div
+                  style={{
+                    marginTop: compact ? '12px' : 'auto',
+                    paddingTop: compact ? '4px' : '12px',
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: '12px',
+                  }}
+                >
+                  {links.map((link) => (
+                    <a
+                      key={link.url}
+                      href={link.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 hover:underline"
+                      style={{
+                        fontSize: '12.5px',
+                        fontWeight: 500,
+                        color: 'var(--cta-green-bg)',
+                        textDecoration: 'none',
+                      }}
+                    >
+                      <span>{link.label}</span>
+                      <ExternalLink size={11} aria-hidden="true" />
+                    </a>
+                  ))}
+                </div>
+              )}
+            </div>
           </section>
 
-          {/* Related Codes & Manifest Affinity (bottom of popup) */}
-          {(relatedModules.length > 0 || relatedPlanned.length > 0) && (
+          {/* Index / Annexe directly below Hero with top separator, no "Index" heading */}
+          {hasAnnexe && (
             <section
               style={{
+                paddingTop: compact ? '16px' : '22px',
                 borderTop: '1px solid var(--border-subtle)',
-                paddingTop: '16px',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: '10px',
+              }}
+            >
+              <ModuleAnnexeBody
+                moduleId={mod.id}
+                moduleOptions={encodeOpts}
+                docColorPrefs={{ annexeColorMode: 'single', accentColor: isDark ? '#ABF1BA' : '#15803D' }}
+                readOnly
+              />
+            </section>
+          )}
+
+          {/* Codes proches (no top divider, enlarged heading matching hero, "Voir tous" aligned right) */}
+          {(relatedModules.length > 0 || relatedPlanned.length > 0) && (
+            <section
+              style={{
+                marginTop: compact ? '6px' : '12px',
+                paddingTop: compact ? '12px' : '16px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '14px',
               }}
             >
               <div
@@ -1870,23 +2065,33 @@ function ToolDetailModal({
                   flexWrap: 'wrap',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  gap: '8px',
+                  gap: '10px',
                 }}
               >
-                <span style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                  Codes proches &amp; affinités calculées
-                </span>
+                <h3
+                  style={{
+                    margin: 0,
+                    fontSize: compact ? '19px' : '22px',
+                    fontWeight: 700,
+                    letterSpacing: '-0.02em',
+                    color: 'var(--text-primary)',
+                    lineHeight: 1.2,
+                  }}
+                >
+                  Codes proches
+                </h3>
+
                 <button
                   type="button"
                   onClick={() => {
                     onExploreProximity(mod.id);
                     onClose();
                   }}
-                  className="sr-btn-ghost"
-                  style={{ height: '26px', fontSize: '11.5px', padding: '0 8px' }}
+                  className="sr-btn-secondary"
+                  style={{ height: '30px', fontSize: '11.5px', padding: '0 10px', flexShrink: 0 }}
                 >
-                  <span>Trier le marketplace par proximité</span>
-                  <ArrowRight size={12} />
+                  <span>Voir tous</span>
+                  <ArrowRight size={12} aria-hidden="true" />
                 </button>
               </div>
 
@@ -1894,81 +2099,37 @@ function ToolDetailModal({
                 <div
                   style={{
                     display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))',
-                    gap: '10px',
+                    gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 260px), 1fr))',
+                    gap: '14px',
                   }}
                 >
-                  {relatedModules.map((rel) => {
-                    const relProfile = MODULE_HISTORY_CATALOG[rel.module.id];
-                    return (
-                      <button
-                        key={rel.module.id}
-                        type="button"
-                        onClick={() => onSelectModule(rel.module.id)}
-                        style={{
-                          textAlign: 'left',
-                          padding: '10px 12px',
-                          borderRadius: '10px',
-                          background: 'var(--bg-dark)',
-                          border: '1px solid var(--border-subtle)',
-                          cursor: 'pointer',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: '4px',
-                        }}
-                      >
-                        <div
-                          style={{
-                            display: 'flex',
-                            alignItems: 'baseline',
-                            justifyContent: 'space-between',
-                            gap: '8px',
-                          }}
-                        >
-                          <span
-                            style={{
-                              fontSize: '13px',
-                              fontWeight: 600,
-                              color: 'var(--text-primary)',
-                            }}
-                          >
-                            {rel.module.label}
-                          </span>
-                          <span
-                            className="font-mono tabular-nums"
-                            style={{
-                              fontSize: '11.5px',
-                              fontWeight: 700,
-                              color: 'var(--accent-hover)',
-                              flexShrink: 0,
-                            }}
-                          >
-                            {rel.affinity.score} %
-                          </span>
-                        </div>
-                        <span style={{ fontSize: '11px', color: 'var(--text-dim)' }}>
-                          {rel.affinity.label} · {relProfile?.era.split('·')[0].trim()}
-                        </span>
-                        {rel.affinity.sharedKeywords.length > 0 && (
-                          <span
-                            style={{
-                              fontSize: '11px',
-                              color: 'var(--text-secondary)',
-                              lineHeight: 1.35,
-                            }}
-                          >
-                            En commun : {rel.affinity.sharedKeywords.map(formatKeywordLabel).join(' · ')}
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
+                  {relatedModules.map((rel) => (
+                    <CipherModuleCard
+                      key={rel.module.id}
+                      mod={rel.module}
+                      isInstalled={installedIds ? installedIds.has(rel.module.id) : isInstalled}
+                      isDark={isDark}
+                      badgeText={`${rel.affinity.score} %`}
+                      badgeTooltip={`Similarité visuelle avec ${mod.label}`}
+                      onOpen={() => onSelectModule(rel.module.id)}
+                      onToggleInstall={
+                        onToggleInstallModuleById
+                          ? () => onToggleInstallModuleById(rel.module.id)
+                          : undefined
+                      }
+                      onInsert={(sample) =>
+                        onInsertRelatedModule
+                          ? onInsertRelatedModule(rel.module.id, sample)
+                          : onInsertIntoEditor(sample)
+                      }
+                    />
+                  ))}
                 </div>
               )}
 
               {relatedPlanned.length > 0 && (
-                <p style={{ margin: '2px 0 0', fontSize: '11.5px', color: 'var(--text-dim)' }}>
-                  Cousins au catalogue (à venir) :{' '}
+                <p style={{ margin: '2px 0 0', fontSize: '12px', color: 'var(--text-dim)' }}>
+                  Cousins au catalogue :{' '}
                   <span style={{ color: 'var(--text-secondary)' }}>
                     {relatedPlanned.map((p) => p.entry.name).join(' · ')}
                   </span>
@@ -1977,47 +2138,179 @@ function ToolDetailModal({
             </section>
           )}
         </div>
-
-        {/* Footer Actions */}
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '10px',
-            padding: '12px 24px 18px',
-            borderTop: '1px solid var(--border-subtle)',
-            flexShrink: 0,
-          }}
-        >
-          <button
-            type="button"
-            onClick={onToggleInstall}
-            className={isInstalled ? 'sr-btn-danger' : 'sr-btn-secondary'}
-          >
-            {isInstalled ? <Trash2 size={13} /> : <Plus size={13} />}
-            <span>{isInstalled ? 'Désinstaller de l’éditeur' : 'Installer dans l’éditeur'}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              onInsertIntoEditor(demoText);
-              onClose();
-            }}
-            className="sr-btn-primary"
-          >
-            <span>Ajouter à la bibliothèque</span>
-            <ArrowRight size={13} />
-          </button>
-        </div>
       </div>
 
-      <CodeExportModal
-        target={exportTarget}
-        onClose={() => setExportTarget(null)}
-      />
+      {/* Enlarged Carousel Lightbox Pop-up */}
+      {lightboxOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            onClick={() => setLightboxOpen(false)}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              zIndex: 10000001,
+              background: 'rgba(0, 0, 0, 0.82)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '16px',
+            }}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={`Aperçu agrandi — ${mod.label}`}
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                position: 'relative',
+                width: 'min(94vw, 1120px)',
+                height: 'min(88dvh, 760px)',
+                background: 'var(--bg-dark)',
+                border: '1px solid var(--border-strong)',
+                borderRadius: '14px',
+                boxShadow: 'var(--shadow-lg)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: hasMultipleSlides
+                  ? showFloatingInput
+                    ? '32px 68px 80px'
+                    : '32px 68px 44px'
+                  : showFloatingInput
+                    ? '32px 40px 72px'
+                    : '32px 40px',
+                overflow: 'hidden',
+              }}
+            >
+              <button
+                type="button"
+                className="btn-icon"
+                onClick={() => setLightboxOpen(false)}
+                title="Fermer (Échap)"
+                aria-label="Fermer l’aperçu agrandi"
+                style={{
+                  position: 'absolute',
+                  top: '12px',
+                  right: '12px',
+                  width: '30px',
+                  height: '30px',
+                  border: '1px solid var(--border-subtle)',
+                  background: 'var(--bg-surface)',
+                  zIndex: 10,
+                }}
+              >
+                <X size={16} aria-hidden="true" />
+              </button>
+
+              {activeSlide === 'annexe' ? (
+                <AnnexeVisualPreview mod={mod} isDark={isDark} maxScale={5} />
+              ) : (
+                <EncodedSpecimenPreview
+                  mod={mod}
+                  sampleText={demoText}
+                  encodeOptsOverride={encodeOpts}
+                  isDark={isDark}
+                  maxScale={5}
+                />
+              )}
+
+              {hasMultipleSlides && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => stepSlide(-1)}
+                    aria-label="Aperçu précédent"
+                    style={{
+                      position: 'absolute',
+                      left: '12px',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      width: '30px',
+                      height: '30px',
+                      borderRadius: '999px',
+                      background: 'var(--bg-surface)',
+                      border: '1px solid var(--border-subtle)',
+                      color: 'var(--text-secondary)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      cursor: 'pointer',
+                      zIndex: 8,
+                    }}
+                  >
+                    <ChevronLeft size={15} aria-hidden="true" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => stepSlide(1)}
+                    aria-label="Aperçu suivant"
+                    style={{
+                      position: 'absolute',
+                      right: '12px',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      width: '30px',
+                      height: '30px',
+                      borderRadius: '999px',
+                      background: 'var(--bg-surface)',
+                      border: '1px solid var(--border-subtle)',
+                      color: 'var(--text-secondary)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      cursor: 'pointer',
+                      zIndex: 8,
+                    }}
+                  >
+                    <ChevronRight size={15} aria-hidden="true" />
+                  </button>
+                </>
+              )}
+
+              {renderFloatingInput(true)}
+
+              {hasMultipleSlides && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    bottom: '12px',
+                    left: '50%',
+                    transform: 'translateX(-50%)',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    zIndex: 8,
+                  }}
+                >
+                  {availableSlides.map((kind) => {
+                    const active = activeSlide === kind;
+                    return (
+                      <button
+                        key={kind}
+                        type="button"
+                        onClick={() => setActiveSlide(kind)}
+                        aria-label={SLIDE_KIND_LABELS[kind]}
+                        style={{
+                          width: active ? '18px' : '7px',
+                          height: '7px',
+                          borderRadius: '999px',
+                          border: 'none',
+                          padding: 0,
+                          cursor: 'pointer',
+                          background: active ? 'var(--text-primary)' : 'var(--border-strong)',
+                          transition: 'width 140ms ease, background-color 140ms ease',
+                        }}
+                      />
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }
@@ -2025,69 +2318,101 @@ function ToolDetailModal({
 export default function CipherMarketplaceView({
   installedModuleIds,
   onToggleInstallModule,
-  onInstallAllModules,
   onInsertToolIntoEditor,
+  compact = false,
+  scrollContainerRef,
+  selectedModuleId: controlledModuleId,
+  onOpenModuleDetail,
+  onCloseModuleDetail,
+  externalReferenceModuleId,
+  onExternalReferenceChange,
+  externalSearchQuery,
+  onExternalSearchChange,
+  externalFamilyFilter,
+  onExternalFamilyChange,
+  externalSortMode,
+  onExternalSortModeChange,
+  externalInstalledOnly = false,
+  hideEmbeddedControls = false,
+  onCloseModal,
 }: CipherMarketplaceViewProps) {
   const resolvedTheme = useResolvedTheme();
   const isDark = resolvedTheme === 'dark';
 
-  const [familyFilter, setFamilyFilter] = useState<
-    ManifestFamilyId | 'all' | 'resources' | 'missing_graphic'
-  >('all');
-  const [natureFilter, setNatureFilter] = useState<NatureFilterId>('all');
-  const [capabilityFilter, setCapabilityFilter] = useState<CapabilityFilterId>('all');
-  const [sortMode, setSortMode] = useState<MarketplaceSortMode>('default');
-  const [referenceModuleId, setReferenceModuleId] = useState<ImplementedModuleId | ''>('');
-  const [installFilter, setInstallFilter] = useState<'all' | 'installed' | 'available'>('all');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [previewSample, setPreviewSample] = useState('');
+  const [localFamilyFilter, setLocalFamilyFilter] = useState<ManifestFamilyId | 'all'>('all');
+  const [localSortMode, setLocalSortMode] = useState<MarketplaceSortMode>('default');
+  const [localReferenceId, setLocalReferenceId] = useState<ImplementedModuleId | ''>('');
+  const [localSearchQuery, setLocalSearchQuery] = useState('');
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [selectedModuleId, setSelectedModuleId] = useState<ImplementedModuleId | null>(null);
-  const [previewPrefs, setPreviewPrefs] = useState<MarketplacePreviewPrefsMap>(() =>
-    loadMarketplacePreviewPrefs(),
-  );
-  const carouselRef = useRef<HTMLDivElement | null>(null);
+  const [localSelectedId, setLocalSelectedId] = useState<ImplementedModuleId | null>(null);
+  const savedScrollTopRef = useRef<number>(0);
+
+  const familyFilter = externalFamilyFilter !== undefined ? externalFamilyFilter : localFamilyFilter;
+  const setFamilyFilter = onExternalFamilyChange ?? setLocalFamilyFilter;
+
+  const sortMode = externalSortMode !== undefined ? externalSortMode : localSortMode;
+  const setSortMode = onExternalSortModeChange ?? setLocalSortMode;
+
+  const usingExternalSearch = externalSearchQuery !== undefined && onExternalSearchChange !== undefined;
+  const searchQuery = usingExternalSearch ? externalSearchQuery : localSearchQuery;
+  const setSearchQuery = usingExternalSearch ? onExternalSearchChange : setLocalSearchQuery;
+
+  const selectedModuleId =
+    controlledModuleId !== undefined ? controlledModuleId : localSelectedId;
+
+  const referenceModuleId =
+    externalReferenceModuleId !== undefined ? externalReferenceModuleId : localReferenceId;
+
+  const setReferenceModuleId = (refId: ImplementedModuleId | '') => {
+    if (onExternalReferenceChange) {
+      onExternalReferenceChange(refId);
+    } else {
+      setLocalReferenceId(refId);
+    }
+  };
+
+  useEffect(() => {
+    if (referenceModuleId) {
+      setSortMode('affinity');
+      setFamilyFilter('all');
+    }
+  }, [referenceModuleId]);
+
+  const openModuleDetail = (moduleId: ImplementedModuleId) => {
+    if (scrollContainerRef?.current) {
+      savedScrollTopRef.current = scrollContainerRef.current.scrollTop;
+    }
+    if (onOpenModuleDetail) {
+      onOpenModuleDetail(moduleId);
+    } else {
+      setLocalSelectedId(moduleId);
+    }
+  };
+
+  const closeModuleDetail = () => {
+    if (onCloseModuleDetail) {
+      onCloseModuleDetail();
+    } else {
+      setLocalSelectedId(null);
+    }
+    const targetTop = savedScrollTopRef.current;
+    if (scrollContainerRef?.current) {
+      requestAnimationFrame(() => {
+        if (scrollContainerRef.current) {
+          scrollContainerRef.current.scrollTop = targetTop;
+        }
+      });
+    }
+  };
 
   const activeFilterCount =
-    (installFilter !== 'all' ? 1 : 0) +
-    (natureFilter !== 'all' ? 1 : 0) +
-    (capabilityFilter !== 'all' ? 1 : 0) +
-    (sortMode !== 'default' ? 1 : 0) +
-    (referenceModuleId ? 1 : 0);
-
-  const isSearchingOrFiltering = Boolean(
-    searchQuery.trim() ||
-      familyFilter !== 'all' ||
-      natureFilter !== 'all' ||
-      capabilityFilter !== 'all' ||
-      installFilter !== 'all' ||
-      referenceModuleId,
-  );
-
-  const updateModulePreviewPref = (
-    moduleId: ImplementedModuleId,
-    next: ModuleMarketplacePreviewPref,
-  ) => {
-    setPreviewPrefs((prev) => {
-      const updated = { ...prev, [moduleId]: next };
-      saveMarketplacePreviewPrefs(updated);
-      return updated;
-    });
-  };
+    (referenceModuleId ? 1 : 0) +
+    (!referenceModuleId && sortMode !== 'default' ? 1 : 0);
 
   const installedSet = useMemo(
     () => new Set<string>(installedModuleIds),
     [installedModuleIds],
   );
-
-  const familyCounts = useMemo(() => {
-    const counts: Record<string, number> = { all: IMPLEMENTED_MODULES.length };
-    for (const mod of IMPLEMENTED_MODULES) {
-      const fam = getModuleFamily(mod.id);
-      counts[fam] = (counts[fam] ?? 0) + 1;
-    }
-    return counts;
-  }, []);
 
   const referenceModule = useMemo(
     () =>
@@ -2097,26 +2422,13 @@ export default function CipherMarketplaceView({
     [referenceModuleId],
   );
 
-  const missingGraphicCount = useMemo(
-    () => IMPLEMENTED_MODULES.filter((m) => hasMissingGraphicAnnexe(m.id)).length,
-    [],
-  );
-
   const filteredModules = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const list = IMPLEMENTED_MODULES.filter((mod) => {
+      if (externalInstalledOnly && !installedSet.has(mod.id)) return false;
       const profile = MODULE_HISTORY_CATALOG[mod.id];
       const modFamily = getModuleFamily(mod.id);
-      if (familyFilter === 'missing_graphic') {
-        if (!hasMissingGraphicAnnexe(mod.id)) return false;
-      } else if (familyFilter !== 'all' && familyFilter !== 'resources' && modFamily !== familyFilter) {
-        return false;
-      }
-      if (natureFilter !== 'all' && getCipherNature(mod.id) !== natureFilter) return false;
-      if (!matchesCapabilityFilter(mod.dataCapability, capabilityFilter)) return false;
-      const isInst = installedSet.has(mod.id);
-      if (installFilter === 'installed' && !isInst) return false;
-      if (installFilter === 'available' && isInst) return false;
+      if (familyFilter !== 'all' && modFamily !== familyFilter) return false;
       if (q) {
         const keywordsText = getModuleKeywords(mod.id)
           .map((k) => `${k} ${formatKeywordLabel(k)}`)
@@ -2127,8 +2439,7 @@ export default function CipherMarketplaceView({
           mod.id.toLowerCase().includes(q) ||
           mod.shortDesc.toLowerCase().includes(q) ||
           keywordsText.includes(q) ||
-          profile?.shortHistory.toLowerCase().includes(q) ||
-          profile?.era.toLowerCase().includes(q)
+          profile?.shortHistory.toLowerCase().includes(q)
         );
       }
       return true;
@@ -2149,52 +2460,36 @@ export default function CipherMarketplaceView({
       return [...list].sort((a, b) => a.label.localeCompare(b.label, 'fr'));
     }
 
-    if (sortMode === 'capability') {
+    if (sortMode === 'date_asc' || sortMode === 'date_desc') {
       return [...list].sort((a, b) => {
-        const capCmp = CAPABILITY_LABELS[a.dataCapability].localeCompare(
-          CAPABILITY_LABELS[b.dataCapability],
-          'fr',
-        );
-        return capCmp !== 0 ? capCmp : a.label.localeCompare(b.label, 'fr');
+        const yA = getModuleChronologyYear(a.id);
+        const yB = getModuleChronologyYear(b.id);
+        if (yA !== null && yB === null) return -1;
+        if (yA === null && yB !== null) return 1;
+        if (yA !== null && yB !== null && yA !== yB) {
+          return sortMode === 'date_asc' ? yA - yB : yB - yA;
+        }
+        return a.label.localeCompare(b.label, 'fr');
       });
     }
 
     return list;
-  }, [
-    familyFilter,
-    natureFilter,
-    capabilityFilter,
-    installFilter,
-    installedSet,
-    searchQuery,
-    referenceModuleId,
-    sortMode,
-  ]);
+  }, [familyFilter, searchQuery, referenceModuleId, sortMode, externalInstalledOnly, installedSet]);
 
-  const filteredResourceEntries = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return RESOURCE_NEEDED_CATALOG_ENTRIES;
-    return RESOURCE_NEEDED_CATALOG_ENTRIES.filter((entry) => {
-      const hay = [
-        entry.name,
-        entry.id,
-        entry.subsection,
-        entry.implementationNote,
-        entry.requestedResource?.label || '',
-        entry.requestedResource?.hint || '',
-      ]
-        .join(' ')
-        .toLowerCase();
-      return hay.includes(q);
-    });
-  }, [searchQuery]);
+  const {
+    visibleCount: visibleModulesCount,
+    hasMore: hasMoreModules,
+    sentinelRef: modulesSentinelRef,
+  } = useProgressiveBatch(
+    filteredModules.length,
+    `${familyFilter}|${searchQuery}|${referenceModuleId}|${sortMode}|${externalInstalledOnly}`,
+    24,
+  );
 
-  const carouselModules = useMemo(() => {
-    const featured = CAROUSEL_FEATURED_IDS.map((id) =>
-      IMPLEMENTED_MODULES.find((m) => m.id === id),
-    ).filter((m): m is ImplementedModuleInfo => Boolean(m));
-    return featured;
-  }, []);
+  const visibleModules = useMemo(
+    () => filteredModules.slice(0, visibleModulesCount),
+    [filteredModules, visibleModulesCount],
+  );
 
   const selectedModule = useMemo(
     () =>
@@ -2204,101 +2499,37 @@ export default function CipherMarketplaceView({
     [selectedModuleId],
   );
 
-  const scrollCarousel = (dir: -1 | 1) => {
-    const el = carouselRef.current;
-    if (!el) return;
-    el.scrollBy({ left: dir * 320, behavior: 'smooth' });
-  };
-
-  const resolveCardSample = (mod: ImplementedModuleInfo, fallback: string): string => {
-    const trimmed = previewSample.trim();
-    if (!trimmed) return fallback;
-    if (mod.dataCapability === 'numeric' && !/\d/.test(trimmed)) {
-      return fallback;
-    }
-    return trimmed;
-  };
-
   if (selectedModule) {
     return (
-      <ToolDetailModal
+      <CipherDetailView
         key={selectedModule.id}
         mod={selectedModule}
         isInstalled={installedSet.has(selectedModule.id)}
+        installedIds={installedSet}
         isDark={isDark}
-        previewPref={previewPrefs[selectedModule.id]}
-        onUpdatePreviewPref={(next) => updateModulePreviewPref(selectedModule.id, next)}
-        onClose={() => setSelectedModuleId(null)}
+        compact={compact}
+        onClose={closeModuleDetail}
         onToggleInstall={() => onToggleInstallModule(selectedModule.id)}
+        onToggleInstallModuleById={onToggleInstallModule}
         onInsertIntoEditor={(sample) => onInsertToolIntoEditor(selectedModule.id, sample)}
-        onSelectModule={(nextId) => setSelectedModuleId(nextId)}
+        onInsertRelatedModule={(relId, sample) => onInsertToolIntoEditor(relId, sample)}
+        onSelectModule={(nextId) => openModuleDetail(nextId)}
         onExploreProximity={(refId) => {
           setReferenceModuleId(refId);
           setSortMode('affinity');
           setFamilyFilter('all');
-          setCapabilityFilter('all');
-          setSelectedModuleId(null);
+          setFiltersOpen(true);
         }}
+        onCloseModal={onCloseModal}
       />
     );
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '18px', paddingBottom: '48px' }}>
-      {/* Title Only + Installed Counter */}
-      <header
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '12px',
-          paddingBottom: '10px',
-          borderBottom: '1px solid var(--border-subtle)',
-        }}
-      >
-        <h1
-          style={{
-            margin: 0,
-            fontSize: 'clamp(22px, 2.4vw, 28px)',
-            fontWeight: 700,
-            letterSpacing: '-0.025em',
-            lineHeight: 1.15,
-            color: 'var(--text-primary)',
-          }}
-        >
-          Marketplace des codes &amp; outils
-        </h1>
-
-        <div
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '10px',
-            fontSize: '12px',
-            color: 'var(--text-secondary)',
-          }}
-        >
-          <span>
-            <strong style={{ color: 'var(--text-primary)' }}>{installedModuleIds.length}</strong> /{' '}
-            {ALL_IMPLEMENTED_MODULE_IDS.length} installés
-          </span>
-          {installedModuleIds.length < ALL_IMPLEMENTED_MODULE_IDS.length && (
-            <button
-              type="button"
-              onClick={onInstallAllModules}
-              className="sr-btn-secondary"
-              style={{ height: '28px', fontSize: '11.5px', padding: '0 10px' }}
-            >
-              <RotateCcw size={12} />
-              <span>Tout installer</span>
-            </button>
-          )}
-        </div>
-      </header>
-
-      {/* Compact Search + Inline Preview Text + Collapsible Filters + Families */}
-      <section style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: compact ? '12px' : '16px', paddingBottom: compact ? '20px' : '40px' }}>
+      {/* Family Tabs + Filtrer (omitted when UnifiedResourceHub owns header/families placement) */}
+      {!hideEmbeddedControls && (
+      <section style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
         <div
           style={{
             display: 'flex',
@@ -2307,106 +2538,190 @@ export default function CipherMarketplaceView({
             gap: '8px',
           }}
         >
-          <div className="search-bar" style={{ flex: '1 1 240px', minWidth: '200px', height: '34px' }}>
-            <Search size={14} style={{ color: 'var(--text-dim)', flexShrink: 0 }} />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Rechercher un code ou un mot-clé…"
+          <div style={{ flex: '1 1 220px', minWidth: 0 }}>
+            <FamiliesOverflowBar
+              families={COMPANION_FAMILIES}
+              activeFamily={familyFilter}
+              onSelectFamily={setFamilyFilter}
+              tabClassName="sr-mkt-tab"
+              tabHeight={30}
+              gap={4}
             />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                aria-label="Effacer la recherche"
-                style={{
-                  border: 'none',
-                  background: 'transparent',
-                  color: 'var(--text-dim)',
-                  cursor: 'pointer',
-                  padding: '2px',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                }}
-              >
-                <X size={13} />
-              </button>
-            )}
           </div>
 
           <div
-            className="search-bar"
-            style={{ flex: '0 1 250px', minWidth: '185px', height: '34px' }}
-            title="Texte utilisé pour prévisualiser les codes"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              marginLeft: 'auto',
+              flex: !usingExternalSearch && compact ? '1 1 100%' : '0 1 auto',
+              justifyContent: 'flex-end',
+            }}
           >
-            <Type size={13} style={{ color: 'var(--text-dim)', flexShrink: 0 }} />
-            <input
-              type="text"
-              value={previewSample}
-              onChange={(e) => setPreviewSample(e.target.value)}
-              placeholder="Texte d’aperçu…"
-              className="font-mono"
-              style={{ fontSize: '12px' }}
-            />
-            {previewSample && (
+            {!usingExternalSearch ? (
+              <div
+                className="sr-mkt-search"
+                style={{
+                  flex: compact ? '1 1 auto' : '0 1 240px',
+                  minWidth: '140px',
+                  paddingRight: '5px',
+                }}
+              >
+                <Search size={13} style={{ color: 'var(--text-dim)', flexShrink: 0 }} aria-hidden="true" />
+                <input
+                  type="text"
+                  aria-label="Rechercher un code ou mot-clé"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Rechercher…"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    aria-label="Effacer la recherche"
+                    style={{
+                      border: 'none',
+                      background: 'transparent',
+                      color: 'var(--text-dim)',
+                      cursor: 'pointer',
+                      padding: '2px',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      flexShrink: 0,
+                    }}
+                  >
+                    <X size={12} aria-hidden="true" />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setFiltersOpen((prev) => !prev)}
+                  aria-expanded={filtersOpen}
+                  aria-label={
+                    activeFilterCount > 0
+                      ? `Filtres et tri (${activeFilterCount} actif${activeFilterCount > 1 ? 's' : ''})`
+                      : 'Filtres et tri'
+                  }
+                  title={
+                    activeFilterCount > 0
+                      ? `Filtres et tri (${activeFilterCount} actif${activeFilterCount > 1 ? 's' : ''})`
+                      : 'Filtres et tri'
+                  }
+                  style={{
+                    position: 'relative',
+                    width: '24px',
+                    height: '24px',
+                    borderRadius: '6px',
+                    border: 'none',
+                    background: 'transparent',
+                    color: filtersOpen || activeFilterCount > 0 ? 'var(--text-primary)' : 'var(--text-dim)',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                    flexShrink: 0,
+                  }}
+                >
+                  <Filter
+                    size={13}
+                    fill={filtersOpen || activeFilterCount > 0 ? 'currentColor' : 'none'}
+                    aria-hidden="true"
+                  />
+                  {activeFilterCount > 0 && (
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        position: 'absolute',
+                        top: '-6px',
+                        right: '-7px',
+                        minWidth: '15px',
+                        height: '15px',
+                        padding: '0 4px',
+                        borderRadius: '999px',
+                        background: 'var(--neutral-active-bg)',
+                        color: 'var(--neutral-active-text)',
+                        fontSize: '9.5px',
+                        fontWeight: 700,
+                        lineHeight: 1,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        boxShadow: '0 0 0 1.5px var(--bg-panel)',
+                        pointerEvents: 'none',
+                      }}
+                    >
+                      {activeFilterCount}
+                    </span>
+                  )}
+                </button>
+              </div>
+            ) : (
               <button
                 type="button"
-                onClick={() => setPreviewSample('')}
-                aria-label="Réinitialiser le texte d’aperçu"
+                onClick={() => setFiltersOpen((prev) => !prev)}
                 style={{
-                  border: 'none',
+                  position: 'relative',
+                  height: '30px',
+                  width: '30px',
+                  padding: 0,
+                  borderRadius: '8px',
+                  border: '1px solid transparent',
                   background: 'transparent',
-                  color: 'var(--text-dim)',
-                  cursor: 'pointer',
-                  padding: '2px',
+                  color: filtersOpen || activeFilterCount > 0 ? 'var(--text-primary)' : 'var(--text-dim)',
                   display: 'inline-flex',
                   alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  flexShrink: 0,
                 }}
+                aria-expanded={filtersOpen}
+                aria-label={
+                  activeFilterCount > 0
+                    ? `Filtres et tri (${activeFilterCount} actif${activeFilterCount > 1 ? 's' : ''})`
+                    : 'Filtres et tri'
+                }
+                title={
+                  activeFilterCount > 0
+                    ? `Filtres et tri (${activeFilterCount} actif${activeFilterCount > 1 ? 's' : ''})`
+                    : 'Filtres et tri'
+                }
               >
-                <X size={13} />
+                <Filter
+                  size={14}
+                  fill={filtersOpen || activeFilterCount > 0 ? 'currentColor' : 'none'}
+                  aria-hidden="true"
+                />
+                {activeFilterCount > 0 && (
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      position: 'absolute',
+                      top: '-4px',
+                      right: '-4px',
+                      minWidth: '15px',
+                      height: '15px',
+                      padding: '0 4px',
+                      borderRadius: '999px',
+                      background: 'var(--neutral-active-bg)',
+                      color: 'var(--neutral-active-text)',
+                      fontSize: '9.5px',
+                      fontWeight: 700,
+                      lineHeight: 1,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      boxShadow: '0 0 0 1.5px var(--bg-panel)',
+                      pointerEvents: 'none',
+                    }}
+                  >
+                    {activeFilterCount}
+                  </span>
+                )}
               </button>
             )}
           </div>
-
-          <div className="sr-chip-tabs" style={{ padding: '2px', height: '34px' }}>
-            {NATURE_FILTERS.map((nf) => (
-              <button
-                key={nf.id}
-                type="button"
-                data-active={natureFilter === nf.id}
-                onClick={() => setNatureFilter(nf.id)}
-                className="sr-chip-tab"
-                style={{ fontSize: '11.5px', padding: '4px 10px' }}
-              >
-                {nf.label}
-              </button>
-            ))}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setFiltersOpen((prev) => !prev)}
-            className={filtersOpen || activeFilterCount > 0 ? 'sr-btn-primary' : 'sr-btn-secondary'}
-            style={{ height: '34px', fontSize: '12px', padding: '0 12px' }}
-            aria-expanded={filtersOpen}
-          >
-            <SlidersHorizontal size={13} />
-            <span>Filtres</span>
-            {activeFilterCount > 0 && (
-              <span
-                className="font-mono tabular-nums"
-                style={{
-                  fontSize: '11px',
-                  padding: '0 5px',
-                  borderRadius: '999px',
-                  background: 'rgba(255,255,255,0.2)',
-                }}
-              >
-                {activeFilterCount}
-              </span>
-            )}
-          </button>
         </div>
 
         {filtersOpen && (
@@ -2415,725 +2730,167 @@ export default function CipherMarketplaceView({
               display: 'flex',
               flexWrap: 'wrap',
               alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '8px',
-              padding: '8px 10px',
+              justifyContent: 'flex-end',
+              gap: '10px',
+              padding: '10px',
               borderRadius: '10px',
               background: 'var(--bg-surface)',
               border: '1px solid var(--border-subtle)',
             }}
           >
-            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
-              <div className="sr-chip-tabs" style={{ padding: '2px' }}>
-                {(
-                  [
-                    { id: 'all', label: 'Tous' },
-                    { id: 'installed', label: 'Installés' },
-                    { id: 'available', label: 'Non installés' },
-                  ] as const
-                ).map((f) => (
-                  <button
-                    key={f.id}
-                    type="button"
-                    data-active={installFilter === f.id}
-                    onClick={() => setInstallFilter(f.id)}
-                    className="sr-chip-tab"
-                    style={{ fontSize: '11px', padding: '3px 8px' }}
-                  >
-                    {f.label}
-                  </button>
-                ))}
-              </div>
-
-              <label
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '5px',
-                  fontSize: '11.5px',
-                  color: 'var(--text-dim)',
+            <label
+              title="Classe les codes par affinité avec un code choisi"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                fontSize: '11.5px',
+                color: 'var(--text-dim)',
+              }}
+            >
+              <span>Proche de</span>
+              <select
+                value={referenceModuleId}
+                onChange={(e) => {
+                  const val = e.target.value as ImplementedModuleId | '';
+                  setReferenceModuleId(val);
+                  if (val) {
+                    setSortMode('affinity');
+                    setFamilyFilter('all');
+                  } else if (sortMode === 'affinity') {
+                    setSortMode('default');
+                  }
                 }}
+                className="sr-input"
+                style={{ fontSize: '11.5px', padding: '3px 8px', height: '30px', maxWidth: '175px' }}
               >
-                <span>Capacité</span>
-                <select
-                  value={capabilityFilter}
-                  onChange={(e) => setCapabilityFilter(e.target.value as CapabilityFilterId)}
-                  className="sr-input"
-                  style={{ fontSize: '11.5px', padding: '3px 7px', height: '28px' }}
-                >
-                  {CAPABILITY_FILTERS.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.label}
+                <option value="">Désactivé</option>
+                {[...IMPLEMENTED_MODULES]
+                  .sort((a, b) => a.label.localeCompare(b.label, 'fr'))
+                  .map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.label}
                     </option>
                   ))}
-                </select>
-              </label>
+              </select>
+            </label>
 
+            {!referenceModuleId && (
               <label
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: '5px',
+                  gap: '6px',
                   fontSize: '11.5px',
                   color: 'var(--text-dim)',
                 }}
               >
-                <span>Proche de</span>
+                <span>Tri</span>
                 <select
-                  value={referenceModuleId}
-                  onChange={(e) => {
-                    const val = e.target.value as ImplementedModuleId | '';
-                    setReferenceModuleId(val);
-                    if (val) {
-                      setSortMode('affinity');
-                      setFamilyFilter('all');
-                      setCapabilityFilter('all');
-                    } else if (sortMode === 'affinity') {
-                      setSortMode('default');
-                    }
-                  }}
+                  value={sortMode}
+                  onChange={(e) => setSortMode(e.target.value as MarketplaceSortMode)}
                   className="sr-input"
-                  style={{
-                    fontSize: '11.5px',
-                    padding: '3px 7px',
-                    height: '28px',
-                    maxWidth: '190px',
-                  }}
+                  style={{ fontSize: '11.5px', padding: '3px 8px', height: '30px' }}
                 >
-                  <option value="">Aucun</option>
-                  {[...IMPLEMENTED_MODULES]
-                    .sort((a, b) => a.label.localeCompare(b.label, 'fr'))
-                    .map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.label}
-                      </option>
-                    ))}
+                  <option value="default">Par défaut</option>
+                  <option value="alpha">Alphabétique A–Z</option>
+                  <option value="date_asc">Date (ancien → récent)</option>
+                  <option value="date_desc">Date (récent → ancien)</option>
                 </select>
               </label>
-
-              {!referenceModuleId && (
-                <label
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '5px',
-                    fontSize: '11.5px',
-                    color: 'var(--text-dim)',
-                  }}
-                >
-                  <span>Tri</span>
-                  <select
-                    value={sortMode}
-                    onChange={(e) => setSortMode(e.target.value as MarketplaceSortMode)}
-                    className="sr-input"
-                    style={{ fontSize: '11.5px', padding: '3px 7px', height: '28px' }}
-                  >
-                    <option value="default">Par défaut</option>
-                    <option value="capability">Par capacité</option>
-                    <option value="alpha">Alphabétique A–Z</option>
-                  </select>
-                </label>
-              )}
-            </div>
+            )}
 
             {activeFilterCount > 0 && (
               <button
                 type="button"
                 onClick={() => {
-                  setInstallFilter('all');
-                  setNatureFilter('all');
-                  setCapabilityFilter('all');
                   setReferenceModuleId('');
                   setSortMode('default');
                 }}
-                className="sr-btn-ghost"
-                style={{ height: '26px', fontSize: '11.5px', padding: '0 8px' }}
+                style={{
+                  background: 'transparent',
+                  border: 'none',
+                  padding: '0 4px',
+                  height: '30px',
+                  fontSize: '11.5px',
+                  fontWeight: 500,
+                  color: 'var(--text-dim)',
+                  textDecoration: 'underline',
+                  textUnderlineOffset: '3px',
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                }}
               >
-                <X size={12} />
-                <span>Réinitialiser</span>
+                Tout effacer
               </button>
             )}
           </div>
         )}
-
-        {/* Families row (all types, without helper sentence underneath) */}
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-          {COMPANION_FAMILIES.map((fam) => {
-            const active = familyFilter === fam.id;
-            const count = familyCounts[fam.id] ?? 0;
-            return (
-              <button
-                key={fam.id}
-                type="button"
-                onClick={() => setFamilyFilter(fam.id)}
-                className={active ? 'sr-btn-primary' : 'sr-btn-secondary'}
-                style={{ height: '29px', fontSize: '12px', padding: '0 10px' }}
-              >
-                <span>{fam.label}</span>
-                <span
-                  className="font-mono tabular-nums"
-                  style={{ opacity: active ? 0.85 : 0.65, fontSize: '11px' }}
-                >
-                  {count}
-                </span>
-              </button>
-            );
-          })}
-          <button
-            type="button"
-            onClick={() => setFamilyFilter('resources')}
-            className={familyFilter === 'resources' ? 'sr-btn-primary' : 'sr-btn-secondary'}
-            style={{
-              height: '29px',
-              fontSize: '12px',
-              padding: '0 10px',
-              borderColor: familyFilter === 'resources' ? undefined : 'var(--semantic-orange)',
-            }}
-            title="Codes en attente de ressource à fournir (police, dépôt GitHub ou fichier en ligne)"
-          >
-            <span>À fournir (police / repo)</span>
-            <span
-              className="font-mono tabular-nums"
-              style={{ opacity: familyFilter === 'resources' ? 0.85 : 0.8, fontSize: '11px' }}
-            >
-              {RESOURCE_NEEDED_CATALOG_ENTRIES.length}
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setFamilyFilter('missing_graphic')}
-            className={familyFilter === 'missing_graphic' ? 'sr-btn-primary' : 'sr-btn-secondary'}
-            style={{
-              height: '29px',
-              fontSize: '12px',
-              padding: '0 10px',
-              borderColor: familyFilter === 'missing_graphic' ? undefined : 'var(--semantic-orange)',
-            }}
-            title="Algorithmes dont l’annexe gagnerait à disposer d’un schéma ou dessin explicatif"
-          >
-            <span>Annexe dessin manquante</span>
-            <span
-              className="font-mono tabular-nums"
-              style={{ opacity: familyFilter === 'missing_graphic' ? 0.85 : 0.8, fontSize: '11px' }}
-            >
-              {missingGraphicCount}
-            </span>
-          </button>
-        </div>
-
-        {referenceModule && (
-          <div
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '10px',
-              padding: '8px 12px',
-              borderRadius: '10px',
-              background: 'var(--bg-dark)',
-              border: '1px solid var(--border-subtle)',
-              fontSize: '12px',
-            }}
-          >
-            <div style={{ color: 'var(--text-secondary)' }}>
-              Tri par proximité calculée avec{' '}
-              <strong style={{ color: 'var(--text-primary)' }}>{referenceModule.label}</strong>
-              {' · '}
-              <span style={{ color: 'var(--text-dim)' }}>
-                Mots-clés : {getModuleKeywords(referenceModule.id).map(formatKeywordLabel).join(' · ')}
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setReferenceModuleId('');
-                setSortMode('default');
-              }}
-              className="sr-btn-ghost"
-              style={{ height: '24px', fontSize: '11.5px', padding: '0 8px' }}
-            >
-              <X size={12} />
-              <span>Réinitialiser</span>
-            </button>
-          </div>
-        )}
       </section>
-
-      {/* Featured Carousel (hidden when searching or filtering) */}
-      {!isSearchingOrFiltering && (
-        <section style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '10px',
-            }}
-          >
-            <h2
-              style={{
-                margin: 0,
-                fontSize: '15px',
-                fontWeight: 600,
-                color: 'var(--text-primary)',
-              }}
-            >
-              Codes mis en avant
-            </h2>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <button
-                type="button"
-                onClick={() => scrollCarousel(-1)}
-                className="btn-icon"
-                aria-label="Défiler vers la gauche"
-                style={{ border: '1px solid var(--border-subtle)', background: 'var(--bg-surface)' }}
-              >
-                <ArrowLeft size={14} />
-              </button>
-              <button
-                type="button"
-                onClick={() => scrollCarousel(1)}
-                className="btn-icon"
-                aria-label="Défiler vers la droite"
-                style={{ border: '1px solid var(--border-subtle)', background: 'var(--bg-surface)' }}
-              >
-                <ArrowRight size={14} />
-              </button>
-            </div>
-          </div>
-
-          <div
-            ref={carouselRef}
-            style={{
-              display: 'flex',
-              gap: '16px',
-              overflowX: 'auto',
-              scrollSnapType: 'x mandatory',
-              paddingBottom: '4px',
-            }}
-          >
-            {carouselModules.map((mod) => {
-              const profile = MODULE_HISTORY_CATALOG[mod.id];
-              const fallback = mod.dataCapability === 'numeric' ? '42 365 1420' : 'CAP AU NORD';
-              const sampleForMod = resolveCardSample(mod, fallback);
-
-              return (
-                <article
-                  key={mod.id}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => setSelectedModuleId(mod.id)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      setSelectedModuleId(mod.id);
-                    }
-                  }}
-                  className="sr-marketplace-carousel-card"
-                  style={{
-                    flex: '0 0 304px',
-                    scrollSnapAlign: 'start',
-                    textAlign: 'left',
-                    background: 'var(--bg-surface)',
-                    border: '1px solid var(--border-subtle)',
-                    borderRadius: '12px',
-                    padding: '12px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'space-between',
-                    gap: '10px',
-                    cursor: 'pointer',
-                    transition: 'transform 140ms ease, border-color 140ms ease',
-                  }}
-                >
-                  <CardPreviewCarousel
-                    mod={mod}
-                    sampleText={sampleForMod}
-                    imageAlt={profile.imageAlt}
-                    isDark={isDark}
-                    pref={previewPrefs[mod.id]}
-                    height={116}
-                    compact
-                  />
-                  <div>
-                    <div style={{ fontSize: '11px', color: 'var(--text-dim)', marginBottom: '2px' }}>
-                      {profile.era}
-                    </div>
-                    <div
-                      style={{
-                        fontSize: '15px',
-                        fontWeight: 700,
-                        color: 'var(--text-primary)',
-                        letterSpacing: '-0.015em',
-                      }}
-                    >
-                      {mod.label}
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        </section>
       )}
 
-      {/* Main Grid (awaiting-resource entries when "À fournir" selected, or implemented modules) */}
-      {familyFilter === 'resources' ? (
-        filteredResourceEntries.length === 0 ? (
-          <div
-            className="sr-card"
-            style={{
-              padding: '48px 24px',
-              textAlign: 'center',
-              color: 'var(--text-secondary)',
-              fontSize: '14px',
-            }}
-          >
-            Aucun code à fournir ne correspond à cette recherche.
-          </div>
-        ) : (
-          <section
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
-              gap: '20px',
-            }}
-          >
-            {filteredResourceEntries.map((entry) => (
-              <article
-                key={entry.id}
-                style={{
-                  background: 'var(--bg-surface)',
-                  border: '1px solid var(--border-subtle)',
-                  borderRadius: '14px',
-                  padding: '18px 20px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '10px',
-                }}
-              >
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '8px',
-                    fontSize: '11.5px',
-                    color: 'var(--text-dim)',
-                  }}
-                >
-                  <span>{entry.subsection}</span>
-                  <span
-                    style={{
-                      fontWeight: 700,
-                      color: 'var(--semantic-orange)',
-                    }}
-                  >
-                    {entry.requestedResource?.label ?? 'Ressource requise'}
-                  </span>
-                </div>
-
-                <h3
-                  style={{
-                    margin: 0,
-                    fontSize: '18px',
-                    fontWeight: 700,
-                    letterSpacing: '-0.02em',
-                    color: 'var(--text-primary)',
-                  }}
-                >
-                  {entry.name}
-                </h3>
-
-                {entry.requestedResource && (
-                  <div
-                    style={{
-                      padding: '9px 11px',
-                      borderRadius: '8px',
-                      background: 'var(--bg-dark)',
-                      border: '1px solid var(--border-subtle)',
-                      fontSize: '12px',
-                      lineHeight: 1.45,
-                      color: 'var(--text-primary)',
-                    }}
-                  >
-                    {entry.requestedResource.hint}
-                  </div>
-                )}
-
-                <p
-                  style={{
-                    margin: 0,
-                    fontSize: '12.5px',
-                    lineHeight: 1.5,
-                    color: 'var(--text-secondary)',
-                    flex: 1,
-                  }}
-                >
-                  {entry.implementationNote}
-                </p>
-
-                {entry.links.length > 0 && (
-                  <div
-                    style={{
-                      display: 'flex',
-                      flexWrap: 'wrap',
-                      gap: '10px',
-                      paddingTop: '10px',
-                      borderTop: '1px solid var(--border-subtle)',
-                      fontSize: '12px',
-                    }}
-                  >
-                    {entry.links.map((lnk) => (
-                      <a
-                        key={lnk.url + lnk.label}
-                        href={lnk.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 hover:underline"
-                        style={{ color: 'var(--accent-hover)' }}
-                      >
-                        <span>{lnk.label}</span>
-                        <ExternalLink size={11} />
-                      </a>
-                    ))}
-                  </div>
-                )}
-              </article>
-            ))}
-          </section>
-        )
-      ) : filteredModules.length === 0 ? (
+      {/* Main Grid (uniform full-size cards in all dispositions, progressively loaded with skeleton previews) */}
+      {filteredModules.length === 0 ? (
         <div
           className="sr-card"
           style={{
-            padding: '48px 24px',
+            padding: '40px 20px',
             textAlign: 'center',
             color: 'var(--text-secondary)',
-            fontSize: '14px',
+            fontSize: '13px',
           }}
         >
-          Aucun code implémenté ne correspond à ces critères.
+          Aucun code ne correspond à ces critères.
         </div>
       ) : (
-        <section
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
-            gap: '24px',
-          }}
-        >
-          {filteredModules.map((mod) => {
-            const profile = MODULE_HISTORY_CATALOG[mod.id];
-            const isInstalled = installedSet.has(mod.id);
-            const keywords = getModuleKeywords(mod.id);
-            const sampleForGrid = resolveCardSample(mod, profile.sampleClear);
-            const affinity =
-              referenceModuleId && referenceModuleId !== mod.id
-                ? computeModuleAffinity(referenceModuleId, mod.id)
-                : null;
-            const isReference = referenceModuleId === mod.id;
-
-            return (
-              <article
-                key={mod.id}
-                className="sr-marketplace-card"
-                onClick={() => setSelectedModuleId(mod.id)}
-                style={{
-                  background: 'var(--bg-surface)',
-                  border: isReference
-                    ? '1px solid var(--accent-hover)'
-                    : '1px solid var(--border-subtle)',
-                  borderRadius: '14px',
-                  overflow: 'hidden',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  cursor: 'pointer',
-                  transition: 'transform 140ms ease, border-color 140ms ease',
-                }}
-              >
-                <CardPreviewCarousel
+        <>
+          <section
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 260px), 1fr))',
+              gap: compact ? '12px' : '16px',
+            }}
+          >
+            {visibleModules.map((mod) => {
+              const isRef = referenceModuleId === mod.id;
+              const score =
+                referenceModuleId && !isRef
+                  ? computeModuleAffinity(referenceModuleId, mod.id).score
+                  : null;
+              const affinityBadge = score !== null ? `${score} %` : undefined;
+              const affinityTooltip =
+                score !== null && referenceModule
+                  ? `Similarité visuelle avec ${referenceModule.label}`
+                  : undefined;
+              return (
+                <CipherModuleCard
+                  key={mod.id}
                   mod={mod}
-                  sampleText={sampleForGrid}
-                  imageAlt={profile.imageAlt}
+                  isInstalled={installedSet.has(mod.id)}
                   isDark={isDark}
-                  pref={previewPrefs[mod.id]}
-                  height={148}
+                  isReference={isRef}
+                  showEraSubtitle={!referenceModuleId && (sortMode === 'date_asc' || sortMode === 'date_desc')}
+                  badgeText={affinityBadge}
+                  badgeTooltip={affinityTooltip}
+                  onOpen={() => openModuleDetail(mod.id)}
+                  onToggleInstall={() => onToggleInstallModule(mod.id)}
+                  onInsert={(sample) => onInsertToolIntoEditor(mod.id, sample)}
                 />
+              );
+            })}
 
-                <div
-                  style={{
-                    padding: '18px 20px 16px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '8px',
-                    flex: 1,
-                  }}
-                >
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'baseline',
-                      justifyContent: 'space-between',
-                      gap: '8px',
-                      fontSize: '11.5px',
-                      fontWeight: 500,
-                      color: 'var(--text-dim)',
-                    }}
-                  >
-                    <span>
-                      {profile.era} · {formatNatureLabel(getCipherNature(mod.id))} ·{' '}
-                      {CAPABILITY_LABELS[mod.dataCapability]}
-                      {isInstalled ? ' · Installé' : ''}
-                    </span>
-                    {isReference && (
-                      <span style={{ color: 'var(--accent-hover)', fontWeight: 600 }}>
-                        Référence
-                      </span>
-                    )}
-                    {affinity && (
-                      <span
-                        className="font-mono tabular-nums"
-                        style={{
-                          color:
-                            affinity.score >= 55
-                              ? 'var(--accent-hover)'
-                              : 'var(--text-secondary)',
-                          fontWeight: 700,
-                          flexShrink: 0,
-                        }}
-                      >
-                        {affinity.score} % · {affinity.label}
-                      </span>
-                    )}
-                  </div>
+            {hasMoreModules &&
+              [0, 1, 2].map((idx) => <CardGridSkeleton key={`cipher-skel-${idx}`} />)}
+          </section>
 
-                  <h3
-                    style={{
-                      margin: 0,
-                      fontSize: '21px',
-                      fontWeight: 700,
-                      letterSpacing: '-0.02em',
-                      lineHeight: 1.2,
-                      color: 'var(--text-primary)',
-                    }}
-                  >
-                    {mod.label}
-                  </h3>
-
-                  <p
-                    style={{
-                      margin: '2px 0 0',
-                      fontSize: '13px',
-                      lineHeight: 1.55,
-                      color: 'var(--text-secondary)',
-                      flex: 1,
-                    }}
-                  >
-                    {profile.shortHistory}
-                  </p>
-
-                  {affinity && affinity.sharedKeywords.length > 0 && (
-                    <div
-                      style={{
-                        fontSize: '11px',
-                        lineHeight: 1.4,
-                        color: 'var(--accent-hover)',
-                      }}
-                    >
-                      Mots-clés communs :{' '}
-                      {affinity.sharedKeywords.map(formatKeywordLabel).join(' · ')}
-                    </div>
-                  )}
-
-                  {keywords.length > 0 && (
-                    <div
-                      style={{
-                        fontSize: '11px',
-                        lineHeight: 1.45,
-                        color: 'var(--text-dim)',
-                        paddingTop: '2px',
-                      }}
-                    >
-                      {keywords.slice(0, 5).map(formatKeywordLabel).join(' · ')}
-                    </div>
-                  )}
-
-                  {(() => {
-                    const missingSpec = getMissingGraphicAnnexeSpec(mod.id);
-                    if (!missingSpec) return null;
-                    return (
-                      <div
-                        style={{
-                          fontSize: '11px',
-                          lineHeight: 1.4,
-                          color: 'var(--semantic-orange)',
-                          padding: '5px 8px',
-                          borderRadius: '6px',
-                          border: '1px dashed var(--semantic-orange)',
-                          background: 'var(--bg-dark)',
-                        }}
-                        title={missingSpec.hint}
-                      >
-                        Annexe dessin manquante · {missingSpec.expectedDrawing}
-                      </div>
-                    );
-                  })()}
-
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: '8px',
-                      paddingTop: '12px',
-                      marginTop: '6px',
-                      borderTop: '1px solid var(--border-subtle)',
-                    }}
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => onToggleInstallModule(mod.id)}
-                      className={isInstalled ? 'sr-btn-secondary' : 'sr-btn-primary'}
-                      style={{ height: '30px', fontSize: '12px', padding: '0 12px' }}
-                      title={
-                        isInstalled
-                          ? 'Cliquer pour désinstaller de l’éditeur'
-                          : 'Installer cet outil dans l’éditeur'
-                      }
-                    >
-                      {isInstalled ? <Check size={13} /> : <Plus size={13} />}
-                      <span>{isInstalled ? 'Installé' : 'Installer'}</span>
-                    </button>
-
-                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                      <button
-                        type="button"
-                        onClick={() => setSelectedModuleId(mod.id)}
-                        className="sr-btn-ghost"
-                        style={{ height: '30px', fontSize: '12px' }}
-                      >
-                        Détails
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onInsertToolIntoEditor(mod.id, sampleForGrid)}
-                        className="sr-btn-secondary"
-                        style={{ height: '30px', fontSize: '12px', padding: '0 10px' }}
-                      >
-                        <span>Insérer</span>
-                        <ArrowRight size={12} />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
-        </section>
+          {hasMoreModules && (
+            <div
+              ref={modulesSentinelRef}
+              aria-hidden="true"
+              style={{ height: '1px', width: '100%' }}
+            />
+          )}
+        </>
       )}
     </div>
   );

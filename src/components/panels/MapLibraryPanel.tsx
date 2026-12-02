@@ -2,15 +2,17 @@ import React from 'react';
 import UnifiedResourceHub from './UnifiedResourceHub';
 
 interface MapLibraryPanelProps {
-  onSetRightSection?: (id: any) => void;
+  onSetRightSection?: (id: unknown) => void;
   onPreferencesOpen?: () => void;
 }
 
-export default function MapLibraryPanel({ onSetRightSection, onPreferencesOpen }: MapLibraryPanelProps) {
+export default function MapLibraryPanel({ onPreferencesOpen }: MapLibraryPanelProps) {
   return (
     <UnifiedResourceHub
       initialCategory="maps"
-      isCompact={true}
+      lockedCategory="maps"
+      disposition="panel"
+      isCompact={false}
       onPreferencesOpen={onPreferencesOpen}
     />
   );

@@ -2021,3 +2021,114 @@ export function getMergedLinksForModule(moduleId: ImplementedModuleId): CatalogL
   }
   return out;
 }
+
+// ─── Chronology helpers (used by marketplace sorting) ────────────────────────
+const ROMAN_VALUES: Record<string, number> = { I: 1, V: 5, X: 10 };
+
+function parseRomanCentury(roman: string): number | null {
+  const upper = roman.toUpperCase();
+  if (!/^[IVX]+$/.test(upper)) return null;
+  let total = 0;
+  for (let i = 0; i < upper.length; i++) {
+    const curr = ROMAN_VALUES[upper[i]] ?? 0;
+    const next = ROMAN_VALUES[upper[i + 1]] ?? 0;
+    total += curr < next ? -curr : curr;
+  }
+  return total >= 1 && total <= 30 ? total : null;
+}
+
+/**
+ * Extracts a signed creation/origin year from a module's `era` string (and optional keywords).
+ * Returns negative years for BCE (av. J.-C.), positive years for CE, or `null` when undated.
+ */
+export function parseEraToYear(era?: string, keywords?: string[]): number | null {
+  if (era) {
+    const cleaned = era
+      .replace(/\bRFC\s*\d+\b/gi, '')
+      .replace(/\bISO[-\s]*\d+\b/gi, '')
+      .replace(/\bWGS\s*\d+\b/gi, '')
+      .replace(/\bBase\s*\d+\b/gi, '')
+      .replace(/\bCC0\s*[\d.]+\b/gi, '')
+      .replace(/\bUTF-\d+\b/gi, '')
+      .replace(/\bGPX\s*[\d.]*\b/gi, '')
+      .trim();
+
+    const primarySegment = cleaned.split('·')[0]?.trim() || cleaned;
+    const segments = primarySegment !== cleaned ? [primarySegment, cleaned] : [cleaned];
+
+    for (const seg of segments) {
+      const yearRegex = /(?:^|[^0-9])(\d{3,4})s?(?=$|[^0-9])/g;
+      const yearMatch = yearRegex.exec(seg);
+      if (yearMatch) {
+        const y = parseInt(yearMatch[1], 10);
+        if (y >= 100 && y <= 3500) {
+          const tail = seg.slice(yearMatch.index + yearMatch[0].length);
+          const isBce =
+            /^\s*av\.\s*J\.-C\./i.test(tail) ||
+            /^\s*(?:s\.|siècles?)?\s*[–-]\s*(?:\d{3,4}|[IVX]+(?:er|e|ème)?)\s*(?:s\.|siècles?)?\s*av\.\s*J\.-C\./i.test(tail);
+          return isBce ? -y : y;
+        }
+      }
+
+      const centuryRegex = /\b(Fin|Début|Milieu)?\s*([IVX]+)(?:er|e|ème)\b/i;
+      const centMatch = centuryRegex.exec(seg);
+      if (centMatch) {
+        const modWord = (centMatch[1] || '').toLowerCase();
+        const century = parseRomanCentury(centMatch[2]);
+        if (century !== null) {
+          const tail = seg.slice(centMatch.index + centMatch[0].length);
+          const isBce =
+            /^\s*(?:s\.|siècles?)?\s*av\.\s*J\.-C\./i.test(tail) ||
+            /^\s*(?:s\.|siècles?)?\s*[–-]\s*[IVX]+(?:er|e|ème)?\s*(?:s\.|siècles?)?\s*av\.\s*J\.-C\./i.test(tail);
+          if (isBce) {
+            const base = -(century * 100 - 50);
+            if (modWord === 'fin') return -(century * 100 - 85);
+            if (modWord === 'début') return -(century * 100 - 15);
+            return base;
+          }
+          if (century === 21) return 2015;
+          const base = century * 100 - 50;
+          if (modWord === 'fin') return century * 100 - 15;
+          if (modWord === 'début') return century * 100 - 85;
+          return base;
+        }
+      }
+
+      const low = seg.toLowerCase();
+      if (/\bantiquit|rome antique|gr[eè]ce antique\b/.test(low)) return -400;
+      if (/\bpr[eé]colonial\b/.test(low)) return 1350;
+      if (/\bmoyen\s*[aâ]ge|m[eé]di[eé]val\b/.test(low)) return 1150;
+      if (/\brenaissance\b/.test(low)) return 1530;
+      if (/\bguerre de s[eé]cession\b/.test(low)) return 1862;
+      if (/\bvictorien/.test(low)) return 1870;
+      if (/\bpremi[eè]re guerre\b/.test(low)) return 1916;
+      if (/\bseconde guerre\b/.test(low)) return 1942;
+      if (/(?:^|[^a-zà-ÿ])[eé]poque moderne\b/.test(low)) return 1700;
+      if (/\bcontemporain/.test(low)) return 1995;
+    }
+  }
+
+  if (keywords && keywords.length > 0) {
+    const joined = keywords.join(' ').toLowerCase();
+    if (/\bantiquit|\bantique\b/.test(joined)) return -400;
+    if (/\bprecolombien\b/.test(joined)) return -300;
+    if (/\bmedieval\b/.test(joined)) return 1150;
+    if (/\brenaissance\b/.test(joined)) return 1530;
+  }
+
+  return null;
+}
+
+const CHRONOLOGY_YEAR_CACHE = new Map<string, number | null>();
+
+export function getModuleChronologyYear(moduleId: ImplementedModuleId): number | null {
+  if (CHRONOLOGY_YEAR_CACHE.has(moduleId)) {
+    return CHRONOLOGY_YEAR_CACHE.get(moduleId) ?? null;
+  }
+  const profile = MODULE_HISTORY_CATALOG[moduleId];
+  const manifest = getDiscoveredManifest(moduleId);
+  const kw = Array.isArray(manifest?.keywords) ? manifest.keywords.map(String) : undefined;
+  const year = parseEraToYear(profile?.era, kw);
+  CHRONOLOGY_YEAR_CACHE.set(moduleId, year);
+  return year;
+}

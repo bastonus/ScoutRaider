@@ -1,10 +1,29 @@
 # marketplace
 
 ## Overview
-Cryptographic module marketplace with live rendered previews, family/nature/capability filters, historical profiles (`CURATED_MODULE_HISTORY_CATALOG`), and direct block insertion into the carnet.
+Unified cryptographic marketplace and resource hub. The same `UnifiedResourceHub` powers four dispositions (full page, modal, docked sidebar, single-category panel) with shared navigation state, live SVG/annexe previews, saved-library sync and direct insertion into the carnet.
 
 ## Interface
-- `[CipherMarketplaceView.tsx]` — Renders the browseable 370+ cipher universe view embedded inside `UnifiedResourceHub.tsx` and `MarketplaceModal.tsx`, supporting insertion triggers via `onInsertCipher` (`scoutraider:insert-carnet-block`).
+
+- `[CipherMarketplaceView.tsx]` — Default export `CipherMarketplaceView`. Also exports:
+  - `CipherModuleCard` — card surface with real preview, bookmark, insert action, family/nature badges.
+  - `CipherDetailView` — fixed top bar (back, save, insert, close), preview carousel (specimen / annexe / live encoding), technical info, external links and proximity recommendations.
+  - `MarketplaceSortMode` — `'default' | 'chronology' | 'affinity' | 'alpha'`.
+- `[MarketplaceLogoIcon.tsx]` — vector logo used by the hub header.
+- `[CategoryOverflowBar.tsx]` — responsive category tabs with a “Plus” overflow menu.
+- `[FamiliesOverflowBar.tsx]` — cipher-family filter chips.
+- `../common/LazyPreviewSlot.tsx` — deferred previews (`IntersectionObserver`), skeleton and progressive batches.
+- `../common/ScrollFadeRow.tsx` — horizontal row with fade edges.
+
+## Hub integration
+
+`UnifiedResourceHub.tsx` imports the card/detail exports and renders them in all dispositions. It reads `state.marketplace_nav` and dispatches `SET_MARKETPLACE_NAV`; locked single-category panels keep an isolated local nav state. Backend data comes from `CloudAuthService.listMarketplaceModules()` / `getUserLibrary()` and falls back to local modules, map layers, routing engines, presets and themes.
+
+## Design tokens
+
+Marketplace CSS lives at the end of `src/index.css` (`.sr-mkt-*`, `.sr-marketplace-card`, `.sr-install-btn`, `.sr-mkt-skeleton-shimmer`). New root tokens: `--neutral-active-*`, `--mkt-ref-green`, `--cta-green-*`.
 
 ## Verification
-- Run: `npm run typecheck && npm run build`
+
+- Run: `npm run typecheck && npm run test && npm run build`
+- Manual: open the hub from Projects, from the studio sidebar and via the expand modal; confirm category/search state is shared, and test insertion, bookmarking and the mobile bottom sheet.
