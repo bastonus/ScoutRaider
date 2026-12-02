@@ -281,6 +281,7 @@ export default function ProjectsHomePage() {
 
             {/* ── Top Navigation Bar (52px, aligné sur la Marketplace) ── */}
             <header style={s.topBar}>
+                <div style={s.topBarInner}>
                 <div style={s.brandGroup}>
                     <FleurDeLysLogo size={22} color="var(--text-primary)" />
                     <span style={s.brandName}>ScoutRaider</span>
@@ -328,6 +329,7 @@ export default function ProjectsHomePage() {
                             )}
                         </div>
                     )}
+                </div>
                 </div>
             </header>
 
@@ -876,15 +878,21 @@ const s: Record<string, React.CSSProperties> = {
         height: '52px',
         borderBottom: '1px solid var(--border-subtle)',
         background: 'var(--bg-dark)',
+        position: 'sticky',
+        top: 0,
+        zIndex: 100,
+        flexShrink: 0,
+    },
+    topBarInner: {
+        width: '100%',
+        maxWidth: '1120px',
+        height: '100%',
+        margin: '0 auto',
         padding: '0 clamp(16px, 3vw, 28px)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: '12px',
-        position: 'sticky',
-        top: 0,
-        zIndex: 100,
-        flexShrink: 0,
     },
     brandGroup: {
         display: 'flex',
