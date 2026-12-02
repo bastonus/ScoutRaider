@@ -39,6 +39,7 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - `npm run typecheck` : 0 erreur.
 - `npm run test` : 5 fichiers / 41 tests passés (`vitest run`).
 - `npm run build` : bundle Vite compilé avec succès (CSS Marketplace ajoutée, ~118 kB).
+- **Recherche insensible aux accents** : `vigenere` retrouve « Vigenère », et les identifiants de modules sont indexés (normalisation NFD partagée par le hub et la vue Codes).
 - **Migration douce** : `marketplace_nav` est hydraté par défaut pour les documents existants et exclu de la sérialisation `.srdoc` (état de session, non persistant).
 
 ## [0.5.1] - 2026-12-02
