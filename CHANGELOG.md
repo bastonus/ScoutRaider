@@ -5,6 +5,22 @@ Tous les changements notables apportés à ce projet seront documentés dans ce 
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.1] - 2026-12-03
+
+### Page Projets alignée sur le design Marketplace
+
+#### `/projects` — Raids & Carnets
+- **En-tête unifié** : barre de 52 px identique à la Marketplace (logo, nom, badge de version, séparateur, libellé mono « Raids & Carnets »), bouton **Marketplace** en style neutre et menu de session compact.
+- **Zone de travail** : largeur maximale de 1120 px, surtitre mono « Espace de travail », titre `clamp(20→24 px)` et sous-titre contextuel (salutation ou mode invité).
+- **Barre d'outils** : onglets `Tous / Mes projets / Partagés` reprenant les jetons `sr-mkt-tab` (état actif neutre, compteurs tabulaires) et recherche `sr-mkt-search` avec effacement et actualisation intégrés.
+- **Cartes de carnet** : surface `sr-card` (12 px, bordure subtile), aperçu de page avec lignes et badge « CARNET », titre, badges Public/Privé · rôle · propriétaire, propriétaire, date relative et actions copier/supprimer.
+- **États vides & invité** : panneaux en pointillés sur `--bg-dark`, icône encadrée, texte d'aide et actions primaires/secondaires, cohérents avec la Marketplace.
+- **Jetons de design** : remplacement des couleurs hexadécimales codées en dur par les variables du thème (`--bg-*`, `--border-*`, `--text-*`, `--mkt-ref-green`, `--semantic-*`), y compris pour les états de survol.
+
+#### Déploiement
+- **Build `dist/` synchronisé** : le `Dockerfile` servant `dist/` précompilé, le bundle est régénéré et commité pour que Coolify publie réellement la nouvelle interface.
+- **Redéploiement Coolify** : workflows `deploy.yml` et `release.yml` corrigés pour appeler l'API en `POST` authentifié (`COOLIFY_WEBHOOK_URL` + `COOLIFY_API_TOKEN`).
+
 ## [0.6.0] - 2026-12-02
 
 ### Marketplace unifiée, dispositions multiples & synchronisation des ressources
