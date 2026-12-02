@@ -7,6 +7,12 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [0.6.1] - 2026-12-03
 
+### Marketplace — en-tête de page sur une ligne
+- **Barre unique de 52 px** sur toutes les largeurs : les onglets, la recherche et les actions restent alignés sur une seule ligne, sans passage à la ligne ni chevauchement.
+- **Repli progressif** : le libellé « Marketplace » est masqué sous 700 px, le compteur **Enregistrés** sous 520 px, et la recherche se compresse jusqu'à 72 px tout en restant utilisable.
+- **Nouveaux accents** : onglet actif, bascule **Enregistrés** et anneau de focus de la recherche reprennent le vert du logo (`#ABF1BA`) et ses déclinaisons translucides.
+- **Débordement Priorité+** conservé : les catégories qui ne tiennent plus sont repliées dans le menu « Plus » avec la catégorie active toujours visible.
+
 ### Page Projets alignée sur le design Marketplace
 
 #### `/projects` — Raids & Carnets
