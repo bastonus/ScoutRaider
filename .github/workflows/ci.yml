@@ -56,7 +56,7 @@ jobs:
 
       - name: Run Backend Tests
         env:
-          DATABASE_URL: sqlite+aiosqlite:///:memory:
+          DATABASE_URL: "sqlite+aiosqlite:///:memory:"
           DEBUG: "true"
           SECRET_KEY: test-secret-key-for-testing-only-32-chars-min
           PYTHONPATH: backend
