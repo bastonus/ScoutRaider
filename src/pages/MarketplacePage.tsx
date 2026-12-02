@@ -105,6 +105,7 @@ export default function MarketplacePage() {
         <ArrowLeft size={14} style={{ color: 'var(--text-secondary)', flexShrink: 0 }} aria-hidden="true" />
         <MarketplaceLogoIcon size={20} />
         <span
+          className="sr-mkt-header-title"
           style={{
             fontSize: '13.5px',
             fontWeight: 650,

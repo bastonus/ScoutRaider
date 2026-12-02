@@ -2440,6 +2440,7 @@ export default function UnifiedResourceHub({
     <button
       ref={filterBtnRef}
       type="button"
+      className="sr-mkt-filter-btn"
       onClick={() => setFiltersOpen((prev) => !prev)}
       aria-expanded={filtersOpen}
       aria-label={
@@ -2861,15 +2862,20 @@ export default function UnifiedResourceHub({
 
       {hasHubTopBar && !isDockedDisposition && (
         <div
+          className="sr-mkt-header-bar"
+          data-disposition={effectiveDisposition}
           style={{
-            padding: '12px clamp(16px, 3vw, 28px)',
+            height: '52px',
+            padding: '0 clamp(12px, 2vw, 24px)',
             borderBottom: '1px solid var(--border-subtle)',
             background: 'var(--bg-dark)',
+            display: 'flex',
+            alignItems: 'center',
             flexShrink: 0,
             ...(effectiveDisposition === 'page' ? { WebkitAppRegion: 'drag' } : {}),
           } as React.CSSProperties}
         >
-          <div className="sr-mkt-header-row" style={{ maxWidth: '1360px', margin: '0 auto' }}>
+          <div className="sr-mkt-header-row" style={{ maxWidth: '1360px', margin: '0 auto', height: '100%' }}>
             {headerLeftSlot}
 
             {effectiveDisposition === 'modal' && modalTitle && (

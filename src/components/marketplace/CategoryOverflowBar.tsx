@@ -314,7 +314,7 @@ export default function CategoryOverflowBar<T extends string>({
         </div>
 
         {trailingSlot && (
-          <div ref={trailingRef} style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center' }}>
+          <div ref={trailingRef} className="sr-mkt-header-saved" style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center' }}>
             {trailingSlot}
           </div>
         )}
