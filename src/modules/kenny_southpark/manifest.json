@@ -1,0 +1,52 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "code_kenny_southpark",
+  "name": "Kenny (South Park)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Chiffre humoristique inspiré de Kenny McCormick (South Park) codant chaque lettre A–Z en trigramme de m, p et f.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "kenny",
+    "south-park",
+    "trigramme",
+    "ternaire",
+    "ludique",
+    "substitution"
+  ],
+  "label": "Kenny (South Park)",
+  "shortDesc": "Substitution en trigrammes m/p/f (A=mmm, B=mmp, … Z=ffp)",
+  "category": "crypted_message",
+  "accentColor": "#EA580C",
+  "supportsDecode": true,
+  "order": 123,
+  "links": [
+    {
+      "label": "GeocachingInfo",
+      "url": "https://geocachinginfo.nl/kenny-code/"
+    },
+    {
+      "label": "dCode",
+      "url": "https://www.dcode.fr/code-kenny-southpark"
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "louveteaux",
+      "seconde_classe"
+    ],
+    "difficulty_weight": 1.2,
+    "rules_explanation": "Chaque lettre de l'alphabet A–Z est remplacée par un groupe de 3 lettres parmi {m, p, f} dans l'ordre ternaire (mmm=A, mmp=B, mmf=C, …, ffp=Z). La majuscule initiale du trigramme conserve la casse."
+  },
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

@@ -1,0 +1,30 @@
+{
+  "id": "balisage_reflexe_nocturne",
+  "name": "Balisage nocturne (Catadioptres)",
+  "version": "1.0.0",
+  "category": "graphic",
+  "family": "cartography",
+  "data_capability": "alphanumeric",
+  "render_type": "text",
+  "pedagogy_levels": [
+    "louveteaux",
+    "seconde_classe",
+    "premiere_classe"
+  ],
+  "keywords": [
+    "nuit",
+    "balisage",
+    "catadioptre",
+    "couleurs",
+    "piste",
+    "signalisation",
+    "terrain"
+  ],
+  "label": "Balisage réflexe nocturne",
+  "shortDesc": "Encode un message ou cap en séquences de balises couleur (base 5)",
+  "accentColor": "#DC2626",
+  "supportsDecode": true,
+  "order": 79,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all"
+}

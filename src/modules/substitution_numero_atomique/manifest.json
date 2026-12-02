@@ -1,0 +1,55 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "substitution_numero_atomique",
+  "name": "Tableau périodique (Numéros atomiques)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Chiffre chimique utilisant les numéros atomiques et symboles des 118 éléments du tableau périodique de Mendeleïev.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "tableau-periodique",
+    "chimie",
+    "atomes",
+    "elements",
+    "numeros-atomiques",
+    "numerique",
+    "substitution"
+  ],
+  "label": "Tableau périodique (Chimie)",
+  "shortDesc": "Substitution via les 118 éléments chimiques (A1Z26 ou écriture par symboles)",
+  "category": "crypted_message",
+  "accentColor": "#0D9488",
+  "supportsDecode": true,
+  "annexeIncludeDigits": true,
+  "order": 125,
+  "links": [
+    {
+      "label": "GeocachingInfo",
+      "url": "https://geocachinginfo.nl/periodiek-systeem/"
+    },
+    {
+      "label": "dCode",
+      "url": "https://www.dcode.fr/substitution-numero-atomique"
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "En mode A1Z26 chimique, A=H(1), B=He(2), …, Z=Fe(26). En mode orthographe chimique, les mots sont décomposés directement en symboles d'éléments (ex: SCOUT → S·C·O·U… → 16-6-8-92) et les nombres 1–118 deviennent leur symbole."
+  },
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

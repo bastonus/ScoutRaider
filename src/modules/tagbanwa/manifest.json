@@ -1,0 +1,64 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "tagbanwa",
+  "name": "Tagbanwa (Palawan)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Écriture ancienne de l’île de Palawan (ᝠ–ᝳ). Inclut mode réversible 1:1 et transcription phonétique.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "brahmique",
+    "abugida",
+    "philippines",
+    "asie-sud-est",
+    "historique"
+  ],
+  "label": "Tagbanwa",
+  "shortDesc": "Écriture ancienne de l’île de Palawan (ᝠ–ᝳ)",
+  "category": "crypted_message",
+  "accentColor": "#0E7490",
+  "fontClass": "font-noto-tagbanwa-default",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 233,
+  "assets": [
+    "fonts/NotoSansTagbanwa-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansTagbanwa_tagbanwa_0",
+      "className": "font-noto-tagbanwa-default",
+      "css": "font-family: 'SR_NotoSansTagbanwa_tagbanwa_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansTagbanwa-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "Précolonial–aujourd’hui · Palawan",
+    "origin": "Palawan",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Écriture ancienne de l’île de Palawan (ᝠ–ᝳ). Inclut mode réversible 1:1 et transcription phonétique."
+  }
+}

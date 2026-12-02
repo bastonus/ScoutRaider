@@ -1,0 +1,89 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "afficheur_7_segments",
+  "name": "Afficheur 7 segments",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Afficheur LED/LCD classique à 7 segments (a–g) pour chiffres 0–9 et lettres A–Z, avec rendu SVG et décodage binaire.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "svgWordSplittable": true,
+  "entrypoint": "index.ts",
+  "family": "encoding",
+  "keywords": [
+    "7-segments",
+    "afficheur",
+    "led",
+    "electronique",
+    "chiffres",
+    "geometrique",
+    "svg"
+  ],
+  "label": "Afficheur 7 segments",
+  "shortDesc": "Afficheur LED 7 segments (0–9, A–Z) en SVG & liste de segments a–g",
+  "sampleClear": "0123456789 ABCDEF",
+  "annexeSamples": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F",
+    "G",
+    "H",
+    "I",
+    "J",
+    "K",
+    "L",
+    "M",
+    "N",
+    "O",
+    "P",
+    "Q",
+    "R",
+    "S",
+    "T",
+    "U",
+    "V",
+    "W",
+    "X",
+    "Y",
+    "Z"
+  ],
+  "category": "crypted_message",
+  "accentColor": "#E11D48",
+  "supportsDecode": true,
+  "order": 135,
+  "links": [
+    {
+      "label": "dCode",
+      "url": "https://www.dcode.fr/afficheur-7-segments"
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "louveteaux",
+      "seconde_classe"
+    ],
+    "difficulty_weight": 1.2,
+    "rules_explanation": "Les 7 segments sont nommés a (haut), b (haut-droit), c (bas-droit), d (bas), e (bas-gauche), f (haut-gauche) et g (centre). Ex. 8 allume a,b,c,d,e,f,g."
+  },
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

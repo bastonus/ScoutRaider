@@ -1,0 +1,61 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "gerudo",
+  "name": "Langage Gerudo (Zelda)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "Fan Font (Sarinilli 2012 — The Legend of Zelda by Nintendo)",
+  "description": "Alphabet cursif Gerudo issu de The Legend of Zelda (Ocarina of Time / Hyrule Historia), avec glyphes vectoriels SVG extraits de GerudoTypography.ttf et mode police dédiée (A–Z, chiffres 1 & 5, ponctuation ! ? ' , - .).",
+  "data_capability": "symbolic_visual",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "entrypoint": "index.ts",
+  "pedagogy": {
+    "recommended_levels": [
+      "louveteaux",
+      "seconde_classe",
+      "premiere_classe"
+    ],
+    "difficulty_weight": 1.7,
+    "rules_explanation": "Chaque lettre A–Z ainsi que les chiffres 1 et 5 et la ponctuation (! ? ' , - .) correspondent à un glyphe cursif Gerudo incliné inspiré des tablettes d’Ocarina of Time."
+  },
+  "assets": [
+    "fonts/GerudoTypography.ttf"
+  ],
+  "family": "symbolic",
+  "keywords": [
+    "zelda",
+    "gerudo",
+    "jeu-video",
+    "alphabet-fictif",
+    "ludique",
+    "police",
+    "svg"
+  ],
+  "label": "Langage Gerudo",
+  "shortDesc": "Alphabet cursif Gerudo de Zelda (SVG vectoriel + GerudoTypography.ttf, A–Z & 1/5)",
+  "category": "crypted_message",
+  "accentColor": "#D97706",
+  "fontClass": "font-gerudo",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "defaultAnnexeId": "gerudo",
+  "order": 81,
+  "fontFaces": [
+    {
+      "family": "GerudoTypography",
+      "sources": [
+        {
+          "file": "fonts/GerudoTypography.ttf",
+          "format": "truetype"
+        }
+      ]
+    }
+  ],
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

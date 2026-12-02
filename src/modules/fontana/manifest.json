@@ -1,0 +1,47 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "fontana_cipher",
+  "name": "Giovanni Fontana",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "Public Domain",
+  "description": "Chiffre cryptographique du XVe siècle de Giovanni Fontana (Bellicorum instrumentorum liber, ~1420) : 22 glyphes géométriques (cercles orientés pour les voyelles, hampes et boucles pour les consonnes) rendus en SVG vectoriel.",
+  "data_capability": "symbolic_visual",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "entrypoint": "index.ts",
+  "pedagogy": {
+    "recommended_levels": [
+      "premiere_classe",
+      "raider"
+    ],
+    "difficulty_weight": 3,
+    "rules_explanation": "Les voyelles forment des cercles ou ovales orientés (A ouest, E nord, O sud, U/V est, I ovale) tandis que les consonnes emploient des hampes, boucles et angles droits inspirés du manuscrit de 1420."
+  },
+  "family": "symbolic",
+  "keywords": [
+    "fontana",
+    "moyen-age",
+    "renaissance",
+    "manuscrit",
+    "esoterique",
+    "symbolique",
+    "substitution",
+    "historique",
+    "svg"
+  ],
+  "label": "Giovanni Fontana",
+  "shortDesc": "22 glyphes géométriques du XVe siècle (~1420) rendus en vectoriel SVG",
+  "category": "crypted_message",
+  "accentColor": "#92400E",
+  "fontClass": "font-mono",
+  "supportsDecode": true,
+  "defaultAnnexeId": "fontana_cipher",
+  "order": 48,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

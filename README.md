@@ -4,13 +4,13 @@
 
 # ScoutRaider — Générateur de Carnets de Raid (Repository Blueprint)
 
-> **Version Beta 0.3.14** · Application de planification de raids scouts, disponible sur navigateur et en application de bureau (Electron).
+> **Version 0.5.1** · Application de planification de raids scouts, disponible sur navigateur et en application de bureau (Electron).
 
 ---
 
 ## System Overview
 
-ScoutRaider is a dual-target (Web Single-Page App & Electron Desktop) suite engineered for scout leaders to plan hiking itineraries, calculate topological navigation legs (distances, bearings, azimuths, and elevation profiles), encode cryptographic trail challenges (Morse, Vigenère, Avocat, etc.), and compile print-ready expedition logbooks (*carnets de raid*) into PDF, HTML, and CSV.
+ScoutRaider is a dual-target (Web Single-Page App & Electron Desktop) suite engineered for scout leaders to plan hiking itineraries, calculate topological navigation legs (distances, bearings, azimuths, and elevation profiles), encode cryptographic trail challenges across **370+ cipher, graphic & historical writing modules** (Morse, Vigenère, Avocat, Templier, Maritime, Cistercien, etc.) with a WYSIWYG Notion-style Carnet Studio, browse an illustrated Cryptographic Marketplace & interactive Documentation/Catalog pop-up, and compile print-ready expedition logbooks (*carnets de raid*) into PDF, HTML, and CSV.
 
 The repository is organized into four primary architectural subsystems:
 1. **Frontend (`src/`)**: Modern React 18 + TypeScript + Vite SPA featuring interactive Leaflet/OpenLayers mapping, vector annotations, carnet text editors, and client-side puzzle algorithms.

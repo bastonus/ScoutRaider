@@ -1,0 +1,65 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "avestan",
+  "name": "Alphabet Avestique (Din Dabireh)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Alphabet phonétique très précis créé en Perse sassanide pour fixer par écrit les hymnes sacrés du zoroastrisme.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "alphabet",
+    "perse",
+    "moyen-orient",
+    "sacre",
+    "antique",
+    "historique"
+  ],
+  "label": "Avestique",
+  "shortDesc": "Écriture sacrée de l’Avesta zoroastrien (𐬀–𐬵)",
+  "category": "crypted_message",
+  "accentColor": "#7C3AED",
+  "fontClass": "font-noto-avestan-noto-avestan",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 168,
+  "assets": [
+    "fonts/NotoSansAvestan-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansAvestan_avestan_0",
+      "className": "font-noto-avestan-noto-avestan",
+      "css": "font-family: 'SR_NotoSansAvestan_avestan_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansAvestan-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "Ve–VIe s. · Perse sassanide",
+    "origin": "Empire sassanide",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Alphabet phonétique très précis créé en Perse sassanide pour fixer par écrit les hymnes sacrés du zoroastrisme."
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "phoenician",
+  "name": "Alphabet Phénicien",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "OFL-1.1",
+  "description": "Alphabet phénicien antique (𐤀–𐤕, Unicode U+10900..U+10915) avec mode réversible 1:1 et mode phonétique historique à 22 lettres.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "semitique",
+    "abjad",
+    "mediterranee",
+    "unicode",
+    "antique",
+    "police"
+  ],
+  "label": "Phénicien (abjad antique)",
+  "shortDesc": "Alphabet phénicien (Noto Unicode & stèle Moabite, 22 lettres / réversible)",
+  "category": "crypted_message",
+  "accentColor": "#9F1239",
+  "fontClass": "font-phoenician",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "order": 122,
+  "assets": [
+    "fonts/NotoSansPhoenician-Regular.ttf",
+    "fonts/PhoenicianMoabiteThin.ttf"
+  ],
+  "fontFaces": [
+    {
+      "family": "NotoSansPhoenician",
+      "className": "font-phoenician",
+      "css": "font-family: 'NotoSansPhoenician', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansPhoenician-Regular.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "PhoenicianMoabiteThin",
+      "className": "font-phoenician-moabite",
+      "css": "font-family: 'PhoenicianMoabiteThin', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/PhoenicianMoabiteThin.ttf",
+          "format": "truetype"
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "label": "GeocachingInfo",
+      "url": "https://geocachinginfo.nl/phoenician/"
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.7,
+    "rules_explanation": "L'abjad phénicien compte 22 lettres historiques (𐤀 à 𐤕). En mode réversible, les 4 lettres supplémentaires (F, U, V, Y) ajoutent un séparateur pour rester décodables sans perte."
+  },
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

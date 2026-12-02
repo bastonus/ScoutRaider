@@ -1,0 +1,52 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "beaufort_vent",
+  "name": "Barbules de vent météo (OMM)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Chiffre météorologique par barbules de vent (8 directions cardinales × 5 vitesses en nœuds 5–25 kt) encodant A–Z et 0–9 en pictogrammes OMM SVG.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "svgWordSplittable": true,
+  "entrypoint": "index.ts",
+  "family": "symbolic",
+  "keywords": [
+    "meteo",
+    "vent",
+    "barbules",
+    "beaufort",
+    "signalisation",
+    "symbolique",
+    "svg"
+  ],
+  "label": "Barbules de vent météo",
+  "shortDesc": "Flèches et barbules météorologiques OMM (8 directions × 5 vitesses) en SVG",
+  "category": "crypted_message",
+  "accentColor": "#0284C7",
+  "supportsDecode": true,
+  "annexeIncludeDigits": true,
+  "order": 148,
+  "links": [
+    {
+      "label": "GeocachingInfo",
+      "url": "https://geocachinginfo.nl/windkracht-beaufort/"
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Chaque barbule indique d'où vient le vent parmi 8 directions (N, NE, E, SE, S, SO, O, NO) et sa vitesse en nœuds (5=demi-trait, 10=1 trait long, 15, 20, 25 kt), codant les 36 caractères A–Z et 0–9."
+  },
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

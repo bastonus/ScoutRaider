@@ -1,0 +1,28 @@
+{
+  "id": "western_university_code",
+  "name": "Western University (Cotes biblio)",
+  "version": "1.0.0",
+  "category": "crypted_message",
+  "family": "numeric",
+  "data_capability": "alphanumeric",
+  "render_type": "text",
+  "pedagogy_levels": [
+    "seconde_classe",
+    "premiere_classe"
+  ],
+  "keywords": [
+    "dewey",
+    "bibliotheque",
+    "cotes",
+    "indexation",
+    "numerique",
+    "scouting"
+  ],
+  "label": "Western University (Dewey)",
+  "shortDesc": "Cotes décimales de bibliothèque à 3 chiffres par lettre",
+  "accentColor": "#0369A1",
+  "supportsDecode": true,
+  "order": 71,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

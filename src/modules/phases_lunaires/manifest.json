@@ -1,0 +1,60 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "phases_lunaires",
+  "name": "Phases Lunaires",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "Freeware / MoonPhases Font",
+  "description": "Code d'observation nocturne associant chacune des 26 lettres de l'alphabet à une phase précise de la Lune.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "symbolic",
+  "keywords": [
+    "lune",
+    "phases-lunaires",
+    "astronomie",
+    "nuit",
+    "symbolique",
+    "police"
+  ],
+  "label": "Phases Lunaires",
+  "shortDesc": "Cycle des phases lunaires A–Z (Police MoonPhases)",
+  "category": "crypted_message",
+  "accentColor": "#1E3A8A",
+  "fontClass": "font-phases-lunaires",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "order": 135,
+  "assets": [
+    "fonts/MoonPhases.ttf"
+  ],
+  "fontFaces": [
+    {
+      "family": "MoonPhases",
+      "className": "font-phases-lunaires",
+      "css": "font-family: 'MoonPhases', sans-serif; font-size: 1.45em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/MoonPhases.ttf",
+          "format": "truetype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "louveteaux",
+      "seconde_classe"
+    ],
+    "difficulty_weight": 1.5,
+    "rules_explanation": "Chaque lettre A–Z correspond à une phase lunaire (croissant, quartier, gibbeuse, pleine lune, nouvelle lune)."
+  }
+}

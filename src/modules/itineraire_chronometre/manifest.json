@@ -1,0 +1,30 @@
+{
+  "id": "itineraire_chronometre",
+  "name": "Itinéraire chronométré (Naismith)",
+  "version": "1.0.0",
+  "category": "ign_map",
+  "family": "cartography",
+  "data_capability": "map_path",
+  "render_type": "text",
+  "pedagogy_levels": [
+    "seconde_classe",
+    "premiere_classe",
+    "raider"
+  ],
+  "keywords": [
+    "naismith",
+    "horaire",
+    "marche",
+    "denivele",
+    "roadbook",
+    "itineraire",
+    "topographie"
+  ],
+  "label": "Itinéraire chronométré (Naismith)",
+  "shortDesc": "Horaires de passage estimés avec règle de Naismith et dénivelé D+",
+  "accentColor": "#0D9488",
+  "supportsDecode": true,
+  "order": 76,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all"
+}

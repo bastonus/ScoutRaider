@@ -1,0 +1,37 @@
+{
+  "id": "triangulation",
+  "name": "Triangulation",
+  "version": "1.0.0",
+  "category": "ign_map",
+  "family": "cartography",
+  "cipherNature": "algorithmic",
+  "data_capability": "map_path",
+  "render_type": "svg",
+  "svgWordSplittable": false,
+  "pedagogy": {
+    "era": "Topographie classique · Relèvement à la boussole",
+    "origin": "Intersection de visées azimutales depuis 2 ou 3 amers",
+    "rules_explanation": "Saisissez 2 ou 3 amers avec coordonnées (X, Y) et azimut en degrés (ex. 0,0@45 ; 1000,0@315). Le module calcule le point d’intersection exact et trace les rayons sur carte.",
+    "recommended_levels": [
+      "premiere_classe",
+      "raider"
+    ]
+  },
+  "keywords": [
+    "triangulation",
+    "azimut",
+    "amers",
+    "orientation",
+    "geodesie",
+    "topographie",
+    "svg"
+  ],
+  "label": "Triangulation (relèvements)",
+  "shortDesc": "Intersection géométrique de 2 ou 3 visées azimutales avec tracé SVG",
+  "sampleClear": "Clocher (0, 0) @ 45° ; Sommet (1000, 0) @ 315° ; Pont (500, -200) @ 0°",
+  "accentColor": "#0369A1",
+  "supportsDecode": true,
+  "order": 79,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all"
+}

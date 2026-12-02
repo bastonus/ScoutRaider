@@ -1,0 +1,48 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "chiffre_solitaire_schneier",
+  "name": "Solitaire (Schneier)",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Chiffrement manuel par flux à jeu de 54 cartes (Pontifex) conçu par Bruce Schneier.",
+  "data_capability": "alphabetic",
+  "cipherNature": "algorithmic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphabetic",
+    "algorithmic",
+    "classic"
+  ],
+  "family": "polyalphabetic",
+  "keywords": [
+    "solitaire",
+    "schneier",
+    "cartes",
+    "flux",
+    "cle-secrete",
+    "polyalphabetique",
+    "historique"
+  ],
+  "label": "Solitaire (Schneier)",
+  "shortDesc": "Chiffrement manuel par flux à jeu de 54 cartes (Pontifex) de Bruce Schneier",
+  "category": "crypted_message",
+  "accentColor": "#1E40AF",
+  "supportsDecode": true,
+  "order": 239,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all",
+  "links": [
+    {
+      "label": "Outil · dCode",
+      "url": "https://www.dcode.fr/chiffre-solitaire-schneier"
+    }
+  ],
+  "hasSettings": true
+}

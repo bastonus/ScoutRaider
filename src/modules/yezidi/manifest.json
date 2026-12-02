@@ -1,0 +1,64 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "yezidi",
+  "name": "Alphabet Yézidi",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Écriture historiquement gardée secrète pour les textes sacrés yézidis (Meshafâ Resh et Kitêba Cilwe).",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "alphabet",
+    "moyen-orient",
+    "sacre",
+    "secret",
+    "esoterique"
+  ],
+  "label": "Alphabet Yézidi",
+  "shortDesc": "Écriture secrète sacrée du Lalish (𐺀–𐺱)",
+  "category": "crypted_message",
+  "accentColor": "#15803D",
+  "fontClass": "font-noto-yezidi-noto-yezidi",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 175,
+  "assets": [
+    "fonts/NotoSerifYezidi-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSerifYezidi_yezidi_0",
+      "className": "font-noto-yezidi-noto-yezidi",
+      "css": "font-family: 'SR_NotoSerifYezidi_yezidi_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSerifYezidi-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "Époque moderne · Lalish (Kurdistan)",
+    "origin": "Tradition yézidie",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Écriture historiquement gardée secrète pour les textes sacrés yézidis (Meshafâ Resh et Kitêba Cilwe)."
+  }
+}

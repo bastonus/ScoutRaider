@@ -1,0 +1,53 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "solresol",
+  "name": "Solresol (Langage musical)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Encodage musical Solresol sur portée à 5 lignes (Do Ré Mi Fa Sol La Si) : chaque lettre A–Z et chiffre 0–9 correspond à une paire de notes en SVG.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "svgWordSplittable": true,
+  "entrypoint": "index.ts",
+  "family": "symbolic",
+  "keywords": [
+    "solresol",
+    "musique",
+    "notes",
+    "portee",
+    "couleurs",
+    "langue-construite",
+    "symbolique",
+    "svg"
+  ],
+  "label": "Solresol (Portée musicale)",
+  "shortDesc": "Paires de notes Do–Si sur portée 5 lignes SVG (A–Z & 0–9)",
+  "category": "crypted_message",
+  "accentColor": "#7C3AED",
+  "supportsDecode": true,
+  "annexeIncludeDigits": true,
+  "order": 146,
+  "links": [
+    {
+      "label": "GeocachingInfo",
+      "url": "https://geocachinginfo.nl/solresol/"
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Les 7 notes de la gamme (0=Do à 6=Si) forment une grille 7×7 (rang = n1 × 7 + n2 + 1) donnant A=Do-Do, B=Do-Ré, …, Z=Fa-Mi et 0–9 à la suite sur une portée musicale en clé de Sol."
+  },
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

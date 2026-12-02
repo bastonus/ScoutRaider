@@ -1,0 +1,41 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "cesar_numerique",
+  "name": "César Numérique",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Décalage circulaire modulo 10 appliqué uniquement aux chiffres 0–9.",
+  "data_capability": "numeric",
+  "supported_inputs": [
+    "numeric_string"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "numeric",
+    "cesar",
+    "modulo10"
+  ],
+  "family": "numeric",
+  "keywords": [
+    "cesar",
+    "numerique",
+    "chiffres",
+    "decalage",
+    "decalage-alphabetique",
+    "cle-numerique",
+    "substitution-chiffres",
+    "horaires"
+  ],
+  "label": "César numérique",
+  "shortDesc": "Décalage modulo 10 sur les chiffres 0–9 (horaires, GPS)",
+  "category": "crypted_message",
+  "accentColor": "#047857",
+  "supportsDecode": true,
+  "order": 22,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all"
+}

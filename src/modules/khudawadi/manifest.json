@@ -1,0 +1,66 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "khudawadi",
+  "name": "Khudawadi (Baniya du Sind)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Écriture chiffrée des marchands baniya du Sind (𑊰–𑋹) & chiffres. Inclut mode réversible 1:1 et transcription phonétique avec chiffres natifs.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "brahmique",
+    "abugida",
+    "inde",
+    "commercial",
+    "secret",
+    "historique"
+  ],
+  "label": "Khudawadi",
+  "shortDesc": "Écriture chiffrée des marchands baniya du Sind (𑊰–𑋹) & chiffres",
+  "category": "crypted_message",
+  "accentColor": "#047857",
+  "fontClass": "font-noto-khudawadi-default",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "annexeIncludeDigits": true,
+  "sampleClear": "SCOUT RAIDER",
+  "order": 213,
+  "assets": [
+    "fonts/NotoSansKhudawadi-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansKhudawadi_khudawadi_0",
+      "className": "font-noto-khudawadi-default",
+      "css": "font-family: 'SR_NotoSansKhudawadi_khudawadi_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansKhudawadi-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "XIXe s. · Sind",
+    "origin": "Sind",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Écriture chiffrée des marchands baniya du Sind (𑊰–𑋹) & chiffres. Inclut mode réversible 1:1 et transcription phonétique avec chiffres natifs."
+  }
+}

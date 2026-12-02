@@ -1,0 +1,66 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "siddham",
+  "name": "Écriture Tantrique Siddham",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Écriture indienne préservée au Japon sous le nom de Bonji par les écoles ésotériques Shingon et Tendai depuis le IXe siècle (Kūkai).",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "symbolic",
+  "keywords": [
+    "ecriture",
+    "brahmique",
+    "abugida",
+    "inde",
+    "sanskrit",
+    "bouddhisme",
+    "esoterique",
+    "historique"
+  ],
+  "label": "Siddham (Bonji)",
+  "shortDesc": "Calligraphie sacrée du bouddhisme ésotérique au Japon et en Chine (𑖀–𑗝)",
+  "category": "crypted_message",
+  "accentColor": "#9333EA",
+  "fontClass": "font-noto-siddham-noto-siddham",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 205,
+  "assets": [
+    "fonts/NotoSansSiddham-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansSiddham_siddham_0",
+      "className": "font-noto-siddham-noto-siddham",
+      "css": "font-family: 'SR_NotoSansSiddham_siddham_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansSiddham-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "VIe–IXe s. · Inde & Japon (Shingon)",
+    "origin": "Kūkai & Monastères de Nalanda",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Écriture indienne préservée au Japon sous le nom de Bonji par les écoles ésotériques Shingon et Tendai depuis le IXe siècle (Kūkai)."
+  }
+}

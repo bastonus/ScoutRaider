@@ -1,0 +1,64 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "thaana",
+  "name": "Thaana (Maldives)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Écriture moderne des Maldives mêlant chiffres arabes et anciens (ހ–ޱ). Inclut mode réversible 1:1 et transcription phonétique.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "abjad",
+    "asie",
+    "diacritiques",
+    "unicode",
+    "historique"
+  ],
+  "label": "Thaana",
+  "shortDesc": "Écriture moderne des Maldives mêlant chiffres arabes et anciens (ހ–ޱ)",
+  "category": "crypted_message",
+  "accentColor": "#0E7490",
+  "fontClass": "font-noto-thaana-default",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 259,
+  "assets": [
+    "fonts/NotoSansThaana-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansThaana_thaana_0",
+      "className": "font-noto-thaana-default",
+      "css": "font-family: 'SR_NotoSansThaana_thaana_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansThaana-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "XVIIe s.–aujourd’hui · Maldives",
+    "origin": "Maldives",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Écriture moderne des Maldives mêlant chiffres arabes et anciens (ހ–ޱ). Inclut mode réversible 1:1 et transcription phonétique."
+  }
+}

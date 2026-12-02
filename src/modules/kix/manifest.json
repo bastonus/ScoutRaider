@@ -1,0 +1,52 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "kix_code",
+  "name": "KIX (PostNL 4 états)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Code-barres postal néerlandais KIX (RM4SCC) à 4 états (T, A, D, F) encodant A–Z et 0–9 en barres vectorielles SVG.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "svgWordSplittable": true,
+  "entrypoint": "index.ts",
+  "family": "encoding",
+  "keywords": [
+    "code-barres",
+    "kix",
+    "postal",
+    "rm4scc",
+    "barres",
+    "encodage",
+    "svg"
+  ],
+  "label": "KIX (Postal 4 états)",
+  "shortDesc": "Code-barres postal KIX / RM4SCC à 4 états (0–9, A–Z) en SVG",
+  "category": "crypted_message",
+  "accentColor": "#EA580C",
+  "supportsDecode": true,
+  "annexeIncludeDigits": true,
+  "order": 137,
+  "links": [
+    {
+      "label": "GeocachingInfo",
+      "url": "https://geocachinginfo.nl/kix-code/"
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Chaque caractère (0–9, A–Z) est représenté par 4 barres pouvant prendre 4 hauteurs : T (centre), A (haut), D (bas) ou F (complète), issues de la matrice 6×6 RM4SCC."
+  },
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

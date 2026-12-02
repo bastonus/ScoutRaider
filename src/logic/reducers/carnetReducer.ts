@@ -5,6 +5,7 @@ import { themeManager } from '../ThemeManager';
 import { ModuleLogic } from '../ModuleLogic';
 import { pushHistory } from '../historyManager';
 import { autoRebuildCarnet, regenerateStepTexts, autoMergeSteps } from '../carnetAutoRebuild';
+import { encodeCipherStack, normalizeCipherStackOrdering } from '../ModuleEngine';
 
 export function carnetReducer(state: AppState, action: AppAction): AppState | null {
     switch (action.type) {
@@ -65,7 +66,7 @@ export function carnetReducer(state: AppState, action: AppAction): AppState | nu
             if (stepToChange && stepToChange.isManual) {
                 const newSteps = state.carnet_steps.map(s => {
                     if (s.id !== action.stepId) return s;
-                    return regenerateStepTexts({ ...s, moduleId: action.moduleId as ModuleId }, state);
+                    return regenerateStepTexts({ ...s, moduleId: action.moduleId as ModuleId, cipherStack: undefined }, state);
                 });
                 return { ...state, carnet_steps: autoMergeSteps(newSteps) };
             }
@@ -77,7 +78,7 @@ export function carnetReducer(state: AppState, action: AppAction): AppState | nu
                     const newInline = { ...s.inlineManualSteps };
                     for (const [k, v] of Object.entries(newInline)) {
                         if (v.id === action.stepId) {
-                            newInline[k as any] = regenerateStepTexts({ ...v, moduleId: action.moduleId as ModuleId }, state);
+                            newInline[k as any] = regenerateStepTexts({ ...v, moduleId: action.moduleId as ModuleId, cipherStack: undefined }, state);
                             changed = true;
                             inlineFound = true;
                         }
@@ -102,8 +103,71 @@ export function carnetReducer(state: AppState, action: AppAction): AppState | nu
                     }
                 });
             }
-            const nextState = { ...state, custom_assignments: newAssignments, polygonal_steps: polySteps };
+            const clearedSteps = state.carnet_steps.map(s =>
+                s.id === action.stepId ? { ...s, cipherStack: undefined } : s
+            );
+            const nextState = { ...state, carnet_steps: clearedSteps, custom_assignments: newAssignments, polygonal_steps: polySteps };
             return autoRebuildCarnet(nextState);
+        }
+
+        case 'SET_STEP_CIPHER_STACK': {
+            pushHistory(state);
+            const normalized = normalizeCipherStackOrdering(action.cipherStack);
+            const primaryMod = (normalized[0]?.moduleId || 'texte_clair') as ModuleId;
+            const nextStack = normalized.length >= 2 ? normalized : undefined;
+
+            const encodeStepWithStack = (s: CarnetStep): CarnetStep => {
+                const updated: CarnetStep = {
+                    ...s,
+                    moduleId: primaryMod,
+                    cipherStack: nextStack,
+                };
+                if (!nextStack) {
+                    return regenerateStepTexts(updated, state);
+                }
+                const lines = (s.solutionText || '').split('\n');
+                const encodedText = lines
+                    .map((line) => (line ? encodeCipherStack(line, nextStack).hybrid.textOutput : ''))
+                    .join('\n');
+                return { ...updated, encodedText };
+            };
+
+            const nextSteps = state.carnet_steps.map((s) => {
+                if (s.id === action.stepId) {
+                    return encodeStepWithStack(s);
+                }
+                if (s.inlineManualSteps) {
+                    let changed = false;
+                    const newInline = { ...s.inlineManualSteps };
+                    for (const [k, v] of Object.entries(newInline)) {
+                        if (v.id === action.stepId) {
+                            newInline[k as any] = encodeStepWithStack(v);
+                            changed = true;
+                        }
+                    }
+                    if (changed) return { ...s, inlineManualSteps: newInline };
+                }
+                return s;
+            });
+
+            const newAssignments = { ...state.custom_assignments };
+            const polySteps = [...state.polygonal_steps];
+            const targetStep = state.carnet_steps.find(s => s.id === action.stepId);
+            if (targetStep && !targetStep.isManual && targetStep.segmentIndices) {
+                targetStep.segmentIndices.forEach(idx => {
+                    newAssignments[idx.toString()] = primaryMod;
+                    if (polySteps[idx]) {
+                        polySteps[idx] = { ...polySteps[idx], assigned_module: primaryMod };
+                    }
+                });
+            }
+
+            return {
+                ...state,
+                carnet_steps: nextSteps,
+                custom_assignments: newAssignments,
+                polygonal_steps: polySteps,
+            };
         }
 
         case 'UPDATE_MANUAL_TEXT': {

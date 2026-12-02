@@ -1,0 +1,65 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "new_tai_lue",
+  "name": "Nouveau Tai Lue (Xishuangbanna)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Écriture du Xishuangbanna (ᦀ–᧙) & chiffres. Inclut mode réversible 1:1 et transcription phonétique avec chiffres natifs.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "brahmique",
+    "abugida",
+    "asie-sud-est",
+    "unicode",
+    "historique"
+  ],
+  "label": "Nouveau Tai Lue",
+  "shortDesc": "Écriture du Xishuangbanna (ᦀ–᧙) & chiffres",
+  "category": "crypted_message",
+  "accentColor": "#0F766E",
+  "fontClass": "font-noto-new-tai-lue-default",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "annexeIncludeDigits": true,
+  "sampleClear": "SCOUT RAIDER",
+  "order": 236,
+  "assets": [
+    "fonts/NotoSansNewTaiLue-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansNewTaiLue_new_tai_lue_0",
+      "className": "font-noto-new-tai-lue-default",
+      "css": "font-family: 'SR_NotoSansNewTaiLue_new_tai_lue_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansNewTaiLue-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "1950–aujourd’hui · Yunnan",
+    "origin": "Yunnan",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Écriture du Xishuangbanna (ᦀ–᧙) & chiffres. Inclut mode réversible 1:1 et transcription phonétique avec chiffres natifs."
+  }
+}

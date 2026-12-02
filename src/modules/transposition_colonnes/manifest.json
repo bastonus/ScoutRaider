@@ -1,0 +1,35 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "transposition_colonnes",
+  "name": "Transposition par colonnes",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Transposition rectangulaire dont les colonnes sont réordonnées selon l’ordre alphabétique d’un mot-clé.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "grid",
+  "entrypoint": "index.ts",
+  "family": "polyalphabetic",
+  "keywords": [
+    "transposition",
+    "colonnes",
+    "mot-cle",
+    "grille",
+    "reversible",
+    "militaire",
+    "alphabetique"
+  ],
+  "label": "Transposition en colonnes",
+  "shortDesc": "Réordonnancement des colonnes selon l’ordre alphabétique d’un mot-clé",
+  "category": "crypted_message",
+  "accentColor": "#7C2D12",
+  "supportsDecode": true,
+  "order": 57,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all"
+}

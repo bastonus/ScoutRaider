@@ -1,0 +1,64 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "caucasian_albanian",
+  "name": "Albanien du Caucase (Aghvan)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Écriture antique du royaume d’Albanie caucasienne (Ve siècle), restée mystérieuse jusqu’au déchiffrement des palimpsestes du monastère Sainte-Catherine.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "alphabet",
+    "caucase",
+    "manuscrit",
+    "antique",
+    "historique"
+  ],
+  "label": "Albanien du Caucase",
+  "shortDesc": "Palimpseste du Sinaï redécouvert (𐔰–𐕣)",
+  "category": "crypted_message",
+  "accentColor": "#0F766E",
+  "fontClass": "font-noto-caucasian-albanian-noto-cauc-alb",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 185,
+  "assets": [
+    "fonts/NotoSansCaucasianAlbanian-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansCaucasianAlbanian_caucasian_albanian_0",
+      "className": "font-noto-caucasian-albanian-noto-cauc-alb",
+      "css": "font-family: 'SR_NotoSansCaucasianAlbanian_caucasian_albanian_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansCaucasianAlbanian-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "Ve–Xe s. · Caucase (Azerbaïdjan antique)",
+    "origin": "Palimpsestes du Mont Sinaï",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Écriture antique du royaume d’Albanie caucasienne (Ve siècle), restée mystérieuse jusqu’au déchiffrement des palimpsestes du monastère Sainte-Catherine."
+  }
+}

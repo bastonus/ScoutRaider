@@ -1,0 +1,49 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "disque_chiffrant",
+  "name": "Disque Chiffrant",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Disque Chiffrant selon la spécification classique référencée sur dCode.",
+  "data_capability": "alphabetic",
+  "cipherNature": "algorithmic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphabetic",
+    "algorithmic",
+    "classic"
+  ],
+  "family": "polyalphabetic",
+  "keywords": [
+    "disque-chiffrant",
+    "cadran",
+    "alberti",
+    "polyalphabetique",
+    "cle-alphabetique",
+    "decalage-alphabetique",
+    "substitution",
+    "historique"
+  ],
+  "label": "Disque Chiffrant",
+  "shortDesc": "Roue chiffrante concentrique à alphabet décalable (Disque d’Alberti)",
+  "category": "crypted_message",
+  "accentColor": "#1E40AF",
+  "supportsDecode": true,
+  "order": 352,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all",
+  "links": [
+    {
+      "label": "Outil · dCode",
+      "url": "https://www.dcode.fr/disque-chiffrant"
+    }
+  ],
+  "hasSettings": true
+}

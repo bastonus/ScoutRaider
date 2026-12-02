@@ -1,0 +1,48 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "chiffre_grandpre",
+  "name": "Grandpré",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Substitution polyalphabétique homophonique sur grille 10×10 par mots-clés.",
+  "data_capability": "alphabetic",
+  "cipherNature": "algorithmic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "grid",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphabetic",
+    "algorithmic",
+    "classic"
+  ],
+  "family": "polyalphabetic",
+  "keywords": [
+    "grandpre",
+    "homophonique",
+    "grille",
+    "coordonnees",
+    "polyalphabetique",
+    "mot-cle",
+    "historique"
+  ],
+  "label": "Grandpré",
+  "shortDesc": "Substitution polyalphabétique homophonique sur grille 10×10 par mots-clés",
+  "category": "crypted_message",
+  "accentColor": "#1E40AF",
+  "supportsDecode": true,
+  "order": 210,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all",
+  "links": [
+    {
+      "label": "Outil · dCode",
+      "url": "https://www.dcode.fr/chiffre-grandpre"
+    }
+  ],
+  "hasSettings": true
+}

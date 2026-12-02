@@ -21,6 +21,7 @@ Ce dossier regroupe la documentation produit, technique, pédagogique et histori
 ## 🏕️ Pédagogie & Métier Scout
 
 - **[pédagogie_scout_raid.md](./pédagogie_scout_raid.md)** : Recommandations pédagogiques, standards de marche, règles de sécurité et épreuves par niveau (Guides et Scouts d'Europe).
+- **Documentation & Catalogue interactif (in-app)** : Fenêtre modale `CodeCatalogModal` (`CodeCatalogView` + banc d'essai `ModuleTestWorkbench`) accessible depuis les sous-menus **Aide** → *Documentation & Catalogue des codes* et **Marketplace** (`MenuBar.tsx`) ainsi que via la palette de commandes (`CommandPalette`).
 
 ---
 

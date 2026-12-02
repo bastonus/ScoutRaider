@@ -1,0 +1,46 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "code_touche_option_mac",
+  "name": "Touche Option (Mac)",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "conversion bidirectionnelle Code Touche Option.",
+  "data_capability": "alphanumeric",
+  "cipherNature": "algorithmic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphanumeric",
+    "algorithmic",
+    "info"
+  ],
+  "family": "encoding",
+  "keywords": [
+    "clavier",
+    "macos",
+    "raccourcis",
+    "unicode",
+    "informatique"
+  ],
+  "label": "Touche Option (Mac)",
+  "shortDesc": "Conversion caractères spéciaux ↔ raccourcis clavier Option / Alt macOS",
+  "category": "crypted_message",
+  "accentColor": "#0F766E",
+  "supportsDecode": false,
+  "order": 331,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all",
+  "links": [
+    {
+      "label": "Outil · dCode",
+      "url": "https://www.dcode.fr/code-touche-option-mac"
+    }
+  ],
+  "hasSettings": false
+}

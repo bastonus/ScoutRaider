@@ -1,0 +1,64 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "batak",
+  "name": "Écriture Batak (Surat Batak)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Écriture géométrique des rouleaux magiques Pustaha de Sumatra (ᯀ–᯿). Inclut mode réversible 1:1 et transcription phonétique.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "brahmique",
+    "abugida",
+    "indonesie",
+    "asie-sud-est",
+    "historique"
+  ],
+  "label": "Écriture Batak",
+  "shortDesc": "Écriture géométrique des rouleaux magiques Pustaha de Sumatra (ᯀ–᯿)",
+  "category": "crypted_message",
+  "accentColor": "#991B1B",
+  "fontClass": "font-noto-batak-default",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 227,
+  "assets": [
+    "fonts/NotoSansBatak-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansBatak_batak_0",
+      "className": "font-noto-batak-default",
+      "css": "font-family: 'SR_NotoSansBatak_batak_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansBatak-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "XVIIIe s.–aujourd’hui · Lac Toba (Sumatra)",
+    "origin": "Lac Toba (Sumatra)",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Écriture géométrique des rouleaux magiques Pustaha de Sumatra (ᯀ–᯿). Inclut mode réversible 1:1 et transcription phonétique."
+  }
+}

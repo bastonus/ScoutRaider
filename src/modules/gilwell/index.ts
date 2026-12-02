@@ -1,117 +1,400 @@
-/**
- * Gilwell Module — Public API
- * Independent, importable WYSIWYG Gilwell editor module for ScoutRaider.
- *
- * This module is self-contained with zero external dependencies beyond React.
- * All styling is provided by the host app via Tailwind classes passed as props.
- */
-
-// ── Types ──────────────────────────────────────────────────────────────────────
-export type {
-  PageFormat,
-  PageFormatSpec,
-  PreviewSurface,
-  NumberingFormat,
-  NumberingPosition,
-  NumberingBadgeShape,
-  AxisLineStyle,
-  FlowConnectorShape,
-  NodeStyle,
-  GilwellStep,
-  ScoutRaiderPolySegment,
-  GilwellColorConfig,
-  GilwellArrowStyle,
-  GilwellNumberingConfig,
-  GilwellAxisConfig,
-  GilwellFlowConnectorConfig,
-  TextTypeTypography,
-  GilwellTextTypographyMap,
-  SubsequentStartMode,
-  ReadingDirection,
-  FontSizeMode,
-  GilwellConfig,
-  ComputedStepLayout,
-  ComputedGilwellColumn,
-  ComputedGilwellPage,
-  SelectedElementTarget,
-  GilwellSheetProps,
-  StepSidebarProps,
-  DataTableViewProps,
-  ScoutRaiderIntegrationViewProps,
-  ExportModalProps,
-  ElementInspectorPopoverProps,
-} from './logic/types';
-
-// ── Logic ──────────────────────────────────────────────────────────────────────
-export {
+import type { ModuleSettingField } from '../utils';
+import {
+  FONT_FAMILY_OPTIONS,
   GilwellEngine,
   PAGE_FORMATS,
-  AXIS_LINE_STYLES,
-  NODE_STYLES,
-  FLOW_CONNECTOR_SHAPES,
-  FLOW_CONNECTOR_LINE_STYLES,
-  NUMBERING_FORMATS,
-  NUMBERING_POSITIONS,
-  NUMBERING_BADGE_SHAPES,
-  SUBSEQUENT_START_MODES,
-  READING_DIRECTIONS,
-  FONT_SIZE_MODES,
-  DEFAULT_GILWELL_CONFIG,
   createDefaultGilwellConfig,
-  stepsToPolySegments,
-  polySegmentsToSteps,
-  formatStepText,
-  getBadgePolygonPoints,
-  getStrokeDashArray,
 } from './logic/GilwellEngine';
 
-export {
-  triggerFileDownload,
-  downloadSvgPage,
-  renderSvgToPngBlob,
-  downloadPngPage,
-} from './logic/gilwellExport';
+export { GilwellEngine, createDefaultGilwellConfig };
 
-// ── Components ─────────────────────────────────────────────────────────────────
-export { default as GilwellSheet } from './components/GilwellSheet';
-export { default as StepSidebar } from './components/StepSidebar';
-export { default as DataTableView } from './components/DataTableView';
-export { default as ScoutRaiderIntegrationView } from './components/ScoutRaiderIntegrationView';
-export { default as ExportModal } from './components/ExportModal';
-export { default as ElementInspectorPopover } from './components/ElementInspectorPopover';
-
-// ── Module Metadata ────────────────────────────────────────────────────────────
-export const GILWELL_MODULE_METADATA = {
-  id: 'gilwell',
-  name: 'Gilwell',
-  category: 'graphic' as const,
-  type: 'visual' as const,
-  defaultAnnexe: 'alphabet_gilwell',
-  description: 'Éditeur WYSIWYG de schémas d\'azimuts (piste Gilwell) avec pagination multi-colonnes, connecteurs de lecture, export SVG/PNG 300 DPI.',
-  version: '2.0.0',
-  capabilities: {
-    wysiwyg: true,
-    inPlaceEditing: true,
-    dragRotate: true,
-    multiColumn: true,
-    pagination: true,
-    flowConnectors: true,
-    svgExport: true,
-    pngExport: true,
-    scoutRaiderSync: true,
-    contextualInspectors: true,
-    dataTableView: true,
-    importExport: true,
+export const GILWELL_SETTINGS: ModuleSettingField[] = [
+  // ── 1. Séparateurs & Numérotation (badges autour des numéros) ─────────────
+  {
+    key: 'badgeShape',
+    label: 'Forme du séparateur',
+    group: 'Séparateurs & Badges',
+    type: 'select',
+    defaultValue: 'circle',
+    options: [
+      { value: 'circle', label: 'Cercle' },
+      { value: 'square', label: 'Carré' },
+      { value: 'rounded', label: 'Pilule arrondie' },
+      { value: 'diamond', label: 'Losange' },
+      { value: 'hexagon', label: 'Hexagone' },
+      { value: 'none', label: 'Aucun cadre' },
+    ],
   },
-} as const;
+  {
+    key: 'badgeFilled',
+    label: 'Badge rempli',
+    group: 'Séparateurs & Badges',
+    type: 'toggle',
+    defaultValue: false,
+  },
+  {
+    key: 'numberingEnabled',
+    label: 'Afficher les numéros',
+    group: 'Séparateurs & Badges',
+    type: 'toggle',
+    defaultValue: true,
+  },
+  {
+    key: 'numberingFormat',
+    label: 'Format de numéro',
+    group: 'Séparateurs & Badges',
+    type: 'select',
+    defaultValue: 'arabic',
+    options: [
+      { value: 'arabic', label: '1, 2, 3…' },
+      { value: 'alpha-upper', label: 'A, B, C…' },
+      { value: 'alpha-lower', label: 'a, b, c…' },
+      { value: 'roman', label: 'I, II, III…' },
+    ],
+  },
+  {
+    key: 'numberingPosition',
+    label: 'Côté du numéro',
+    group: 'Séparateurs & Badges',
+    type: 'select',
+    defaultValue: 'auto',
+    options: [
+      { value: 'auto', label: 'Opposé à la flèche (auto)' },
+      { value: 'left', label: 'Toujours à gauche' },
+      { value: 'right', label: 'Toujours à droite' },
+    ],
+  },
+  {
+    key: 'numberingStartAt',
+    label: 'Départ numérotation',
+    group: 'Séparateurs & Badges',
+    type: 'number',
+    defaultValue: 1,
+    min: 0,
+    max: 999,
+  },
+  {
+    key: 'numberingPrefix',
+    label: 'Préfixe repère',
+    group: 'Séparateurs & Badges',
+    type: 'text',
+    defaultValue: '',
+    placeholder: 'ex. E',
+    allowSpecialChars: true,
+    charClickMode: 'insert',
+    specialChars: [
+      { label: 'Repères courants', chars: ['E', '#', '§', '•', '▸', '★', '(', '['] },
+    ],
+  },
+  {
+    key: 'numberingSuffix',
+    label: 'Suffixe repère',
+    group: 'Séparateurs & Badges',
+    type: 'text',
+    defaultValue: '',
+    placeholder: 'ex. )',
+    allowSpecialChars: true,
+    charClickMode: 'insert',
+    specialChars: [
+      { label: 'Repères courants', chars: [')', ']', '.', '-', ':', '°', '→'] },
+    ],
+  },
 
-// ── Default Config Factory ─────────────────────────────────────────────────────
-import type { GilwellConfig } from './logic/types';
-import { DEFAULT_GILWELL_CONFIG } from './logic/GilwellEngine';
+  // ── 2. Points de terminaison & Axe central ────────────────────────────────
+  {
+    key: 'nodeStyle',
+    label: 'Points de terminaison',
+    group: 'Axe & Terminaisons',
+    type: 'select',
+    defaultValue: 'circle',
+    options: [
+      { value: 'circle', label: 'Rond plein' },
+      { value: 'ring', label: 'Anneau (creux)' },
+      { value: 'square', label: 'Carré' },
+      { value: 'diamond', label: 'Losange' },
+      { value: 'none', label: 'Aucun point' },
+    ],
+  },
+  {
+    key: 'nodeSize',
+    label: 'Taille des points',
+    group: 'Axe & Terminaisons',
+    type: 'number',
+    defaultValue: 4.5,
+    min: 2,
+    max: 10,
+    step: 0.5,
+  },
+  {
+    key: 'axisVisible',
+    label: 'Afficher l’axe central',
+    group: 'Axe & Terminaisons',
+    type: 'toggle',
+    defaultValue: true,
+  },
+  {
+    key: 'axisLineStyle',
+    label: 'Trait de l’axe',
+    group: 'Axe & Terminaisons',
+    type: 'select',
+    defaultValue: 'long-dash',
+    options: [
+      { value: 'long-dash', label: 'Tirets longs' },
+      { value: 'dashed', label: 'Tirets moyens' },
+      { value: 'dotted', label: 'Pointillés' },
+      { value: 'solid', label: 'Ligne continue' },
+      { value: 'dash-dot', label: 'Tiret-point' },
+      { value: 'double', label: 'Double trait' },
+    ],
+  },
+  {
+    key: 'arrowLength',
+    label: 'Longueur flèches (cm)',
+    group: 'Axe & Terminaisons',
+    type: 'number',
+    defaultValue: 2.6,
+    min: 1.0,
+    max: 5.0,
+    step: 0.2,
+  },
+  {
+    key: 'avoidCenterAxisText',
+    label: 'Écarter textes de l’axe',
+    group: 'Axe & Terminaisons',
+    type: 'toggle',
+    defaultValue: true,
+  },
 
-export function createGilwellConfig(overrides: Partial<GilwellConfig> = {}): GilwellConfig {
-  return { ...DEFAULT_GILWELL_CONFIG, ...overrides };
-}
+  // ── 3. Disposition, Colonnes & Pages ──────────────────────────────────────
+  {
+    key: 'pageFormat',
+    label: 'Format de page',
+    group: 'Disposition & Pages',
+    type: 'select',
+    defaultValue: 'infinite',
+    options: PAGE_FORMATS.filter((f) => f.id !== 'custom').map((f) => ({
+      value: f.id,
+      label: `${f.label} (${f.description})`,
+    })),
+  },
+  {
+    key: 'readingDirection',
+    label: 'Sens de lecture',
+    group: 'Disposition & Pages',
+    type: 'select',
+    defaultValue: 'ltr',
+    options: [
+      { value: 'ltr', label: 'Colonnes G → D' },
+      { value: 'rtl', label: 'Colonnes D → G' },
+    ],
+  },
+  {
+    key: 'columnsPerPage',
+    label: 'Colonnes par page',
+    group: 'Disposition & Pages',
+    type: 'number',
+    defaultValue: 2,
+    min: 1,
+    max: 6,
+  },
+  {
+    key: 'autoFitColumns',
+    label: 'Ajuster flèches aux colonnes',
+    group: 'Disposition & Pages',
+    type: 'toggle',
+    defaultValue: true,
+  },
+  {
+    key: 'showColumnDividers',
+    label: 'Séparateurs de colonnes',
+    group: 'Disposition & Pages',
+    type: 'toggle',
+    defaultValue: false,
+  },
+  {
+    key: 'margin',
+    label: 'Espacement vertical (cm)',
+    group: 'Disposition & Pages',
+    type: 'number',
+    defaultValue: 1.8,
+    min: 0.6,
+    max: 4.0,
+    step: 0.2,
+  },
+  {
+    key: 'wrapWidth',
+    label: 'Largeur texte (car.)',
+    group: 'Disposition & Pages',
+    type: 'number',
+    defaultValue: 20,
+    min: 8,
+    max: 42,
+    step: 2,
+  },
 
-// ── Version ────────────────────────────────────────────────────────────────────
-export const VERSION = '2.0.0';
+  // ── 4. Connecteurs inter-colonnes ─────────────────────────────────────────
+  {
+    key: 'flowConnectorEnabled',
+    label: 'Relier les colonnes',
+    group: 'Connecteurs de flux',
+    type: 'toggle',
+    defaultValue: true,
+  },
+  {
+    key: 'flowConnectorShape',
+    label: 'Tracé du connecteur',
+    group: 'Connecteurs de flux',
+    type: 'select',
+    defaultValue: 'curved',
+    options: [
+      { value: 'curved', label: 'Courbe' },
+      { value: 'stepped', label: 'En marches' },
+      { value: 'diagonal', label: 'Diagonal' },
+    ],
+  },
+  {
+    key: 'flowConnectorLineStyle',
+    label: 'Style du connecteur',
+    group: 'Connecteurs de flux',
+    type: 'select',
+    defaultValue: 'dotted',
+    options: [
+      { value: 'dotted', label: 'Pointillés' },
+      { value: 'dashed', label: 'Tirets' },
+      { value: 'solid', label: 'Continu' },
+      { value: 'dash-dot', label: 'Tiret-point' },
+      { value: 'long-dash', label: 'Tirets longs' },
+    ],
+  },
+  {
+    key: 'flowConnectorShowArrow',
+    label: 'Flèche de flux',
+    group: 'Connecteurs de flux',
+    type: 'toggle',
+    defaultValue: true,
+  },
+  {
+    key: 'flowConnectorShowLabel',
+    label: 'Étiquette de flux',
+    group: 'Connecteurs de flux',
+    type: 'toggle',
+    defaultValue: false,
+  },
+
+  // ── 5. Titres & Typographie ───────────────────────────────────────────────
+  {
+    key: 'showNorth',
+    label: 'Afficher le Nord',
+    group: 'Titres & Typographie',
+    type: 'toggle',
+    defaultValue: true,
+  },
+  {
+    key: 'northLabel',
+    label: 'Titre Nord',
+    group: 'Titres & Typographie',
+    type: 'text',
+    defaultValue: 'NORD',
+    placeholder: 'NORD',
+    allowSpecialChars: true,
+    charClickMode: 'insert',
+    specialChars: [
+      { label: 'Repères Nord', chars: ['↑', '▲', '⇧', '⌖', '★', '✦', '·'] },
+    ],
+  },
+  {
+    key: 'showStart',
+    label: 'Afficher le Départ',
+    group: 'Titres & Typographie',
+    type: 'toggle',
+    defaultValue: true,
+  },
+  {
+    key: 'startLabel',
+    label: 'Titre Départ',
+    group: 'Titres & Typographie',
+    type: 'text',
+    defaultValue: 'DÉPART',
+    placeholder: 'DÉPART',
+    allowSpecialChars: true,
+    charClickMode: 'insert',
+    specialChars: [
+      { label: 'Repères Départ', chars: ['⚑', '▶', '●', '★', '↓', '⌖', '·'] },
+    ],
+  },
+  {
+    key: 'subsequentStartMode',
+    label: 'Colonnes suivantes',
+    group: 'Titres & Typographie',
+    type: 'select',
+    defaultValue: 'repeat-start',
+    options: [
+      { value: 'repeat-start', label: 'Répéter Départ' },
+      { value: 'suite', label: 'Afficher Suite' },
+    ],
+  },
+  {
+    key: 'suiteTemplate',
+    label: 'Modèle de suite',
+    group: 'Titres & Typographie',
+    type: 'text',
+    defaultValue: 'SUITE ({firstStep}–{lastStep})',
+    placeholder: 'SUITE ({firstStep}–{lastStep})',
+    allowSpecialChars: true,
+    charClickMode: 'insert',
+    specialChars: [
+      { label: 'Variables & symboles', chars: ['{firstStep}', '{lastStep}', '–', '→', '…', '·'] },
+    ],
+  },
+  {
+    key: 'stepTextTemplate',
+    label: 'Modèle d’étape',
+    group: 'Titres & Typographie',
+    type: 'text',
+    defaultValue: '{azimut}° sur {distance}m',
+    placeholder: '{azimut}° sur {distance}m',
+    allowSpecialChars: true,
+    charClickMode: 'insert',
+    specialChars: [
+      { label: 'Variables & symboles', chars: ['{azimut}', '{distance}', '°', 'm', '·', '→', '(', ')'] },
+    ],
+  },
+  {
+    key: 'fontFamily',
+    label: 'Police',
+    group: 'Titres & Typographie',
+    type: 'select',
+    defaultValue: 'Plus Jakarta Sans, sans-serif',
+    options: FONT_FAMILY_OPTIONS.map((f) => ({ value: f.id, label: f.label })),
+  },
+  {
+    key: 'fontSizeMode',
+    label: 'Mode taille police',
+    group: 'Titres & Typographie',
+    type: 'select',
+    defaultValue: 'auto',
+    options: [
+      { value: 'auto', label: 'Automatique (selon format)' },
+      { value: 'fixed', label: 'Fixe (pt)' },
+    ],
+  },
+  {
+    key: 'fontSizeBase',
+    label: 'Taille du texte (pt)',
+    group: 'Titres & Typographie',
+    type: 'number',
+    defaultValue: 12,
+    min: 7,
+    max: 24,
+    step: 0.5,
+  },
+];
+
+export default {
+  id: 'gilwell',
+  name: 'Croquis Gilwell',
+  capability: 'map_path',
+  settings: GILWELL_SETTINGS,
+  GilwellEngine,
+  createDefaultGilwellConfig,
+};

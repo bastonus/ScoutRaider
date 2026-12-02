@@ -1,0 +1,39 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "code_telephone_t9",
+  "name": "Téléphone (T9 / multi-tap)",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Conversion des lettres A–Z en frappes clavier téléphonique (A=2, B=22, C=222...).",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "numeric",
+    "t9",
+    "multi-tap"
+  ],
+  "family": "encoding",
+  "keywords": [
+    "t9",
+    "clavier",
+    "multi-tap",
+    "numerique",
+    "substitution-chiffres",
+    "scout-classique"
+  ],
+  "label": "Téléphone (T9 / multi-tap)",
+  "shortDesc": "Clavier téléphonique (A=2, B=22...) avec chiffres et ponctuation",
+  "category": "crypted_message",
+  "accentColor": "#1D4ED8",
+  "supportsDecode": true,
+  "order": 21,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all"
+}

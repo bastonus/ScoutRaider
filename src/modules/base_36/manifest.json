@@ -1,0 +1,46 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "chiffre_base_36",
+  "name": "Base 36",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Conversion alphanumérique en base 36 (0–9, A–Z).",
+  "data_capability": "alphanumeric",
+  "cipherNature": "algorithmic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphanumeric",
+    "algorithmic",
+    "classic"
+  ],
+  "family": "substitution",
+  "keywords": [
+    "base-36",
+    "alphanumerique",
+    "mathematique",
+    "encodage",
+    "informatique",
+    "reversible"
+  ],
+  "label": "Base 36",
+  "shortDesc": "Conversion alphanumérique en base 36 (0–9, A–Z)",
+  "category": "crypted_message",
+  "accentColor": "#1E40AF",
+  "supportsDecode": true,
+  "order": 204,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all",
+  "links": [
+    {
+      "label": "Outil · dCode",
+      "url": "https://www.dcode.fr/chiffre-base-36"
+    }
+  ]
+}

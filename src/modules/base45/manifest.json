@@ -1,0 +1,47 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "codage_base45",
+  "name": "Base45",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Encodage compact en base 45 pour QR codes (Pass sanitaire / RFC 9285).",
+  "data_capability": "alphanumeric",
+  "cipherNature": "algorithmic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphanumeric",
+    "algorithmic",
+    "encoding"
+  ],
+  "family": "encoding",
+  "keywords": [
+    "base45",
+    "qr-code",
+    "transport",
+    "ascii-utf8",
+    "encodage",
+    "informatique",
+    "reversible"
+  ],
+  "label": "Base45",
+  "shortDesc": "Encodage compact en base 45 pour QR codes (Pass sanitaire / RFC 9285)",
+  "category": "crypted_message",
+  "accentColor": "#0F766E",
+  "supportsDecode": true,
+  "order": 278,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all",
+  "links": [
+    {
+      "label": "Outil · dCode",
+      "url": "https://www.dcode.fr/codage-base45"
+    }
+  ]
+}

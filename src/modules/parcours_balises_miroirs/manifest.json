@@ -1,0 +1,36 @@
+{
+  "id": "parcours_balises_miroirs",
+  "name": "Parcours à balises miroirs",
+  "version": "1.0.0",
+  "category": "ign_map",
+  "family": "cartography",
+  "cipherNature": "algorithmic",
+  "data_capability": "map_path",
+  "render_type": "svg",
+  "svgWordSplittable": false,
+  "pedagogy": {
+    "era": "Course d’orientation · Symétrie axiale / centrale",
+    "origin": "Postes doubles indiquant un cap symétrique ou inversé",
+    "rules_explanation": "Transforme chaque vecteur (Azimut° Distance m) par symétrie miroir configurable : axe Nord-Sud (360°−az), axe Est-Ouest (180°−az), symétrie centrale (+180°) ou parcours inversé.",
+    "recommended_levels": [
+      "premiere_classe",
+      "raider"
+    ]
+  },
+  "keywords": [
+    "balisage",
+    "miroir",
+    "azimut",
+    "orientation",
+    "piste",
+    "topographie"
+  ],
+  "label": "Parcours à balises miroirs",
+  "shortDesc": "Transformation de vecteurs par symétrie miroir axiale/centrale et tracé SVG comparé",
+  "sampleClear": "40° 200m ; 90° 150m ; 150° 180m",
+  "accentColor": "#9333EA",
+  "supportsDecode": true,
+  "order": 87,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all"
+}

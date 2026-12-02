@@ -2,6 +2,16 @@
  * Elevation Profile Module — Standard v2.0
  * Generates vector elevation charts for itinerary stages.
  */
+import type { ModuleSettingField } from '../utils';
+
+export const PROFIL_ALTIMETRIQUE_SETTINGS: ModuleSettingField[] = [
+  {
+    key: 'showMetrics',
+    label: 'Afficher les métriques D+ / D-',
+    type: 'toggle',
+    defaultValue: true,
+  },
+];
 
 export interface ElevationPoint {
   distance_m: number;
@@ -51,8 +61,8 @@ export function renderElevationSVG(points: ElevationPoint[], width: number = 400
   });
 
   return `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg">
-    <polyline fill="none" stroke="#0284c7" stroke-width="2.5" stroke-linejoin="round" points="${coords.join(' ')}" />
-    <text x="20" y="15" font-size="11" fill="#64748b" font-family="sans-serif">+${stats.gain_d_plus}m D+ | Max ${stats.max_alt}m</text>
+    <polyline fill="none" stroke="var(--accent-hover, #38BDF8)" stroke-width="2.5" stroke-linejoin="round" points="${coords.join(' ')}" />
+    <text x="20" y="15" font-size="11" fill="currentColor" opacity="0.72" font-family="var(--font-mono)">+${stats.gain_d_plus}m D+ | Max ${stats.max_alt}m</text>
   </svg>`;
 }
 
@@ -60,6 +70,7 @@ export default {
   id: 'profil_altimetrique',
   name: 'Profil Altimétrique & Dénivelé',
   capability: 'elevation_profile',
+  settings: PROFIL_ALTIMETRIQUE_SETTINGS,
   transform: (points: ElevationPoint[]) => ({
     stats: computeElevationStats(points),
     svg: renderElevationSVG(points)

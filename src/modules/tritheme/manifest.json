@@ -1,0 +1,49 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "chiffre_tritheme",
+  "name": "Trithème",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Tableau progressif Ave Maria / Tabula Recta de Johannes Trithème (1508).",
+  "data_capability": "alphabetic",
+  "cipherNature": "algorithmic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphabetic",
+    "algorithmic",
+    "classic"
+  ],
+  "family": "polyalphabetic",
+  "keywords": [
+    "tritheme",
+    "polyalphabetique",
+    "tabula-recta",
+    "tableau-croise",
+    "decalage-progressif",
+    "renaissance",
+    "substitution",
+    "historique"
+  ],
+  "label": "Trithème",
+  "shortDesc": "Tableau progressif Ave Maria / Tabula Recta de Johannes Trithème (1508)",
+  "category": "crypted_message",
+  "accentColor": "#1E40AF",
+  "supportsDecode": true,
+  "order": 215,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all",
+  "links": [
+    {
+      "label": "Outil · dCode",
+      "url": "https://www.dcode.fr/chiffre-tritheme"
+    }
+  ],
+  "hasSettings": true
+}

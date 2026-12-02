@@ -1,0 +1,48 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "chiffre_alberti",
+  "name": "Alberti",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Disque chiffrant polyalphabétique de Leon Battista Alberti (1467).",
+  "data_capability": "alphabetic",
+  "cipherNature": "algorithmic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphabetic",
+    "algorithmic",
+    "classic"
+  ],
+  "family": "polyalphabetic",
+  "keywords": [
+    "alberti",
+    "disque-chiffrant",
+    "cadran",
+    "polyalphabetique",
+    "renaissance",
+    "substitution",
+    "historique"
+  ],
+  "label": "Alberti",
+  "shortDesc": "Disque chiffrant polyalphabétique de Leon Battista Alberti (1467)",
+  "category": "crypted_message",
+  "accentColor": "#1E40AF",
+  "supportsDecode": true,
+  "order": 201,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all",
+  "links": [
+    {
+      "label": "Outil · dCode",
+      "url": "https://www.dcode.fr/chiffre-alberti"
+    }
+  ],
+  "hasSettings": true
+}

@@ -354,9 +354,14 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
             { label: 'Règles de raid & Difficulté...', action: () => { onSetRightSection?.('orchestration'); onToggleSidebar?.('right'); } },
             { label: 'Thèmes & Récits...', action: () => { onSetRightSection?.('themes'); onToggleSidebar?.('right'); } },
             { divider: true },
+            { label: 'Documentation & Catalogue des codes...', action: () => window.dispatchEvent(new CustomEvent('scoutraider:open-catalog', { detail: { tab: 'catalog' } })) },
+            { label: 'Banc de test des codes...', action: () => window.dispatchEvent(new CustomEvent('scoutraider:open-catalog', { detail: { tab: 'workbench' } })) },
             { label: 'Ma Bibliothèque synchronisée...', action: () => onOpenMarketplace?.() },
         ],
         'Aide': [
+            { label: 'Documentation & Catalogue des codes...', shortcut: 'F1', action: () => window.dispatchEvent(new CustomEvent('scoutraider:open-catalog', { detail: { tab: 'catalog' } })) },
+            { label: 'Banc de test en direct (codes)...', action: () => window.dispatchEvent(new CustomEvent('scoutraider:open-catalog', { detail: { tab: 'workbench' } })) },
+            { divider: true },
             { label: 'Vérifier les mises à jour...', action: async () => {
                 if ((window as any).electronAPI) {
                     isManualCheck.current = true;

@@ -1,0 +1,37 @@
+{
+  "id": "systeme_coordonnees_grille",
+  "name": "Système de coordonnées (grille / carroyage)",
+  "version": "1.0.0",
+  "category": "ign_map",
+  "family": "cartography",
+  "cipherNature": "algorithmic",
+  "data_capability": "alphanumeric",
+  "render_type": "svg",
+  "svgWordSplittable": false,
+  "pedagogy": {
+    "era": "Cartographie · Carroyage local & projection",
+    "origin": "Grille carroyée 6×6 (A–F × 1–6) ou métrique (Est, Nord)",
+    "rules_explanation": "Convertit chaque caractère (A–Z, 0–9) en coordonnées de carroyage local (ex. A1..F6) ou en coordonnées métriques (Est, Nord) selon le pas de grille choisi, et trace la grille SVG correspondante.",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "raider"
+    ]
+  },
+  "keywords": [
+    "coordonnees",
+    "grille",
+    "lambert",
+    "carte",
+    "topographie",
+    "orientation"
+  ],
+  "label": "Système de coordonnées (grille)",
+  "shortDesc": "Carroyage local 6×6 (A1–F6) ou métrique (Est, Nord) avec décodeur et grille SVG",
+  "sampleClear": "BALISE NORD",
+  "accentColor": "#0284C7",
+  "supportsDecode": true,
+  "order": 85,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all"
+}

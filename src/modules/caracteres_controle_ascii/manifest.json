@@ -1,0 +1,45 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "caracteres_controle_ascii",
+  "name": "Caractères de Controles ASCII",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Représentation des caractères de contrôle ASCII (0x00–0x1F, C0).",
+  "data_capability": "alphanumeric",
+  "cipherNature": "algorithmic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphanumeric",
+    "algorithmic",
+    "encoding"
+  ],
+  "family": "encoding",
+  "keywords": [
+    "ascii-utf8",
+    "controle",
+    "octets",
+    "encodage",
+    "informatique"
+  ],
+  "label": "Caractères de Controles ASCII",
+  "shortDesc": "Représentation des caractères de contrôle ASCII (0x00–0x1F, C0)",
+  "category": "crypted_message",
+  "accentColor": "#0F766E",
+  "supportsDecode": false,
+  "order": 271,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all",
+  "links": [
+    {
+      "label": "Outil · dCode",
+      "url": "https://www.dcode.fr/caracteres-controle-ascii"
+    }
+  ]
+}

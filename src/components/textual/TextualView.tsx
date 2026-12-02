@@ -1,86 +1,70 @@
 /**
  * TextualView.tsx — Carnet de route en mode texte.
- * Rendu éditorial pur SANS contours ni fonds isolants pour une intégration fluide dans le document.
- *
- * Règle stricte des annexes :
- *  - Ne JAMAIS afficher les annexes qui ne correspondent pas aux codes employés dans le raid.
- *  - Chaque annexe correspondante possède un bouton de switch dans sa marge/en-tête pour la griser ou l'inclure.
+ * Intègre le nouvel éditeur Notion résultat-seul (TextVisualEditor + 370+ modules),
+ * tout en conservant l'en-tête titre/couverture/altimétrie, les quick actions,
+ * les étapes cartographiques calculées (si tracé actif), les badges d'étapes,
+ * le bouton plein écran, et la barre d'état basse (erreurs + toggle Solutions Alt+S).
  */
 import React, { useCallback, useState, useMemo, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import type { ModuleId, CarnetView, NavLanguage, AnnexeId } from '../../logic/types';
+import type { ModuleId, NavLanguage } from '../../logic/types';
 import { useApp } from '../../AppContext';
-import { CarnetEngine } from '../../logic/CarnetEngine';
-import { themeManager } from '../../logic/ThemeManager';
-import { ModuleLogic } from '../../logic/ModuleLogic';
 import { MODULE_META, ALL_MODULE_IDS } from '../../logic/ModuleRegistry';
 import CarnetStepBlock, { StageHeaderBlock } from './CarnetStepBlock';
 import CodeBlockPicker from './CodeBlockPicker';
 import CarnetElevationBlock from './CarnetElevationBlock';
-import { GUTTER_WIDTH } from './BlockGutter';
-import SlashCommandPalette from './SlashCommandPalette';
+import { SR_GUTTER_WIDTH } from '../ui/ContextMenuLibrary';
+import TextVisualEditor, { buildBlockFromAction } from '../editor/TextVisualEditor';
+
+const EDITOR_GUTTER_OFFSET = SR_GUTTER_WIDTH + 8;
+import SlashPalette, { type SlashInsertAction } from '../editor/SlashPalette';
+import { syncAnnexeBlocks } from '../../logic/annexeRegistry';
+import { normalizeDocumentLineBlocks } from '../../logic/blockSplit';
+import {
+    loadInstalledModuleIds,
+    saveInstalledModuleIds,
+} from '../../logic/installedModules';
+import type { CarnetBlock, CarnetDocument, CarnetPageLayout } from '../../logic/carnetTypes';
+import {
+    DEFAULT_CARNET_PAGE_LAYOUT,
+    DEFAULT_PAGE_FOOTER,
+    DEFAULT_PAGE_HEADER,
+} from '../../logic/carnetTypes';
+import {
+    MM_TO_PX,
+    computeLivePagePagination,
+    getPageDimensions,
+    exportCarnetPixelPerfect,
+    resolveHeaderFooterTokens,
+    type LiveSplitHighlightBox,
+} from '../../logic/PageExportEngine';
+import PageModeToolbar from './PageModeToolbar';
+import type { ImplementedModuleId } from '../../logic/ModuleEngine';
+import type { CatalogEntry } from '../../modules/plannedCatalog';
 import { mapRef } from '../map/MapComponent';
 import L from 'leaflet';
 import type { ViewMode } from '../../App';
 import {
-    AlertTriangle, Sparkles, Binary,
-    LayoutGrid, KeyRound, Flag, Shield, Scale, Table,
+    AlertTriangle,
+    LayoutGrid, KeyRound, Shield,
     CheckSquare, X, ChevronDown, Globe, Code2,
     Maximize2, Minimize2,
     Lightbulb, ArrowRight,
-    Smile, Image as ImageIcon, Mountain, Lock, FileText, MoreHorizontal,
-    Cloud, RefreshCw, CloudOff, AlertCircle
+    Smile, Image as ImageIcon, Mountain, Lock, FileText, MoreHorizontal, Sparkles, BookOpen,
 } from 'lucide-react';
 
-function AnnexeSwitch({ isChecked, onToggle }: { isChecked: boolean; onToggle: () => void }) {
-    return (
-        <button
-            type="button"
-            role="switch"
-            aria-checked={isChecked}
-            onClick={(e) => { e.stopPropagation(); onToggle(); }}
-            style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '7px',
-                background: 'transparent',
-                border: 'none',
-                cursor: 'pointer',
-                padding: '2px 0',
-                userSelect: 'none'
-            }}
-            title={isChecked ? "Masquer l'annexe" : "Afficher l'annexe"}
-        >
-            <div style={{
-                width: '28px',
-                height: '15px',
-                borderRadius: '9999px',
-                background: isChecked ? 'var(--accent-default)' : 'var(--bg-hover)',
-                position: 'relative',
-                transition: 'background 150ms ease',
-                flexShrink: 0
-            }}>
-                <div style={{
-                    position: 'absolute',
-                    top: '2px',
-                    left: isChecked ? '15px' : '2px',
-                    width: '11px',
-                    height: '11px',
-                    borderRadius: '50%',
-                    background: isChecked ? '#ffffff' : 'var(--text-dim)',
-                    transition: 'left 150ms ease, background 150ms ease',
-                }} />
-            </div>
-            <span style={{
-                fontSize: '12px',
-                fontWeight: 500,
-                color: isChecked ? 'var(--text-secondary)' : 'var(--text-dim)',
-                whiteSpace: 'nowrap'
-            }}>
-                {isChecked ? 'Incluse' : 'Masquée'}
-            </span>
-        </button>
-    );
+function createBlankCarnetDocument(title = ''): CarnetDocument {
+    return {
+        title,
+        blocks: [
+            {
+                id: `blk_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                type: 'markdown',
+                stageTag: 'Note',
+                content: '',
+            },
+        ],
+    };
 }
 
 function MultiSelectBatchBar({
@@ -128,22 +112,22 @@ function MultiSelectBatchBar({
         <div
             data-textual-pane="true"
             style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '3px',
-            height: '40px',
-            background: 'var(--bg-elevated)',
-            border: '1px solid var(--border-subtle)',
-            borderRadius: '14px',
-            padding: '3px 4px',
-            boxShadow: 'var(--shadow-md)',
-            pointerEvents: 'all',
-            position: 'relative',
-            animation: 'toolbarSwapIn 160ms cubic-bezier(0.16, 1, 0.3, 1)',
-            maxWidth: 'calc(100vw - 32px)',
-            boxSizing: 'border-box'
-        }}>
-            {/* 1. Compteur de sélection */}
+                display: 'flex',
+                alignItems: 'center',
+                gap: '3px',
+                height: '40px',
+                background: 'var(--bg-elevated)',
+                border: '1px solid var(--border-subtle)',
+                borderRadius: '14px',
+                padding: '3px 4px',
+                boxShadow: 'var(--shadow-md)',
+                pointerEvents: 'all',
+                position: 'relative',
+                animation: 'toolbarSwapIn 160ms cubic-bezier(0.16, 1, 0.3, 1)',
+                maxWidth: 'calc(100vw - 32px)',
+                boxSizing: 'border-box'
+            }}
+        >
             <div style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -162,7 +146,6 @@ function MultiSelectBatchBar({
                 <span>{selectedCount} tronçon{selectedCount > 1 ? 's' : ''}</span>
             </div>
 
-            {/* 2. Menu déroulant Changer de code */}
             <div style={{ position: 'relative' }} ref={moduleMenuRef}>
                 <button
                     type="button"
@@ -181,12 +164,6 @@ function MultiSelectBatchBar({
                         fontWeight: 600,
                         cursor: 'pointer',
                         transition: 'all 100ms ease'
-                    }}
-                    onMouseEnter={e => {
-                        if (!moduleMenuOpen) e.currentTarget.style.background = 'var(--bg-hover)';
-                    }}
-                    onMouseLeave={e => {
-                        if (!moduleMenuOpen) e.currentTarget.style.background = 'transparent';
                     }}
                 >
                     <Code2 size={12} color="var(--accent-hover)" />
@@ -208,7 +185,6 @@ function MultiSelectBatchBar({
                         minWidth: '200px',
                         maxHeight: '280px',
                         overflowY: 'auto',
-                        animation: 'islandPopoverIn 140ms cubic-bezier(0.16, 1, 0.3, 1)'
                     }}>
                         <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-dim)', padding: '4px 6px', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                             Appliquer aux {selectedCount} tronçons
@@ -249,7 +225,6 @@ function MultiSelectBatchBar({
                 )}
             </div>
 
-            {/* 3. Menu déroulant Langue de guidage */}
             <div style={{ position: 'relative' }} ref={langMenuRef}>
                 <button
                     type="button"
@@ -269,12 +244,6 @@ function MultiSelectBatchBar({
                         cursor: 'pointer',
                         transition: 'all 100ms ease'
                     }}
-                    onMouseEnter={e => {
-                        if (!langMenuOpen) e.currentTarget.style.background = 'var(--bg-hover)';
-                    }}
-                    onMouseLeave={e => {
-                        if (!langMenuOpen) e.currentTarget.style.background = 'transparent';
-                    }}
                 >
                     <Globe size={12} color="var(--accent-hover)" />
                     <span>Guidage</span>
@@ -293,7 +262,6 @@ function MultiSelectBatchBar({
                         boxShadow: 'var(--shadow-lg)',
                         padding: '5px',
                         minWidth: '180px',
-                        animation: 'islandPopoverIn 140ms cubic-bezier(0.16, 1, 0.3, 1)'
                     }}>
                         <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-dim)', padding: '4px 6px', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                             Langue de guidage
@@ -329,7 +297,6 @@ function MultiSelectBatchBar({
                 )}
             </div>
 
-            {/* 4. Bouton Tout désélectionner */}
             <button
                 type="button"
                 onClick={onDeselectAll}
@@ -364,75 +331,7 @@ function MultiSelectBatchBar({
     );
 }
 
-// ─── Cloud Sync Status Component ──────────────────────────────────────────
-function CloudSyncStatus() {
-    const { state } = useApp();
-
-    const getStatusConfig = () => {
-        switch (state.cloud_sync_status) {
-            case 'synced':
-                return { icon: Cloud, color: 'var(--semantic-success)', label: 'Synchronisé', tooltip: state.cloud_last_synced ? `Dernière sync: ${new Date(state.cloud_last_synced).toLocaleTimeString()}` : 'Synchronisé' };
-            case 'pending':
-                return { icon: RefreshCw, color: 'var(--semantic-warning)', label: 'En attente', tooltip: 'Sauvegarde en attente...' };
-            case 'offline':
-                return { icon: CloudOff, color: 'var(--text-dim)', label: 'Hors ligne', tooltip: 'Mode hors ligne - les changements seront synchronisés à la reconnexion' };
-            case 'error':
-                return { icon: AlertCircle, color: 'var(--semantic-danger)', label: 'Erreur', tooltip: 'Erreur de synchronisation - cliquez pour réessayer' };
-            default:
-                return { icon: CloudOff, color: 'var(--text-dim)', label: 'Inconnu', tooltip: 'Statut inconnu' };
-        }
-    };
-
-    const config = getStatusConfig();
-    const Icon = config.icon;
-
-    return (
-        <div
-            style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                width: '32px',
-                height: '32px',
-                borderRadius: '10px',
-                background: `${config.color}15`,
-                border: `1px solid ${config.color}40`,
-                color: config.color,
-                cursor: 'pointer',
-                transition: 'all 150ms ease',
-                position: 'relative',
-            }}
-            title={config.tooltip}
-        >
-            <Icon size={16} strokeWidth={2.2} />
-            {state.cloud_sync_status === 'pending' && (
-                <span style={{
-                    position: 'absolute',
-                    top: '-2px',
-                    right: '-2px',
-                    width: '8px',
-                    height: '8px',
-                    borderRadius: '50%',
-                    background: 'var(--semantic-warning)',
-                    animation: 'pulse 1.5s infinite'
-                }} />
-            )}
-            {state.cloud_sync_status === 'error' && (
-                <span style={{
-                    position: 'absolute',
-                    top: '-2px',
-                    right: '-2px',
-                    width: '8px',
-                    height: '8px',
-                    borderRadius: '50%',
-                    background: 'var(--semantic-danger)'
-                }} />
-            )}
-        </div>
-    );
-}
-
-// ─── Barre d'état discrète en bas de l'éditeur (Lot A) ───────────────────────
+// ─── Barre d'état discrète en bas de l'éditeur (erreurs à gauche + Solutions à droite) ───
 function TextualStatusBar({
     isSolution,
     onToggleSolution,
@@ -450,22 +349,50 @@ function TextualStatusBar({
         <div
             data-textual-pane="true"
             style={{
-            height: '28px',
-            flexShrink: 0,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '0 14px',
-            borderTop: '1px solid var(--border-subtle)',
-            background: 'var(--bg-base)',
-            fontSize: '12px',
-            color: 'var(--text-dim)',
-            userSelect: 'none',
-            position: 'relative',
-            zIndex: 100,
-        }}>
-            {/* Gauche : vide (pastilles d'alerte retirées pour le moment) */}
-            <div />
+                height: '28px',
+                flexShrink: 0,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '0 14px',
+                borderTop: '1px solid var(--border-subtle)',
+                background: 'var(--bg-base)',
+                fontSize: '12px',
+                color: 'var(--text-dim)',
+                userSelect: 'none',
+                position: 'relative',
+                zIndex: 100,
+            }}
+        >
+            {/* Gauche : erreurs / anomalies détectées dans le carnet */}
+            <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                {errorCount > 0 && (
+                    <>
+                        <button
+                            type="button"
+                            onClick={() => window.dispatchEvent(new CustomEvent('textual:open-errors'))}
+                            title={`${errorCount} anomalie${errorCount > 1 ? 's' : ''} détectée${errorCount > 1 ? 's' : ''} — Cliquer pour voir`}
+                            style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '5px',
+                                padding: '2px 7px',
+                                borderRadius: '4px',
+                                border: 'none',
+                                background: hasErrors ? 'rgba(239, 68, 68, 0.14)' : 'rgba(245, 158, 11, 0.14)',
+                                color: hasErrors ? 'var(--semantic-red)' : 'var(--semantic-orange)',
+                                fontSize: '11.5px',
+                                fontWeight: 600,
+                                cursor: 'pointer',
+                            }}
+                        >
+                            <AlertTriangle size={12} />
+                            <span>{errorCount} anomalie{errorCount > 1 ? 's' : ''}</span>
+                        </button>
+                        <ErrorBottomSheet errorItems={errorItems} />
+                    </>
+                )}
+            </div>
 
             {/* Droite : toggle Solutions discret */}
             <button
@@ -499,19 +426,22 @@ function TextualStatusBar({
     );
 }
 
-// Bottom sheet pour les erreurs (s'ouvre vers le haut depuis le bas)
-function ErrorBottomSheet({ errorItems, hasErrors }: { errorItems: any[]; hasErrors: boolean }) {
+// Bottom sheet pour les erreurs (s'ouvre vers le haut depuis le bas-gauche)
+function ErrorBottomSheet({ errorItems }: { errorItems: Array<{ stepId: string; stepLabel: string; message: string; severity: 'error' | 'warning' }> }) {
     const [isOpen, setIsOpen] = useState(false);
     const sheetRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
-        const handleOpen = () => setIsOpen(true);
+        const handleOpen = () => setIsOpen(prev => !prev);
         window.addEventListener('textual:open-errors', handleOpen);
         const handleClickOutside = (e: MouseEvent) => {
             if (sheetRef.current && !sheetRef.current.contains(e.target as Node)) setIsOpen(false);
         };
         document.addEventListener('mousedown', handleClickOutside);
-        return () => { window.removeEventListener('textual:open-errors', handleOpen); document.removeEventListener('mousedown', handleClickOutside); };
+        return () => {
+            window.removeEventListener('textual:open-errors', handleOpen);
+            document.removeEventListener('mousedown', handleClickOutside);
+        };
     }, []);
 
     const handleJumpToError = (stepId: string) => {
@@ -533,7 +463,7 @@ function ErrorBottomSheet({ errorItems, hasErrors }: { errorItems: any[]; hasErr
             style={{
                 position: 'absolute',
                 bottom: 'calc(100% + 8px)',
-                right: 0,
+                left: 0,
                 zIndex: 1600,
                 background: 'var(--bg-elevated)',
                 border: '1px solid var(--border-strong)',
@@ -544,8 +474,7 @@ function ErrorBottomSheet({ errorItems, hasErrors }: { errorItems: any[]; hasErr
                 maxWidth: '340px',
                 maxHeight: '380px',
                 overflowY: 'auto',
-                animation: 'islandPopoverInTopRight 140ms cubic-bezier(0.16, 1, 0.3, 1)',
-                transformOrigin: 'bottom right',
+                transformOrigin: 'bottom left',
             }}
         >
             <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-dim)', padding: '4px 8px 6px', textTransform: 'uppercase', letterSpacing: '0.04em', borderBottom: '1px solid var(--border-subtle)', marginBottom: '4px' }}>
@@ -581,11 +510,6 @@ function ErrorBottomSheet({ errorItems, hasErrors }: { errorItems: any[]; hasErr
     );
 }
 
-/**
- * Titre éditorial principal du document de raid.
- * Écrit directement en grand format titre, au-dessus de l'étape 1,
- * et bidirectionnellement synchronisé avec state.document_title (MenuBar, exports, etc.).
- */
 const PAGE_ICONS = ['🧭', '🏕️', '🗺️', '🥾', '🌲', '🔥'];
 
 function CarnetDocumentTitle({ onEnterToBody }: { onEnterToBody?: () => void }) {
@@ -645,15 +569,14 @@ function CarnetDocumentTitle({ onEnterToBody }: { onEnterToBody?: () => void }) 
                 display: 'flex',
                 flexDirection: 'column',
                 width: '100%',
-                marginBottom: '20px',
+                marginBottom: '12px',
                 marginTop: '4px',
                 boxSizing: 'border-box',
             }}
         >
-            {/* Couverture optionnelle style Notion (sans arrondis) */}
             {showCover && (
                 <div style={{
-                    marginLeft: `${GUTTER_WIDTH}px`,
+                    marginLeft: `${EDITOR_GUTTER_OFFSET}px`,
                     height: '96px',
                     borderRadius: 0,
                     marginBottom: '16px',
@@ -678,9 +601,10 @@ function CarnetDocumentTitle({ onEnterToBody }: { onEnterToBody?: () => void }) 
                 </div>
             )}
 
-            {/* Barre d'actions discrètes au survol façon Notion (cachée au repos) */}
-            <div style={{
-                paddingLeft: `${GUTTER_WIDTH}px`,
+            <div
+                data-no-export="true"
+                style={{
+                paddingLeft: `${EDITOR_GUTTER_OFFSET}px`,
                 display: 'flex',
                 alignItems: 'center',
                 gap: '6px',
@@ -736,9 +660,8 @@ function CarnetDocumentTitle({ onEnterToBody }: { onEnterToBody?: () => void }) 
                 </button>
             </div>
 
-            {/* Icône + Titre principal alignés sur la gouttière 40px */}
             <div style={{ display: 'flex', alignItems: 'flex-start', width: '100%' }}>
-                <div style={{ width: `${GUTTER_WIDTH}px`, minWidth: `${GUTTER_WIDTH}px`, flexShrink: 0 }} />
+                <div style={{ width: `${EDITOR_GUTTER_OFFSET}px`, minWidth: `${EDITOR_GUTTER_OFFSET}px`, flexShrink: 0 }} />
                 <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '6px' }}>
                     {iconIdx !== null && (
                         <button
@@ -757,7 +680,7 @@ function CarnetDocumentTitle({ onEnterToBody }: { onEnterToBody?: () => void }) 
                             {PAGE_ICONS[iconIdx]}
                         </button>
                     )}
-                    <style>{`.carnet-document-title-input::placeholder { color: rgba(255, 255, 255, 0.2); font-weight: 700; }`}</style>
+                    <style>{`.carnet-document-title-input::placeholder { color: var(--text-dim); opacity: 0.45; font-weight: 700; }`}</style>
                     <textarea
                         ref={textareaRef}
                         className="carnet-document-title-input"
@@ -802,9 +725,16 @@ export interface TextualViewProps {
     rightSidebarOpen?: boolean;
 }
 
-export default function TextualView({ onExport, viewMode = 'split', onViewModeChange, onToggleSidebar, rightSidebarOpen }: TextualViewProps) {
+interface DocHistoryState {
+    past: CarnetDocument[];
+    present: CarnetDocument;
+    future: CarnetDocument[];
+}
+
+export default function TextualView({ viewMode = 'split', onViewModeChange }: TextualViewProps) {
     const { state, dispatch } = useApp();
     const steps = state.carnet_steps || [];
+    const computedSteps = useMemo(() => steps.filter(s => !s.isManual), [steps]);
     const [isMobile, setIsMobile] = useState(typeof window !== 'undefined' ? window.innerWidth < 768 : false);
 
     useEffect(() => {
@@ -813,47 +743,291 @@ export default function TextualView({ onExport, viewMode = 'split', onViewModeCh
         return () => window.removeEventListener('resize', handleResize);
     }, []);
 
-    const [pickingCodeFor, setPickingCodeFor] = useState<{ stepId: string, anchorSegmentIdx?: number } | null>(null);
-    const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set());
-    const [lastSelectedKey, setLastSelectedKey] = useState<string | null>(null);
-    const [slashPaletteOpen, setSlashPaletteOpen] = useState(false);
-    const [slashPaletteTrigger, setSlashPaletteTrigger] = useState<{ x: number; y: number } | null>(null);
-    const [slashTargetStepId, setSlashTargetStepId] = useState<string | null>(null);
-    const [slashInitialQuery, setSlashInitialQuery] = useState('');
-    const [autoFocusStepId, setAutoFocusStepId] = useState<string | null>(null);
-    const pendingAutoFocusNewStepRef = useRef(false);
-    const prevStepIdsRef = useRef<Set<string>>(new Set(steps.map(s => s.id)));
-    const slashPaletteAnchorRef = useRef<HTMLDivElement>(null);
+    // ─── État du document TextVisualEditor (persisté par projet) ────────────────
+    const storageKey = useMemo(() => {
+        const docKey = state.cloud_project_id || state.current_filepath || 'default';
+        return `scoutraider_carnet_doc_v1_${docKey}`;
+    }, [state.cloud_project_id, state.current_filepath]);
 
-    // Auto-focus d'un bloc fraîchement inséré (+ ouverture du menu / si déclenché par le bouton +)
-    useEffect(() => {
-        if (pendingAutoFocusNewStepRef.current) {
-            const added = steps.find(s => !prevStepIdsRef.current.has(s.id) && s.isManual);
-            if (added) {
-                pendingAutoFocusNewStepRef.current = false;
-                setAutoFocusStepId(added.id);
-                if (pendingInsertSlashRectRef.current) {
-                    const r = pendingInsertSlashRectRef.current;
-                    pendingInsertSlashRectRef.current = null;
-                    setSlashTargetStepId(added.id);
-                    setSlashInitialQuery('');
-                    setSlashPaletteTrigger({ x: r.right + 8, y: r.bottom + 4 });
-                    setSlashPaletteOpen(true);
+    const generatedStepModuleIds = useMemo(() => {
+        const ids = new Set<string>();
+        for (const s of state.carnet_steps) {
+            if (s.moduleId) ids.add(s.moduleId);
+            if (s.cipherStack) {
+                for (const st of s.cipherStack) {
+                    if (st.moduleId) ids.add(st.moduleId);
                 }
             }
         }
-        prevStepIdsRef.current = new Set(steps.map(s => s.id));
-    }, [steps]);
+        return Array.from(ids);
+    }, [state.carnet_steps]);
+    const generatedStepModuleIdsRef = useRef<string[]>(generatedStepModuleIds);
+    generatedStepModuleIdsRef.current = generatedStepModuleIds;
 
-    // Raccourci Alt+S (Solutions) et toast Annuler lors du masquage d'un bloc généré
-    const [hiddenToastStepId, setHiddenToastStepId] = useState<string | null>(null);
+    const loadDocForKey = useCallback((key: string, fallbackTitle: string): CarnetDocument => {
+        try {
+            const saved = localStorage.getItem(key);
+            if (saved) {
+                const parsed = JSON.parse(saved);
+                if (parsed && Array.isArray(parsed.blocks) && parsed.blocks.length > 0) {
+                    return syncAnnexeBlocks(
+                        normalizeDocumentLineBlocks(parsed),
+                        generatedStepModuleIdsRef.current,
+                    );
+                }
+            }
+        } catch {
+            // ignore
+        }
+        return syncAnnexeBlocks(
+            createBlankCarnetDocument(fallbackTitle === 'Document sans titre' ? '' : (fallbackTitle || '')),
+            generatedStepModuleIdsRef.current,
+        );
+    }, []);
+
+    const [history, setHistory] = useState<DocHistoryState>(() => ({
+        past: [],
+        present: loadDocForKey(storageKey, state.document_title || ''),
+        future: [],
+    }));
+
+    const prevStorageKeyRef = useRef(storageKey);
     useEffect(() => {
-        const onKey = (e: KeyboardEvent) => {
-            if (e.altKey && (e.key === 's' || e.key === 'S')) {
-                e.preventDefault();
-                dispatch({ type: 'SET_CARNET_VIEW', view: state.carnet_view === 'solution' ? 'participant' : 'solution' });
+        if (prevStorageKeyRef.current !== storageKey) {
+            prevStorageKeyRef.current = storageKey;
+            setHistory({
+                past: [],
+                present: loadDocForKey(storageKey, state.document_title || ''),
+                future: [],
+            });
+        }
+    }, [storageKey, loadDocForKey, state.document_title]);
+
+    const doc = history.present;
+    const generatedStepModuleKey = generatedStepModuleIds.join(',');
+    useEffect(() => {
+        setHistory((prevHist) => {
+            const next = syncAnnexeBlocks(prevHist.present, generatedStepModuleIdsRef.current);
+            if (JSON.stringify(prevHist.present) === JSON.stringify(next)) {
+                return prevHist;
+            }
+            return { ...prevHist, present: next };
+        });
+    }, [generatedStepModuleKey]);
+    const lastBurstRef = useRef<{ time: number; key: string }>({ time: 0, key: '' });
+
+    const commitDocUpdate = useCallback(
+        (updater: CarnetDocument | ((prev: CarnetDocument) => CarnetDocument), forceNewStep = false) => {
+            const now = Date.now();
+            setHistory((prevHist) => {
+                const rawNext = typeof updater === 'function' ? updater(prevHist.present) : updater;
+                const next = syncAnnexeBlocks(rawNext, generatedStepModuleIdsRef.current);
+                if (JSON.stringify(prevHist.present) === JSON.stringify(next)) {
+                    return prevHist;
+                }
+
+                let burstKey = '';
+                if (!forceNewStep && prevHist.present.blocks.length === next.blocks.length) {
+                    if (prevHist.present.title !== next.title && JSON.stringify(prevHist.present.blocks) === JSON.stringify(next.blocks)) {
+                        burstKey = 'doc:title';
+                    } else {
+                        const changed = next.blocks.filter(
+                            (b, i) => JSON.stringify(b) !== JSON.stringify(prevHist.present.blocks[i]),
+                        );
+                        if (
+                            changed.length === 1 &&
+                            (changed[0].type === 'markdown' ||
+                                changed[0].type === 'cipher' ||
+                                changed[0].type === 'annexe')
+                        ) {
+                            burstKey = `blk:${changed[0].id}`;
+                        } else if (
+                            changed.length > 1 &&
+                            changed.every(
+                                (b) => b.type === 'annexe' || b.type === 'cipher' || b.type === 'markdown',
+                            )
+                        ) {
+                            burstKey = `sync:${changed.map((b) => b.id).join(',')}`;
+                        }
+                    }
+                }
+
+                const shouldCoalesce =
+                    Boolean(burstKey) &&
+                    prevHist.past.length > 0 &&
+                    lastBurstRef.current.key === burstKey &&
+                    now - lastBurstRef.current.time < 700;
+
+                lastBurstRef.current = { time: now, key: burstKey };
+
+                if (shouldCoalesce) {
+                    return { past: prevHist.past, present: next, future: [] };
+                }
+
+                return {
+                    past: [...prevHist.past, prevHist.present].slice(-80),
+                    present: next,
+                    future: [],
+                };
+            });
+        },
+        [],
+    );
+
+    const handleUndo = useCallback(() => {
+        lastBurstRef.current = { time: 0, key: '' };
+        setHistory((prevHist) => {
+            if (prevHist.past.length === 0) return prevHist;
+            const previous = prevHist.past[prevHist.past.length - 1];
+            return {
+                past: prevHist.past.slice(0, -1),
+                present: previous,
+                future: [prevHist.present, ...prevHist.future].slice(0, 80),
+            };
+        });
+    }, []);
+
+    const handleRedo = useCallback(() => {
+        lastBurstRef.current = { time: 0, key: '' };
+        setHistory((prevHist) => {
+            if (prevHist.future.length === 0) return prevHist;
+            const [next, ...restFuture] = prevHist.future;
+            return {
+                past: [...prevHist.past, prevHist.present].slice(-80),
+                present: next,
+                future: restFuture,
+            };
+        });
+    }, []);
+
+    // Persist doc to localStorage
+    useEffect(() => {
+        try {
+            localStorage.setItem(storageKey, JSON.stringify(doc));
+        } catch {
+            // ignore quota errors
+        }
+    }, [storageKey, doc]);
+
+    // Sync state.document_title -> doc.title
+    useEffect(() => {
+        const cleanTitle = state.document_title === 'Document sans titre' ? '' : (state.document_title || '');
+        if (cleanTitle !== doc.title) {
+            setHistory((prev) => ({
+                ...prev,
+                present: { ...prev.present, title: cleanTitle },
+            }));
+        }
+    }, [state.document_title]);
+
+    // Installed modules state (synced with Marketplace via storage + custom event)
+    const [installedModuleIds, setInstalledModuleIds] = useState<ImplementedModuleId[]>(() => loadInstalledModuleIds());
+    useEffect(() => {
+        saveInstalledModuleIds(installedModuleIds);
+    }, [installedModuleIds]);
+
+    useEffect(() => {
+        const syncInstalled = () => setInstalledModuleIds(loadInstalledModuleIds());
+        window.addEventListener('scoutraider:installed-modules-changed', syncInstalled);
+        window.addEventListener('storage', syncInstalled);
+        return () => {
+            window.removeEventListener('scoutraider:installed-modules-changed', syncInstalled);
+            window.removeEventListener('storage', syncInstalled);
+        };
+    }, []);
+
+    const [focusBlockRequest, setFocusBlockRequest] = useState<{ blockId: string; seq: number } | null>(null);
+    const focusBlockSeqRef = useRef(0);
+    const consumedFocusSeqRef = useRef(0);
+    const consumeFocusSeq = useCallback((seq: number) => {
+        if (seq <= consumedFocusSeqRef.current) return false;
+        consumedFocusSeqRef.current = seq;
+        return true;
+    }, []);
+
+    const insertActionIntoDoc = useCallback((action: SlashInsertAction) => {
+        const newBlock = buildBlockFromAction(action);
+        commitDocUpdate((prev) => {
+            const isSingleEmpty =
+                prev.blocks.length === 1 &&
+                prev.blocks[0].type === 'markdown' &&
+                !prev.blocks[0].content.trim();
+            if (isSingleEmpty && newBlock.type !== 'annexe') {
+                return { ...prev, blocks: [newBlock] };
+            }
+            return { ...prev, blocks: [...prev.blocks, newBlock] };
+        }, true);
+        focusBlockSeqRef.current += 1;
+        setFocusBlockRequest({ blockId: newBlock.id, seq: focusBlockSeqRef.current });
+    }, [commitDocUpdate]);
+
+    // Listen to global insert events from Marketplace / CodeCatalogModal / Workbench
+    useEffect(() => {
+        const onInsertEvent = (e: Event) => {
+            const detail = (e as CustomEvent)?.detail;
+            if (!detail) return;
+
+            if (detail.kind === 'catalog_entry' && detail.entry) {
+                const entry = detail.entry as CatalogEntry;
+                if (entry.status === 'implemented' && entry.implementedModuleId) {
+                    const modId = entry.implementedModuleId as ImplementedModuleId;
+                    setInstalledModuleIds((prev) => (prev.includes(modId) ? prev : [...prev, modId]));
+                    if (modId === 'gilwell') insertActionIntoDoc({ kind: 'gilwell' });
+                    else if (modId === 'profil_altimetrique') insertActionIntoDoc({ kind: 'elevation' });
+                    else if (modId === 'apercu_carte' || modId === 'carte_simple') insertActionIntoDoc({ kind: 'map_overview' });
+                    else insertActionIntoDoc({ kind: 'cipher', moduleId: modId });
+                } else {
+                    insertActionIntoDoc({ kind: 'planned_stub', entry });
+                }
+                return;
+            }
+
+            if (detail.kind === 'tool' && detail.moduleId) {
+                const moduleId = detail.moduleId as ImplementedModuleId;
+                setInstalledModuleIds((prev) => (prev.includes(moduleId) ? prev : [...prev, moduleId]));
+                if (moduleId === 'gilwell') insertActionIntoDoc({ kind: 'gilwell' });
+                else if (moduleId === 'profil_altimetrique') insertActionIntoDoc({ kind: 'elevation' });
+                else if (moduleId === 'apercu_carte' || moduleId === 'carte_simple') insertActionIntoDoc({ kind: 'map_overview' });
+                else if (moduleId === 'texte_clair') {
+                    insertActionIntoDoc({
+                        kind: 'markdown',
+                        template: detail.sampleText || 'Rendez-vous au point de rassemblement.',
+                    });
+                } else {
+                    insertActionIntoDoc({ kind: 'cipher', moduleId, clearText: detail.sampleText });
+                }
+                return;
+            }
+
+            if (detail.kind === 'cipher' && detail.moduleId) {
+                const moduleId = detail.moduleId as ImplementedModuleId;
+                setInstalledModuleIds((prev) => (prev.includes(moduleId) ? prev : [...prev, moduleId]));
+                insertActionIntoDoc({
+                    kind: 'cipher',
+                    moduleId,
+                    clearText: detail.sampleText,
+                    vigenereKey: moduleId === 'vigenere' ? detail.vigenereKey || 'MOUSTACHE' : undefined,
+                });
             }
         };
+
+        window.addEventListener('scoutraider:insert-carnet-block', onInsertEvent);
+        return () => window.removeEventListener('scoutraider:insert-carnet-block', onInsertEvent);
+    }, [insertActionIntoDoc]);
+
+    // Quick Actions SlashPalette state
+    const [quickSlashState, setQuickSlashState] = useState<{
+        open: boolean;
+        pos: { x: number; y: number };
+    }>({ open: false, pos: { x: 160, y: 240 } });
+
+    // Computed route step handlers (when route is drawn on the map)
+    const [pickingCodeFor, setPickingCodeFor] = useState<{ stepId: string; anchorSegmentIdx?: number } | null>(null);
+    const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set());
+    const [lastSelectedKey, setLastSelectedKey] = useState<string | null>(null);
+    const [hiddenToastStepId, setHiddenToastStepId] = useState<string | null>(null);
+
+    useEffect(() => {
         const onHidden = (e: Event) => {
             const detail = (e as CustomEvent).detail;
             if (detail?.stepId) {
@@ -861,40 +1035,28 @@ export default function TextualView({ onExport, viewMode = 'split', onViewModeCh
                 setTimeout(() => setHiddenToastStepId(prev => (prev === detail.stepId ? null : prev)), 5000);
             }
         };
-        window.addEventListener('keydown', onKey);
         window.addEventListener('textual:block-hidden', onHidden);
-        return () => {
-            window.removeEventListener('keydown', onKey);
-            window.removeEventListener('textual:block-hidden', onHidden);
-        };
-    }, [dispatch, state.carnet_view]);
+        return () => window.removeEventListener('textual:block-hidden', onHidden);
+    }, []);
 
-    // Liste aplatie de tous les éléments sélectionnables pour la sélection de plage (Shift+Click)
     const flatItems = useMemo(() => {
         const list: Array<{ key: string; stepId: string; segIdx?: number; stepIndex: number; lineIdx: number }> = [];
-        steps.forEach((step, sIdx) => {
-            if (step.isManual) {
-                list.push({ key: `step-${step.id}`, stepId: step.id, stepIndex: sIdx, lineIdx: 0 });
-            } else {
-                const segIndices = (step.stepIndices && step.stepIndices.length > 0)
-                    ? step.stepIndices
-                    : (step.originalSegmentIndex !== undefined ? [step.originalSegmentIndex] : [0]);
-                segIndices.forEach((segIdx: number, lIdx: number) => {
-                    list.push({ key: `seg-${segIdx}`, stepId: step.id, segIdx, stepIndex: sIdx, lineIdx: lIdx });
-                });
-            }
+        computedSteps.forEach((step, sIdx) => {
+            const segIndices = (step.stepIndices && step.stepIndices.length > 0)
+                ? step.stepIndices
+                : (step.originalSegmentIndex !== undefined ? [step.originalSegmentIndex] : [0]);
+            segIndices.forEach((segIdx: number, lIdx: number) => {
+                list.push({ key: `seg-${segIdx}`, stepId: step.id, segIdx, stepIndex: sIdx, lineIdx: lIdx });
+            });
         });
         return list;
-    }, [steps]);
+    }, [computedSteps]);
 
-    // Carte unique des étapes pour garantir qu'aucune lettre d'étape (A, B, C...) ne se répète entre les textes
     const stageLabelMap = useMemo(() => {
         const map = new Map<string, string>();
         const assignedStages = new Set<string>();
-
-        // Étape A / départ initial : assignée au tout premier élément
-        if (state.stages.length > 0 && steps.length > 0) {
-            const firstStep = steps[0];
+        if (state.stages.length > 0 && computedSteps.length > 0) {
+            const firstStep = computedSteps[0];
             const firstSegIdx = (firstStep.stepIndices && firstStep.stepIndices.length > 0)
                 ? firstStep.stepIndices[0]
                 : (firstStep.segmentIndices && firstStep.segmentIndices.length > 0)
@@ -906,24 +1068,20 @@ export default function TextualView({ onExport, viewMode = 'split', onViewModeCh
             assignedStages.add(firstLabel);
         }
 
-        // Pour les étapes intermédiaires (B, C... sauf la dernière qui est l'arrivée au bas du document)
         const intermediateStages = state.stages.slice(1, -1);
         for (const st of intermediateStages) {
             if (!st.coords || assignedStages.has(st.label)) continue;
-
             let foundKey: string | null = null;
-            for (const step of steps) {
+            for (const step of computedSteps) {
                 const segIndices = (step.stepIndices && step.stepIndices.length > 0)
                     ? step.stepIndices
                     : (step.segmentIndices && step.segmentIndices.length > 0)
                         ? step.segmentIndices
                         : (step.originalSegmentIndex !== undefined ? [step.originalSegmentIndex] : []);
-
                 for (const segIdx of segIndices) {
                     const seg = state.polygonal_steps[segIdx];
                     if (seg && seg.coords && seg.coords.length > 0) {
-                        const cStart = seg.coords[0]; // [lon, lat]
-                        // st.coords is [lat, lon]
+                        const cStart = seg.coords[0];
                         const distLat = Math.abs(st.coords[0] - cStart[1]);
                         const distLon = Math.abs(st.coords[1] - cStart[0]);
                         if (distLat < 0.0015 && distLon < 0.0015) {
@@ -933,7 +1091,6 @@ export default function TextualView({ onExport, viewMode = 'split', onViewModeCh
                     }
                 }
                 if (foundKey) break;
-
                 if (step.fromLabel === st.label) {
                     foundKey = (step.stepIndices && step.stepIndices.length > 0)
                         ? `seg-${step.stepIndices[0]}`
@@ -941,18 +1098,15 @@ export default function TextualView({ onExport, viewMode = 'split', onViewModeCh
                     break;
                 }
             }
-
             if (foundKey) {
                 map.set(foundKey, st.label);
                 assignedStages.add(st.label);
             }
         }
-
         return map;
-    }, [state.stages, state.polygonal_steps, steps]);
+    }, [state.stages, state.polygonal_steps, computedSteps]);
 
-    // Sélection multiple intelligente (Ctrl / Cmd + Clic, Maj + Clic)
-    const handleItemSelect = useCallback((key: string, e: React.MouseEvent, segIdx?: number, stepId?: string) => {
+    const handleItemSelect = useCallback((key: string, e: React.MouseEvent) => {
         if (e.ctrlKey || e.metaKey) {
             e.preventDefault();
             e.stopPropagation();
@@ -972,9 +1126,7 @@ export default function TextualView({ onExport, viewMode = 'split', onViewModeCh
                 const [min, max] = [Math.min(startIdx, endIdx), Math.max(startIdx, endIdx)];
                 setSelectedKeys(prev => {
                     const next = new Set(prev);
-                    for (let i = min; i <= max; i++) {
-                        next.add(flatItems[i].key);
-                    }
+                    for (let i = min; i <= max; i++) next.add(flatItems[i].key);
                     return next;
                 });
             }
@@ -989,33 +1141,16 @@ export default function TextualView({ onExport, viewMode = 'split', onViewModeCh
         }
     }, [flatItems, lastSelectedKey, selectedKeys.size]);
 
-    // Échap pour désélectionner
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
             if (e.key === 'Escape' && selectedKeys.size > 0) {
                 setSelectedKeys(new Set());
-            }
-            // Ctrl+/ pour ouvrir la palette de commandes slash
-            if ((e.ctrlKey || e.metaKey) && e.key === '/') {
-                e.preventDefault();
-                // Positionner la palette au centre de l'écran
-                setSlashPaletteTrigger({ x: window.innerWidth / 2 - 200, y: window.innerHeight / 2 - 150 });
-                setSlashPaletteOpen(true);
             }
         };
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
     }, [selectedKeys.size]);
 
-    // Nettoyage de l'ancienne cellule artificielle résiduelle "# Document sans titre"
-    useEffect(() => {
-        const dummyTitleStep = steps.find(s => s.isManual && s.solutionText?.trim() === '# Document sans titre');
-        if (dummyTitleStep) {
-            dispatch({ type: 'REMOVE_MANUAL_STEP', stepId: dummyTitleStep.id });
-        }
-    }, [steps, dispatch]);
-
-    // Action par lot : assignation de module
     const handleBatchAssignModule = useCallback((moduleId: ModuleId) => {
         const newAssignments = { ...(state.custom_assignments || {}) };
         selectedKeys.forEach(k => {
@@ -1032,7 +1167,6 @@ export default function TextualView({ onExport, viewMode = 'split', onViewModeCh
         dispatch({ type: 'REBUILD_CARNET' });
     }, [dispatch, flatItems, selectedKeys, state.custom_assignments]);
 
-    // Action par lot : assignation de langue de guidage
     const handleBatchAssignLanguage = useCallback((lang?: NavLanguage) => {
         selectedKeys.forEach(k => {
             const item = flatItems.find(it => it.key === k);
@@ -1052,113 +1186,16 @@ export default function TextualView({ onExport, viewMode = 'split', onViewModeCh
         dispatch({ type: 'REBUILD_CARNET' });
     }, [dispatch]);
 
-    const handleAddHtmlStep = useCallback((afterStepId: string, anchorSegmentIdx?: number) => {
-        pendingAutoFocusNewStepRef.current = true;
-        dispatch({ type: 'INSERT_MANUAL_STEP_TYPED', afterStepId, anchorSegmentIdx, content: '', manualType: 'html' });
-    }, [dispatch]);
-
-    const handleTriggerSlashPalette = useCallback((stepId: string, rect: DOMRect, query: string) => {
-        setSlashTargetStepId(stepId);
-        setSlashInitialQuery(query);
-        // Positionner sous le caret (rect.left = x caret, rect.top = y caret pour les DOMRect miroirs)
-        const x = rect.left;
-        const y = rect.bottom > rect.top ? rect.bottom + 4 : rect.top + 4;
-        setSlashPaletteTrigger({ x, y });
-        setSlashPaletteOpen(true);
-    }, []);
-
-    const handleEnterFromTitle = useCallback(() => {
-        const firstManual = steps[0];
-        if (firstManual && firstManual.isManual && firstManual.manualType === 'html') {
-            setAutoFocusStepId(firstManual.id);
-        } else {
-            pendingAutoFocusNewStepRef.current = true;
-            dispatch({ type: 'INSERT_MANUAL_STEP_TYPED', afterStepId: '', content: '', manualType: 'html' });
-        }
-    }, [steps, dispatch]);
-
-    const handleAddCodeStep = useCallback((afterStepId: string, anchorSegmentIdx?: number) => {
-        setPickingCodeFor({ stepId: afterStepId, anchorSegmentIdx });
-    }, []);
-
-    const handleRemoveStep = useCallback((stepId: string) => {
-        dispatch({ type: 'REMOVE_MANUAL_STEP', stepId });
-    }, [dispatch]);
-
-    const handleManualContentChange = useCallback((stepId: string, content: string) => {
-        dispatch({ type: 'UPDATE_MANUAL_TEXT', stepId, text: content });
-    }, [dispatch]);
-
     const handleNavLanguageChange = useCallback((stepId: string, lang?: NavLanguage) => {
         dispatch({ type: 'SET_NAV_LANGUAGE', stepId, lang });
     }, [dispatch]);
 
     const handlePoiToggle = useCallback((stepId?: string, segIdx?: number, poiId?: string) => {
         const pId = poiId || (typeof segIdx === 'string' ? (segIdx as any) : undefined);
-        const sId = stepId || '';
         if (pId) {
-            dispatch({ type: 'TOGGLE_POI', stepId: sId, poiId: pId });
+            dispatch({ type: 'TOGGLE_POI', stepId: stepId || '', poiId: pId });
         }
     }, [dispatch]);
-
-    // Nouvelles actions pour les blocs
-    const handleDuplicateStep = useCallback((stepId: string) => {
-        // Trouver l'étape et la dupliquer après elle
-        const stepIdx = steps.findIndex(s => s.id === stepId);
-        if (stepIdx >= 0) {
-            const step = steps[stepIdx];
-            if (step.isManual) {
-                dispatch({ type: 'INSERT_MANUAL_STEP_TYPED', afterStepId: stepId, content: step.solutionText, manualType: step.manualType || 'html', moduleId: step.moduleId });
-            }
-        }
-    }, [dispatch, steps]);
-
-    const handleMoveStepUp = useCallback((stepId: string) => {
-        dispatch({ type: 'MOVE_CARNET_STEP', stepId, direction: 'up' });
-    }, [dispatch]);
-
-    const handleMoveStepDown = useCallback((stepId: string) => {
-        dispatch({ type: 'MOVE_CARNET_STEP', stepId, direction: 'down' });
-    }, [dispatch]);
-
-    const handleDragReorder = useCallback((sourceStepId: string, targetStepId: string, position: 'before' | 'after') => {
-        dispatch({ type: 'REORDER_CARNET_STEPS', sourceStepId, targetStepId, position });
-    }, [dispatch]);
-
-    const pendingInsertSlashRectRef = useRef<DOMRect | null>(null);
-    const handleInsertBelowAndOpenMenu = useCallback((afterStepId: string, rect: DOMRect) => {
-        pendingInsertSlashRectRef.current = rect;
-        pendingAutoFocusNewStepRef.current = true;
-        dispatch({ type: 'INSERT_MANUAL_STEP_TYPED', afterStepId, content: '', manualType: 'html' });
-    }, [dispatch]);
-
-    const handleSplitBlockOnEnter = useCallback((afterStepId: string, initialContent = '') => {
-        pendingAutoFocusNewStepRef.current = true;
-        dispatch({ type: 'INSERT_MANUAL_STEP_TYPED', afterStepId, content: initialContent, manualType: 'html' });
-    }, [dispatch]);
-
-    const handleCopyStep = useCallback((stepId: string) => {
-        const step = steps.find(s => s.id === stepId);
-        if (step) {
-            navigator.clipboard.writeText(JSON.stringify(step, null, 2));
-        }
-    }, [steps]);
-
-    const handleLinkReference = useCallback((stepId: string) => {
-        // Copier une référence markdown vers ce bloc
-        const ref = `[@block:${stepId}]`;
-        navigator.clipboard.writeText(ref);
-    }, []);
-
-    const handleOpenFontSelector = useCallback((stepId: string) => {
-        // Ouvrir le sélecteur de polices pour ce bloc
-        console.log('Open font selector for:', stepId);
-    }, []);
-
-    const handleOpenSettings = useCallback((stepId: string) => {
-        // Ouvrir les paramètres avancés pour ce bloc
-        console.log('Open settings for:', stepId);
-    }, []);
 
     const handleLineClick = useCallback((step: any, segIdx?: number) => {
         if (viewMode === 'split' && mapRef.current) {
@@ -1166,13 +1203,11 @@ export default function TextualView({ onExport, viewMode = 'split', onViewModeCh
                 const seg = state.polygonal_steps[segIdx];
                 if (seg && seg.coords && seg.coords.length > 0) {
                     const latLngs = seg.coords.map((c: any) => [c[1], c[0]] as [number, number]);
-                    const bounds = L.latLngBounds(latLngs);
-                    mapRef.current.flyToBounds(bounds, { padding: [50, 50], duration: 0.5 });
+                    mapRef.current.flyToBounds(L.latLngBounds(latLngs), { padding: [50, 50], duration: 0.5 });
                 }
             } else if (step.coords && step.coords.length > 0) {
                 const latLngs = step.coords.map((c: any) => [c[1], c[0]] as [number, number]);
-                const bounds = L.latLngBounds(latLngs);
-                mapRef.current.flyToBounds(bounds, { padding: [50, 50], duration: 0.5 });
+                mapRef.current.flyToBounds(L.latLngBounds(latLngs), { padding: [50, 50], duration: 0.5 });
             }
         }
     }, [viewMode, state.polygonal_steps]);
@@ -1180,11 +1215,9 @@ export default function TextualView({ onExport, viewMode = 'split', onViewModeCh
     const handleStageClick = useCallback((stageLabel: string) => {
         const stage = state.stages.find(s => s.label === stageLabel);
         if (!stage || !stage.coords) return;
-
         if (viewMode === 'text') {
             onViewModeChange?.('split');
         }
-
         setTimeout(() => {
             if (mapRef.current) {
                 mapRef.current.flyTo(stage.coords, Math.max(mapRef.current.getZoom(), 16), { duration: 0.8 });
@@ -1212,151 +1245,504 @@ export default function TextualView({ onExport, viewMode = 'split', onViewModeCh
     }, [steps]);
     const hasErrors = useMemo(() => errorItems.some(i => i.severity === 'error'), [errorItems]);
 
-    // Extraction de tous les modules réellement employés dans le carnet
-    const usedModules = new Set<string>();
-    for (const step of steps) {
-        if (step.moduleId) usedModules.add(step.moduleId);
-        if (step.inlineManualSteps) {
-            for (const sub of Object.values(step.inlineManualSteps) as any[]) {
-                if (sub && sub.moduleId) usedModules.add(sub.moduleId);
-            }
-        }
-    }
-
-    const hasMorse = usedModules.has('morse');
-    const hasPolybe = usedModules.has('polybe');
-    const hasVigenere = usedModules.has('vigenere');
-    const hasMaritime = usedModules.has('maritime') || usedModules.has('drapeaux');
-    const hasTemplier = usedModules.has('templier');
-    const hasAvocat = usedModules.has('avocat');
-
-    const anyAnnexeEmployed = hasMorse || hasPolybe || hasVigenere || hasMaritime || hasTemplier || hasAvocat;
-    const isAnnexeActive = (id: AnnexeId) => !(state.disabled_annexes || []).includes(id);
-
-    const accentColor = state.carnet_view === 'solution' ? 'var(--semantic-orange)' : 'var(--accent-hover)';
     const isSolution = state.carnet_view === 'solution';
-
     const scrollContainerRef = useRef<HTMLDivElement>(null);
-    const handleContainerDragOver = (e: React.DragEvent<HTMLDivElement>) => {
-        if (!e.dataTransfer.types.includes('text/carnet-step-id')) return;
-        const el = scrollContainerRef.current;
-        if (!el) return;
-        const rect = el.getBoundingClientRect();
-        if (e.clientY < rect.top + 60) el.scrollBy({ top: -18 });
-        else if (e.clientY > rect.bottom - 60) el.scrollBy({ top: 18 });
-    };
+    const pageContentRef = useRef<HTMLDivElement>(null);
 
-    const colStyle: React.CSSProperties = {
-        maxWidth: '760px',
-        width: '100%',
-        margin: '0 auto',
-        padding: '0 clamp(14px, 4vw, 40px)',
-        boxSizing: 'border-box',
-    };
+    const pageLayout: CarnetPageLayout = useMemo(
+        () => doc.pageLayout ?? DEFAULT_CARNET_PAGE_LAYOUT,
+        [doc.pageLayout],
+    );
+    const isPageMode = pageLayout.mode === 'page';
+    const pageDims = useMemo(() => getPageDimensions(pageLayout), [pageLayout]);
+
+    const [autoZoom, setAutoZoom] = useState(1);
+    const [pageCount, setPageCount] = useState(1);
+    const [splitHighlightBoxes, setSplitHighlightBoxes] = useState<LiveSplitHighlightBox[]>([]);
+
+    const handleChangePageLayout = useCallback(
+        (nextLayout: CarnetPageLayout) => {
+            commitDocUpdate({ ...doc, pageLayout: nextLayout });
+        },
+        [doc, commitDocUpdate],
+    );
+
+    useEffect(() => {
+        const onUpdateLayout = (e: Event) => {
+            const next = (e as CustomEvent<CarnetPageLayout>).detail;
+            if (next) commitDocUpdate({ ...doc, pageLayout: next });
+        };
+        window.addEventListener('scoutraider:update-page-layout', onUpdateLayout);
+        return () => window.removeEventListener('scoutraider:update-page-layout', onUpdateLayout);
+    }, [doc, commitDocUpdate]);
+
+    const effectiveZoom = pageLayout.zoom ?? autoZoom;
+
+    useEffect(() => {
+        if (!isPageMode) return;
+        const container = scrollContainerRef.current;
+        if (!container) return;
+        const recomputeZoom = () => {
+            const avail = Math.max(240, container.clientWidth - 48);
+            const fit = Math.min(1, avail / pageDims.widthPx);
+            setAutoZoom(Number(fit.toFixed(3)));
+        };
+        recomputeZoom();
+        const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(recomputeZoom) : null;
+        ro?.observe(container);
+        window.addEventListener('resize', recomputeZoom);
+        return () => {
+            ro?.disconnect();
+            window.removeEventListener('resize', recomputeZoom);
+        };
+    }, [isPageMode, pageDims.widthPx]);
+
+    useEffect(() => {
+        const root = pageContentRef.current;
+        if (!root) return;
+        // Expose live carnet DOM root for ExportModal pixel-perfect export
+        (window as any).__srCarnetExportRoot = root;
+        (window as any).__srCarnetPageLayout = pageLayout;
+        return () => {
+            if ((window as any).__srCarnetExportRoot === root) {
+                delete (window as any).__srCarnetExportRoot;
+            }
+        };
+    }, [pageLayout]);
+
+    useEffect(() => {
+        const root = pageContentRef.current;
+        if (!root) return;
+        if (!isPageMode) {
+            root.querySelectorAll<HTMLElement>('[data-sr-page-pushed]').forEach((el) => {
+                el.removeAttribute('data-sr-page-pushed');
+                el.style.removeProperty('--sr-page-push');
+            });
+            setSplitHighlightBoxes([]);
+            return;
+        }
+        let raf = 0;
+        let running = false;
+        const updatePagination = () => {
+            if (running) return;
+            cancelAnimationFrame(raf);
+            raf = requestAnimationFrame(() => {
+                running = true;
+                try {
+                    const res = computeLivePagePagination(root, pageLayout);
+                    setPageCount(res.pageCount);
+                    setSplitHighlightBoxes((prev) =>
+                        JSON.stringify(prev) === JSON.stringify(res.splitHighlightBoxes)
+                            ? prev
+                            : res.splitHighlightBoxes,
+                    );
+                } finally {
+                    running = false;
+                }
+            });
+        };
+        updatePagination();
+        const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updatePagination) : null;
+        ro?.observe(root);
+        root.querySelectorAll<HTMLElement>('[data-sr-page-item="true"], [data-block-id], .sr-computed-line-group').forEach((el) => {
+            ro?.observe(el);
+        });
+        const mo = typeof MutationObserver !== 'undefined' ? new MutationObserver(() => {
+            if (ro) {
+                root.querySelectorAll<HTMLElement>('[data-sr-page-item="true"], [data-block-id], .sr-computed-line-group').forEach((el) => {
+                    ro.observe(el);
+                });
+            }
+            updatePagination();
+        }) : null;
+        mo?.observe(root, {
+            childList: true,
+            subtree: true,
+            characterData: true,
+            attributes: true,
+            attributeFilter: ['class', 'data-sr-selected'],
+        });
+        const t1 = window.setTimeout(updatePagination, 180);
+        const t2 = window.setTimeout(updatePagination, 500);
+        return () => {
+            cancelAnimationFrame(raf);
+            window.clearTimeout(t1);
+            window.clearTimeout(t2);
+            ro?.disconnect();
+            mo?.disconnect();
+        };
+    }, [isPageMode, pageLayout, doc.blocks, computedSteps.length, isSolution]);
+
+    const handlePixelExport = useCallback(
+        async (format: 'pdf' | 'png' | 'html') => {
+            const root = pageContentRef.current;
+            if (!root) return;
+            const title = state.document_title || doc.title || 'Carnet';
+            await exportCarnetPixelPerfect(root, format, pageLayout, title);
+        },
+        [pageLayout, state.document_title, doc.title],
+    );
+
+    const hasFilledEditorBlock = useMemo(() => {
+        return doc.blocks.some((b) => {
+            if (b.type === 'markdown') return b.content.trim().length > 0;
+            if (b.type === 'annexe') return false;
+            return true;
+        });
+    }, [doc.blocks]);
+
+    const showQuickActions = !hasFilledEditorBlock && computedSteps.length === 0;
+
+    const handleEnterFromTitle = useCallback(() => {
+        const firstBlk = doc.blocks[0];
+        if (firstBlk) {
+            focusBlockSeqRef.current += 1;
+            setFocusBlockRequest({ blockId: firstBlk.id, seq: focusBlockSeqRef.current });
+        }
+    }, [doc.blocks]);
+
+    const colStyle: React.CSSProperties = isPageMode
+        ? {
+              width: '100%',
+              margin: '0 auto',
+              padding: 0,
+              boxSizing: 'border-box',
+          }
+        : {
+              maxWidth: '760px',
+              width: '100%',
+              margin: '0 auto',
+              padding: '0 clamp(14px, 4vw, 40px)',
+              boxSizing: 'border-box',
+          };
+
+    const triggerQuickCode = useCallback((cipher: ImplementedModuleId) => {
+        setInstalledModuleIds((prev) => (prev.includes(cipher) ? prev : [...prev, cipher]));
+        insertActionIntoDoc({ kind: 'cipher', moduleId: cipher });
+    }, [insertActionIntoDoc]);
+
+    const triggerQuickText = useCallback(() => {
+        const emptyMd = doc.blocks.find((b) => b.type === 'markdown' && !b.content.trim());
+        if (emptyMd) {
+            focusBlockSeqRef.current += 1;
+            setFocusBlockRequest({ blockId: emptyMd.id, seq: focusBlockSeqRef.current });
+        } else {
+            insertActionIntoDoc({ kind: 'markdown', template: '' });
+        }
+    }, [doc.blocks, insertActionIntoDoc]);
 
     return (
         <div
             data-textual-pane="true"
             tabIndex={-1}
+            onMouseDown={(e) => {
+                const target = e.target as HTMLElement | null;
+                if (!target) return;
+                if (
+                    target.closest(
+                        '[data-block-id], .sr-computed-line-group, .block-gutter, [role="menu"], [role="listbox"], [data-sr-cipher-edit-portal="true"], [data-sr-font-picker-menu="true"], .sr-popup-backdrop, .sr-export-modal, .sr-selection-bubble',
+                    )
+                ) {
+                    return;
+                }
+                if (selectedKeys.size > 0) setSelectedKeys(new Set());
+                window.dispatchEvent(new CustomEvent('scoutraider:clear-block-selection'));
+            }}
             style={{
-            display: 'flex',
-            flexDirection: 'column',
-            height: '100%',
-            background: 'var(--bg-base)',
-            overflow: 'hidden',
-            position: 'relative',
-            outline: 'none',
-        }}>
-            {/* ── Corps défilable : les fonds générés vont jusqu'aux bords de la page ── */}
+                display: 'flex',
+                flexDirection: 'column',
+                height: '100%',
+                background: isPageMode ? 'var(--bg-dark)' : 'var(--bg-base)',
+                overflow: 'hidden',
+                position: 'relative',
+                outline: 'none',
+            }}
+        >
+            {isPageMode && (
+                <PageModeToolbar
+                    layout={pageLayout}
+                    effectiveZoom={effectiveZoom}
+                    pageCount={pageCount}
+                    onChangeLayout={handleChangePageLayout}
+                    onExport={handlePixelExport}
+                />
+            )}
+
+            {/* ── Corps défilable ── */}
             <div
                 ref={scrollContainerRef}
-                onDragOver={handleContainerDragOver}
                 style={{
                     flex: 1,
                     overflowY: 'auto',
-                    overflowX: 'hidden',
-                    paddingTop: '96px',
-                    paddingBottom: '96px',
+                    overflowX: isPageMode ? 'auto' : 'hidden',
+                    paddingTop: isPageMode ? '24px' : '72px',
+                    paddingBottom: '48px',
                     display: 'flex',
                     flexDirection: 'column',
+                    alignItems: isPageMode ? 'center' : undefined,
                     boxSizing: 'border-box'
                 }}
             >
-                <div style={{
-                    width: '100%',
-                    flex: 1,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    boxSizing: 'border-box'
-                }}>
-                        {/* ── Titre principal du document style Notion ── */}
-                        <div style={colStyle}>
-                            <CarnetDocumentTitle onEnterToBody={handleEnterFromTitle} />
+                {(() => {
+                    const separate = pageLayout.separatePages !== false;
+                    const gapPx = isPageMode && separate ? (pageLayout.pageGapPx ?? 24) : 0;
+                    const totalStackHeightPx = isPageMode
+                        ? pageCount * pageDims.heightPx + Math.max(0, pageCount - 1) * gapPx
+                        : undefined;
+                    const docTitleForTokens = state.document_title || doc.title || 'Carnet';
+                    const headerCfg = pageLayout.header ?? DEFAULT_PAGE_HEADER;
+                    const footerCfg = pageLayout.footer ?? DEFAULT_PAGE_FOOTER;
+                    const footerEnabled = pageLayout.footer ? footerCfg.enabled : pageLayout.showPageNumbers !== false;
+
+                    return (
+                        <div
+                            style={
+                                isPageMode
+                                    ? {
+                                          width: `${pageDims.widthPx}px`,
+                                          height: `${totalStackHeightPx}px`,
+                                          position: 'relative',
+                                          transform: effectiveZoom !== 1 ? `scale(${effectiveZoom})` : undefined,
+                                          transformOrigin: 'top center',
+                                          flexShrink: 0,
+                                          marginBottom:
+                                              effectiveZoom < 1 && totalStackHeightPx
+                                                  ? `-${Math.round(totalStackHeightPx * (1 - effectiveZoom))}px`
+                                                  : undefined,
+                                      }
+                                    : {
+                                          width: '100%',
+                                          flex: 1,
+                                          display: 'flex',
+                                          flexDirection: 'column',
+                                          boxSizing: 'border-box',
+                                      }
+                            }
+                        >
+                            {/* Feuilles visuelles séparées en Mode Page (avec marges, en-têtes et pieds de page) */}
+                            {isPageMode &&
+                                Array.from({ length: pageCount }, (_, pIdx) => {
+                                    const topPx = pIdx * (pageDims.heightPx + gapPx);
+                                    const pageNum = pIdx + 1;
+                                    const ctx = {
+                                        title: docTitleForTokens,
+                                        subtitle: doc.subtitle,
+                                        page: pageNum,
+                                        pages: pageCount,
+                                    };
+                                    const showHeader =
+                                        headerCfg.enabled && (pageNum > 1 || headerCfg.showOnFirstPage !== false);
+                                    const showFooter =
+                                        footerEnabled && (pageNum > 1 || footerCfg.showOnFirstPage !== false);
+                                    const headerTopPx = Math.max(
+                                        12,
+                                        Math.min(pageDims.marginTopPx - 24, pageDims.marginTopPx * 0.45),
+                                    );
+                                    const footerBottomPx = Math.max(
+                                        12,
+                                        Math.min(pageDims.marginBottomPx - 24, pageDims.marginBottomPx * 0.45),
+                                    );
+
+                                    return (
+                                        <div
+                                            key={pIdx}
+                                            data-no-export="true"
+                                            className="sr-page-sheet sr-page-sheet-live"
+                                            data-paper-theme={pageLayout.paperTheme}
+                                            style={{
+                                                position: 'absolute',
+                                                top: `${topPx}px`,
+                                                left: 0,
+                                                width: `${pageDims.widthPx}px`,
+                                                height: `${pageDims.heightPx}px`,
+                                                pointerEvents: 'none',
+                                                zIndex: 0,
+                                                borderBottom:
+                                                    !separate && pIdx < pageCount - 1
+                                                        ? '1px dashed rgba(59, 130, 246, 0.45)'
+                                                        : undefined,
+                                            }}
+                                        >
+                                            {showHeader && (
+                                                <div
+                                                    style={{
+                                                        position: 'absolute',
+                                                        top: `${headerTopPx}px`,
+                                                        left: `${pageDims.marginLeftPx}px`,
+                                                        right: `${pageDims.marginRightPx}px`,
+                                                        display: 'grid',
+                                                        gridTemplateColumns: '1fr auto 1fr',
+                                                        alignItems: 'center',
+                                                        gap: '8px',
+                                                        fontSize: `${headerCfg.fontSizePt ?? 8.5}pt`,
+                                                        fontFamily: 'var(--font-ui)',
+                                                        color: headerCfg.color || 'var(--text-dim)',
+                                                        borderBottom: headerCfg.showBorder
+                                                            ? '1px solid var(--border-subtle)'
+                                                            : undefined,
+                                                        paddingBottom: headerCfg.showBorder ? '4px' : undefined,
+                                                    }}
+                                                >
+                                                    <span style={{ textAlign: 'left', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                                        {resolveHeaderFooterTokens(headerCfg.left, ctx)}
+                                                    </span>
+                                                    <span style={{ textAlign: 'center', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                                        {resolveHeaderFooterTokens(headerCfg.center, ctx)}
+                                                    </span>
+                                                    <span style={{ textAlign: 'right', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                                        {resolveHeaderFooterTokens(headerCfg.right, ctx)}
+                                                    </span>
+                                                </div>
+                                            )}
+
+                                            {showFooter && (
+                                                <div
+                                                    style={{
+                                                        position: 'absolute',
+                                                        bottom: `${footerBottomPx}px`,
+                                                        left: `${pageDims.marginLeftPx}px`,
+                                                        right: `${pageDims.marginRightPx}px`,
+                                                        display: 'grid',
+                                                        gridTemplateColumns: '1fr auto 1fr',
+                                                        alignItems: 'center',
+                                                        gap: '8px',
+                                                        fontSize: `${footerCfg.fontSizePt ?? 8.5}pt`,
+                                                        fontFamily: 'var(--font-ui)',
+                                                        color: footerCfg.color || 'var(--text-dim)',
+                                                        borderTop: footerCfg.showBorder
+                                                            ? '1px solid var(--border-subtle)'
+                                                            : undefined,
+                                                        paddingTop: footerCfg.showBorder ? '4px' : undefined,
+                                                    }}
+                                                >
+                                                    <span style={{ textAlign: 'left', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                                        {resolveHeaderFooterTokens(footerCfg.left, ctx)}
+                                                    </span>
+                                                    <span style={{ textAlign: 'center', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                                        {resolveHeaderFooterTokens(footerCfg.center, ctx)}
+                                                    </span>
+                                                    <span style={{ textAlign: 'right', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                                        {resolveHeaderFooterTokens(footerCfg.right, ctx)}
+                                                    </span>
+                                                </div>
+                                            )}
+                                        </div>
+                                    );
+                                })}
+
+                            {/* Flux éditable unique superposé avec alignement exact sur les marges */}
+                            <div
+                                ref={pageContentRef}
+                                className={isPageMode ? 'sr-page-sheet' : undefined}
+                                data-paper-theme={isPageMode ? pageLayout.paperTheme : undefined}
+                                data-show-stage-badges={isPageMode && pageLayout.showStageBadgesInExport ? 'true' : 'false'}
+                                data-gutter-shift={isPageMode ? `${EDITOR_GUTTER_OFFSET}px` : '0px'}
+                                style={
+                                    isPageMode
+                                        ? ({
+                                              position: 'relative',
+                                              zIndex: 1,
+                                              width: `${pageDims.widthPx}px`,
+                                              paddingTop: `${pageDims.marginTopPx}px`,
+                                              paddingRight: `${pageDims.marginRightPx}px`,
+                                              paddingBottom: `${pageDims.marginBottomPx}px`,
+                                              paddingLeft: `${pageDims.marginLeftPx}px`,
+                                              ['--sr-page-margin-left' as string]: `${pageDims.marginLeftPx}px`,
+                                              ['--sr-page-margin-right' as string]: `${pageDims.marginRightPx}px`,
+                                              ['--sr-gutter-offset' as string]: `${EDITOR_GUTTER_OFFSET}px`,
+                                              background: 'transparent',
+                                              display: 'flex',
+                                              flexDirection: 'column',
+                                              boxSizing: 'border-box',
+                                          } as React.CSSProperties)
+                                        : {
+                                              width: '100%',
+                                              flex: 1,
+                                              display: 'flex',
+                                              flexDirection: 'column',
+                                              boxSizing: 'border-box',
+                                          }
+                                }
+                            >
+                                {isPageMode &&
+                                    splitHighlightBoxes.map((box) => (
+                                        <div
+                                            key={box.key}
+                                            data-no-export="true"
+                                            style={{
+                                                position: 'absolute',
+                                                left: `${box.left}px`,
+                                                top: `${box.top}px`,
+                                                width: `${box.width}px`,
+                                                height: `${box.height}px`,
+                                                borderRadius: '6px',
+                                                boxShadow: '0 0 0 1.5px var(--accent-default)',
+                                                background: 'rgba(37, 99, 235, 0.08)',
+                                                pointerEvents: 'none',
+                                                zIndex: 2,
+                                            }}
+                                        />
+                                    ))}
+                                <div
+                                    style={
+                                        isPageMode
+                                            ? {
+                                                  marginLeft: `-${EDITOR_GUTTER_OFFSET}px`,
+                                                  width: `calc(100% + ${EDITOR_GUTTER_OFFSET}px)`,
+                                                  display: 'flex',
+                                                  flexDirection: 'column',
+                                                  boxSizing: 'border-box',
+                                              }
+                                            : {
+                                                  width: '100%',
+                                                  flex: 1,
+                                                  display: 'flex',
+                                                  flexDirection: 'column',
+                                                  boxSizing: 'border-box',
+                                              }
+                                    }
+                                >
+
+                    {/* ── Titre principal du document style Notion ── */}
+                    <div style={colStyle} data-sr-page-item="true">
+                        <CarnetDocumentTitle onEnterToBody={handleEnterFromTitle} />
+                    </div>
+
+                    {/* ── Profil altimétrique (si activé) ── */}
+                    <div style={colStyle} data-sr-page-item="true">
+                        <div style={{ paddingLeft: `${EDITOR_GUTTER_OFFSET}px` }}>
+                            <CarnetElevationBlock />
                         </div>
+                    </div>
 
+                    {/* ── Étapes calculées depuis le tracé carte (si présentes) ── */}
+                    {computedSteps.length > 0 && (
                         <>
-                            {/* Profil altimétrique aligné sur la gouttière 40px */}
-                            <div style={colStyle}>
-                                <div style={{ paddingLeft: GUTTER_WIDTH }}>
-                                    <CarnetElevationBlock />
-                                </div>
-                            </div>
-
-                            {pickingCodeFor?.stepId === "" && (
-                                <div style={colStyle}>
-                                    <CodeBlockPicker
-                                        afterStepId=""
-                                        anchorSegmentIdx={pickingCodeFor.anchorSegmentIdx}
-                                        onClose={() => setPickingCodeFor(null)}
-                                    />
-                                </div>
-                            )}
-
-                            {steps.map((step, idx) => {
-                                const visiblePrev = steps.slice(0, idx).reverse().find(s => !s.isHidden);
-                                const visibleNext = steps.slice(idx + 1).find(s => !s.isHidden);
+                            {computedSteps.map((step, idx) => {
+                                if (step.isHidden) return null;
+                                const visiblePrev = computedSteps.slice(0, idx).reverse().find(s => !s.isHidden);
+                                const visibleNext = computedSteps.slice(idx + 1).find(s => !s.isHidden);
                                 const isPrevGenerated = Boolean(visiblePrev && !visiblePrev.isManual);
                                 const isNextGenerated = Boolean(visibleNext && !visibleNext.isManual);
-                                const isGeneratedBand = !step.isManual && !step.isHidden;
-
-                                const blockEl = (
-                                    <CarnetStepBlock
-                                        step={step}
-                                        stepIndex={idx}
-                                        view={state.carnet_view}
-                                        onModuleChange={handleModuleChange}
-                                        onManualContentChange={handleManualContentChange}
-                                        onRemoveStep={handleRemoveStep}
-                                        onNavLanguageChange={handleNavLanguageChange}
-                                        onPoiToggle={handlePoiToggle}
-                                        onLineClick={handleLineClick}
-                                        onAddInlineCode={(segIdx: number) => setPickingCodeFor({ stepId: step.id, anchorSegmentIdx: segIdx })}
-                                        selectedKeys={selectedKeys}
-                                        onItemSelect={handleItemSelect}
-                                        stageLabelMap={stageLabelMap}
-                                        onDuplicateStep={handleDuplicateStep}
-                                        onMoveStepUp={handleMoveStepUp}
-                                        onMoveStepDown={handleMoveStepDown}
-                                        onCopyStep={handleCopyStep}
-                                        onLinkReference={handleLinkReference}
-                                        onOpenFontSelector={handleOpenFontSelector}
-                                        onOpenSettings={handleOpenSettings}
-                                        onStageClick={handleStageClick}
-                                        onTriggerSlashPalette={handleTriggerSlashPalette}
-                                        onInsertBelow={handleInsertBelowAndOpenMenu}
-                                        onSplitBlockOnEnter={handleSplitBlockOnEnter}
-                                        onDragReorder={handleDragReorder}
-                                        isPrevGenerated={isPrevGenerated}
-                                        isNextGenerated={isNextGenerated}
-                                        autoFocusStepId={autoFocusStepId}
-                                        onAutoFocusHandled={() => setAutoFocusStepId(null)}
-                                        splitMode={viewMode === 'split' && !isMobile}
-                                    />
-                                );
-
                                 return (
                                     <React.Fragment key={step.id}>
-                                        {isGeneratedBand ? blockEl : <div style={colStyle}>{blockEl}</div>}
+                                        <CarnetStepBlock
+                                            step={step}
+                                            stepIndex={idx}
+                                            view={state.carnet_view}
+                                            onModuleChange={handleModuleChange}
+                                            onNavLanguageChange={handleNavLanguageChange}
+                                            onPoiToggle={handlePoiToggle}
+                                            onLineClick={handleLineClick}
+                                            onAddInlineCode={(segIdx: number) => setPickingCodeFor({ stepId: step.id, anchorSegmentIdx: segIdx })}
+                                            selectedKeys={selectedKeys}
+                                            onItemSelect={handleItemSelect}
+                                            stageLabelMap={stageLabelMap}
+                                            onStageClick={handleStageClick}
+                                            isPrevGenerated={isPrevGenerated}
+                                            isNextGenerated={isNextGenerated}
+                                            splitMode={viewMode === 'split' && !isMobile && !isPageMode}
+                                        />
                                         {pickingCodeFor?.stepId === step.id && (
                                             <div style={colStyle}>
                                                 <CodeBlockPicker
@@ -1369,491 +1755,177 @@ export default function TextualView({ onExport, viewMode = 'split', onViewModeCh
                                     </React.Fragment>
                                 );
                             })}
-
-                            {/* ── Marqueur d'arrivée final : bloc d'étape à part entière ── */}
-                            {steps.length > 0 && !steps[steps.length - 1].isManual && steps[steps.length - 1].toLabel && (
-                                <div style={colStyle}>
+                            {computedSteps[computedSteps.length - 1]?.toLabel && (
+                                <div style={colStyle} data-sr-page-item="true">
                                     <StageHeaderBlock
-                                        stageLabel={steps[steps.length - 1].toLabel!}
+                                        stageLabel={computedSteps[computedSteps.length - 1].toLabel!}
                                         dotColor="var(--semantic-red)"
                                         isArrival={true}
-                                        splitMode={viewMode === 'split' && !isMobile}
+                                        splitMode={viewMode === 'split' && !isMobile && !isPageMode}
                                         onStageClick={handleStageClick}
                                     />
                                 </div>
                             )}
-                            {/* Zone cliquable en pied de page façon Notion : cliquer pour ajouter un bloc et écrire */}
-                            <div
-                                onClick={() => {
-                                    const lastStep = steps[steps.length - 1];
-                                    if (lastStep && lastStep.isManual && lastStep.manualType === 'html' && !(lastStep.solutionText || '').trim()) {
-                                        setAutoFocusStepId(lastStep.id);
-                                    } else {
-                                        handleAddHtmlStep(lastStep ? lastStep.id : '');
-                                    }
-                                }}
-                                style={{
-                                    ...colStyle,
-                                    minHeight: '48px',
-                                    flex: 1,
-                                    cursor: 'text',
-                                }}
-                            />
-
-                            {/* Actions rapides vers le bas de la page tant qu'aucun bloc n'est rempli (le titre ne compte pas) */}
-                            {!steps.some(s => !s.isHidden && (!s.isManual || Boolean((s.solutionText || '').trim() || (s.encodedText || '').trim()))) && (() => {
-                                const emptyManualStep = steps.find(s => !s.isHidden && s.isManual && !(s.solutionText || '').trim() && !(s.encodedText || '').trim());
-                                const triggerQuickCode = (cipher: ModuleId) => {
-                                    if (emptyManualStep) {
-                                        dispatch({ type: 'CONVERT_MANUAL_STEP_TYPE', stepId: emptyManualStep.id, targetType: 'code', moduleId: cipher });
-                                        setAutoFocusStepId(emptyManualStep.id);
-                                    } else {
-                                        const afterStepId = steps.length > 0 ? steps[steps.length - 1].id : '';
-                                        pendingAutoFocusNewStepRef.current = true;
-                                        dispatch({ type: 'INSERT_MANUAL_STEP_TYPED', afterStepId, content: '', manualType: 'code', moduleId: cipher });
-                                    }
-                                };
-                                const triggerQuickText = () => {
-                                    if (emptyManualStep && emptyManualStep.manualType === 'html') {
-                                        setAutoFocusStepId(emptyManualStep.id);
-                                    } else {
-                                        handleAddHtmlStep(steps.length > 0 ? steps[steps.length - 1].id : '');
-                                    }
-                                };
-                                return (
-                                <div
-                                    style={{
-                                        ...colStyle,
-                                        marginTop: 'auto',
-                                        paddingTop: '32px',
-                                        paddingBottom: '8px',
-                                    }}
-                                    onClick={e => e.stopPropagation()}
-                                >
-                                    <div style={{ paddingLeft: `${GUTTER_WIDTH}px` }}>
-                                        <div style={{
-                                            fontSize: '12.5px',
-                                            color: 'var(--text-dim)',
-                                            marginBottom: '10px',
-                                        }}>
-                                            Commencer avec
-                                        </div>
-                                        <div style={{
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            flexWrap: 'wrap',
-                                            gap: '8px',
-                                        }}>
-                                            <button
-                                                type="button"
-                                                onClick={() => triggerQuickCode('morse')}
-                                                style={{
-                                                    display: 'inline-flex', alignItems: 'center', gap: '7px',
-                                                    height: '32px', padding: '0 13px', borderRadius: '9999px',
-                                                    background: 'rgba(37, 99, 235, 0.16)',
-                                                    border: '1px solid rgba(59, 130, 246, 0.32)',
-                                                    color: '#60a5fa', fontSize: '13px', fontWeight: 500,
-                                                    cursor: 'pointer', transition: 'background 100ms ease',
-                                                }}
-                                                onMouseEnter={e => (e.currentTarget.style.background = 'rgba(37, 99, 235, 0.24)')}
-                                                onMouseLeave={e => (e.currentTarget.style.background = 'rgba(37, 99, 235, 0.16)')}
-                                            >
-                                                <Lock size={14} />
-                                                <span>Message en Morse</span>
-                                            </button>
-
-                                            <button
-                                                type="button"
-                                                onClick={triggerQuickText}
-                                                style={{
-                                                    display: 'inline-flex', alignItems: 'center', gap: '7px',
-                                                    height: '32px', padding: '0 13px', borderRadius: '9999px',
-                                                    background: 'var(--bg-surface)',
-                                                    border: '1px solid var(--border-subtle)',
-                                                    color: 'var(--text-primary)', fontSize: '13px', fontWeight: 500,
-                                                    cursor: 'pointer', transition: 'background 100ms ease',
-                                                }}
-                                                onMouseEnter={e => (e.currentTarget.style.background = 'var(--bg-hover)')}
-                                                onMouseLeave={e => (e.currentTarget.style.background = 'var(--bg-surface)')}
-                                            >
-                                                <FileText size={14} color="var(--text-dim)" />
-                                                <span>Texte libre</span>
-                                            </button>
-
-                                            {([
-                                                { id: 'vigenere', label: 'Vigenère', Icon: KeyRound },
-                                                { id: 'polybe', label: 'Polybe', Icon: LayoutGrid },
-                                                { id: 'templier', label: 'Templier', Icon: Shield },
-                                            ] as const).map(({ id, label, Icon }) => (
-                                                <button
-                                                    key={id}
-                                                    type="button"
-                                                    onClick={() => triggerQuickCode(id)}
-                                                    style={{
-                                                        display: 'inline-flex', alignItems: 'center', gap: '7px',
-                                                        height: '32px', padding: '0 13px', borderRadius: '9999px',
-                                                        background: 'var(--bg-surface)',
-                                                        border: '1px solid var(--border-subtle)',
-                                                        color: 'var(--text-primary)', fontSize: '13px', fontWeight: 500,
-                                                        cursor: 'pointer', transition: 'background 100ms ease',
-                                                    }}
-                                                    onMouseEnter={e => (e.currentTarget.style.background = 'var(--bg-hover)')}
-                                                    onMouseLeave={e => (e.currentTarget.style.background = 'var(--bg-surface)')}
-                                                >
-                                                    <Icon size={14} color="var(--text-dim)" />
-                                                    <span>{label}</span>
-                                                </button>
-                                            ))}
-
-                                            <button
-                                                type="button"
-                                                aria-label="Plus de blocs et codes"
-                                                title="Tous les blocs et codes avancés (/)"
-                                                onClick={(e) => {
-                                                    const rect = e.currentTarget.getBoundingClientRect();
-                                                    setSlashTargetStepId(null);
-                                                    setSlashInitialQuery('');
-                                                    setSlashPaletteTrigger({ x: rect.left, y: rect.bottom + 6 });
-                                                    setSlashPaletteOpen(true);
-                                                }}
-                                                style={{
-                                                    display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                                                    width: '32px', height: '32px', borderRadius: '9999px',
-                                                    background: 'var(--bg-surface)',
-                                                    border: '1px solid var(--border-subtle)',
-                                                    color: 'var(--text-secondary)',
-                                                    cursor: 'pointer', transition: 'background 100ms ease',
-                                                }}
-                                                onMouseEnter={e => (e.currentTarget.style.background = 'var(--bg-hover)')}
-                                                onMouseLeave={e => (e.currentTarget.style.background = 'var(--bg-surface)')}
-                                            >
-                                                <MoreHorizontal size={15} />
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-                                );
-                            })()}
-
-                            {/* Bouton de compilation si le tracé existe mais que les tronçons doivent être assemblés */}
-                            {state.polygonal_steps.length > 0 && steps.filter(s => !s.isManual).length === 0 && (
-                                <div style={{ textAlign: 'center', marginTop: '24px' }}>
-                                    <button
-                                        onClick={() => dispatch({ type: 'REBUILD_CARNET' })}
-                                        style={{
-                                            display: 'inline-flex',
-                                            alignItems: 'center',
-                                            gap: '7px',
-                                            padding: '9px 20px',
-                                            background: 'var(--accent-primary)',
-                                            color: 'var(--accent-primary-text)',
-                                            border: 'none',
-                                            borderRadius: 'var(--radius-xs)',
-                                            fontSize: '12.5px',
-                                            fontWeight: 700,
-                                            cursor: 'pointer',
-                                            boxShadow: 'var(--shadow-sm)',
-                                            transition: 'background 120ms ease'
-                                        }}
-                                        onMouseEnter={e => e.currentTarget.style.background = 'var(--accent-primary-hover)'}
-                                        onMouseLeave={e => e.currentTarget.style.background = 'var(--accent-primary)'}
-                                    >
-                                        <Sparkles size={14} />
-                                        <span>Compiler les tronçons du carnet</span>
-                                    </button>
-                                </div>
-                            )}
                         </>
-                    
-                    {/* ── Annexes documentaires style Notion : alignées sur la gouttière 40px ── */}
-                    {steps.length > 0 && anyAnnexeEmployed && (
-                        <div style={{ ...colStyle, marginTop: '48px', paddingBottom: '48px' }}>
-                            <div style={{ paddingLeft: `${GUTTER_WIDTH}px`, display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                    )}
+
+                    {/* ── Bouton de compilation si le tracé existe mais que les tronçons doivent être assemblés ── */}
+                    {state.polygonal_steps.length > 0 && computedSteps.length === 0 && (
+                        <div style={{ textAlign: 'center', margin: '12px 0 20px' }}>
+                            <button
+                                type="button"
+                                onClick={() => dispatch({ type: 'REBUILD_CARNET' })}
+                                className="sr-btn-primary"
+                            >
+                                <Sparkles size={13} />
+                                <span>Compiler les tronçons du carnet</span>
+                            </button>
+                        </div>
+                    )}
+
+                    {/* ── Nouvel éditeur carnet Notion résultat-seul (remplace le reste de la page, sans header ni footer) ── */}
+                    <TextVisualEditor
+                        doc={doc}
+                        onChangeDoc={(next) => commitDocUpdate(next)}
+                        onResetSample={() => commitDocUpdate(createBlankCarnetDocument(state.document_title || ''), true)}
+                        onUndo={handleUndo}
+                        onRedo={handleRedo}
+                        onOpenCatalogEntry={(catalogId) =>
+                            window.dispatchEvent(new CustomEvent('scoutraider:open-catalog', { detail: { catalogId } }))
+                        }
+                        focusBlockRequest={focusBlockRequest}
+                        onConsumeFocusSeq={consumeFocusSeq}
+                        installedModuleIds={installedModuleIds}
+                        extraDetectedModuleIds={generatedStepModuleIds as ImplementedModuleId[]}
+                        externalViewMode={isSolution ? 'solution' : 'participant'}
+                        hideTitleHeader={true}
+                        hideFloatingFooter={true}
+                        embedded={true}
+                        pageMode={isPageMode}
+                    />
+
+                    {/* ── Actions rapides déjà implémentées (quand aucun bloc rempli) ── */}
+                    {showQuickActions && (
+                        <div
+                            style={{
+                                ...colStyle,
+                                marginTop: 'auto',
+                                paddingTop: '32px',
+                                paddingBottom: '8px',
+                            }}
+                            onClick={e => e.stopPropagation()}
+                        >
+                            <div style={{ paddingLeft: `${EDITOR_GUTTER_OFFSET}px` }}>
+                                <div style={{
+                                    fontSize: '12.5px',
+                                    color: 'var(--text-dim)',
+                                    marginBottom: '10px',
+                                }}>
+                                    Commencer avec
+                                </div>
                                 <div style={{
                                     display: 'flex',
                                     alignItems: 'center',
+                                    flexWrap: 'wrap',
                                     gap: '8px',
-                                    paddingBottom: '8px',
-                                    borderBottom: '1px solid var(--border-subtle)',
                                 }}>
-                                    <Table size={15} color="var(--text-dim)" />
-                                    <h2 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.01em' }}>
-                                        Annexes de décodage
-                                    </h2>
-                                </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => triggerQuickCode('morse')}
+                                        style={{
+                                            display: 'inline-flex', alignItems: 'center', gap: '7px',
+                                            height: '32px', padding: '0 13px', borderRadius: '9999px',
+                                            background: 'rgba(37, 99, 235, 0.16)',
+                                            border: '1px solid rgba(59, 130, 246, 0.32)',
+                                            color: '#60a5fa', fontSize: '13px', fontWeight: 500,
+                                            cursor: 'pointer', transition: 'background 100ms ease',
+                                        }}
+                                        onMouseEnter={e => (e.currentTarget.style.background = 'rgba(37, 99, 235, 0.24)')}
+                                        onMouseLeave={e => (e.currentTarget.style.background = 'rgba(37, 99, 235, 0.16)')}
+                                    >
+                                        <Lock size={14} />
+                                        <span>Message en Morse</span>
+                                    </button>
 
-                                {/* ── Annexe Morse ── */}
-                                {hasMorse && (() => {
-                                    const active = isAnnexeActive('alphabet_morse');
-                                    return (
-                                        <div style={{
+                                    <button
+                                        type="button"
+                                        onClick={triggerQuickText}
+                                        style={{
+                                            display: 'inline-flex', alignItems: 'center', gap: '7px',
+                                            height: '32px', padding: '0 13px', borderRadius: '9999px',
                                             background: 'var(--bg-surface)',
                                             border: '1px solid var(--border-subtle)',
-                                            borderRadius: '8px',
-                                            padding: '14px 16px',
-                                        }}>
-                                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
-                                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                                    <Binary size={14} color="var(--text-dim)" />
-                                                    <h3 style={{ fontSize: '13.5px', color: 'var(--text-primary)', margin: 0, fontWeight: 600 }}>
-                                                        Code Morse international
-                                                    </h3>
-                                                </div>
-                                                <AnnexeSwitch isChecked={active} onToggle={() => dispatch({ type: 'TOGGLE_ANNEXE', annexeId: 'alphabet_morse' })} />
-                                            </div>
-                                            <div style={{
-                                                display: 'grid',
-                                                gridTemplateColumns: 'repeat(auto-fill, minmax(46px, 1fr))',
-                                                gap: '6px',
-                                                opacity: active ? 1 : 0.35,
-                                                transition: 'opacity 180ms ease',
-                                            }}>
-                                                {Object.entries(ModuleLogic.getMorseTable()).map(([char, code]) => (
-                                                    <div key={char} style={{ background: 'var(--bg-base)', border: '1px solid var(--border-subtle)', borderRadius: '6px', padding: '6px 4px', textAlign: 'center' }}>
-                                                        <span style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)' }}>{char.toUpperCase()}</span>
-                                                        <span style={{ display: 'block', fontFamily: '"Morse", "Courier New", monospace', fontSize: '18px', color: 'var(--text-secondary)', marginTop: '2px', letterSpacing: '2px' }}>{char.toUpperCase()}</span>
-                                                        <span style={{ display: 'block', fontFamily: 'var(--font-mono)', fontSize: '11px', color: 'var(--text-dim)' }}>{code}</span>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    );
-                                })()}
+                                            color: 'var(--text-primary)', fontSize: '13px', fontWeight: 500,
+                                            cursor: 'pointer', transition: 'background 100ms ease',
+                                        }}
+                                        onMouseEnter={e => (e.currentTarget.style.background = 'var(--bg-hover)')}
+                                        onMouseLeave={e => (e.currentTarget.style.background = 'var(--bg-surface)')}
+                                    >
+                                        <FileText size={14} color="var(--text-dim)" />
+                                        <span>Texte libre</span>
+                                    </button>
 
-                                {/* ── Annexe Polybe ── */}
-                                {hasPolybe && (() => {
-                                    const active = isAnnexeActive('grille_polybe');
-                                    return (
-                                        <div style={{
-                                            background: 'var(--bg-surface)',
-                                            border: '1px solid var(--border-subtle)',
-                                            borderRadius: '8px',
-                                            padding: '14px 16px',
-                                        }}>
-                                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
-                                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                                    <LayoutGrid size={14} color="var(--text-dim)" />
-                                                    <h3 style={{ fontSize: '13.5px', color: 'var(--text-primary)', margin: 0, fontWeight: 600 }}>
-                                                        Carré de Polybe
-                                                    </h3>
-                                                </div>
-                                                <AnnexeSwitch isChecked={active} onToggle={() => dispatch({ type: 'TOGGLE_ANNEXE', annexeId: 'grille_polybe' })} />
-                                            </div>
-                                            <div style={{
-                                                overflowX: 'auto',
-                                                WebkitOverflowScrolling: 'touch',
-                                                opacity: active ? 1 : 0.35,
-                                                transition: 'opacity 180ms ease',
-                                            }}>
-                                                <table style={{ borderCollapse: 'collapse', fontSize: '12px', width: 'auto', margin: '0 auto', fontVariantNumeric: 'tabular-nums' }}>
-                                                    <tbody>
-                                                        <tr>
-                                                            <th style={{ border: '1px solid var(--border-subtle)', padding: '6px 10px', textAlign: 'center', background: 'var(--bg-hover)', color: 'var(--text-dim)' }}></th>
-                                                            {[1, 2, 3, 4, 5, 6].map(i => (
-                                                                <th key={i} style={{ border: '1px solid var(--border-subtle)', padding: '6px 10px', textAlign: 'center', background: 'var(--bg-hover)', color: 'var(--text-primary)', fontWeight: 600 }}>
-                                                                    {i}
-                                                                </th>
-                                                            ))}
-                                                        </tr>
-                                                        {ModuleLogic.getPolybeGrid().map((row, rIdx) => (
-                                                            <tr key={rIdx}>
-                                                                <th style={{ border: '1px solid var(--border-subtle)', padding: '6px 10px', textAlign: 'center', background: 'var(--bg-hover)', color: 'var(--text-primary)', fontWeight: 600 }}>
-                                                                    {rIdx + 1}
-                                                                </th>
-                                                                {row.map((cell, cIdx) => (
-                                                                    <td key={cIdx} style={{ border: '1px solid var(--border-subtle)', padding: '6px 10px', textAlign: 'center', background: 'var(--bg-base)' }}>
-                                                                        <b style={{ color: 'var(--text-primary)', fontSize: '13px', fontWeight: 600 }}>{cell.char}</b><br />
-                                                                        <small style={{ color: 'var(--text-dim)', fontFamily: 'var(--font-mono)', fontSize: '11px' }}>{cell.coord}</small>
-                                                                    </td>
-                                                                ))}
-                                                            </tr>
-                                                        ))}
-                                                    </tbody>
-                                                </table>
-                                            </div>
-                                        </div>
-                                    );
-                                })()}
-
-                                {/* ── Annexe Vigenère ── */}
-                                {hasVigenere && (() => {
-                                    const active = isAnnexeActive('tableau_vigenere');
-                                    const v = ModuleLogic.getVigenereTable(themeManager.getTheme(state.theme_id).vigenere_key || 'MOUSTACHE');
-                                    return (
-                                        <div style={{
-                                            background: 'var(--bg-surface)',
-                                            border: '1px solid var(--border-subtle)',
-                                            borderRadius: '8px',
-                                            padding: '14px 16px',
-                                        }}>
-                                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
-                                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                                    <KeyRound size={14} color="var(--text-dim)" />
-                                                    <h3 style={{ fontSize: '13.5px', color: 'var(--text-primary)', margin: 0, fontWeight: 600 }}>
-                                                        Carré de Vigenère · Clé{' '}
-                                                        <code style={{ fontFamily: 'var(--font-mono)', background: 'var(--bg-base)', border: '1px solid var(--border-subtle)', padding: '1px 6px', borderRadius: '4px', fontSize: '12px', color: 'var(--text-primary)' }}>
-                                                            {v.key}
-                                                        </code>
-                                                    </h3>
-                                                </div>
-                                                <AnnexeSwitch isChecked={active} onToggle={() => dispatch({ type: 'TOGGLE_ANNEXE', annexeId: 'tableau_vigenere' })} />
-                                            </div>
-                                            <div style={{
-                                                overflowX: 'auto',
-                                                WebkitOverflowScrolling: 'touch',
-                                                opacity: active ? 1 : 0.35,
-                                                transition: 'opacity 180ms ease',
-                                            }}>
-                                                <table style={{ borderCollapse: 'collapse', fontSize: '11px', width: 'auto', margin: '0 auto', fontFamily: 'var(--font-mono)' }}>
-                                                    <tbody>
-                                                        <tr>
-                                                            <th style={{ border: '1px solid var(--border-subtle)', padding: '4px 6px', textAlign: 'center', background: 'var(--bg-hover)', color: 'var(--text-dim)' }}></th>
-                                                            {v.alphabet.split('').map(c => (
-                                                                <th key={c} style={{ border: '1px solid var(--border-subtle)', padding: '4px 6px', textAlign: 'center', background: 'var(--bg-hover)', color: 'var(--text-primary)', fontWeight: 600 }}>
-                                                                    {c}
-                                                                </th>
-                                                            ))}
-                                                        </tr>
-                                                        {v.table.map((row, rIdx) => (
-                                                            <tr key={rIdx}>
-                                                                <th style={{ border: '1px solid var(--border-subtle)', padding: '4px 6px', textAlign: 'center', background: 'var(--bg-hover)', color: 'var(--text-primary)', fontWeight: 600 }}>
-                                                                    {v.alphabet[rIdx]}
-                                                                </th>
-                                                                {row.map((c, cIdx) => (
-                                                                    <td key={cIdx} style={{ border: '1px solid var(--border-subtle)', padding: '3px 5px', textAlign: 'center', minWidth: '16px', color: 'var(--text-secondary)', background: 'var(--bg-base)' }}>
-                                                                        {c}
-                                                                    </td>
-                                                                ))}
-                                                            </tr>
-                                                        ))}
-                                                    </tbody>
-                                                </table>
-                                            </div>
-                                        </div>
-                                    );
-                                })()}
-
-                                {/* ── Annexe Maritime ── */}
-                                {hasMaritime && (() => {
-                                    const active = isAnnexeActive('index_drapeaux');
-                                    return (
-                                        <div style={{
-                                            background: 'var(--bg-surface)',
-                                            border: '1px solid var(--border-subtle)',
-                                            borderRadius: '8px',
-                                            padding: '14px 16px',
-                                        }}>
-                                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
-                                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                                    <Flag size={14} color="var(--text-dim)" />
-                                                    <h3 style={{ fontSize: '13.5px', color: 'var(--text-primary)', margin: 0, fontWeight: 600 }}>
-                                                        Code maritime & pavillons NATO
-                                                    </h3>
-                                                </div>
-                                                <AnnexeSwitch isChecked={active} onToggle={() => dispatch({ type: 'TOGGLE_ANNEXE', annexeId: 'index_drapeaux' })} />
-                                            </div>
-                                            <div style={{
-                                                display: 'grid',
-                                                gridTemplateColumns: 'repeat(auto-fill, minmax(54px, 1fr))',
-                                                gap: '6px',
-                                                opacity: active ? 1 : 0.35,
-                                                transition: 'opacity 180ms ease',
-                                            }}>
-                                                {Object.entries(ModuleLogic.getNATOAlphabet()).map(([char, word]) => (
-                                                    <div key={char} style={{ background: 'var(--bg-base)', border: '1px solid var(--border-subtle)', borderRadius: '6px', padding: '6px 4px', textAlign: 'center' }}>
-                                                        <span style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)' }}>{char.toUpperCase()}</span>
-                                                        <span style={{ display: 'block', fontFamily: '"Maritime", "Courier New", monospace', fontSize: '24px', color: 'var(--text-secondary)', marginTop: '2px' }}>{char.toUpperCase()}</span>
-                                                        <span style={{ display: 'block', fontSize: '11px', color: 'var(--text-dim)', marginTop: '2px' }}>{word}</span>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    );
-                                })()}
-
-                                {/* ── Annexe Templier ── */}
-                                {hasTemplier && (() => {
-                                    const active = isAnnexeActive('code_templier');
-                                    return (
-                                        <div style={{
-                                            background: 'var(--bg-surface)',
-                                            border: '1px solid var(--border-subtle)',
-                                            borderRadius: '8px',
-                                            padding: '14px 16px',
-                                        }}>
-                                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
-                                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                                    <Shield size={14} color="var(--text-dim)" />
-                                                    <h3 style={{ fontSize: '13.5px', color: 'var(--text-primary)', margin: 0, fontWeight: 600 }}>
-                                                        Croix templière
-                                                    </h3>
-                                                </div>
-                                                <AnnexeSwitch isChecked={active} onToggle={() => dispatch({ type: 'TOGGLE_ANNEXE', annexeId: 'code_templier' })} />
-                                            </div>
-                                            <div style={{
-                                                textAlign: 'center',
-                                                overflowX: 'auto',
-                                                opacity: active ? 1 : 0.35,
-                                                transition: 'opacity 180ms ease',
-                                            }}>
-                                                <img
-                                                    src="/assets/images/code_templier.jpg"
-                                                    alt="Code Templier"
-                                                    style={{ maxWidth: '100%', maxHeight: '320px', borderRadius: '6px', outline: '1px solid oklch(1 0 0 / 0.1)', outlineOffset: '-1px', objectFit: 'contain' }}
-                                                />
-                                            </div>
-                                        </div>
-                                    );
-                                })()}
-
-                                {/* ── Annexe Avocat ── */}
-                                {hasAvocat && (() => {
-                                    const active = isAnnexeActive('methode_avocat');
-                                    return (
-                                        <div style={{
-                                            background: 'var(--bg-surface)',
-                                            border: '1px solid var(--border-subtle)',
-                                            borderRadius: '8px',
-                                            padding: '14px 16px',
-                                        }}>
-                                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
-                                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                                    <Scale size={14} color="var(--text-dim)" />
-                                                    <h3 style={{ fontSize: '13.5px', color: 'var(--text-primary)', margin: 0, fontWeight: 600 }}>
-                                                        Méthode Avocat (A = K, décalage +10)
-                                                    </h3>
-                                                </div>
-                                                <AnnexeSwitch isChecked={active} onToggle={() => dispatch({ type: 'TOGGLE_ANNEXE', annexeId: 'methode_avocat' })} />
-                                            </div>
-                                            <div style={{
-                                                background: 'var(--bg-base)',
+                                    {([
+                                        { id: 'vigenere', label: 'Vigenère', Icon: KeyRound },
+                                        { id: 'polybe', label: 'Polybe', Icon: LayoutGrid },
+                                        { id: 'templier', label: 'Templier', Icon: Shield },
+                                    ] as const).map(({ id, label, Icon }) => (
+                                        <button
+                                            key={id}
+                                            type="button"
+                                            onClick={() => triggerQuickCode(id)}
+                                            style={{
+                                                display: 'inline-flex', alignItems: 'center', gap: '7px',
+                                                height: '32px', padding: '0 13px', borderRadius: '9999px',
+                                                background: 'var(--bg-surface)',
                                                 border: '1px solid var(--border-subtle)',
-                                                borderRadius: '6px',
-                                                padding: '12px',
-                                                textAlign: 'center',
-                                                fontFamily: 'var(--font-mono)',
-                                                fontSize: '12px',
-                                                opacity: active ? 1 : 0.35,
-                                                transition: 'opacity 180ms ease',
-                                            }}>
-                                                <div style={{ color: 'var(--text-secondary)', fontWeight: 600, letterSpacing: '2px', marginBottom: '4px' }}>
-                                                    A B C D E F G H I J K L M N O P Q R S T U V W X Y Z
-                                                </div>
-                                                <div style={{ color: 'var(--text-dim)', fontSize: '11.5px', marginBottom: '4px' }}>↓ décalage de 10 lettres ↓</div>
-                                                <div style={{ color: 'var(--text-primary)', fontWeight: 600, letterSpacing: '2px' }}>
-                                                    K L M N O P Q R S T U V W X Y Z A B C D E F G H I J
-                                                </div>
-                                            </div>
-                                        </div>
-                                    );
-                                })()}
+                                                color: 'var(--text-primary)', fontSize: '13px', fontWeight: 500,
+                                                cursor: 'pointer', transition: 'background 100ms ease',
+                                            }}
+                                            onMouseEnter={e => (e.currentTarget.style.background = 'var(--bg-hover)')}
+                                            onMouseLeave={e => (e.currentTarget.style.background = 'var(--bg-surface)')}
+                                        >
+                                            <Icon size={14} color="var(--text-dim)" />
+                                            <span>{label}</span>
+                                        </button>
+                                    ))}
+
+                                    <button
+                                        type="button"
+                                        aria-label="Plus de blocs et codes"
+                                        title="Tous les blocs et codes avancés (/)"
+                                        onClick={(e) => {
+                                            const rect = e.currentTarget.getBoundingClientRect();
+                                            setQuickSlashState({
+                                                open: true,
+                                                pos: { x: rect.left, y: rect.bottom + 6 },
+                                            });
+                                        }}
+                                        style={{
+                                            display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                                            width: '32px', height: '32px', borderRadius: '9999px',
+                                            background: 'var(--bg-surface)',
+                                            border: '1px solid var(--border-subtle)',
+                                            color: 'var(--text-secondary)',
+                                            cursor: 'pointer', transition: 'background 100ms ease',
+                                        }}
+                                        onMouseEnter={e => (e.currentTarget.style.background = 'var(--bg-hover)')}
+                                        onMouseLeave={e => (e.currentTarget.style.background = 'var(--bg-surface)')}
+                                    >
+                                        <MoreHorizontal size={15} />
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     )}
-                </div>
+                                </div>
+                            </div>
+                        </div>
+                    );
+                })()}
             </div>
 
-            {/* Barre d'actions par lot uniquement lors d'une multi-sélection */}
+            {/* Barre d'actions par lot lors d'une multi-sélection sur tronçons carte */}
             {selectedKeys.size > 1 && (
                 <div
                     id="textual-floating-bar-container"
@@ -1876,22 +1948,65 @@ export default function TextualView({ onExport, viewMode = 'split', onViewModeCh
                 </div>
             )}
 
-            {/* BOUTONS HAUT DROITE DISCRETS : SOLUTIONS (tout le doc) + MAXIMIZE / MINIMIZE */}
-            <div style={{
-                position: 'absolute',
-                top: '12px',
-                right: '14px',
-                zIndex: 1100,
-                pointerEvents: 'all',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-            }}>
+            {/* Boutons discrets haut droite : Mode Page / Agrandir-Réduire */}
+            <div
+                data-no-export="true"
+                style={{
+                    position: 'absolute',
+                    top: isPageMode ? '46px' : '12px',
+                    right: '14px',
+                    zIndex: 1100,
+                    pointerEvents: 'all',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                }}
+            >
+                <button
+                    type="button"
+                    onClick={() =>
+                        handleChangePageLayout({
+                            ...pageLayout,
+                            mode: isPageMode ? 'scroll' : 'page',
+                        })
+                    }
+                    title={isPageMode ? 'Revenir en mode flux continu' : 'Afficher en mode Page (A4 / export pixel-par-pixel)'}
+                    style={{
+                        height: '30px',
+                        padding: '0 9px',
+                        borderRadius: '7px',
+                        border: isPageMode ? '1px solid rgba(59, 130, 246, 0.35)' : 'none',
+                        background: isPageMode ? 'var(--accent-transparent)' : 'transparent',
+                        color: isPageMode ? 'var(--accent-hover)' : 'var(--text-dim)',
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '5px',
+                        fontSize: '11.5px',
+                        fontWeight: 500,
+                        transition: 'background 120ms ease, color 120ms ease',
+                    }}
+                    onMouseEnter={e => {
+                        if (!isPageMode) {
+                            e.currentTarget.style.background = 'var(--bg-hover)';
+                            e.currentTarget.style.color = 'var(--text-primary)';
+                        }
+                    }}
+                    onMouseLeave={e => {
+                        if (!isPageMode) {
+                            e.currentTarget.style.background = 'transparent';
+                            e.currentTarget.style.color = 'var(--text-dim)';
+                        }
+                    }}
+                >
+                    <BookOpen size={14} strokeWidth={2} />
+                    <span>{isPageMode ? 'Flux' : 'Page'}</span>
+                </button>
                 {onViewModeChange && !isMobile && (
                     <button
                         type="button"
                         onClick={() => onViewModeChange(viewMode === 'text' ? 'split' : 'text')}
-                        title={viewMode === 'text' ? "Réduire le carnet (Mode partagé)" : "Agrandir le carnet (Plein écran)"}
+                        title={viewMode === 'text' ? 'Réduire le carnet (Mode partagé)' : 'Agrandir le carnet (Plein écran)'}
                         style={{
                             width: '30px',
                             height: '30px',
@@ -1927,7 +2042,7 @@ export default function TextualView({ onExport, viewMode = 'split', onViewModeCh
                 )}
             </div>
 
-            {/* Toast Annuler lors du masquage d'un bloc généré (Lot F) */}
+            {/* Toast Annuler lors du masquage d'un bloc généré */}
             {hiddenToastStepId && (
                 <div style={{
                     position: 'absolute',
@@ -1968,7 +2083,7 @@ export default function TextualView({ onExport, viewMode = 'split', onViewModeCh
                 </div>
             )}
 
-            {/* ── Barre d'état discrète en bas : anomalies & Solutions (Lot A) ── */}
+            {/* ── Barre d'état discrète en bas : erreurs à gauche & Solutions Alt+S à droite ── */}
             <TextualStatusBar
                 isSolution={isSolution}
                 onToggleSolution={() => dispatch({ type: 'SET_CARNET_VIEW', view: isSolution ? 'participant' : 'solution' })}
@@ -1976,79 +2091,23 @@ export default function TextualView({ onExport, viewMode = 'split', onViewModeCh
                 hasErrors={hasErrors}
             />
 
-            {/* ── Palette de commandes slash (/) ── */}
-            <SlashCommandPalette
-                isOpen={slashPaletteOpen}
-                onClose={() => {
-                    setSlashPaletteOpen(false);
-                    setSlashTargetStepId(null);
-                    setSlashInitialQuery('');
+            {/* Palette Slash pour le bouton "..." des Quick Actions */}
+            <SlashPalette
+                isOpen={quickSlashState.open}
+                initialQuery=""
+                installedModuleIds={installedModuleIds}
+                onSelect={(action) => {
+                    setQuickSlashState((prev) => ({ ...prev, open: false }));
+                    insertActionIntoDoc(action);
                 }}
-                initialQuery={slashInitialQuery}
-                onInsertBlock={(blockType, config) => {
-                    const snippetMap: Record<string, string> = {
-                        heading: '#'.repeat(config?.level || 1) + ' ',
-                        paragraph: '',
-                        bullet_list: '- ',
-                        numbered_list: '1. ',
-                        check_list: '- [ ] ',
-                        blockquote: '> ',
-                        divider: '\n---\n',
-                        image: '![]()',
-                        file: '[Fichier]()',
-                        code_block: '\n```\n\n```\n',
-                        latex: '$$\n\n$$\n',
-                        toc: '[[TOC]]',
-                    };
-
-                    if (slashTargetStepId) {
-                        const targetStep = steps.find(s => s.id === slashTargetStepId);
-                        const currentText = targetStep?.solutionText || '';
-                        const cleaned = currentText.replace(/(?:^|\n)\s*\/[^\n]*$/, (m) => (m.startsWith('\n') ? '\n' : ''));
-                        if (blockType === 'crypto_block') {
-                            if (cleaned !== currentText) {
-                                handleManualContentChange(slashTargetStepId, cleaned);
-                            }
-                            dispatch({
-                                type: 'CONVERT_MANUAL_STEP_TYPE',
-                                stepId: slashTargetStepId,
-                                targetType: 'code',
-                                moduleId: config?.cipher,
-                            });
-                            setAutoFocusStepId(slashTargetStepId);
-                            return;
-                        }
-                        if (blockType === 'annexe') return;
-
-                        const nextText = cleaned + (snippetMap[blockType] ?? '');
-                        handleManualContentChange(slashTargetStepId, nextText);
-                        setAutoFocusStepId(slashTargetStepId);
-                        return;
-                    }
-
-                    // Fallback (Ctrl+/) : insérer un nouveau bloc après le dernier
-                    const afterStepId = steps.length > 0 ? steps[steps.length - 1].id : '';
-                    if (blockType === 'crypto_block') {
-                        pendingAutoFocusNewStepRef.current = true;
-                        dispatch({ type: 'INSERT_MANUAL_STEP_TYPED', afterStepId, content: '', manualType: 'code', moduleId: config?.cipher });
-                        return;
-                    }
-                    if (blockType === 'annexe') return;
-
-                    pendingAutoFocusNewStepRef.current = true;
-                    dispatch({ type: 'INSERT_MANUAL_STEP_TYPED', afterStepId, content: snippetMap[blockType] ?? '', manualType: 'html' });
-                }}
-                onSearchReference={(query) => {
-                    console.log('Search reference:', query);
-                }}
-                anchorRef={slashPaletteAnchorRef}
-                triggerPosition={slashPaletteTrigger}
+                onClose={() => setQuickSlashState((prev) => ({ ...prev, open: false }))}
             />
-            {viewMode === 'split' && !isMobile && (
+
+            {viewMode === 'split' && !isMobile && !isPageMode && (
                 <SplitStageBadgesOverlay
                     scrollContainerRef={scrollContainerRef}
                     onStageClick={handleStageClick}
-                    depsKey={steps.length}
+                    depsKey={computedSteps.length}
                 />
             )}
         </div>
@@ -2091,7 +2150,6 @@ function SplitStageBadgesOverlay({
             const offset = Number(el.getAttribute('data-stage-offset') ?? 4);
             const rect = el.getBoundingClientRect();
             const top = Math.round(rect.top + (Number.isFinite(offset) ? offset : 4));
-            // Masquer si hors de la zone visible du panneau texte
             if (top < paneRect.top + 4 || top > paneRect.bottom - 26) return;
             next.push({
                 label,

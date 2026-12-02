@@ -1,0 +1,60 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "gnommish",
+  "name": "Gnommish (Artemis Fowl)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "Freeware / Fan Font (Artemis Fowl)",
+  "description": "Alphabet féerique Gnommish de la saga Artemis Fowl (Eoin Colfer) avec glyphes vectoriels SVG extraits de Gnommish.ttf et mode police dédiée (A–Z et point final).",
+  "data_capability": "symbolic_visual",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "entrypoint": "index.ts",
+  "pedagogy": {
+    "recommended_levels": [
+      "louveteaux",
+      "seconde_classe"
+    ],
+    "difficulty_weight": 1.8,
+    "rules_explanation": "Chaque lettre A–Z et le point (.) correspondent à un symbole organique du Peuple des Fées (la voyelle E est un tiret bas caractéristique). Les chiffres ne sont pas inclus dans la police et peuvent utiliser un module complémentaire."
+  },
+  "assets": [
+    "fonts/Gnommish.ttf"
+  ],
+  "family": "symbolic",
+  "keywords": [
+    "gnommish",
+    "artemis-fowl",
+    "fantasy",
+    "alphabet-fictif",
+    "ludique",
+    "police",
+    "svg"
+  ],
+  "label": "Gnommish (Artemis Fowl)",
+  "shortDesc": "Alphabet féerique Artemis Fowl (SVG vectoriel + Gnommish.ttf, A–Z & point)",
+  "category": "crypted_message",
+  "accentColor": "#059669",
+  "fontClass": "font-gnommish",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "defaultAnnexeId": "gnommish",
+  "order": 54,
+  "fontFaces": [
+    {
+      "family": "Gnommish",
+      "sources": [
+        {
+          "file": "fonts/Gnommish.ttf",
+          "format": "truetype"
+        }
+      ]
+    }
+  ],
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

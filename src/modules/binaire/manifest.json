@@ -1,0 +1,41 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "binaire",
+  "name": "Binaire",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Encodage binaire 8 bits (ASCII / UTF-8) ou décimal vers base 2.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text",
+    "numeric_string"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "numeric",
+    "binary",
+    "base2"
+  ],
+  "family": "encoding",
+  "keywords": [
+    "binaire",
+    "base-puissance-2",
+    "octets",
+    "ascii-utf8",
+    "encodage",
+    "informatique",
+    "reversible"
+  ],
+  "label": "Binaire (8 bits UTF-8)",
+  "shortDesc": "Encodage binaire sur octets 8 bits séparés par espaces",
+  "category": "crypted_message",
+  "accentColor": "#064E3B",
+  "supportsDecode": true,
+  "order": 20,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all"
+}

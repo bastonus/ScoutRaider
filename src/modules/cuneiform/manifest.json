@@ -1,0 +1,66 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "cuneiform",
+  "name": "Cunéiforme Suméro-Akkadien",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Le plus ancien système d’écriture complet de l’humanité (Sumer, Babylone, Assyrie), imprimé au roseau sur tablettes d’argile. Inclut un mode syllabique suméro-akkadien (CV) et une substitution 1:1.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "symbolic",
+  "keywords": [
+    "ecriture",
+    "cuneiforme",
+    "mesopotamie",
+    "logographique",
+    "gravure",
+    "antique",
+    "historique"
+  ],
+  "label": "Cunéiforme Suméro-Akkadien",
+  "shortDesc": "Tablettes d’argile de Mésopotamie (𒀀–𒑳), syllabes & chiffres",
+  "category": "crypted_message",
+  "accentColor": "#92400E",
+  "fontClass": "font-noto-cuneiform-noto-cuneiform",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "annexeIncludeDigits": true,
+  "sampleClear": "SCOUT RAIDER",
+  "order": 157,
+  "assets": [
+    "fonts/NotoSansCuneiform-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansCuneiform_cuneiform_0",
+      "className": "font-noto-cuneiform-noto-cuneiform",
+      "css": "font-family: 'SR_NotoSansCuneiform_cuneiform_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansCuneiform-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "3200 av. J.-C.–Ier s. · Sumer & Babylone",
+    "origin": "Mésopotamie (Uruk, Ur, Babylone, Ninive)",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.9,
+    "rules_explanation": "Le plus ancien système d’écriture complet de l’humanité (Sumer, Babylone, Assyrie), imprimé au roseau sur tablettes d’argile. Inclut un mode syllabique suméro-akkadien (CV) et une substitution 1:1."
+  }
+}

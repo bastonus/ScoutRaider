@@ -1,0 +1,82 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "klingon_piqad",
+  "name": "Klingon (pIqaD — Star Trek)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "ChewKeanHo/visuals-fonts-klingon (CC/Redistributed)",
+  "description": "Alphabet pIqaD de la langue klingonne (tlhIngan Hol, Star Trek) avec 26 phonèmes CSUR (a, b, ch, D, …, tlh, ’) et chiffres 0–9, décliné en 3 styles authentiques (HaSta, Mandel, vaHbo) en SVG vectoriel et polices TTF.",
+  "data_capability": "symbolic_visual",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "entrypoint": "index.ts",
+  "pedagogy": {
+    "recommended_levels": [
+      "louveteaux",
+      "seconde_classe"
+    ],
+    "difficulty_weight": 2,
+    "rules_explanation": "Le pIqaD encode 26 phonèmes klingons (dont les digrammes ch, gh, ng et le trigramme tlh, ainsi que les distinctions q/Q, D, H, I, S et l’arrêt glottal ’) sur les points de code CSUR U+F8D0–U+F8FE."
+  },
+  "assets": [
+    "fonts/Klingon.pIqaD.HaSta.ttf",
+    "fonts/Klingon.pIqaD.Mandel.ttf",
+    "fonts/Klingon.pIqaD.vaHbo.ttf"
+  ],
+  "family": "symbolic",
+  "keywords": [
+    "klingon",
+    "piqad",
+    "star-trek",
+    "sci-fi",
+    "phonetique",
+    "alphabet-fictif",
+    "ludique",
+    "police",
+    "svg"
+  ],
+  "label": "Klingon (pIqaD)",
+  "shortDesc": "26 phonèmes Star Trek CSUR (HaSta, Mandel, vaHbo) en SVG vectoriel & TTF",
+  "category": "crypted_message",
+  "accentColor": "#DC2626",
+  "fontClass": "font-klingon-hasta",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "defaultAnnexeId": "klingon_piqad",
+  "order": 51,
+  "fontFaces": [
+    {
+      "family": "Klingon pIqaD HaSta",
+      "sources": [
+        {
+          "file": "fonts/Klingon.pIqaD.HaSta.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "Klingon pIqaD Mandel",
+      "sources": [
+        {
+          "file": "fonts/Klingon.pIqaD.Mandel.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "Klingon pIqaD vaHbo",
+      "sources": [
+        {
+          "file": "fonts/Klingon.pIqaD.vaHbo.ttf",
+          "format": "truetype"
+        }
+      ]
+    }
+  ],
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

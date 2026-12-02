@@ -1,0 +1,63 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "lydian",
+  "name": "Alphabet Lydien",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Alphabet du royaume antique de Lydie (Asie Mineure), lu de droite à gauche sur les inscriptions de Sardes.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "alphabet",
+    "anatolie",
+    "mediterranee",
+    "antique"
+  ],
+  "label": "Alphabet Lydien",
+  "shortDesc": "Alphabet du royaume de Lydie (𐤠–𐤿, Sardes / Crésus)",
+  "category": "crypted_message",
+  "accentColor": "#B45309",
+  "fontClass": "font-noto-lydian-noto-lydian",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 156,
+  "assets": [
+    "fonts/NotoSansLydian-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansLydian_lydian_0",
+      "className": "font-noto-lydian-noto-lydian",
+      "css": "font-family: 'SR_NotoSansLydian_lydian_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansLydian-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "VIIe–IIIe s. av. J.-C. · Royaume de Lydie",
+    "origin": "Sardes (Asie Mineure)",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Alphabet du royaume antique de Lydie (Asie Mineure), lu de droite à gauche sur les inscriptions de Sardes."
+  }
+}

@@ -9,17 +9,43 @@
   "license": "MIT",
   "description": "Chiffrement par substitution matricielle dans une grille 6×6.",
   "data_capability": "alphanumeric",
-  "supported_inputs": ["raw_text"],
+  "supported_inputs": [
+    "raw_text"
+  ],
   "render_type": "grid",
   "entrypoint": "index.ts",
   "pedagogy": {
-    "recommended_levels": ["seconde_classe", "premiere_classe"],
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe"
+    ],
     "difficulty_weight": 2.5
   },
   "constraints": {
-    "min_distance_m": 0.0,
+    "min_distance_m": 0,
     "max_distance_m": null,
     "max_proportion": 0.25,
     "allow_consecutive": false
-  }
+  },
+  "family": "polyalphabetic",
+  "keywords": [
+    "polybe",
+    "grille-5x5",
+    "grille-6x6",
+    "carre-coordonnees",
+    "coordonnees",
+    "fractionnement",
+    "substitution",
+    "antique"
+  ],
+  "label": "Carré de Polybe 6×6",
+  "shortDesc": "Grille de coordonnées 6×6 (A–Z, 0–9) ou 5×5 avec décodeur",
+  "category": "crypted_message",
+  "accentColor": "#0D9488",
+  "fontClass": "font-polybe",
+  "supportsDecode": true,
+  "defaultAnnexeId": "grille_polybe",
+  "order": 3,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
 }

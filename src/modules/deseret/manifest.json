@@ -1,0 +1,64 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "deseret",
+  "name": "Alphabet Deseret",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Alphabet phonémique de 38 lettres conçu en 1854 en Utah. Sélection stricte des glyphes Deseret distincts des lettres latines O/C/S/L.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "alphabet",
+    "phonetique",
+    "amerique",
+    "alphabet-invente",
+    "historique"
+  ],
+  "label": "Alphabet Deseret",
+  "shortDesc": "Alphabet phonétique de l’Ouest américain de 1854 (𐐀–𐑏)",
+  "category": "crypted_message",
+  "accentColor": "#7C3AED",
+  "fontClass": "font-noto-deseret-noto-deseret",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 190,
+  "assets": [
+    "fonts/NotoSansDeseret-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansDeseret_deseret_0",
+      "className": "font-noto-deseret-noto-deseret",
+      "css": "font-family: 'SR_NotoSansDeseret_deseret_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansDeseret-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "1854 · Territoire de l’Utah",
+    "origin": "George D. Watt & Université de Deseret",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Alphabet phonémique de 38 lettres conçu en 1854 en Utah. Sélection stricte des glyphes Deseret distincts des lettres latines O/C/S/L."
+  }
+}

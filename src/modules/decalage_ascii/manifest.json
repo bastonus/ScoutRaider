@@ -1,0 +1,47 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "chiffre_decalage_ascii",
+  "name": "Décalage ASCII",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Décalage arithmétique sur les codes ASCII imprimables.",
+  "data_capability": "alphanumeric",
+  "cipherNature": "algorithmic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphanumeric",
+    "algorithmic",
+    "encoding"
+  ],
+  "family": "encoding",
+  "keywords": [
+    "ascii-utf8",
+    "decalage",
+    "octets",
+    "encodage",
+    "informatique",
+    "reversible"
+  ],
+  "label": "Décalage ASCII",
+  "shortDesc": "Décalage arithmétique sur les codes ASCII imprimables",
+  "category": "crypted_message",
+  "accentColor": "#0F766E",
+  "supportsDecode": true,
+  "order": 272,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all",
+  "links": [
+    {
+      "label": "Outil · dCode",
+      "url": "https://www.dcode.fr/chiffre-decalage-ascii"
+    }
+  ],
+  "hasSettings": true
+}

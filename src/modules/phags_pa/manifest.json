@@ -1,0 +1,65 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "phags_pa",
+  "name": "Écriture Impériale Phags-pa",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Alphabet universel conçu en 1269 à la demande de Kubilai Khan pour unifier les écritures de l’Empire mongol, très prisé sur les sceaux officiels.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "symbolic",
+  "keywords": [
+    "ecriture",
+    "brahmique",
+    "abugida",
+    "mongolie",
+    "tibet",
+    "imperial",
+    "historique"
+  ],
+  "label": "Phags-pa (Kubilai Khan)",
+  "shortDesc": "Alphabet géométrique carré de l’Empire Yuan (ꡀ–꡷)",
+  "category": "crypted_message",
+  "accentColor": "#7C2D12",
+  "fontClass": "font-noto-phags-pa-noto-phagspa",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 178,
+  "assets": [
+    "fonts/NotoSansPhagsPa-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansPhagsPa_phags_pa_0",
+      "className": "font-noto-phags-pa-noto-phagspa",
+      "css": "font-family: 'SR_NotoSansPhagsPa_phags_pa_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansPhagsPa-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "1269 · Empire mongol / Dynastie Yuan",
+    "origin": "Drogön Chögyal Phagpa",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Alphabet universel conçu en 1269 à la demande de Kubilai Khan pour unifier les écritures de l’Empire mongol, très prisé sur les sceaux officiels."
+  }
+}

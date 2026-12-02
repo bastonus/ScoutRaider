@@ -1,0 +1,71 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "alphabet_nazcaa",
+  "name": "Alphabet Nazcaä",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Alphabet graphique Nazcaä (NazcaanRegular.ttf) avec rendu vectoriel SVG natif (71 glyphes A–Z, a–z, 0–9 et symboles) et support police dédiée.",
+  "data_capability": "symbolic_visual",
+  "cipherNature": "graphic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "svgWordSplittable": true,
+  "entrypoint": "index.ts",
+  "pedagogy": {
+    "recommended_levels": [
+      "louveteaux",
+      "seconde_classe",
+      "premiere_classe"
+    ],
+    "difficulty_weight": 1.8,
+    "rules_explanation": "Chaque lettre A–Z et chiffre 0–9 est remplacé par le glyphe géométrique correspondant de l'alphabet Nazcaä (issu de NazcaanRegular.ttf). Les accents sont normalisés vers leurs lettres de base."
+  },
+  "assets": [
+    "fonts/NazcaanRegular.ttf"
+  ],
+  "family": "symbolic",
+  "keywords": [
+    "nazcaa",
+    "pop-culture",
+    "alphabet-fictif",
+    "symbolique",
+    "ludique",
+    "police",
+    "svg"
+  ],
+  "label": "Alphabet Nazcaä",
+  "shortDesc": "Alphabet Nazcaä (SVG vectoriel + NazcaanRegular.ttf, A–Z & 0–9)",
+  "category": "crypted_message",
+  "accentColor": "#B45309",
+  "fontClass": "font-nazcaan",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "order": 74,
+  "fontFaces": [
+    {
+      "family": "NazcaanRegular",
+      "className": "font-nazcaan",
+      "css": "font-family: 'NazcaanRegular', sans-serif; font-size: 1.75em; line-height: 1.9; letter-spacing: 0.04em;",
+      "sources": [
+        {
+          "file": "fonts/NazcaanRegular.ttf",
+          "format": "truetype"
+        }
+      ]
+    }
+  ],
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "annexeIncludeDigits": true,
+  "links": [
+    {
+      "label": "Outil · dCode",
+      "url": "https://www.dcode.fr/alphabet-nazcaa"
+    }
+  ]
+}

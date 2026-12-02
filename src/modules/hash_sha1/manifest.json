@@ -1,0 +1,48 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "hash_sha1",
+  "name": "SHA-1",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "conversion bidirectionnelle SHA-1.",
+  "data_capability": "alphanumeric",
+  "cipherNature": "algorithmic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphanumeric",
+    "algorithmic",
+    "info"
+  ],
+  "family": "encoding",
+  "keywords": [
+    "hachage",
+    "sha-1",
+    "empreinte",
+    "cryptographie",
+    "securite",
+    "octets",
+    "informatique"
+  ],
+  "label": "SHA-1",
+  "shortDesc": "Empreinte cryptographique 160 bits SHA-1 (FIPS 180)",
+  "category": "crypted_message",
+  "accentColor": "#0F766E",
+  "supportsDecode": false,
+  "order": 380,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all",
+  "links": [
+    {
+      "label": "Outil · dCode",
+      "url": "https://www.dcode.fr/hash-sha1"
+    }
+  ],
+  "hasSettings": false
+}

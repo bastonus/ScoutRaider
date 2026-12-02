@@ -1,0 +1,64 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "sign_writing",
+  "name": "Sutton SignWriting (Notation gestuelle)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Système iconique créé en 1974 par Valerie Sutton pour noter les configurations des mains, contacts et mouvements des langues des signes du monde entier.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "symbolic",
+  "keywords": [
+    "ecriture",
+    "gestes",
+    "visuel",
+    "tactile",
+    "symbolique",
+    "unicode"
+  ],
+  "label": "Sutton SignWriting",
+  "shortDesc": "Notation graphique internationale des signes et configurations manuelles (𝠀–𝪋)",
+  "category": "crypted_message",
+  "accentColor": "#0284C7",
+  "fontClass": "font-noto-sign-writing-noto-signwriting",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 266,
+  "assets": [
+    "fonts/NotoSansSignWriting-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansSignWriting_sign_writing_0",
+      "className": "font-noto-sign-writing-noto-signwriting",
+      "css": "font-family: 'SR_NotoSansSignWriting_sign_writing_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansSignWriting-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "1974 · Notation gestuelle universelle",
+    "origin": "Valerie Sutton (Center for Sutton Movement Writing)",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Système iconique créé en 1974 par Valerie Sutton pour noter les configurations des mains, contacts et mouvements des langues des signes du monde entier."
+  }
+}

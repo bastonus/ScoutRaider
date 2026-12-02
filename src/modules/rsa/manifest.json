@@ -1,0 +1,48 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "chiffre_rsa",
+  "name": "RSA",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Chiffrement asymétrique RSA pédagogique par exponentiation modulaire (p, q, e, d).",
+  "data_capability": "alphanumeric",
+  "cipherNature": "algorithmic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphanumeric",
+    "algorithmic",
+    "encoding"
+  ],
+  "family": "encoding",
+  "keywords": [
+    "rsa",
+    "asymetrique",
+    "modulaire",
+    "nombres-premiers",
+    "cryptographie",
+    "securite",
+    "informatique"
+  ],
+  "label": "RSA",
+  "shortDesc": "Chiffrement asymétrique RSA pédagogique par exponentiation modulaire (p, q, e, d)",
+  "category": "crypted_message",
+  "accentColor": "#0F766E",
+  "supportsDecode": true,
+  "order": 274,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all",
+  "links": [
+    {
+      "label": "Outil · dCode",
+      "url": "https://www.dcode.fr/chiffre-rsa"
+    }
+  ],
+  "hasSettings": true
+}

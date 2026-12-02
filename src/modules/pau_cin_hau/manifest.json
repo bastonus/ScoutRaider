@@ -1,0 +1,64 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "pau_cin_hau",
+  "name": "Pau Cin Hau (Zo)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Écriture de Pau Cin Hau (Chin Hills, 1902) (𑫀–𑫸). Inclut mode réversible 1:1 et transcription phonétique.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "alphabet",
+    "asie-sud-est",
+    "asie",
+    "unicode",
+    "historique"
+  ],
+  "label": "Pau Cin Hau",
+  "shortDesc": "Écriture de Pau Cin Hau (Chin Hills, 1902) (𑫀–𑫸)",
+  "category": "crypted_message",
+  "accentColor": "#15803D",
+  "fontClass": "font-noto-pau-cin-hau-default",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 247,
+  "assets": [
+    "fonts/NotoSansPauCinHau-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansPauCinHau_pau_cin_hau_0",
+      "className": "font-noto-pau-cin-hau-default",
+      "css": "font-family: 'SR_NotoSansPauCinHau_pau_cin_hau_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansPauCinHau-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "1902 · Monts Chin",
+    "origin": "Monts Chin",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Écriture de Pau Cin Hau (Chin Hills, 1902) (𑫀–𑫸). Inclut mode réversible 1:1 et transcription phonétique."
+  }
+}

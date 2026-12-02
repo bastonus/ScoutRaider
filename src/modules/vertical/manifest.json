@@ -1,0 +1,71 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "codage_vertical",
+  "name": "Vertical (Courbes -90°)",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "Proprietary / Custom Single-Stroke Font",
+  "description": "Écriture de gauche à droite en commençant par la dernière ligne, avec un nouvel alphabet à un seul trait généré en carré, pivoté (-90° ou aléatoire par lettre) puis étiré en rectangle vertical avec courbes manuscrites par défaut ou tracé droit géométrique.",
+  "data_capability": "symbolic_visual",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "entrypoint": "index.ts",
+  "pedagogy": {
+    "recommended_levels": [
+      "louveteaux",
+      "seconde_classe",
+      "premiere_classe"
+    ],
+    "difficulty_weight": 1.8,
+    "rules_explanation": "Le texte suit l’ordre historique de gauche à droite en commençant par la ligne du bas, sans couper les mots. Chaque lettre est construite en carré, pivotée (-90° ou aléatoirement) puis étirée verticalement en rectangle avec une épaisseur de trait constante, des courbes manuscrites par défaut (ou un style géométrique droit en option) et sans interlignes imposées."
+  },
+  "assets": [
+    "fonts/CodageVerticalCourbes.ttf",
+    "fonts/CodageVerticalDroit.ttf"
+  ],
+  "family": "symbolic",
+  "keywords": [
+    "vertical",
+    "monotrait",
+    "courbes",
+    "rotation",
+    "geometrique",
+    "manuscrit",
+    "scout-classique",
+    "svg"
+  ],
+  "label": "Vertical (Courbes -90°)",
+  "shortDesc": "Lettres générées en carré, pivotées et étirées verticalement en courbes manuscrites",
+  "category": "crypted_message",
+  "accentColor": "#4338CA",
+  "fontClass": "font-codage-vertical",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "defaultAnnexeId": "codage_vertical",
+  "annexeVisibility": "none",
+  "order": 51.5,
+  "fontFaces": [
+    {
+      "family": "CodageVerticalCourbes",
+      "sources": [
+        {
+          "file": "fonts/CodageVerticalCourbes.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "CodageVerticalDroit",
+      "sources": [
+        {
+          "file": "fonts/CodageVerticalDroit.ttf",
+          "format": "truetype"
+        }
+      ]
+    }
+  ]
+}

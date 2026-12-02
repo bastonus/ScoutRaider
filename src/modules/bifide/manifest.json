@@ -1,0 +1,40 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "bifide",
+  "name": "Bifide",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Chiffre de Delastelle combinant carré de Polybe 5×5 et fractionnement par période.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "grid",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphabetic",
+    "bifid",
+    "delastelle"
+  ],
+  "family": "polyalphabetic",
+  "keywords": [
+    "bifide",
+    "delastelle",
+    "polyalphabetique",
+    "fractionnement",
+    "grille-5x5",
+    "carre-coordonnees",
+    "coordonnees"
+  ],
+  "label": "Bifide (Delastelle)",
+  "shortDesc": "Carré de Polybe 5×5 avec fractionnement par période",
+  "category": "crypted_message",
+  "accentColor": "#4C1D95",
+  "supportsDecode": true,
+  "order": 13,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

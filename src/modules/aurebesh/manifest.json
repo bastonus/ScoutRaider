@@ -1,0 +1,147 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "aurebesh",
+  "name": "Aurebesh (Star Wars)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "Freeware / Fan Font (Neale Davidson, 2013–2014)",
+  "description": "Système d’écriture galactique Aurebesh (Star Wars) avec 26 lettres de base, chiffres 0–9, ponctuation et 8 digrammes canoniques (AE, CH, EO, KH, NG, OO, SH, TH), décliné en variantes Standard et Condensée (SVG vectoriel + 8 polices OTF).",
+  "data_capability": "symbolic_visual",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "entrypoint": "index.ts",
+  "pedagogy": {
+    "recommended_levels": [
+      "louveteaux",
+      "seconde_classe"
+    ],
+    "difficulty_weight": 1.7,
+    "rules_explanation": "Chaque lettre A–Z et chiffre 0–9 correspond à un caractère Aurebesh (Aurek, Besh, Cresh…). En mode digrammes, les 8 paires AE, CH, EO, KH, NG, OO, SH et TH utilisent un glyphe unique dédié."
+  },
+  "assets": [
+    "fonts/Aurebesh.otf",
+    "fonts/Aurebesh-Bold.otf",
+    "fonts/Aurebesh-Italic.otf",
+    "fonts/Aurebesh-BoldItalic.otf",
+    "fonts/AurebeshCondensed.otf",
+    "fonts/AurebeshCondensed-Bold.otf",
+    "fonts/AurebeshCondensed-Italic.otf",
+    "fonts/AurebeshCondensed-BoldItalic.otf"
+  ],
+  "family": "symbolic",
+  "keywords": [
+    "star-wars",
+    "aurebesh",
+    "digrammes",
+    "sci-fi",
+    "alphabet-fictif",
+    "ludique",
+    "police",
+    "svg"
+  ],
+  "label": "Aurebesh (Star Wars)",
+  "shortDesc": "Alphabet galactique Star Wars (A–Z, 0–9, 8 digrammes · SVG + polices Standard & Condensed)",
+  "category": "crypted_message",
+  "accentColor": "#0284C7",
+  "fontClass": "font-aurebesh",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "defaultAnnexeId": "aurebesh",
+  "order": 52,
+  "fontFaces": [
+    {
+      "family": "Aurebesh",
+      "weight": 400,
+      "style": "normal",
+      "sources": [
+        {
+          "file": "fonts/Aurebesh.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "Aurebesh",
+      "weight": 700,
+      "style": "normal",
+      "sources": [
+        {
+          "file": "fonts/Aurebesh-Bold.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "Aurebesh",
+      "weight": 400,
+      "style": "italic",
+      "sources": [
+        {
+          "file": "fonts/Aurebesh-Italic.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "Aurebesh",
+      "weight": 700,
+      "style": "italic",
+      "sources": [
+        {
+          "file": "fonts/Aurebesh-BoldItalic.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "Aurebesh Condensed",
+      "weight": 400,
+      "style": "normal",
+      "sources": [
+        {
+          "file": "fonts/AurebeshCondensed.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "Aurebesh Condensed",
+      "weight": 700,
+      "style": "normal",
+      "sources": [
+        {
+          "file": "fonts/AurebeshCondensed-Bold.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "Aurebesh Condensed",
+      "weight": 400,
+      "style": "italic",
+      "sources": [
+        {
+          "file": "fonts/AurebeshCondensed-Italic.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "Aurebesh Condensed",
+      "weight": 700,
+      "style": "italic",
+      "sources": [
+        {
+          "file": "fonts/AurebeshCondensed-BoldItalic.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

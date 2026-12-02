@@ -1,0 +1,37 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "sceau_templiers",
+  "name": "Sceau des Templiers (variante Pigpen)",
+  "version": "2.3.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Variante Pigpen des Templiers : trois grilles 2×3 (neutre, cercle ○, triangle △), croix S–V et symboles W–Z (· / Z / α).",
+  "data_capability": "symbolic_visual",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "entrypoint": "index.ts",
+  "family": "symbolic",
+  "keywords": [
+    "templiers",
+    "pigpen",
+    "croix",
+    "grille",
+    "geometrique",
+    "esoterique",
+    "ordre-historique",
+    "symbolique",
+    "svg"
+  ],
+  "label": "Sceau des Templiers (Pigpen)",
+  "shortDesc": "Grilles 2×3 (○ / △), croix S–V et symboles W–Z / α (SVG)",
+  "category": "crypted_message",
+  "accentColor": "#991B1B",
+  "supportsDecode": true,
+  "order": 28,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "schemas"
+}

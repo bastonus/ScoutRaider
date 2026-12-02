@@ -1,0 +1,45 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "chiffre_multiplication_nombres_premiers",
+  "name": "Multiplication Nombres Premiers",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Encodage de lettres et mots par produits de nombres premiers (Gödel).",
+  "data_capability": "alphanumeric",
+  "cipherNature": "algorithmic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphanumeric",
+    "algorithmic",
+    "classic"
+  ],
+  "family": "substitution",
+  "keywords": [
+    "nombres-premiers",
+    "mathematique",
+    "godel",
+    "numerique",
+    "substitution"
+  ],
+  "label": "Multiplication Nombres Premiers",
+  "shortDesc": "Encodage de lettres et mots par produits de nombres premiers (Gödel)",
+  "category": "crypted_message",
+  "accentColor": "#1E40AF",
+  "supportsDecode": true,
+  "order": 221,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all",
+  "links": [
+    {
+      "label": "Outil · dCode",
+      "url": "https://www.dcode.fr/chiffre-multiplication-nombres-premiers"
+    }
+  ]
+}

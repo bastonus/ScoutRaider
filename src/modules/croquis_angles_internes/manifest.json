@@ -1,0 +1,36 @@
+{
+  "id": "croquis_angles_internes",
+  "name": "Croquis par angles internes",
+  "version": "1.0.0",
+  "category": "ign_map",
+  "family": "cartography",
+  "cipherNature": "algorithmic",
+  "data_capability": "map_path",
+  "render_type": "svg",
+  "svgWordSplittable": false,
+  "pedagogy": {
+    "era": "Topographie · Cheminement sans nord magnétique",
+    "origin": "Polygone ouvert par déflexions relatives Gauche / Droite",
+    "rules_explanation": "Saisissez chaque tronçon par sa déflexion relative et sa distance (ex. 0° 200m ; D90 150m ; G45 120m). Le module calcule les caps cumulés depuis le cap initial, les coordonnées (X, Y) et le vecteur de retour.",
+    "recommended_levels": [
+      "premiere_classe",
+      "raider"
+    ]
+  },
+  "keywords": [
+    "angles",
+    "polygone",
+    "itineraire",
+    "orientation",
+    "topographie",
+    "svg"
+  ],
+  "label": "Croquis par angles internes",
+  "shortDesc": "Cheminement polygonal ouvert par déflexions Gauche/Droite sans boussole",
+  "sampleClear": "0° 200m ; D90 150m ; G45 120m ; D60 180m",
+  "accentColor": "#0F766E",
+  "supportsDecode": true,
+  "order": 82,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all"
+}

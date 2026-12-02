@@ -1,0 +1,64 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "hylian_botw",
+  "name": "Hylian (ALBW / Breath of the Wild)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "Fan Font (Plaguelily 2020 — Nintendo)",
+  "description": "Sixième écriture hylienne officielle, commune à A Link Between Worlds, Tri Force Heroes, Breath of the Wild et Tears of the Kingdom. Inclut les 26 lettres A–Z en vectoriel SVG et en police TTF.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "entrypoint": "index.ts",
+  "pedagogy": {
+    "recommended_levels": [
+      "louveteaux",
+      "seconde_classe",
+      "premiere_classe"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Substitution directe des 26 lettres A–Z vers le sixième alphabet hylien (ALBW / BotW / TotK), caractérisé par des traits angulaires et pointes acérées."
+  },
+  "assets": [
+    "fonts/AlbwBotwHylian-Regular.ttf"
+  ],
+  "family": "symbolic",
+  "keywords": [
+    "zelda",
+    "hylian",
+    "hylien",
+    "botw",
+    "albw",
+    "jeu-video",
+    "alphabet-fictif",
+    "ludique",
+    "police",
+    "svg"
+  ],
+  "label": "Hylian (ALBW / BotW)",
+  "shortDesc": "6e alphabet hylien (ALBW, Breath of the Wild, TotK) en SVG & TTF (A–Z)",
+  "category": "crypted_message",
+  "accentColor": "#15803D",
+  "fontClass": "font-hylian-botw",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "defaultAnnexeId": "hylian_botw",
+  "order": 83,
+  "fontFaces": [
+    {
+      "family": "AlbwBotwHylian",
+      "sources": [
+        {
+          "file": "fonts/AlbwBotwHylian-Regular.ttf",
+          "format": "truetype"
+        }
+      ]
+    }
+  ],
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

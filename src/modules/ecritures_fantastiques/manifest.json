@@ -1,0 +1,110 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "ecritures_fantastiques",
+  "name": "Écritures Fantastiques (Eladrin / Gargish / Greywolf…)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "Freeware / Fantasy Fonts",
+  "description": "Collection d'alphabets imaginaires et fantastiques (Eladrin, Gargish d'Ultima, Greywolf Glyphs, Ahlaholika et Lassus) pour A–Z et 0–9.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "symbolic",
+  "keywords": [
+    "fantasy",
+    "imaginaire",
+    "rpg",
+    "alphabet-fictif",
+    "police",
+    "ludique"
+  ],
+  "label": "Écritures Fantastiques",
+  "shortDesc": "Alphabets imaginaires A–Z & 0–9 (5 polices : Eladrin, Gargish, Greywolf, Ahlaholika, Lassus)",
+  "category": "crypted_message",
+  "accentColor": "#059669",
+  "fontClass": "font-fantastique-eladrin",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "annexeIncludeDigits": true,
+  "order": 138,
+  "assets": [
+    "fonts/Eladrin.ttf",
+    "fonts/GargishBoldItalic.otf",
+    "fonts/GreywolfGlyphs.ttf",
+    "fonts/AhlaholikaUjoPalo.ttf",
+    "fonts/Lassus.ttf"
+  ],
+  "fontFaces": [
+    {
+      "family": "EladrinScript",
+      "className": "font-fantastique-eladrin",
+      "css": "font-family: 'EladrinScript', sans-serif; font-size: 1.45em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/Eladrin.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "GargishBoldItalic",
+      "className": "font-fantastique-gargish",
+      "css": "font-family: 'GargishBoldItalic', sans-serif; font-size: 1.45em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/GargishBoldItalic.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "GreywolfGlyphs",
+      "className": "font-fantastique-greywolf",
+      "css": "font-family: 'GreywolfGlyphs', sans-serif; font-size: 1.45em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/GreywolfGlyphs.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "AhlaholikaUjoPalo",
+      "className": "font-fantastique-ahlaholika",
+      "css": "font-family: 'AhlaholikaUjoPalo', sans-serif; font-size: 1.45em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/AhlaholikaUjoPalo.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "LassusScript",
+      "className": "font-fantastique-lassus",
+      "css": "font-family: 'LassusScript', sans-serif; font-size: 1.45em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/Lassus.ttf",
+          "format": "truetype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "louveteaux",
+      "seconde_classe",
+      "premiere_classe"
+    ],
+    "difficulty_weight": 1.4,
+    "rules_explanation": "Substitution directe A–Z et 0–9 vers l'une des 5 écritures fantastiques disponibles dans les paramètres."
+  }
+}

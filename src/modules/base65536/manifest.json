@@ -1,0 +1,47 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "encodage_base65536",
+  "name": "Base65536",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "conversion bidirectionnelle Base65536.",
+  "data_capability": "alphanumeric",
+  "cipherNature": "algorithmic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphanumeric",
+    "algorithmic",
+    "info"
+  ],
+  "family": "encoding",
+  "keywords": [
+    "base65536",
+    "unicode",
+    "octets",
+    "transport",
+    "encodage",
+    "informatique"
+  ],
+  "label": "Base65536",
+  "shortDesc": "Encodage très haute densité sur 65 536 caractères Unicode (2 octets/signe)",
+  "category": "crypted_message",
+  "accentColor": "#0F766E",
+  "supportsDecode": true,
+  "order": 363,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all",
+  "links": [
+    {
+      "label": "Outil · dCode",
+      "url": "https://www.dcode.fr/encodage-base65536"
+    }
+  ],
+  "hasSettings": false
+}

@@ -1,0 +1,47 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "coordonnees_clavier",
+  "name": "Coordonnées des Touches de Clavier",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "conversion bidirectionnelle Coordonnées des Touches de Clavier.",
+  "data_capability": "alphanumeric",
+  "cipherNature": "algorithmic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphanumeric",
+    "algorithmic",
+    "info"
+  ],
+  "family": "encoding",
+  "keywords": [
+    "clavier",
+    "azerty",
+    "qwerty",
+    "coordonnees",
+    "grille",
+    "informatique"
+  ],
+  "label": "Coordonnées des Touches de Clavier",
+  "shortDesc": "Encodage des touches par coordonnées (rangée, colonne) sur clavier",
+  "category": "crypted_message",
+  "accentColor": "#0F766E",
+  "supportsDecode": true,
+  "order": 365,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all",
+  "links": [
+    {
+      "label": "Outil · dCode",
+      "url": "https://www.dcode.fr/coordonnees-clavier"
+    }
+  ],
+  "hasSettings": true
+}

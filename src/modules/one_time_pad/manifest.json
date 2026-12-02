@@ -1,0 +1,29 @@
+{
+  "id": "one_time_pad",
+  "name": "Masque jetable (Vernam / One-Time Pad)",
+  "version": "1.0.0",
+  "category": "crypted_message",
+  "family": "polyalphabetic",
+  "data_capability": "alphabetic",
+  "render_type": "text",
+  "pedagogy_levels": [
+    "premiere_classe",
+    "raider"
+  ],
+  "keywords": [
+    "vernam",
+    "masque-jetable",
+    "modulo-26",
+    "cle-longue",
+    "polyalphabetique",
+    "otp",
+    "militaire"
+  ],
+  "label": "Masque jetable (Vernam mod 26)",
+  "shortDesc": "Addition modulo 26 caractère par caractère avec clé longue",
+  "accentColor": "#1E293B",
+  "supportsDecode": true,
+  "order": 69,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all"
+}

@@ -1,0 +1,46 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "code_clavier_telephone",
+  "name": "Clavier de Téléphone",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "conversion bidirectionnelle Code de Clavier de Téléphone.",
+  "data_capability": "alphanumeric",
+  "cipherNature": "algorithmic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphanumeric",
+    "algorithmic",
+    "info"
+  ],
+  "family": "encoding",
+  "keywords": [
+    "clavier",
+    "t9",
+    "numerique",
+    "substitution-chiffres",
+    "encodage"
+  ],
+  "label": "Clavier de Téléphone",
+  "shortDesc": "Conversion lettres ↔ touches numériques 2–9 d’un clavier téléphonique",
+  "category": "crypted_message",
+  "accentColor": "#0F766E",
+  "supportsDecode": true,
+  "order": 326,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all",
+  "links": [
+    {
+      "label": "Outil · dCode",
+      "url": "https://www.dcode.fr/code-clavier-telephone"
+    }
+  ],
+  "hasSettings": false
+}

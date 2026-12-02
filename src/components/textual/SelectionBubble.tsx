@@ -11,7 +11,9 @@ import {
     Bold, Italic, Underline, Code, Link, Type, Lock, ChevronRight,
     Compass, Palette, RefreshCw, Unlink, RotateCcw, SlidersHorizontal, AlignLeft, Check
 } from 'lucide-react';
-import { getTransformableCommands, getCryptoCommands, type EditorCommandDef } from './editorCommands';
+import { getTransformableCommands, type EditorCommandDef } from './editorCommands';
+import { CipherPickerSubmenu } from '../ui/ContextMenuLibrary';
+import type { ImplementedModuleId } from '../../logic/ModuleEngine';
 import { themeManager } from '../../logic/ThemeManager';
 import type { ModuleId, NavLanguage } from '../../logic/types';
 
@@ -72,7 +74,6 @@ export default function SelectionBubble({
     const [activeSubmenu, setActiveSubmenu] = useState<'crypto' | 'type' | 'color' | 'guidance' | 'theme' | 'align' | null>(null);
     const bubbleRef = useRef<HTMLDivElement>(null);
 
-    const cryptoCommands = getCryptoCommands(Boolean(blockContext?.isComputed));
     const textTypeCommands = getTransformableCommands().filter(c => c.group === 'Texte');
     const availableThemeIds = blockContext?.themeIds && blockContext.themeIds.length > 0
         ? blockContext.themeIds
@@ -191,7 +192,12 @@ export default function SelectionBubble({
             ref={bubbleRef}
             role="menu"
             aria-label="Actions sur le texte sélectionné"
-            onMouseDown={(e) => e.preventDefault()} // Préserve la sélection
+            onMouseDown={(e) => {
+                // Préserve la sélection sauf si l'utilisateur clique dans le champ de recherche du sélecteur de code
+                if ((e.target as HTMLElement | null)?.tagName !== 'INPUT') {
+                    e.preventDefault();
+                }
+            }}
             style={{
                 position: 'fixed',
                 left,
@@ -231,35 +237,23 @@ export default function SelectionBubble({
                     <ChevronRight size={14} color="var(--text-dim)" />
                 </button>
                 {activeSubmenu === 'crypto' && (
-                    <div role="menu" aria-label="Choisir un code" style={submenuStyle}>
-                        {cryptoCommands.map(cmd => {
-                            const isCurrent = Boolean(blockContext?.moduleId && cmd.config?.cipher === blockContext.moduleId);
-                            return (
-                                <button
-                                    key={cmd.id}
-                                    role="menuitem"
-                                    type="button"
-                                    onClick={() => {
-                                        onTransformBlock(cmd);
-                                        setActiveSubmenu(null);
-                                    }}
-                                    style={{
-                                        display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%',
-                                        padding: '6px 8px', border: 'none', borderRadius: '6px',
-                                        background: isCurrent ? 'rgba(59, 130, 246, 0.12)' : 'transparent',
-                                        color: isCurrent ? 'var(--accent-hover)' : 'var(--text-primary)',
-                                        fontWeight: isCurrent ? 600 : 400,
-                                        fontSize: '12.5px', textAlign: 'left', cursor: 'pointer',
-                                    }}
-                                    onMouseEnter={e => (e.currentTarget.style.background = isCurrent ? 'rgba(59, 130, 246, 0.18)' : 'var(--bg-hover)')}
-                                    onMouseLeave={e => (e.currentTarget.style.background = isCurrent ? 'rgba(59, 130, 246, 0.12)' : 'transparent')}
-                                >
-                                    <span>{cmd.label}</span>
-                                    {isCurrent && <Check size={13} />}
-                                </button>
-                            );
-                        })}
-                    </div>
+                    <CipherPickerSubmenu
+                        placement="side"
+                        openLeft={left + menuWidth + 280 > window.innerWidth}
+                        currentCipher={blockContext?.moduleId as ImplementedModuleId | undefined}
+                        onSelectCipher={(cId) => {
+                            onTransformBlock({
+                                id: `cipher_${cId}`,
+                                label: cId,
+                                description: '',
+                                group: 'Chiffrement',
+                                keywords: [],
+                                blockType: 'crypto_block',
+                                config: { cipher: cId as ModuleId },
+                            });
+                            setActiveSubmenu(null);
+                        }}
+                    />
                 )}
             </div>
 

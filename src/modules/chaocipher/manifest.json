@@ -1,0 +1,48 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "chiffre_chaocipher",
+  "name": "Chaocipher",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Substitution dynamique à deux disques alphabétiques rotatifs (J. F. Byrne).",
+  "data_capability": "alphabetic",
+  "cipherNature": "algorithmic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphabetic",
+    "algorithmic",
+    "classic"
+  ],
+  "family": "polyalphabetic",
+  "keywords": [
+    "chaocipher",
+    "rotor",
+    "disque-chiffrant",
+    "polyalphabetique",
+    "dynamique",
+    "substitution",
+    "historique"
+  ],
+  "label": "Chaocipher",
+  "shortDesc": "Substitution dynamique à deux disques alphabétiques rotatifs (J. F. Byrne)",
+  "category": "crypted_message",
+  "accentColor": "#1E40AF",
+  "supportsDecode": true,
+  "order": 208,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all",
+  "links": [
+    {
+      "label": "Outil · dCode",
+      "url": "https://www.dcode.fr/chiffre-chaocipher"
+    }
+  ],
+  "hasSettings": true
+}

@@ -1,0 +1,36 @@
+{
+  "id": "arbre_decision",
+  "name": "Arbre de décision",
+  "version": "1.0.0",
+  "category": "ign_map",
+  "family": "cartography",
+  "cipherNature": "algorithmic",
+  "data_capability": "alphabetic",
+  "render_type": "svg",
+  "svgWordSplittable": false,
+  "pedagogy": {
+    "era": "Piste & logique · Embranchements conditionnels",
+    "origin": "Arbre binaire d’orientation Gauche / Droite ou questions Oui / Non",
+    "rules_explanation": "Encode un texte en chemins d’embranchements binaires G/D sur 5 niveaux (arbre à 32 feuilles), ou met en forme des règles conditionnelles « Question ? -> O: Voie A | N: Voie B » avec schéma vectoriel SVG.",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe"
+    ]
+  },
+  "keywords": [
+    "arbre",
+    "decision",
+    "logique",
+    "binaire",
+    "piste",
+    "jeu-de-piste"
+  ],
+  "label": "Arbre de décision",
+  "shortDesc": "Parcours conditionnel Oui/Non ou codage binaire Gauche/Droite avec arbre SVG",
+  "sampleClear": "Pont intact ? -> O: Sentier Nord | N: Gué Est",
+  "accentColor": "#059669",
+  "supportsDecode": true,
+  "order": 88,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all"
+}

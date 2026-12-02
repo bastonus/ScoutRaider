@@ -1,0 +1,65 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "hanifi_rohingya",
+  "name": "Hanifi Rohingya",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Alphabet cursif de Maulana Hanif (1980s) (𐴀–𐴹) & chiffres. Inclut mode réversible 1:1 et transcription phonétique avec chiffres natifs.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "alphabet",
+    "asie-sud-est",
+    "asie",
+    "unicode",
+    "historique"
+  ],
+  "label": "Hanifi Rohingya",
+  "shortDesc": "Alphabet cursif de Maulana Hanif (1980s) (𐴀–𐴹) & chiffres",
+  "category": "crypted_message",
+  "accentColor": "#0369A1",
+  "fontClass": "font-noto-hanifi-rohingya-default",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "annexeIncludeDigits": true,
+  "sampleClear": "SCOUT RAIDER",
+  "order": 255,
+  "assets": [
+    "fonts/NotoSansHanifiRohingya-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansHanifiRohingya_hanifi_rohingya_0",
+      "className": "font-noto-hanifi-rohingya-default",
+      "css": "font-family: 'SR_NotoSansHanifiRohingya_hanifi_rohingya_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansHanifiRohingya-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "1980s · Arakan",
+    "origin": "Arakan",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Alphabet cursif de Maulana Hanif (1980s) (𐴀–𐴹) & chiffres. Inclut mode réversible 1:1 et transcription phonétique avec chiffres natifs."
+  }
+}

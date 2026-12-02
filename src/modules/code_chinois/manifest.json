@@ -1,0 +1,47 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "code_chinois",
+  "name": "Code Chinois / Samouraï",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Code Chinois (classique) et variante Samouraï (Scouts du Canada) par croisillons de barres (6 voyelles A E I O U Y × 20 consonnes), écriture en ligne par défaut, rotation globale -90° optionnelle et chiffres optionnels 0–9 cerclés.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "entrypoint": "index.ts",
+  "pedagogy": {
+    "recommended_levels": [
+      "louveteaux",
+      "seconde_classe",
+      "premiere_classe"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "En version classique, les barres horizontales donnent la voyelle (1=A, 2=E, 3=I, 4=O, 5=U, 6=Y) et les verticales comptent les consonnes suivantes (0 à 5). En variante Samouraï, les sens sont inversés (verticales = voyelles, horizontales = consonnes). Écriture en ligne par défaut, avec rotation globale optionnelle de -90°."
+  },
+  "family": "symbolic",
+  "keywords": [
+    "code-chinois",
+    "samourai",
+    "croisillons",
+    "batons",
+    "voyelles",
+    "consonnes",
+    "scout-classique",
+    "symbolique",
+    "svg"
+  ],
+  "label": "Code Chinois / Samouraï",
+  "shortDesc": "Croisillons de barres (voyelles A E I O U Y × consonnes), rotation -90° et chiffres optionnels",
+  "category": "crypted_message",
+  "accentColor": "#B91C1C",
+  "supportsDecode": true,
+  "defaultAnnexeId": "code_chinois",
+  "order": 19,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

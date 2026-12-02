@@ -9,17 +9,40 @@
   "license": "MIT",
   "description": "Cartouche cartographique général de synthèse du raid avec tracé global, points de contrôle numérotés, rose des vents et coordonnées d'urgence.",
   "data_capability": "map_overview",
-  "supported_inputs": ["full_itinerary_track", "waypoints"],
+  "supported_inputs": [
+    "full_itinerary_track",
+    "waypoints"
+  ],
   "render_type": "map",
   "entrypoint": "index.ts",
   "pedagogy": {
-    "recommended_levels": ["louveteaux", "seconde_classe", "premiere_classe", "raider"],
-    "difficulty_weight": 1.0
+    "recommended_levels": [
+      "louveteaux",
+      "seconde_classe",
+      "premiere_classe",
+      "raider"
+    ],
+    "difficulty_weight": 1
   },
   "constraints": {
-    "min_distance_m": 0.0,
+    "min_distance_m": 0,
     "max_distance_m": null,
-    "max_proportion": 0.20,
+    "max_proportion": 0.2,
     "allow_consecutive": false
-  }
+  },
+  "family": "cartography",
+  "keywords": [
+    "topographie",
+    "carte",
+    "securite",
+    "orientation",
+    "echelle",
+    "terrain"
+  ],
+  "label": "Aperçu Synoptique Carte",
+  "shortDesc": "Cartouche de sécurité, rose des vents et échelle",
+  "category": "ign_map",
+  "accentColor": "#15803D",
+  "order": 55,
+  "annexeVisibility": "none"
 }

@@ -1,0 +1,64 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "nag_mundari",
+  "name": "Nag Mundari (Mundari Bani)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Alphabet de Rohidas Singh Nag pour le mundari (𞓐–𞓹) & chiffres. Inclut mode réversible 1:1 et transcription phonétique avec chiffres natifs.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "alphabet",
+    "inde",
+    "unicode",
+    "historique"
+  ],
+  "label": "Nag Mundari",
+  "shortDesc": "Alphabet de Rohidas Singh Nag pour le mundari (𞓐–𞓹) & chiffres",
+  "category": "crypted_message",
+  "accentColor": "#6D28D9",
+  "fontClass": "font-noto-nag-mundari-default",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "annexeIncludeDigits": true,
+  "sampleClear": "SCOUT RAIDER",
+  "order": 256,
+  "assets": [
+    "fonts/NotoSansNagMundari-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansNagMundari_nag_mundari_0",
+      "className": "font-noto-nag-mundari-default",
+      "css": "font-family: 'SR_NotoSansNagMundari_nag_mundari_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansNagMundari-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "1950s · Jharkhand",
+    "origin": "Jharkhand",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Alphabet de Rohidas Singh Nag pour le mundari (𞓐–𞓹) & chiffres. Inclut mode réversible 1:1 et transcription phonétique avec chiffres natifs."
+  }
+}

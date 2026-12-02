@@ -1,0 +1,40 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "a1z26",
+  "name": "A1Z26 (lettres ↔ numéros)",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Conversion alphabétique directe A=1, B=2, ..., Z=26.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphanumeric",
+    "a1z26"
+  ],
+  "family": "numeric",
+  "keywords": [
+    "a1z26",
+    "rang-alphabetique",
+    "numerique",
+    "chiffres",
+    "substitution-chiffres",
+    "alphanumerique",
+    "scout-classique",
+    "reversible"
+  ],
+  "label": "A1Z26 (lettres ↔ numéros)",
+  "shortDesc": "Rang alphabétique A=1..Z=26 avec séparation des mots",
+  "category": "crypted_message",
+  "accentColor": "#0F766E",
+  "supportsDecode": true,
+  "order": 16,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all"
+}

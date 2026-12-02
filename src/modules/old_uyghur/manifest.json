@@ -1,0 +1,64 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "old_uyghur",
+  "name": "Ouïghour Ancien",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Alphabet utilisé dans l’administration de Gengis Khan et des oasis de Kachgar et Tourfan.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "alphabet",
+    "mongolie",
+    "asie",
+    "route-de-la-soie",
+    "historique"
+  ],
+  "label": "Ouïghour Ancien",
+  "shortDesc": "Écriture de chancellerie des khanats turco-mongols (𐽰–𐾉)",
+  "category": "crypted_message",
+  "accentColor": "#0E7490",
+  "fontClass": "font-noto-old-uyghur-noto-old-uyghur",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 174,
+  "assets": [
+    "fonts/NotoSerifOldUyghur-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSerifOldUyghur_old_uyghur_0",
+      "className": "font-noto-old-uyghur-noto-old-uyghur",
+      "css": "font-family: 'SR_NotoSerifOldUyghur_old_uyghur_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSerifOldUyghur-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "VIIIe–XVIIe s. · Asie centrale",
+    "origin": "Royaumes ouïghours & Empire mongol",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Alphabet utilisé dans l’administration de Gengis Khan et des oasis de Kachgar et Tourfan."
+  }
+}

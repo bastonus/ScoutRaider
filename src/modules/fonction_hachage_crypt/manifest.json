@@ -1,0 +1,47 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "fonction_hachage_crypt",
+  "name": "Hachage avec Crypt()",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "conversion bidirectionnelle Hachage avec Crypt().",
+  "data_capability": "alphanumeric",
+  "cipherNature": "algorithmic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphanumeric",
+    "algorithmic",
+    "info"
+  ],
+  "family": "encoding",
+  "keywords": [
+    "hachage",
+    "crypt",
+    "empreinte",
+    "cryptographie",
+    "securite",
+    "informatique"
+  ],
+  "label": "Hachage avec Crypt()",
+  "shortDesc": "Empreinte UNIX crypt() avec sel cryptographique",
+  "category": "crypted_message",
+  "accentColor": "#0F766E",
+  "supportsDecode": false,
+  "order": 373,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all",
+  "links": [
+    {
+      "label": "Outil · dCode",
+      "url": "https://www.dcode.fr/fonction-hachage-crypt"
+    }
+  ],
+  "hasSettings": true
+}

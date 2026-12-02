@@ -1,0 +1,47 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "codes_meteo_wetterkurzschlussel",
+  "name": "Wetterkurzschlussel",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Wetterkurzschlussel selon la spécification classique référencée sur dCode.",
+  "data_capability": "alphabetic",
+  "cipherNature": "algorithmic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphabetic",
+    "algorithmic",
+    "classic"
+  ],
+  "family": "substitution",
+  "keywords": [
+    "wetterkurzschlussel",
+    "meteo",
+    "enigma",
+    "militaire",
+    "lexique",
+    "historique"
+  ],
+  "label": "Wetterkurzschlussel",
+  "shortDesc": "Abréviations météorologiques chiffrées Wetterkurzschlüssel (Kriegsmarine)",
+  "category": "crypted_message",
+  "accentColor": "#1E40AF",
+  "supportsDecode": false,
+  "order": 361,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all",
+  "links": [
+    {
+      "label": "Outil · dCode",
+      "url": "https://www.dcode.fr/codes-meteo-wetterkurzschlussel"
+    }
+  ],
+  "hasSettings": true
+}

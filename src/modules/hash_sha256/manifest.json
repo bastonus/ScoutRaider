@@ -1,0 +1,48 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "hash_sha256",
+  "name": "SHA-256",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "conversion bidirectionnelle SHA-256.",
+  "data_capability": "alphanumeric",
+  "cipherNature": "algorithmic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphanumeric",
+    "algorithmic",
+    "info"
+  ],
+  "family": "encoding",
+  "keywords": [
+    "hachage",
+    "sha-256",
+    "empreinte",
+    "cryptographie",
+    "securite",
+    "octets",
+    "informatique"
+  ],
+  "label": "SHA-256",
+  "shortDesc": "Empreinte cryptographique 256 bits SHA-256 (famille SHA-2)",
+  "category": "crypted_message",
+  "accentColor": "#0F766E",
+  "supportsDecode": false,
+  "order": 381,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all",
+  "links": [
+    {
+      "label": "Outil · dCode",
+      "url": "https://www.dcode.fr/hash-sha256"
+    }
+  ],
+  "hasSettings": false
+}

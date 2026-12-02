@@ -1,0 +1,50 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "braille",
+  "name": "Alphabet Braille",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Cellules Unicode Braille à 6 points (⠁–⠿) avec accents français et préfixe chiffres.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "encoding",
+  "keywords": [
+    "braille",
+    "tactile",
+    "points-relief",
+    "signalisation",
+    "unicode",
+    "francais",
+    "encodage"
+  ],
+  "label": "Alphabet Braille",
+  "shortDesc": "Braille Unicode (⠁–⠿) : préfixe ⠼/⠰, chiffres et accents français",
+  "category": "crypted_message",
+  "accentColor": "#1D4ED8",
+  "fontClass": "font-braille",
+  "supportsDecode": true,
+  "order": 37,
+  "assets": [
+    "fonts/NotoSansSymbols2-Regular.ttf"
+  ],
+  "fontFaces": [
+    {
+      "family": "Noto Sans Symbols 2",
+      "sources": [
+        {
+          "file": "fonts/NotoSansSymbols2-Regular.ttf",
+          "format": "truetype"
+        }
+      ]
+    }
+  ],
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

@@ -1,0 +1,29 @@
+{
+  "id": "null_cipher",
+  "name": "Acrostiche (Stéganographie par mots)",
+  "version": "1.0.0",
+  "category": "crypted_message",
+  "family": "polyalphabetic",
+  "data_capability": "alphabetic",
+  "render_type": "text",
+  "pedagogy_levels": [
+    "seconde_classe",
+    "premiere_classe",
+    "raider"
+  ],
+  "keywords": [
+    "acrostiche",
+    "mots-porteurs",
+    "dissimulation",
+    "position-lettre",
+    "steganographie",
+    "historique"
+  ],
+  "label": "Acrostiche (Nul)",
+  "shortDesc": "Dissimule le message dans la 1re à 4e lettre de mots porteurs",
+  "accentColor": "#4D7C0F",
+  "supportsDecode": true,
+  "order": 68,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all"
+}

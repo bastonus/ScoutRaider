@@ -1,0 +1,79 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "meroitique",
+  "name": "Hiéroglyphes méroïtiques",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "OFL-1.1",
+  "description": "Écriture méroïtique (Nubie antique) en hiéroglyphes (𐦀–𐦙) ou cursive (𐦠–𐦽) avec Noto Sans Meroitic.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "hieroglyphes",
+    "afrique",
+    "egypte",
+    "antique",
+    "unicode",
+    "police"
+  ],
+  "label": "Méroïtique (Hiéroglyphes & Cursive)",
+  "shortDesc": "Écriture méroïtique (Noto Unicode hiéroglyphes/cursive & Meroitic Demotic)",
+  "category": "crypted_message",
+  "accentColor": "#B45309",
+  "fontClass": "font-meroitique",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "order": 119,
+  "assets": [
+    "fonts/NotoSansMeroitic-Regular.ttf",
+    "fonts/MeroiticDemotic.ttf"
+  ],
+  "fontFaces": [
+    {
+      "family": "NotoSansMeroitic",
+      "className": "font-meroitique",
+      "css": "font-family: 'NotoSansMeroitic', sans-serif; font-size: 1.55em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansMeroitic-Regular.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "MeroiticDemotic",
+      "className": "font-meroitique-demotic",
+      "css": "font-family: 'MeroiticDemotic', sans-serif; font-size: 1.55em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/MeroiticDemotic.ttf",
+          "format": "truetype"
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "label": "GeocachingInfo",
+      "url": "https://geocachinginfo.nl/meroitische-hierogliefen/"
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.8,
+    "rules_explanation": "Substitution bijective des 26 lettres latines A–Z vers l'alphabet méroïtique hiéroglyphique (U+10980..U+10999), cursif (U+109A0..U+109BD) ou démotique."
+  },
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

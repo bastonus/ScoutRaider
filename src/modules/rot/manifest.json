@@ -1,0 +1,49 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "chiffre_rot",
+  "name": "ROT (Rotation)",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Rotation alphabétique paramétrable de 1 à 25 crans (famille César).",
+  "data_capability": "alphabetic",
+  "cipherNature": "algorithmic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphabetic",
+    "algorithmic",
+    "classic"
+  ],
+  "family": "substitution",
+  "keywords": [
+    "rot",
+    "cesar",
+    "decalage",
+    "decalage-alphabetique",
+    "substitution",
+    "monoalphabetique",
+    "cle-numerique",
+    "reversible"
+  ],
+  "label": "ROT (Rotation)",
+  "shortDesc": "Rotation alphabétique paramétrable de 1 à 25 crans (famille César)",
+  "category": "crypted_message",
+  "accentColor": "#1E40AF",
+  "supportsDecode": true,
+  "order": 231,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all",
+  "links": [
+    {
+      "label": "Outil · dCode",
+      "url": "https://www.dcode.fr/chiffre-rot"
+    }
+  ],
+  "hasSettings": true
+}

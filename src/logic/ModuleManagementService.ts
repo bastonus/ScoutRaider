@@ -4,6 +4,8 @@
  * les modules système et les modules personnalisés (privés ou publics).
  */
 
+import { IMPLEMENTED_MODULES, getDiscoveredManifest } from './ModuleEngine';
+
 export interface ManagedModule {
   id: string;
   name: string;
@@ -249,7 +251,9 @@ export class ModuleManagementService {
 
     // Merge: custom overrides builtins if same ID
     const merged: ManagedModule[] = [];
+    const seenIds = new Set<string>();
     for (const b of BUILTIN_MANAGED_MODULES) {
+      seenIds.add(b.id);
       const s3Url = b.s3_url || `https://s3-scoutraider.silverhorse.fr/scoutraider-assets/modules/${b.id}-${b.version}.zip`;
       if (customMap.has(b.id)) {
         const customItem = customMap.get(b.id)!;
@@ -262,6 +266,41 @@ export class ModuleManagementService {
       } else {
         merged.push({
           ...b,
+          s3_url: s3Url,
+          is_s3_synced: true
+        });
+      }
+    }
+
+    // Add all dynamically discovered v2 modules from ModuleEngine (395+ ciphers, graphic, cartography)
+    for (const mod of IMPLEMENTED_MODULES) {
+      if (seenIds.has(mod.id)) continue;
+      seenIds.add(mod.id);
+      const manifest = getDiscoveredManifest(mod.id);
+      const s3Url = `https://s3-scoutraider.silverhorse.fr/scoutraider-assets/modules/${mod.id}-2.0.0.zip`;
+      if (customMap.has(mod.id)) {
+        const customItem = customMap.get(mod.id)!;
+        merged.push({
+          ...customItem,
+          s3_url: customItem.s3_url || s3Url,
+          is_s3_synced: customItem.is_s3_synced ?? true
+        });
+        customMap.delete(mod.id);
+      } else {
+        merged.push({
+          id: mod.id,
+          name: mod.label,
+          version: String(manifest?.version || '2.0.0'),
+          author: String(manifest?.author || 'ScoutRaider Core Team'),
+          resource_type: 'crypto_module',
+          data_capability: mod.dataCapability,
+          description: mod.shortDesc || String(manifest?.description || ''),
+          is_public: true,
+          is_builtin: true,
+          tags: Array.isArray(manifest?.keywords) ? manifest.keywords.map(String) : [mod.category],
+          manifest,
+          color: mod.accentColor,
+          badge: mod.category === 'ign_map' ? 'Cartographie' : mod.cipherNature === 'graphic' ? 'Graphique' : 'Standard v2',
           s3_url: s3Url,
           is_s3_synced: true
         });

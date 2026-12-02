@@ -1,0 +1,62 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "alphabet_thebain",
+  "name": "Alphabet Thébain (Écriture des Sorcières)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "Freeware / WitchOfThebes Font",
+  "description": "Chiffre historique de la Renaissance décrit par Johannes Trithemius (Polygraphiae, 1518) et Henri-Corneille Agrippa, aussi appelé alphabet d'Honorius de Thèbes.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "alphabet",
+    "esoterique",
+    "renaissance",
+    "secret",
+    "tritheme",
+    "police"
+  ],
+  "label": "Alphabet Thébain",
+  "shortDesc": "Alphabet thébain historique A–Z & 0–9 (Police Witch of Thebes)",
+  "category": "crypted_message",
+  "accentColor": "#7E22CE",
+  "fontClass": "font-thebain",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "annexeIncludeDigits": true,
+  "order": 128,
+  "assets": [
+    "fonts/WitchOfThebes.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "WitchOfThebes",
+      "className": "font-thebain",
+      "css": "font-family: 'WitchOfThebes', sans-serif; font-size: 1.45em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/WitchOfThebes.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Chaque lettre A–Z et chiffre 0–9 est remplacé par un caractère thébain curviligne."
+  }
+}

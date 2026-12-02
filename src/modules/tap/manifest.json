@@ -1,0 +1,41 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "tap_code",
+  "name": "Tap (Knock)",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Paires de coups (ligne, colonne) sur carré 5×5 (C/K fusionnés).",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphanumeric",
+    "tap-code",
+    "knock"
+  ],
+  "family": "encoding",
+  "keywords": [
+    "tap-code",
+    "signalisation",
+    "points-traits",
+    "sonore",
+    "grille-5x5",
+    "carre-coordonnees",
+    "coordonnees",
+    "historique"
+  ],
+  "label": "Tap (Knock)",
+  "shortDesc": "Couples de coups (· ·) ou coordonnées sur grille 5×5 avec chiffres préservés",
+  "category": "crypted_message",
+  "accentColor": "#3F6212",
+  "supportsDecode": true,
+  "order": 15,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

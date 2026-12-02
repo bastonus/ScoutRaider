@@ -1,0 +1,56 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "chiffre_beaufort",
+  "name": "Beaufort",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Chiffrement polyalphabétique réciproque de Sir Francis Beaufort (et Variante de Beaufort) avec mot-clé paramétrable.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "polyalphabetic",
+  "keywords": [
+    "beaufort",
+    "polyalphabetique",
+    "tabula-recta",
+    "tableau-croise",
+    "mot-cle",
+    "cle-alphabetique",
+    "cle-secrete",
+    "involutif",
+    "substitution",
+    "historique"
+  ],
+  "label": "Beaufort",
+  "shortDesc": "Substitution polyalphabétique à clé (Beaufort standard & Variante)",
+  "category": "crypted_message",
+  "accentColor": "#1D4ED8",
+  "supportsDecode": true,
+  "order": 127,
+  "links": [
+    {
+      "label": "dCode (Beaufort)",
+      "url": "https://www.dcode.fr/chiffre-beaufort"
+    },
+    {
+      "label": "dCode (Variante)",
+      "url": "https://www.dcode.fr/chiffre-variante-beaufort"
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "En Beaufort standard (réciproque), C = (Clé − Clair) mod 26 : chiffrer et déchiffrer utilisent la même opération. En Variante de Beaufort, C = (Clair − Clé) mod 26."
+  },
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

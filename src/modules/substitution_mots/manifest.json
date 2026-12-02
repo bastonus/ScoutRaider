@@ -1,0 +1,46 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "substitution_mots",
+  "name": "Substitution par Mots",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Substitution par Mots selon la spécification classique référencée sur dCode.",
+  "data_capability": "alphabetic",
+  "cipherNature": "algorithmic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphabetic",
+    "algorithmic",
+    "classic"
+  ],
+  "family": "substitution",
+  "keywords": [
+    "substitution-mots",
+    "lexique",
+    "mots-porteurs",
+    "substitution",
+    "classique"
+  ],
+  "label": "Substitution par Mots",
+  "shortDesc": "Remplacement de mots ou groupes par lexique de substitution dédié",
+  "category": "crypted_message",
+  "accentColor": "#1E40AF",
+  "supportsDecode": true,
+  "order": 358,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all",
+  "links": [
+    {
+      "label": "Outil · dCode",
+      "url": "https://www.dcode.fr/substitution-mots"
+    }
+  ],
+  "hasSettings": false
+}

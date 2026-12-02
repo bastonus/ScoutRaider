@@ -1,0 +1,48 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "code_alternate_mark_inversion",
+  "name": "Alternate Mark Inversion (AMI)",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "conversion bidirectionnelle Code Alternate Mark Inversion.",
+  "data_capability": "alphanumeric",
+  "cipherNature": "algorithmic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphanumeric",
+    "algorithmic",
+    "info"
+  ],
+  "family": "encoding",
+  "keywords": [
+    "ami",
+    "binaire",
+    "ternaire",
+    "impulsions",
+    "signalisation",
+    "telegraphie",
+    "informatique"
+  ],
+  "label": "Alternate Mark Inversion (AMI)",
+  "shortDesc": "Codage en ligne ternaire AMI (Alternate Mark Inversion) à impulsions alternées",
+  "category": "crypted_message",
+  "accentColor": "#0F766E",
+  "supportsDecode": true,
+  "order": 323,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all",
+  "links": [
+    {
+      "label": "Outil · dCode",
+      "url": "https://www.dcode.fr/code-alternate-mark-inversion"
+    }
+  ],
+  "hasSettings": false
+}

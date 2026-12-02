@@ -19,7 +19,7 @@ Frontend React TypeScript single-page application core source tree.
 - `[RouterRoot.tsx] function RouterRoot()`
 
 ### Subdirectories
-- [components](./components/README.md) - React UI component library structured into layout, map canvas, panels, and textual editor.
+- [components](./components/README.md) - React UI component library structured into layout, map canvas, panels, textual carnet wrapper, studio block editor (`editor/`), cipher marketplace (`marketplace/`), documentation catalog (`catalog/`), workbench (`workbench/`), export (`export/`), and contextual menus (`ui/`).
 - `context/` - Specialized React contexts (`index.ts` barrel export) provided by `AppProvider` in `AppContext.tsx`:
   - `RoutesContext` (`RoutesContext.tsx`) - `RoutesContext`, `RoutesContextValue`, `useRoutes()` for routes, stages, itineraries, and polygonalization state.
   - `AnnotationsContext` (`AnnotationsContext.tsx`) - `AnnotationsContext`, `AnnotationsContextValue`, `useAnnotations()` for annotation layers, point/area/draw/text annotations, and layer ordering.

@@ -1,0 +1,55 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "code_decabit",
+  "name": "Decabit (+ / −)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Encodage binaire par impulsions positives (+) et négatives (−) avec tracé d'onde carrée SVG et décodage.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "svgWordSplittable": true,
+  "entrypoint": "index.ts",
+  "family": "encoding",
+  "keywords": [
+    "decabit",
+    "binaire",
+    "impulsions",
+    "signalisation",
+    "telegraphie",
+    "encodage",
+    "svg"
+  ],
+  "label": "Decabit (+ / −)",
+  "shortDesc": "Signaux d'impulsions +/− en onde carrée SVG (A–Z et 0–9)",
+  "category": "crypted_message",
+  "accentColor": "#0284C7",
+  "supportsDecode": true,
+  "annexeIncludeDigits": true,
+  "order": 132,
+  "links": [
+    {
+      "label": "GeocachingInfo",
+      "url": "https://geocachinginfo.nl/decabit/"
+    },
+    {
+      "label": "dCode",
+      "url": "https://www.dcode.fr/code-decabit"
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Chaque lettre A–Z (1–26) et chiffre 0–9 (27–36) est traduit en 6 impulsions binaires où + vaut 1 (haut) et − vaut 0 (bas), visualisées sous forme de chronogramme."
+  },
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

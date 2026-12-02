@@ -1,0 +1,64 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "osmanya",
+  "name": "Alphabet Osmanya (Farah)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Alphabet élégant créé en Somalie par Osman Yusuf Kenadid dans les années 1920, avec ses propres chiffres de 0 à 9.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "alphabet",
+    "afrique",
+    "unicode",
+    "historique"
+  ],
+  "label": "Osmanya (Somalie)",
+  "shortDesc": "Alphabet inventé vers 1920 par Osman Yusuf Kenadid (𐒀–𐒩) & chiffres",
+  "category": "crypted_message",
+  "accentColor": "#0284C7",
+  "fontClass": "font-noto-osmanya-noto-osmanya",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "annexeIncludeDigits": true,
+  "sampleClear": "SCOUT RAIDER",
+  "order": 203,
+  "assets": [
+    "fonts/NotoSansOsmanya-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansOsmanya_osmanya_0",
+      "className": "font-noto-osmanya-noto-osmanya",
+      "css": "font-family: 'SR_NotoSansOsmanya_osmanya_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansOsmanya-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "1920 · Somalie",
+    "origin": "Osman Yusuf Kenadid",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Alphabet élégant créé en Somalie par Osman Yusuf Kenadid dans les années 1920, avec ses propres chiffres de 0 à 9."
+  }
+}

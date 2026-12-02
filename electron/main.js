@@ -516,8 +516,15 @@ async function renderHtmlToPdfWithChromium(html, outputPath) {
 
     await printWin.loadFile(tmpHtml);
 
-    // Wait a brief moment for fonts and layouts to settle
-    await new Promise(resolve => setTimeout(resolve, 600));
+    // Wait for all @font-face fonts and images to finish loading before PDF/PNG capture
+    await printWin.webContents.executeJavaScript(`
+      Promise.all([
+        document.fonts ? document.fonts.ready : Promise.resolve(),
+        Promise.all(Array.from(document.images || []).map(img =>
+          img.complete ? Promise.resolve() : new Promise(r => { img.onload = r; img.onerror = r; })
+        ))
+      ]).then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))))
+    `);
 
     const pdfBuffer = await printWin.webContents.printToPDF({
       printBackground: true,
@@ -617,6 +624,52 @@ ipcMain.handle('convert-html-to-pdf', async (event, html, outputPath, engine = '
 // Direct Chromium print-to-pdf
 ipcMain.handle('print-to-pdf', async (event, html, outputPath) => {
   return await renderHtmlToPdfWithChromium(html, outputPath);
+});
+
+// Direct Chromium pixel-by-pixel PNG capture for a single page HTML
+ipcMain.handle('capture-html-to-png', async (event, html, outputPath, widthPx = 794, heightPx = 1123, scale = 2) => {
+  const tmpDir = os.tmpdir();
+  const tmpHtml = path.join(tmpDir, `scoutraider_png_${Date.now()}_${Math.random().toString(36).substring(7)}.html`);
+  let capWin = null;
+  try {
+    await fs.writeFile(tmpHtml, html, 'utf-8');
+    capWin = new BrowserWindow({
+      show: false,
+      width: Math.round(widthPx),
+      height: Math.round(heightPx),
+      useContentSize: true,
+      webPreferences: {
+        offscreen: true,
+        sandbox: false,
+        deviceScaleFactor: scale,
+      },
+    });
+    capWin.setContentSize(Math.round(widthPx), Math.round(heightPx));
+    await capWin.loadFile(tmpHtml);
+    await capWin.webContents.executeJavaScript(`
+      Promise.all([
+        document.fonts ? document.fonts.ready : Promise.resolve(),
+        Promise.all(Array.from(document.images || []).map(img =>
+          img.complete ? Promise.resolve() : new Promise(r => { img.onload = r; img.onerror = r; })
+        ))
+      ]).then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))))
+    `);
+    const image = await capWin.webContents.capturePage({
+      x: 0,
+      y: 0,
+      width: Math.round(widthPx),
+      height: Math.round(heightPx),
+    });
+    await fs.writeFile(outputPath, image.toPNG());
+    try { await fs.unlink(tmpHtml); } catch { /* ignore */ }
+    if (capWin && !capWin.isDestroyed()) capWin.close();
+    return { success: true };
+  } catch (err) {
+    logToFileSync('error', `Chromium capture-html-to-png échoué: ${err.message}`);
+    try { await fs.unlink(tmpHtml); } catch { /* ignore */ }
+    if (capWin && !capWin.isDestroyed()) capWin.close();
+    return { success: false, error: err.message };
+  }
 });
 
 // ─── Custom Logger ────────────────────────────────────────────────────────

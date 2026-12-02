@@ -1,0 +1,64 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "palmyrene",
+  "name": "Alphabet Palmyrénien",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Variante ornementale de l’alphabet araméen utilisée dans l’oasis de Palmyre à l’époque romaine.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "semitique",
+    "arameen",
+    "abjad",
+    "moyen-orient",
+    "antique"
+  ],
+  "label": "Palmyrénien",
+  "shortDesc": "Araméen monumental de la cité caravanier de Palmyre (𐡠–𐡿)",
+  "category": "crypted_message",
+  "accentColor": "#92400E",
+  "fontClass": "font-noto-palmyrene-noto-palmyrene",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 161,
+  "assets": [
+    "fonts/NotoSansPalmyrene-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansPalmyrene_palmyrene_0",
+      "className": "font-noto-palmyrene-noto-palmyrene",
+      "css": "font-family: 'SR_NotoSansPalmyrene_palmyrene_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansPalmyrene-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "Ier s. av. J.-C.–IIIe s. · Palmyre (Syrie)",
+    "origin": "Cité antique de Palmyre",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Variante ornementale de l’alphabet araméen utilisée dans l’oasis de Palmyre à l’époque romaine."
+  }
+}

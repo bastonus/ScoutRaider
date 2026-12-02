@@ -1,0 +1,46 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "codage_base92",
+  "name": "Base 92",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Encodage dense en 92 caractères ASCII imprimables.",
+  "data_capability": "alphanumeric",
+  "cipherNature": "algorithmic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphanumeric",
+    "algorithmic",
+    "encoding"
+  ],
+  "family": "encoding",
+  "keywords": [
+    "base92",
+    "ascii-utf8",
+    "transport",
+    "encodage",
+    "informatique",
+    "reversible"
+  ],
+  "label": "Base 92",
+  "shortDesc": "Encodage dense en 92 caractères ASCII imprimables",
+  "category": "crypted_message",
+  "accentColor": "#0F766E",
+  "supportsDecode": true,
+  "order": 283,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all",
+  "links": [
+    {
+      "label": "Outil · dCode",
+      "url": "https://www.dcode.fr/codage-base92"
+    }
+  ]
+}

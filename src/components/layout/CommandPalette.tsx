@@ -167,6 +167,23 @@ export default function CommandPalette({
             perform: () => dispatch({ type: 'TOGGLE_DANGERS_ON_MAP' }),
         });
 
+        items.push({
+            id: 'action_open_catalog_docs',
+            label: 'Documentation & Catalogue des codes scouts',
+            category: 'Actions Rapides',
+            icon: <Sparkles size={16} color="#60a5fa" />,
+            keywords: 'documentation catalogue codes referentiel aide',
+            perform: () => window.dispatchEvent(new CustomEvent('scoutraider:open-catalog', { detail: { tab: 'catalog' } })),
+        });
+        items.push({
+            id: 'action_open_workbench',
+            label: 'Banc de test des codes en direct',
+            category: 'Actions Rapides',
+            icon: <Sparkles size={16} color="#22c55e" />,
+            keywords: 'banc test encodage decodage codes',
+            perform: () => window.dispatchEvent(new CustomEvent('scoutraider:open-catalog', { detail: { tab: 'workbench' } })),
+        });
+
         // ─── 3. Étapes du Raid ───
         (state.stages || []).forEach((st, idx) => {
             items.push({

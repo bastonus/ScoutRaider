@@ -1,0 +1,63 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "hylian_ww",
+  "name": "Hylian Ancien (The Wind Waker)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "Fan Font (mdta Design 2005 — The Legend of Zelda by Nintendo)",
+  "description": "Adaptation latine complète de l'Ancien Hylien (The Wind Waker, mdta Design 2005) incluant majuscules A–Z, minuscules a–z, chiffres 0–9 et ponctuation complète en SVG vectoriel et police OTF.",
+  "data_capability": "symbolic_visual",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "entrypoint": "index.ts",
+  "pedagogy": {
+    "recommended_levels": [
+      "louveteaux",
+      "seconde_classe",
+      "premiere_classe"
+    ],
+    "difficulty_weight": 1.8,
+    "rules_explanation": "Chaque lettre majuscule (A–Z) et minuscule (a–z) dispose de son propre glyphe calligraphique inspiré des stèles de The Wind Waker, complété par les chiffres 0–9 et la ponctuation usuelle."
+  },
+  "assets": [
+    "fonts/AncientHylian.otf"
+  ],
+  "family": "symbolic",
+  "keywords": [
+    "zelda",
+    "hylian",
+    "hylien",
+    "wind-waker",
+    "jeu-video",
+    "alphabet-fictif",
+    "ludique",
+    "police",
+    "svg"
+  ],
+  "label": "Hylian (Wind Waker)",
+  "shortDesc": "Ancien Hylien Wind Waker (A–Z, a–z, 0–9 & ponctuation en SVG & OTF)",
+  "category": "crypted_message",
+  "accentColor": "#0369A1",
+  "fontClass": "font-hylian-ww",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "defaultAnnexeId": "hylian_ww",
+  "order": 86,
+  "fontFaces": [
+    {
+      "family": "AncientHylianEnglish",
+      "sources": [
+        {
+          "file": "fonts/AncientHylian.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

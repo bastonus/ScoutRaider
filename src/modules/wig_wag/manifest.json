@@ -1,0 +1,38 @@
+{
+  "id": "wig_wag",
+  "name": "Signalisation Wig-Wag (General Service Code)",
+  "version": "1.0.0",
+  "category": "crypted_message",
+  "family": "cartography",
+  "cipherNature": "graphic",
+  "data_capability": "alphanumeric",
+  "render_type": "svg",
+  "svgWordSplittable": true,
+  "pedagogy": {
+    "era": "1859 · US Army Signal Corps (Albert J. Myer)",
+    "origin": "Signaux par pavillon unique à 3 mouvements : 1 Gauche, 2 Droite, 3 Devant",
+    "rules_explanation": "Chaque lettre est transmise par une séquence de battements de pavillon : 1 (incliné à gauche), 2 (incliné à droite), 3 (abaissé devant = fin de mot). Mode SVG vectoriel et mode chiffres 1/2/3 bidirectionnel.",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe"
+    ]
+  },
+  "keywords": [
+    "wigwag",
+    "pavillons",
+    "signalisation",
+    "optique",
+    "telegraphie",
+    "militaire",
+    "scout-classique",
+    "svg"
+  ],
+  "label": "Signalisation Wig-Wag",
+  "shortDesc": "Signaux au pavillon unique (1 Gauche / 2 Droite / 3 Devant) en SVG et mode chiffres",
+  "sampleClear": "SCOUT NORD",
+  "accentColor": "#DC2626",
+  "supportsDecode": true,
+  "order": 34,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

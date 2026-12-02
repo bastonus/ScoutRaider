@@ -1,0 +1,80 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "glagolitic",
+  "name": "Alphabet Glagolitique",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "OFL-1.1",
+  "description": "Alphabet glagolitique historique (Ⰰ–Ⱍ, Unicode U+2C00) avec deux polices : Noto Sans Glagolitic et Glagolica Missal.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "alphabet",
+    "europe",
+    "medieval",
+    "unicode",
+    "police",
+    "historique"
+  ],
+  "label": "Glagolitique (alphabet slave)",
+  "shortDesc": "Alphabet glagolitique Unicode (Noto Sans & Missal, 26 lettres)",
+  "category": "crypted_message",
+  "accentColor": "#7C3AED",
+  "fontClass": "font-glagolitic-noto",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "order": 117,
+  "assets": [
+    "fonts/NotoSansGlagolitic-Regular.ttf",
+    "fonts/GlagolicaMissalDPG.woff2"
+  ],
+  "fontFaces": [
+    {
+      "family": "NotoSansGlagolitic",
+      "className": "font-glagolitic-noto",
+      "css": "font-family: 'NotoSansGlagolitic', sans-serif; font-size: 1.45em; line-height: 1.4;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansGlagolitic-Regular.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "GlagolicaMissal",
+      "className": "font-glagolitic-missal",
+      "css": "font-family: 'GlagolicaMissal', serif; font-size: 1.45em; line-height: 1.4;",
+      "sources": [
+        {
+          "file": "fonts/GlagolicaMissalDPG.woff2",
+          "format": "woff2"
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "label": "GeocachingInfo",
+      "url": "https://geocachinginfo.nl/glagolitic/"
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.7,
+    "rules_explanation": "Les 26 lettres A–Z sont encodées de manière bijective sur les caractères Unicode glagolitiques (Ⰰ–Ⱍ), compatibles avec les polices Noto Sans et Missal angulaire."
+  },
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

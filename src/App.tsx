@@ -7,6 +7,7 @@ import NotificationOverlay from './components/map/NotificationOverlay';
 import ExportModal from './components/panels/ExportModal';
 import PreferencesModal from './components/panels/PreferencesModal';
 import MarketplaceModal from './components/panels/MarketplaceModal';
+import CodeCatalogModal from './components/panels/CodeCatalogModal';
 import UnifiedResourceHub from './components/panels/UnifiedResourceHub';
 import AuthModal from './components/panels/AuthModal';
 import ProjectsDashboardModal from './components/panels/ProjectsDashboardModal';
@@ -33,6 +34,11 @@ function App() {
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [marketplaceModalOpen, setMarketplaceModalOpen] = useState(false);
   const [mobileMarketplaceOpen, setMobileMarketplaceOpen] = useState(false);
+  const [catalogModalState, setCatalogModalState] = useState<{
+    open: boolean;
+    entryId: string | null;
+    tab: 'catalog' | 'workbench';
+  }>({ open: false, entryId: null, tab: 'catalog' });
   const { 
     authModalOpen, 
     setAuthModalOpen, 
@@ -120,6 +126,27 @@ function App() {
     window.addEventListener('scoutraider:open-marketplace', handleOpenMarketplace);
     return () => window.removeEventListener('scoutraider:open-marketplace', handleOpenMarketplace);
   }, [isMobileOrTablet]);
+
+  // Global listener for Documentation & Code Catalog pop-up + insert-into-carnet visibility
+  useEffect(() => {
+    const handleOpenCatalog = (e: Event) => {
+      const detail = (e as CustomEvent)?.detail || {};
+      setCatalogModalState({
+        open: true,
+        entryId: detail.catalogId || null,
+        tab: detail.tab === 'workbench' ? 'workbench' : 'catalog',
+      });
+    };
+    const handleInsertCarnet = () => {
+      setViewMode((curr) => (curr === 'map' ? 'split' : curr));
+    };
+    window.addEventListener('scoutraider:open-catalog', handleOpenCatalog);
+    window.addEventListener('scoutraider:insert-carnet-block', handleInsertCarnet);
+    return () => {
+      window.removeEventListener('scoutraider:open-catalog', handleOpenCatalog);
+      window.removeEventListener('scoutraider:insert-carnet-block', handleInsertCarnet);
+    };
+  }, []);
 
   const handleExportRequest = useCallback(() => {
     setExportModalOpen(true);
@@ -369,6 +396,15 @@ function App() {
 
       {/* Marketplace Modal (Desktop) */}
       {marketplaceModalOpen && <MarketplaceModal onClose={() => setMarketplaceModalOpen(false)} />}
+
+      {/* Documentation & Code Catalog Modal */}
+      {catalogModalState.open && (
+        <CodeCatalogModal
+          initialEntryId={catalogModalState.entryId}
+          initialTab={catalogModalState.tab}
+          onClose={() => setCatalogModalState((prev) => ({ ...prev, open: false }))}
+        />
+      )}
 
       {/* Export Modal */}
       {exportModalOpen && <ExportModal onClose={() => setExportModalOpen(false)} />}

@@ -1,0 +1,61 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "mandalorian_mandoa",
+  "name": "Mandalorien (Mando’a — Star Wars)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "Freeware / Fan Font (Erikstormtrooper)",
+  "description": "Alphabet galactique Mandalorien (Mando’a, Star Wars) avec glyphes vectoriels SVG extraits de mandalor.ttf et mode police dédiée (A–Z, 0–9, ponctuation).",
+  "data_capability": "symbolic_visual",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "entrypoint": "index.ts",
+  "pedagogy": {
+    "recommended_levels": [
+      "louveteaux",
+      "seconde_classe"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Chaque caractère latin (A–Z), chiffre (0–9) et signe de ponctuation de base correspond à un glyphe anguleux de l’écriture Mando’a."
+  },
+  "assets": [
+    "fonts/mandalor.ttf"
+  ],
+  "family": "symbolic",
+  "keywords": [
+    "star-wars",
+    "mandalorien",
+    "mandoa",
+    "sci-fi",
+    "alphabet-fictif",
+    "ludique",
+    "police",
+    "svg"
+  ],
+  "label": "Mandalorien (Mando’a)",
+  "shortDesc": "Alphabet galactique Star Wars (SVG vectoriel + police mandalor.ttf, A–Z & 0–9)",
+  "category": "crypted_message",
+  "accentColor": "#B45309",
+  "fontClass": "font-mandalorian",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "defaultAnnexeId": "mandalorian_mandoa",
+  "order": 49,
+  "fontFaces": [
+    {
+      "family": "Mandalorian",
+      "sources": [
+        {
+          "file": "fonts/mandalor.ttf",
+          "format": "truetype"
+        }
+      ]
+    }
+  ],
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

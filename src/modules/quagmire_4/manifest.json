@@ -1,0 +1,50 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "chiffre_quagmire_4",
+  "name": "Quagmire 4",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Quagmire IV : deux alphabets désordonnés distincts et un mot-clé indicateur.",
+  "data_capability": "alphabetic",
+  "cipherNature": "algorithmic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "grid",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphabetic",
+    "algorithmic",
+    "classic"
+  ],
+  "family": "polyalphabetic",
+  "keywords": [
+    "quagmire",
+    "quagmire-4",
+    "polyalphabetique",
+    "tabula-recta",
+    "tableau-croise",
+    "mot-cle",
+    "cle-alphabetique",
+    "substitution",
+    "militaire"
+  ],
+  "label": "Quagmire 4",
+  "shortDesc": "Quagmire IV : deux alphabets désordonnés distincts et un mot-clé indicateur",
+  "category": "crypted_message",
+  "accentColor": "#1E40AF",
+  "supportsDecode": true,
+  "order": 229,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all",
+  "links": [
+    {
+      "label": "Outil · dCode",
+      "url": "https://www.dcode.fr/chiffre-quagmire-4"
+    }
+  ],
+  "hasSettings": true
+}

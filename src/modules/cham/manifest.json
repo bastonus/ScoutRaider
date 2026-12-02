@@ -1,0 +1,64 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "cham",
+  "name": "Écriture Cham (Champa)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Écriture des anciens temples du royaume du Champa (ꨀ–꩙) & chiffres. Inclut mode réversible 1:1 et transcription phonétique avec chiffres natifs.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "brahmique",
+    "abugida",
+    "asie-sud-est",
+    "historique"
+  ],
+  "label": "Écriture Cham",
+  "shortDesc": "Écriture des anciens temples du royaume du Champa (ꨀ–꩙) & chiffres",
+  "category": "crypted_message",
+  "accentColor": "#B45309",
+  "fontClass": "font-noto-cham-default",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "annexeIncludeDigits": true,
+  "sampleClear": "SCOUT RAIDER",
+  "order": 234,
+  "assets": [
+    "fonts/NotoSansCham-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansCham_cham_0",
+      "className": "font-noto-cham-default",
+      "css": "font-family: 'SR_NotoSansCham_cham_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansCham-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "IVe s.–aujourd’hui · Champa (Viêt Nam / Cambodge)",
+    "origin": "Champa (Viêt Nam / Cambodge)",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Écriture des anciens temples du royaume du Champa (ꨀ–꩙) & chiffres. Inclut mode réversible 1:1 et transcription phonétique avec chiffres natifs."
+  }
+}

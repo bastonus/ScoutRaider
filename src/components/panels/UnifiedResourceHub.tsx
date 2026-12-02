@@ -28,7 +28,8 @@ import {
   ShieldCheck, 
   Zap, 
   Globe,
-  Cloud
+  Cloud,
+  BookOpen,
 } from 'lucide-react';
 import { useApp } from '../../AppContext';
 import { useAuth } from '../../AuthContext';
@@ -36,6 +37,14 @@ import { CloudAuthService, MarketplaceModule, UserLibraryItem } from '../../logi
 import { MAP_LAYERS, PROVIDERS } from '../../logic/MapConfig';
 import { ALL_MODULE_IDS, MODULE_META, ModuleRegistry } from '../../logic/ModuleRegistry';
 import { ModuleLogic } from '../../logic/ModuleLogic';
+import { IMPLEMENTED_MODULES, type ImplementedModuleId } from '../../logic/ModuleEngine';
+import { MODULE_HISTORY_CATALOG } from '../../logic/moduleHistoryCatalog';
+import {
+  ALL_IMPLEMENTED_MODULE_IDS,
+  loadInstalledModuleIds,
+  saveInstalledModuleIds,
+} from '../../logic/installedModules';
+import CipherMarketplaceView from '../marketplace/CipherMarketplaceView';
 import { presetsManager } from '../../logic/PresetsManager';
 import { themeManager } from '../../logic/ThemeManager';
 import type { ThemeData } from '../../logic/types';
@@ -84,6 +93,7 @@ interface UnifiedResourceHubProps {
   isCompact?: boolean;
   onExpandFullscreen?: () => void;
   onPreferencesOpen?: () => void;
+  onItemInserted?: () => void;
 }
 
 // ── Shared floating bar island cell style ──────────────────────────────────────
@@ -103,6 +113,7 @@ const CELL: React.CSSProperties = {
 interface ResourceHubCardProps {
   item: UnifiedResourceItem;
   isActive: boolean;
+  isCompact?: boolean;
   onApply: () => void;
   onEdit?: () => void;
   onToggleLibrary?: () => void;
@@ -112,19 +123,19 @@ interface ResourceHubCardProps {
 function ResourceHubCard({
   item,
   isActive,
+  isCompact = false,
   onApply,
   onEdit,
   onToggleLibrary,
   onDragStart
 }: ResourceHubCardProps) {
   const [imageFailed, setImageFailed] = useState(false);
-  const isMap = item.category === 'maps';
-  const hasBanner = !!item.previewBannerComponent || (!!item.previewImage && !imageFailed);
   const color = item.color || 'var(--accent-primary)';
+  const bannerHeight = isCompact ? 112 : 148;
 
   return (
     <article
-      className="sr-card"
+      className="sr-marketplace-card"
       data-active={isActive ? 'true' : 'false'}
       draggable={!!onDragStart}
       onDragStart={onDragStart}
@@ -132,72 +143,118 @@ function ResourceHubCard({
         cursor: onDragStart ? 'grab' : 'default',
         width: '100%',
         position: 'relative',
+        borderRadius: '14px',
+        background: 'var(--bg-surface)',
+        border: isActive ? '1px solid var(--accent-hover)' : '1px solid var(--border-subtle)',
+        overflow: 'hidden',
+        display: 'flex',
+        flexDirection: 'column',
+        transition: 'transform 140ms ease, border-color 140ms ease',
       }}
     >
-      {/* Map Banner — sleek panoramic preview (compact in sidebar, taller in full gallery) */}
-      {isMap && hasBanner && (
-        <div style={{
-          width: '100%',
-          height: '96px',
-          flexShrink: 0,
-          position: 'relative',
-          overflow: 'hidden',
-          background: 'var(--bg-dark)',
-          borderBottom: '1px solid var(--border-subtle)',
-        }}>
-          {item.previewBannerComponent ? (
-            item.previewBannerComponent
-          ) : item.previewImage ? (
-            <img
-              src={item.previewImage}
-              alt=""
-              onError={() => setImageFailed(true)}
-              style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-            />
-          ) : null}
-
-          {/* Quiet top-left status badges (max 2) */}
-          <div style={{ position: 'absolute', top: '8px', left: '8px', display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
-            {item.needsKey && !item.hasKey && (
-              <span style={{
-                background: 'rgba(18, 18, 21, 0.88)', border: '1px solid rgba(239, 68, 68, 0.45)',
-                padding: '2px 7px', borderRadius: '6px',
-                display: 'inline-flex', alignItems: 'center', gap: '4px',
-                color: '#FCA5A5', fontSize: '10px', fontWeight: 600
+      {/* Unified Top Visual Preview (matches CipherMarketplaceView 148px card header) */}
+      <div style={{
+        width: '100%',
+        height: `${bannerHeight}px`,
+        flexShrink: 0,
+        position: 'relative',
+        overflow: 'hidden',
+        background: 'var(--bg-dark)',
+        borderBottom: '1px solid var(--border-subtle)',
+      }}>
+        {item.previewBannerComponent ? (
+          item.previewBannerComponent
+        ) : item.previewImage && !imageFailed ? (
+          <img
+            src={item.previewImage}
+            alt=""
+            onError={() => setImageFailed(true)}
+            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+          />
+        ) : (
+          <div style={{
+            width: '100%',
+            height: '100%',
+            background: `radial-gradient(circle at 75% 25%, ${color}28 0%, var(--bg-dark) 82%)`,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '8px',
+            padding: '14px',
+          }}>
+            <div style={{
+              width: '44px',
+              height: '44px',
+              borderRadius: '12px',
+              background: `linear-gradient(135deg, ${color}38, ${color}14)`,
+              border: `1px solid ${color}55`,
+              color: color,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}>
+              {item.icon}
+            </div>
+            {item.badge && (
+              <span className="font-mono" style={{
+                fontSize: '10.5px',
+                fontWeight: 600,
+                color: 'var(--text-secondary)',
+                padding: '2px 8px',
+                borderRadius: '6px',
+                border: '1px solid var(--border-subtle)',
+                background: 'var(--bg-surface)',
               }}>
-                <Lock size={10} aria-hidden="true" />
-                Clé requise
-              </span>
-            )}
-            {item.isSatellite && (
-              <span style={{
-                background: 'rgba(18, 18, 21, 0.88)', border: '1px solid var(--border-strong)',
-                padding: '2px 7px', borderRadius: '6px',
-                display: 'inline-flex', alignItems: 'center', gap: '4px',
-                color: 'var(--text-primary)', fontSize: '10px', fontWeight: 600
-              }}>
-                <Satellite size={10} aria-hidden="true" />
-                Satellite
-              </span>
-            )}
-            {!item.isSatellite && item.isFavorite && (
-              <span style={{
-                background: 'rgba(18, 18, 21, 0.88)', border: '1px solid rgba(245, 158, 11, 0.4)',
-                padding: '2px 7px', borderRadius: '6px',
-                display: 'inline-flex', alignItems: 'center', gap: '4px',
-                color: '#FCD34D', fontSize: '10px', fontWeight: 600
-              }}>
-                <Star size={10} fill="currentColor" aria-hidden="true" />
-                Recommandé
+                {item.badge}
               </span>
             )}
           </div>
+        )}
 
-          {/* Provider attribution — bottom right */}
+        {/* Quiet top-left status badges */}
+        <div style={{ position: 'absolute', top: '8px', left: '8px', display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
+          {item.needsKey && !item.hasKey && (
+            <span style={{
+              background: 'rgba(18, 18, 21, 0.88)', border: '1px solid rgba(239, 68, 68, 0.45)',
+              padding: '2px 7px', borderRadius: '6px',
+              display: 'inline-flex', alignItems: 'center', gap: '4px',
+              color: '#FCA5A5', fontSize: '10px', fontWeight: 600
+            }}>
+              <Lock size={10} aria-hidden="true" />
+              Clé requise
+            </span>
+          )}
+          {item.isSatellite && (
+            <span style={{
+              background: 'rgba(18, 18, 21, 0.88)', border: '1px solid var(--border-strong)',
+              padding: '2px 7px', borderRadius: '6px',
+              display: 'inline-flex', alignItems: 'center', gap: '4px',
+              color: 'var(--text-primary)', fontSize: '10px', fontWeight: 600
+            }}>
+              <Satellite size={10} aria-hidden="true" />
+              Satellite
+            </span>
+          )}
+          {!item.isSatellite && item.isFavorite && (
+            <span style={{
+              background: 'rgba(18, 18, 21, 0.88)', border: '1px solid rgba(245, 158, 11, 0.4)',
+              padding: '2px 7px', borderRadius: '6px',
+              display: 'inline-flex', alignItems: 'center', gap: '4px',
+              color: '#FCD34D', fontSize: '10px', fontWeight: 600
+            }}>
+              <Star size={10} fill="currentColor" aria-hidden="true" />
+              Recommandé
+            </span>
+          )}
+        </div>
+
+        {/* Provider / S3 attribution bottom-right when image */}
+        {item.previewImage && !imageFailed && (
           <div style={{
             position: 'absolute', bottom: 0, left: 0, right: 0,
-            background: 'linear-gradient(to top, rgba(9,9,11,0.85), transparent)',
-            padding: '18px 10px 7px',
+            background: 'linear-gradient(to top, rgba(9,9,11,0.82), transparent)',
+            padding: '16px 10px 7px',
             display: 'flex', justifyContent: 'flex-end', alignItems: 'flex-end'
           }}>
             {item.logoImage ? (
@@ -211,220 +268,168 @@ function ResourceHubCard({
                 fontSize: '10px', fontWeight: 600, color: 'rgba(255,255,255,0.75)',
                 fontFamily: 'var(--font-mono)', letterSpacing: '0.03em'
               }}>
-                {item.author ? `@${item.author}` : 'IGN'}
+                {item.author ? `@${item.author}` : item.category === 'maps' ? 'IGN' : item.badge || ''}
               </span>
             )}
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
-      {/* Card Content Body */}
+      {/* Unified Card Body (matches CipherMarketplaceView typography & spacing) */}
       <div style={{
-        padding: '14px',
+        padding: isCompact ? '12px 14px' : '18px 20px 16px',
         display: 'flex',
         flexDirection: 'column',
+        gap: '8px',
         flex: 1,
-        justifyContent: 'space-between',
-        gap: '12px',
       }}>
-        <div>
-          {/* Header row: Icon + Title/Meta + Utility actions */}
-          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '10px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1 }}>
-              <div style={{
-                width: '32px', height: '32px', borderRadius: '8px',
-                background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)',
-                color: color, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                flexShrink: 0
-              }} aria-hidden="true">
-                {item.icon}
-              </div>
-              <div style={{ minWidth: 0, flex: 1 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <span
-                    title={item.name}
-                    style={{
-                      fontSize: '13.5px', fontWeight: 600, color: 'var(--text-primary)',
-                      overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'
-                    }}
-                  >
-                    {item.name}
-                  </span>
-                  {isActive && (
-                    <span style={{
-                      background: 'var(--accent-transparent)',
-                      color: 'var(--accent-hover)',
-                      padding: '1px 6px',
-                      borderRadius: '4px',
-                      fontSize: '10px',
-                      fontWeight: 600,
-                      flexShrink: 0
-                    }}>
-                      Actif
-                    </span>
-                  )}
-                </div>
-                <div style={{ fontSize: '11px', color: 'var(--text-dim)', fontWeight: 500, marginTop: '2px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <span>{item.categoryLabel}</span>
-                  {item.version && (
-                    <span className="tabular-nums" style={{ fontFamily: 'var(--font-mono)', fontSize: '10px' }}>
-                      v{item.version}
-                    </span>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Utility icons (S3 download / Edit) */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
-              {item.s3_download_url && (
-                <a
-                  href={item.s3_download_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title={`Télécharger depuis S3 Garage`}
-                  aria-label={`Télécharger ${item.name} depuis S3`}
-                  style={{
-                    display: 'inline-flex', alignItems: 'center', gap: '3px',
-                    fontSize: '10px', fontWeight: 600, padding: '3px 6px',
-                    borderRadius: '6px', background: 'var(--bg-elevated)',
-                    color: 'var(--text-dim)', border: '1px solid var(--border-subtle)',
-                    textDecoration: 'none'
-                  }}
-                >
-                  <Cloud size={10} aria-hidden="true" />
-                  <span>S3</span>
-                </a>
-              )}
-              {onEdit && (
-                <button
-                  type="button"
-                  className="btn-icon"
-                  onClick={onEdit}
-                  title={`Configurer ${item.name}`}
-                  aria-label={`Configurer ${item.name}`}
-                >
-                  <Pencil size={13} aria-hidden="true" />
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Description */}
-          <p style={{
-            margin: '10px 0 0',
-            fontSize: '12px',
-            color: 'var(--text-dim)',
-            lineHeight: 1.5,
-            display: '-webkit-box',
-            WebkitLineClamp: 2,
-            WebkitBoxOrient: 'vertical',
-            overflow: 'hidden'
-          }}>
-            {item.description}
-          </p>
+        {/* Metadata line */}
+        <div style={{
+          display: 'flex',
+          alignItems: 'baseline',
+          justifyContent: 'space-between',
+          gap: '8px',
+          fontSize: '11.5px',
+          fontWeight: 500,
+          color: 'var(--text-dim)',
+        }}>
+          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {item.categoryLabel}
+            {item.badge ? ` · ${item.badge}` : ''}
+            {isActive ? ' · Actif' : ''}
+          </span>
+          {item.version && (
+            <span className="font-mono tabular-nums" style={{ fontSize: '10.5px', flexShrink: 0 }}>
+              v{item.version}
+            </span>
+          )}
         </div>
 
-        {/* Unified Footer Action Bar */}
+        {/* Crisp Title */}
+        <h3 style={{
+          margin: 0,
+          fontSize: isCompact ? '16px' : '20px',
+          fontWeight: 700,
+          letterSpacing: '-0.02em',
+          lineHeight: 1.2,
+          color: 'var(--text-primary)',
+        }}>
+          {item.name}
+        </h3>
+
+        {/* Description */}
+        <p style={{
+          margin: '2px 0 0',
+          fontSize: '13px',
+          lineHeight: 1.55,
+          color: 'var(--text-secondary)',
+          flex: 1,
+        }}>
+          {item.description}
+        </p>
+
+        {/* Footer Action Bar */}
         <div style={{
-          paddingTop: '10px',
-          borderTop: '1px solid var(--border-subtle)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: '8px',
+          paddingTop: '12px',
+          marginTop: '6px',
+          borderTop: '1px solid var(--border-subtle)',
         }}>
-          {/* Library Status Toggle — quiet when inactive so primary CTA stands out */}
           {onToggleLibrary ? (
             <button
               type="button"
               onClick={onToggleLibrary}
               aria-pressed={item.isInLibrary}
+              className={item.isInLibrary ? 'sr-btn-secondary' : 'sr-btn-ghost'}
+              style={{ height: '30px', fontSize: '12px', padding: '0 10px' }}
               title={item.isInLibrary ? 'Inclus dans votre bibliothèque (cliquer pour retirer)' : 'Ajouter à votre bibliothèque'}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '5px',
-                padding: '5px 8px',
-                borderRadius: '7px',
-                cursor: 'pointer',
-                fontSize: '11px',
-                fontWeight: 500,
-                background: item.isInLibrary ? 'var(--accent-transparent)' : 'transparent',
-                border: item.isInLibrary ? '1px solid rgba(37, 99, 235, 0.35)' : '1px solid transparent',
-                color: item.isInLibrary ? 'var(--accent-hover)' : 'var(--text-dim)',
-                transition: 'all 100ms ease',
-              }}
             >
-              <BookmarkCheck size={13} aria-hidden="true" />
+              {item.isInLibrary ? <Check size={13} aria-hidden="true" /> : <BookmarkCheck size={13} aria-hidden="true" />}
               <span>{item.isInLibrary ? 'Enregistré' : 'Enregistrer'}</span>
             </button>
           ) : (
-            <span style={{ fontSize: '11px', color: 'var(--text-dim)' }}>
-              {item.badge || (item.isBuiltIn ? 'Intégré' : 'Communauté')}
+            <span style={{ fontSize: '11.5px', color: 'var(--text-dim)' }}>
+              {item.isBuiltIn ? 'Intégré' : 'Communauté'}
             </span>
           )}
 
-          {/* Primary Card Action */}
-          {item.needsKey && !item.hasKey ? (
-            <button
-              type="button"
-              className="sr-pressable"
-              onClick={onApply}
-              style={{
-                display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '5px',
-                padding: '6px 12px',
-                borderRadius: '7px', background: 'var(--semantic-orange-bg)',
-                border: '1px solid rgba(245, 158, 11, 0.35)', color: '#FCD34D',
-                fontSize: '11.5px', fontWeight: 600, cursor: 'pointer',
-              }}
-            >
-              <Lock size={12} aria-hidden="true" />
-              <span>Configurer</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="sr-pressable"
-              onClick={onApply}
-              style={{
-                display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '5px',
-                padding: '6px 12px',
-                borderRadius: '7px',
-                background: isActive ? 'var(--accent-primary)' : 'var(--bg-elevated)',
-                border: isActive ? '1px solid var(--accent-primary)' : '1px solid var(--border-strong)',
-                color: isActive ? '#FFFFFF' : 'var(--text-primary)',
-                fontSize: '11.5px', fontWeight: 600, cursor: 'pointer',
-              }}
-            >
-              {isActive ? (
-                <>
-                  <Check size={12} strokeWidth={2.5} aria-hidden="true" />
-                  <span>Actif</span>
-                </>
-              ) : item.category === 'code' ? (
-                <>
-                  <Play size={11} aria-hidden="true" />
-                  <span>Tester</span>
-                </>
-              ) : item.category === 'maps' ? (
-                <>
-                  <MapIcon size={12} aria-hidden="true" />
-                  <span>Activer</span>
-                </>
-              ) : item.category === 'routing' ? (
-                <>
-                  <Zap size={12} aria-hidden="true" />
-                  <span>Choisir</span>
-                </>
-              ) : (
-                <>
-                  <Play size={11} aria-hidden="true" />
-                  <span>Appliquer</span>
-                </>
-              )}
-            </button>
-          )}
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+            {item.s3_download_url && (
+              <a
+                href={item.s3_download_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Télécharger depuis S3 Garage"
+                aria-label={`Télécharger ${item.name} depuis S3`}
+                className="sr-btn-ghost"
+                style={{ height: '30px', fontSize: '11.5px', padding: '0 8px', textDecoration: 'none' }}
+              >
+                <Cloud size={12} aria-hidden="true" />
+              </a>
+            )}
+            {onEdit && (
+              <button
+                type="button"
+                onClick={onEdit}
+                className="sr-btn-ghost"
+                style={{ height: '30px', fontSize: '12px', padding: '0 9px' }}
+                title={`Configurer ${item.name}`}
+              >
+                Éditer
+              </button>
+            )}
+            {item.needsKey && !item.hasKey ? (
+              <button
+                type="button"
+                onClick={onApply}
+                className="sr-btn-secondary"
+                style={{
+                  height: '30px', fontSize: '12px', padding: '0 12px',
+                  borderColor: 'var(--semantic-orange)', color: '#FCD34D',
+                }}
+              >
+                <Lock size={12} aria-hidden="true" />
+                <span>Configurer</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onApply}
+                className={isActive ? 'sr-btn-primary' : 'sr-btn-secondary'}
+                style={{ height: '30px', fontSize: '12px', padding: '0 12px' }}
+              >
+                {isActive ? (
+                  <>
+                    <Check size={12} strokeWidth={2.5} aria-hidden="true" />
+                    <span>Actif</span>
+                  </>
+                ) : item.category === 'code' ? (
+                  <>
+                    <Play size={11} aria-hidden="true" />
+                    <span>Tester</span>
+                  </>
+                ) : item.category === 'maps' ? (
+                  <>
+                    <MapIcon size={12} aria-hidden="true" />
+                    <span>Activer</span>
+                  </>
+                ) : item.category === 'routing' ? (
+                  <>
+                    <Zap size={12} aria-hidden="true" />
+                    <span>Choisir</span>
+                  </>
+                ) : (
+                  <>
+                    <Play size={11} aria-hidden="true" />
+                    <span>Appliquer</span>
+                  </>
+                )}
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </article>
@@ -435,10 +440,54 @@ export default function UnifiedResourceHub({
   initialCategory = 'all',
   isCompact = false,
   onExpandFullscreen,
-  onPreferencesOpen
+  onPreferencesOpen,
+  onItemInserted
 }: UnifiedResourceHubProps) {
   const { state, dispatch } = useApp();
   const { user, isGuest, setAuthModalOpen } = useAuth();
+
+  const [installedModuleIds, setInstalledModuleIds] = useState<ImplementedModuleId[]>(() => loadInstalledModuleIds());
+
+  useEffect(() => {
+    saveInstalledModuleIds(installedModuleIds);
+    window.dispatchEvent(new CustomEvent('scoutraider:installed-modules-changed'));
+  }, [installedModuleIds]);
+
+  const handleToggleInstallModule = useCallback((moduleId: ImplementedModuleId) => {
+    setInstalledModuleIds((prev) =>
+      prev.includes(moduleId) ? prev.filter((id) => id !== moduleId) : [...prev, moduleId],
+    );
+  }, []);
+
+  const handleInstallAllModules = useCallback(() => {
+    setInstalledModuleIds(ALL_IMPLEMENTED_MODULE_IDS);
+  }, []);
+
+  const handleSendToEditorFromMarketplace = useCallback(
+    (moduleId: ImplementedModuleId, sampleText: string, vigenereKey: string) => {
+      setInstalledModuleIds((prev) => (prev.includes(moduleId) ? prev : [...prev, moduleId]));
+      window.dispatchEvent(
+        new CustomEvent('scoutraider:insert-carnet-block', {
+          detail: { kind: 'cipher', moduleId, sampleText, vigenereKey },
+        }),
+      );
+      onItemInserted?.();
+    },
+    [onItemInserted],
+  );
+
+  const handleInsertToolFromMarketplace = useCallback(
+    (moduleId: ImplementedModuleId, sampleText?: string) => {
+      setInstalledModuleIds((prev) => (prev.includes(moduleId) ? prev : [...prev, moduleId]));
+      window.dispatchEvent(
+        new CustomEvent('scoutraider:insert-carnet-block', {
+          detail: { kind: 'tool', moduleId, sampleText },
+        }),
+      );
+      onItemInserted?.();
+    },
+    [onItemInserted],
+  );
 
   const [activeCategory, setActiveCategory] = useState<UnifiedCategory>(initialCategory);
   const [scopeFilter, setScopeFilter] = useState<UnifiedScope>('all');
@@ -643,168 +692,103 @@ export default function UnifiedResourceHub({
     });
   }, [state.active_ign_layer, state.ign_api_key, state.mapy_api_key, dispatch, onPreferencesOpen]);
 
-  // ── 2. Codes & Énigmes (Declined Rich Visual Banner) ────────────────────────
+  // ── 2. Codes & Énigmes (370+ modules issus du studio + modules carte) ─────────
   const codeItems = useMemo<UnifiedResourceItem[]>(() => {
-    const baseItems = ALL_MODULE_IDS.map(mId => {
-      const meta = MODULE_META[mId];
-      const manifest = ModuleRegistry.getManifest(mId);
-      
+    const installedSet = new Set<string>(installedModuleIds);
+    const seen = new Set<string>();
+
+    const allModuleCards: UnifiedResourceItem[] = IMPLEMENTED_MODULES.map((mod) => {
+      seen.add(mod.id);
+      const mId = mod.id;
+      const legacyMeta = MODULE_META[mId as keyof typeof MODULE_META];
+      const profile = MODULE_HISTORY_CATALOG[mId];
+      const accent = mod.accentColor || legacyMeta?.color || '#3b82f6';
+
       let icon = <Code size={16} />;
       if (mId === 'morse') icon = <Radio size={16} />;
-      if (mId === 'gilwell') icon = <Ghost size={16} />;
-      if (mId === 'templier') icon = <Shield size={16} />;
-      if (mId === 'maritime') icon = <Anchor size={16} />;
-      if (mId === 'drapeaux') icon = <Flag size={16} />;
-      if (mId === 'texte_clair') icon = <MessageSquare size={16} />;
-      if (mId === 'carte_ign') icon = <MapIcon size={16} />;
-
-      // Custom graphical preview banner representing the code's nature
-      const previewBannerComponent = (
-        <div style={{
-          width: '100%',
-          height: '100%',
-          background: `radial-gradient(circle at 75% 30%, ${meta.color}35 0%, #09090b 80%)`,
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'center',
-          alignItems: 'center',
-          padding: '16px',
-          position: 'relative',
-          userSelect: 'none'
-        }}>
-          {/* Subtle cipher watermark background */}
-          <div style={{
-            position: 'absolute',
-            inset: 0,
-            opacity: 0.12,
-            fontFamily: 'monospace',
-            fontSize: '11px',
-            lineHeight: 1.5,
-            overflow: 'hidden',
-            padding: '8px',
-            color: meta.color,
-            wordBreak: 'break-all'
-          }}>
-            ... --- ... / -.-. --- -.. . / .-. .- .. -.. / .--. --- .-.. -.-- --. --- -.
-            01010011 01000011 01001111 01010101 01010100 00100000 01010010 01000001
-          </div>
-          {/* Centered distinctive graphic symbol */}
-          <div style={{
-            width: '54px',
-            height: '54px',
-            borderRadius: '16px',
-            background: `linear-gradient(135deg, ${meta.color}45, ${meta.color}15)`,
-            border: `1.5px solid ${meta.color}60`,
-            boxShadow: `0 8px 24px ${meta.color}25`,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: '#fff',
-            zIndex: 2
-          }}>
-            {React.cloneElement(icon as React.ReactElement, { size: 28, strokeWidth: 2.2 })}
-          </div>
-          <div style={{
-            marginTop: '8px',
-            fontSize: '12px',
-            fontWeight: 700,
-            letterSpacing: '0.08em',
-            color: meta.color,
-            textTransform: 'uppercase',
-            zIndex: 2
-          }}>
-            {meta.label}
-          </div>
-        </div>
-      );
+      else if (mId === 'gilwell') icon = <Ghost size={16} />;
+      else if (mId === 'templier' || mId === 'sceau_templiers') icon = <Shield size={16} />;
+      else if (mId === 'maritime') icon = <Anchor size={16} />;
+      else if (mId === 'drapeaux') icon = <Flag size={16} />;
+      else if (mId === 'texte_clair') icon = <MessageSquare size={16} />;
+      else if (mId === 'carte_simple' || mId === 'carte_ign' || mId === 'apercu_carte') icon = <MapIcon size={16} />;
 
       const isSpatial = mId === 'gilwell';
-      const isMap = mId === 'carte_ign' || mId === 'carte_simple';
-      const catLabel = isSpatial ? 'Module Spatial & Itinéraire' : isMap ? 'Cartographie & Repérage' : manifest?.type === 'visual' ? 'Module Visuel & Graphique' : 'Module de Chiffrement';
-      const badgeLabel = isSpatial ? 'Itinéraire / Azimuts' : isMap ? 'Carte' : manifest?.type === 'visual' ? 'Graphique' : 'Chiffré';
+      const isMap = mId === 'carte_ign' || mId === 'carte_simple' || mId === 'apercu_carte';
+      const catLabel = isSpatial
+        ? 'Module Spatial & Itinéraire'
+        : isMap
+          ? 'Cartographie & Repérage'
+          : mod.cipherNature === 'graphic'
+            ? 'Code Visuel & Graphique'
+            : 'Code Algorithmique';
+      const badgeLabel = profile?.era || (mod.cipherNature === 'graphic' ? 'Graphique' : 'Chiffré');
 
       return {
         id: mId,
-        name: meta.label,
+        name: mod.label,
         category: 'code' as const,
         categoryLabel: catLabel,
-        description: manifest?.description || 'Module d\'encodage cryptographique ou visuel.',
+        description: profile?.shortHistory || mod.shortDesc || 'Module d\'encodage cryptographique ou visuel.',
         badge: badgeLabel,
-        color: meta.color || '#f59e0b',
+        color: accent,
         icon,
-        previewBannerComponent,
-        isActive: false,
+        previewImage: profile?.coverImage,
+        isActive: installedSet.has(mId),
         isBuiltIn: true,
-        isInLibrary: !disabledLibraryIds.has(mId),
-        s3_download_url: `https://s3-scoutraider.silverhorse.fr/scoutraider-assets/modules/${mId}-2.0.0.zip`,
+        isInLibrary: !disabledLibraryIds.has(mId) && installedSet.has(mId),
+        s3_download_url: legacyMeta ? `https://s3-scoutraider.silverhorse.fr/scoutraider-assets/modules/${mId}-2.0.0.zip` : undefined,
         onApply: () => {
-          setPreviewTestModule({ id: mId, name: meta.label });
+          setPreviewTestModule({ id: mId, name: mod.label });
           try {
-            const encoded = ModuleLogic.encode(mId, 'SCOUT RAID 2026');
+            const sample = profile?.sampleClear || 'SCOUT RAID 2026';
+            const encoded = ModuleLogic.encode(mId, sample);
             setTestOutput((encoded as any)?.encoded_text || (typeof encoded === 'string' ? encoded : 'Module activé'));
           } catch {
-            setTestOutput('Prêt à être utilisé sur vos étapes.');
+            setTestOutput('Prêt à être utilisé dans votre carnet.');
           }
         },
-        onEdit: () => {
-          setActiveEditingId(mId);
-          setModuleEditorOpen(true);
-        },
+        onEdit: ALL_MODULE_IDS.includes(mId as any)
+          ? () => {
+              setActiveEditingId(mId);
+              setModuleEditorOpen(true);
+            }
+          : undefined,
         onDragStart: (e: React.DragEvent) => {
           e.dataTransfer.setData('application/x-scoutraider-module', mId);
           e.dataTransfer.setData('text/plain', mId);
           e.dataTransfer.effectAllowed = 'copy';
           (window as any).__draggingModuleId = mId;
-        }
+        },
       };
     });
 
-    // Modules topographiques additionnels (Altimétrie, Aperçu général)
-    const topoItems: UnifiedResourceItem[] = [
-      {
-        id: 'profil_altimetrique',
-        name: 'Profil Altimétrique & Dénivelé',
+    if (!seen.has('carte_ign')) {
+      const ignMeta = MODULE_META.carte_ign;
+      allModuleCards.push({
+        id: 'carte_ign',
+        name: ignMeta.label,
         category: 'code' as const,
-        categoryLabel: 'Topographie & Relief',
-        description: 'Calcul et tracé vectoriel du profil altimétrique (courbes de niveau, D+, D-, altitude min/max, pente moyenne et jalons).',
-        badge: 'Altimétrie / D+',
-        color: '#0284c7',
-        icon: <Sliders size={16} />,
-        isActive: false,
-        isBuiltIn: true,
-        isInLibrary: !disabledLibraryIds.has('profil_altimetrique'),
-        onApply: () => {
-          dispatch({
-            type: 'ADD_NOTIFICATION',
-            message: 'Profil Altimétrique : Génération automatique du dénivelé pour votre raid.',
-            notifType: 'info'
-          });
-        }
-      },
-      {
-        id: 'apercu_carte_synoptique',
-        name: 'Aperçu Synoptique de Carte',
-        category: 'code' as const,
-        categoryLabel: 'Topographie & Cartouche',
-        description: 'Cartouche cartographique général avec vue d\'ensemble du parcours, rose des vents, échelle et boîte de sécurité.',
-        badge: 'Vue d\'ensemble',
-        color: '#16a34a',
+        categoryLabel: 'Cartographie & Repérage',
+        description: ignMeta.description || 'Extrait de carte IGN avec points de départ/arrivée.',
+        badge: 'Carte',
+        color: ignMeta.color,
         icon: <MapIcon size={16} />,
         isActive: false,
         isBuiltIn: true,
-        isInLibrary: !disabledLibraryIds.has('apercu_carte_synoptique'),
+        isInLibrary: !disabledLibraryIds.has('carte_ign'),
         onApply: () => {
           dispatch({
             type: 'ADD_NOTIFICATION',
-            message: 'Aperçu Synoptique : Cartouche général de raid activé.',
-            notifType: 'info'
+            message: 'Carte IGN prête pour vos étapes cartographiques.',
+            notifType: 'info',
           });
-        }
-      }
-    ];
+        },
+      });
+    }
 
-    return [...baseItems, ...topoItems];
-  }, [disabledLibraryIds]);
+    return allModuleCards;
+  }, [disabledLibraryIds, installedModuleIds, dispatch]);
 
   // ── 2b. Moteurs de routage & Chargeurs de chemins (v2.0 Modular Standard) ──
   const [activeRoutingEngine, setActiveRoutingEngine] = useState<string>(() => {
@@ -1197,11 +1181,12 @@ export default function UnifiedResourceHub({
     });
   }, [allItems, activeCategory, scopeFilter, searchQuery]);
 
+  const isCipherStudioTab = !isCompact && (activeCategory === 'all' || activeCategory === 'code');
+
   const categories = useMemo(() => [
-    { id: 'all' as UnifiedCategory, label: 'Tout', icon: <Sparkles size={12} aria-hidden="true" />, count: allItems.length },
+    { id: 'all' as UnifiedCategory, label: 'Codes & Outils', icon: <Sparkles size={12} aria-hidden="true" />, count: codeItems.length },
     { id: 'maps' as UnifiedCategory, label: 'Cartes', icon: <MapIcon size={12} aria-hidden="true" />, count: mapItems.length },
     { id: 'routing' as UnifiedCategory, label: 'Routage', icon: <Compass size={12} aria-hidden="true" />, count: routingItems.length },
-    { id: 'code' as UnifiedCategory, label: 'Codes', icon: <Code size={12} aria-hidden="true" />, count: codeItems.length },
     { id: 'orchestration' as UnifiedCategory, label: 'Trames', icon: <Sliders size={12} aria-hidden="true" />, count: orchestrationItems.length },
     { id: 'theme' as UnifiedCategory, label: 'Thèmes', icon: <Palette size={12} aria-hidden="true" />, count: themeItems.length },
     { id: 'my_library' as UnifiedCategory, label: 'Bibliothèque', icon: <BookmarkCheck size={12} aria-hidden="true" />, count: allItems.filter(i => i.isInLibrary).length }
@@ -1216,179 +1201,172 @@ export default function UnifiedResourceHub({
       color: 'var(--text-primary)',
       overflow: 'hidden'
     }}>
-      {/* ── COMPACT, UNCLUTTERED HEADER CONTROLS ──────────────────────── */}
+      {/* ── CLEAN STUDIO TOP BAR (INSPIRED BY TEXT STUDIO MIDDLE TAB) ── */}
       <div style={{
-        padding: isCompact ? '10px 12px 8px' : '14px clamp(16px, 3vw, 32px) 10px',
+        padding: isCompact ? '10px 12px 8px' : '10px clamp(16px, 3vw, 32px)',
         borderBottom: '1px solid var(--border-subtle)',
         background: 'var(--bg-dark)',
         flexShrink: 0
       }}>
         <div style={{
-          maxWidth: isCompact ? 'none' : '1360px',
+          maxWidth: isCompact ? 'none' : '1400px',
           width: '100%',
           margin: '0 auto',
           display: 'flex',
           flexDirection: 'column',
           gap: '8px',
         }}>
-        {/* Search bar & compact Scope switch */}
-        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
+          {/* Top Navigation Row: Category Tabs (Studio Nav Style) + Quick Actions */}
           <div style={{
-            flex: '1 1 180px',
-            minWidth: 0,
-            position: 'relative',
             display: 'flex',
             alignItems: 'center',
-            background: 'var(--bg-surface)',
-            border: '1px solid var(--border-subtle)',
-            borderRadius: '8px',
-            padding: '0 10px',
-            height: '32px'
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '8px',
           }}>
-            <Search size={14} color="var(--text-dim)" aria-hidden="true" style={{ flexShrink: 0, marginRight: '7px' }} />
-            <input
-              type="text"
-              aria-label="Rechercher dans la marketplace"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Rechercher…"
+            <div
+              role="tablist"
+              aria-label="Catégories de ressources"
               style={{
-                background: 'transparent',
-                border: 'none',
-                color: 'var(--text-primary)',
-                fontSize: '12px',
-                width: '100%',
-                minWidth: 0,
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                gap: '4px',
               }}
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                aria-label="Effacer la recherche"
-                onClick={() => setSearchQuery('')}
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  color: 'var(--text-dim)',
-                  cursor: 'pointer',
-                  padding: '2px',
-                  display: 'flex',
-                  alignItems: 'center'
-                }}
-              >
-                <X size={13} aria-hidden="true" />
-              </button>
-            )}
-          </div>
-
-          {/* Lightweight Scope Switch */}
-          <div role="group" aria-label="Filtrer par source" style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '2px',
-            background: 'var(--bg-surface)',
-            border: '1px solid var(--border-subtle)',
-            borderRadius: '8px',
-            padding: '2px',
-            height: '32px',
-            boxSizing: 'border-box',
-          }}>
-            {(['all', 'installed', 'community'] as UnifiedScope[]).map(s => {
-              const isSActive = scopeFilter === s;
-              const label = s === 'all' ? 'Tous' : s === 'installed' ? 'Locaux' : 'Cloud';
-              return (
-                <button
-                  key={s}
-                  type="button"
-                  aria-pressed={isSActive}
-                  onClick={() => setScopeFilter(s)}
-                  style={{
-                    background: isSActive ? 'var(--bg-hover)' : 'transparent',
-                    border: 'none',
-                    borderRadius: '6px',
-                    padding: '4px 8px',
-                    color: isSActive ? 'var(--text-primary)' : 'var(--text-dim)',
-                    cursor: 'pointer',
-                    fontSize: '11px',
-                    fontWeight: isSActive ? 600 : 500,
-                    transition: 'all 100ms ease'
-                  }}
-                >
-                  {label}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Fullscreen trigger if compact */}
-          {onExpandFullscreen && (
-            <button
-              type="button"
-              className="btn-icon"
-              onClick={onExpandFullscreen}
-              title="Agrandir en grand écran"
-              aria-label="Agrandir en grand écran"
-              style={{ height: '32px', width: '32px', border: '1px solid var(--border-subtle)' }}
             >
-              <Maximize2 size={14} aria-hidden="true" />
-            </button>
-          )}
-        </div>
+              {categories.map(cat => {
+                const isCatActive =
+                  cat.id === 'all'
+                    ? (activeCategory === 'all' || (!isCompact && activeCategory === 'code'))
+                    : activeCategory === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isCatActive}
+                    onClick={() => setActiveCategory(cat.id)}
+                    className="sr-menu-trigger"
+                    style={{
+                      height: '28px',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                      padding: '0 10px',
+                      borderRadius: '8px',
+                      border: isCatActive ? '1px solid var(--border-strong)' : '1px solid transparent',
+                      background: isCatActive ? 'var(--bg-surface)' : 'transparent',
+                      color: isCatActive ? 'var(--text-primary)' : 'var(--text-secondary)',
+                      fontSize: '12px',
+                      fontWeight: isCatActive ? 600 : 500,
+                      cursor: 'pointer',
+                      whiteSpace: 'nowrap',
+                      flexShrink: 0,
+                      transition: 'background-color 100ms ease, color 100ms ease'
+                    }}
+                  >
+                    {cat.icon}
+                    <span>{cat.label}</span>
+                    {isCatActive && (
+                      <span className="font-mono tabular-nums" style={{
+                        fontSize: '10.5px',
+                        color: 'var(--text-dim)',
+                        fontWeight: 600,
+                      }}>
+                        {cat.count}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
 
-        {/* Borderless Category Pills — airy, no nested box, counts only on active tab */}
-        <div role="tablist" aria-label="Catégories de ressources" style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          gap: '4px',
-        }}>
-          {categories.map(cat => {
-            const isCatActive = activeCategory === cat.id;
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                role="tab"
-                aria-selected={isCatActive}
-                onClick={() => setActiveCategory(cat.id)}
-                style={{
-                  height: '26px',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '5px',
-                  padding: '0 8px',
-                  borderRadius: '6px',
-                  border: isCatActive ? '1px solid rgba(37, 99, 235, 0.35)' : '1px solid transparent',
-                  background: isCatActive ? 'var(--accent-transparent)' : 'transparent',
-                  color: isCatActive ? 'var(--accent-hover)' : 'var(--text-dim)',
-                  fontSize: '11.5px',
-                  fontWeight: isCatActive ? 600 : 500,
-                  cursor: 'pointer',
-                  whiteSpace: 'nowrap',
-                  flexShrink: 0,
-                  transition: 'background-color 100ms ease, color 100ms ease'
-                }}
-              >
-                {cat.icon}
-                <span>{cat.label}</span>
-                {isCatActive && (
-                  <span className="tabular-nums" style={{
-                    fontSize: '10px',
-                    color: 'var(--accent-hover)',
-                    fontWeight: 600,
-                    opacity: 0.85,
-                  }}>
-                    {cat.count}
-                  </span>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', marginLeft: 'auto' }}>
+              {!isCompact && (
+                <button
+                  type="button"
+                  className="sr-btn-secondary"
+                  onClick={() => window.dispatchEvent(new CustomEvent('scoutraider:open-catalog', { detail: { tab: 'catalog' } }))}
+                  title="Ouvrir la documentation et le référentiel des codes"
+                  style={{ height: '28px', padding: '0 10px', fontSize: '11.5px' }}
+                >
+                  <BookOpen size={13} aria-hidden="true" />
+                  <span>Docs &amp; Catalogue</span>
+                </button>
+              )}
+
+              {onExpandFullscreen && (
+                <button
+                  type="button"
+                  className="btn-icon"
+                  onClick={onExpandFullscreen}
+                  title="Agrandir en grand écran"
+                  aria-label="Agrandir en grand écran"
+                  style={{ height: '28px', width: '28px', border: '1px solid var(--border-subtle)' }}
+                >
+                  <Maximize2 size={13} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Search & Scope bar shown ONLY on Cartes / Routage / Trames / Thèmes / Bibliothèque / Compact (CipherMarketplaceView provides its own studio search & filters) */}
+          {!isCipherStudioTab && (
+            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
+              <div className="search-bar" style={{ flex: '1 1 180px', minWidth: 0, height: '32px' }}>
+                <Search size={14} color="var(--text-dim)" aria-hidden="true" style={{ flexShrink: 0 }} />
+                <input
+                  type="text"
+                  aria-label="Rechercher dans la marketplace"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Rechercher une carte, un routage, une trame ou un thème…"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    aria-label="Effacer la recherche"
+                    onClick={() => setSearchQuery('')}
+                    style={{
+                      background: 'transparent',
+                      border: 'none',
+                      color: 'var(--text-dim)',
+                      cursor: 'pointer',
+                      padding: '2px',
+                      display: 'flex',
+                      alignItems: 'center'
+                    }}
+                  >
+                    <X size={13} aria-hidden="true" />
+                  </button>
                 )}
-              </button>
-            );
-          })}
-        </div>
+              </div>
+
+              <div className="sr-chip-tabs" role="group" aria-label="Filtrer par source" style={{ padding: '2px', height: '32px' }}>
+                {(['all', 'installed', 'community'] as UnifiedScope[]).map(s => {
+                  const isSActive = scopeFilter === s;
+                  const label = s === 'all' ? 'Tous' : s === 'installed' ? 'Locaux' : 'Cloud';
+                  return (
+                    <button
+                      key={s}
+                      type="button"
+                      data-active={isSActive}
+                      aria-pressed={isSActive}
+                      onClick={() => setScopeFilter(s)}
+                      className="sr-chip-tab"
+                      style={{ fontSize: '11px', padding: '3px 8px' }}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
-      {/* ── GALLERY AREA (RESPONSIVE AUTO-FILL GRID) ──── */}
+      {/* ── GALLERY AREA ──────────────────────────────────────────────── */}
       <div 
         ref={galleryRef}
         style={{
@@ -1399,14 +1377,57 @@ export default function UnifiedResourceHub({
           background: 'var(--bg-base)'
         }}
       >
+        {isCipherStudioTab ? (
+          <div style={{ maxWidth: '1400px', width: '100%', margin: '0 auto' }}>
+            <CipherMarketplaceView
+              installedModuleIds={installedModuleIds}
+              onToggleInstallModule={handleToggleInstallModule}
+              onInstallAllModules={handleInstallAllModules}
+              onSendToEditor={handleSendToEditorFromMarketplace}
+              onInsertToolIntoEditor={handleInsertToolFromMarketplace}
+            />
+          </div>
+        ) : (
+        <div style={{ maxWidth: isCompact ? 'none' : '1400px', width: '100%', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+        {!isCompact && (
+          <header style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '12px',
+            paddingBottom: '10px',
+            borderBottom: '1px solid var(--border-subtle)',
+          }}>
+            <h1 style={{
+              margin: 0,
+              fontSize: 'clamp(22px, 2.4vw, 28px)',
+              fontWeight: 700,
+              letterSpacing: '-0.025em',
+              lineHeight: 1.15,
+              color: 'var(--text-primary)',
+            }}>
+              {activeCategory === 'maps'
+                ? 'Fonds de carte & IGN'
+                : activeCategory === 'routing'
+                  ? 'Moteurs de routage & traces'
+                  : activeCategory === 'orchestration'
+                    ? 'Trames pédagogiques de raid'
+                    : activeCategory === 'theme'
+                      ? 'Thèmes narratifs & récits'
+                      : 'Ma bibliothèque'}
+            </h1>
+            <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+              <strong style={{ color: 'var(--text-primary)' }}>{filteredItems.length}</strong> ressources ·{' '}
+              {filteredItems.filter(i => i.isActive).length} actives
+            </span>
+          </header>
+        )}
         <div style={{
-          maxWidth: isCompact ? 'none' : '1360px',
-          width: '100%',
-          margin: '0 auto',
           display: 'grid',
-          gridTemplateColumns: isCompact ? 'minmax(0, 1fr)' : 'repeat(auto-fill, minmax(min(100%, 275px), 1fr))',
+          gridTemplateColumns: isCompact ? 'minmax(0, 1fr)' : 'repeat(auto-fill, minmax(320px, 1fr))',
           gridAutoRows: 'max-content',
-          gap: isCompact ? '10px' : '14px',
+          gap: isCompact ? '10px' : '24px',
           alignContent: 'start',
           alignItems: 'stretch',
         }}>
@@ -1449,7 +1470,7 @@ export default function UnifiedResourceHub({
             ]).map(sec => {
               const sectionItems = filteredItems.filter(i => i.category === sec.id);
               if (sectionItems.length === 0) return null;
-              const previewCount = isCompact ? 2 : 4;
+              const previewCount = 2;
               const visibleSlice = sectionItems.slice(0, previewCount);
               return (
                 <section key={sec.id} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -1480,9 +1501,9 @@ export default function UnifiedResourceHub({
                   </div>
                   <div style={{
                     display: 'grid',
-                    gridTemplateColumns: isCompact ? 'minmax(0, 1fr)' : 'repeat(auto-fill, minmax(min(100%, 275px), 1fr))',
+                    gridTemplateColumns: 'minmax(0, 1fr)',
                     gridAutoRows: 'max-content',
-                    gap: isCompact ? '10px' : '14px',
+                    gap: '10px',
                     alignItems: 'stretch',
                   }}>
                     {visibleSlice.map(item => (
@@ -1490,6 +1511,7 @@ export default function UnifiedResourceHub({
                         key={`${item.category}-${item.id}`}
                         item={item}
                         isActive={item.isActive}
+                        isCompact={isCompact}
                         onApply={item.onApply}
                         onEdit={item.onEdit}
                         onToggleLibrary={() => handleToggleLocalLibrary(item)}
@@ -1507,6 +1529,7 @@ export default function UnifiedResourceHub({
               key={`${item.category}-${item.id}`}
               item={item}
               isActive={item.isActive}
+              isCompact={isCompact}
               onApply={item.onApply}
               onEdit={item.onEdit}
               onToggleLibrary={() => handleToggleLocalLibrary(item)}
@@ -1515,6 +1538,8 @@ export default function UnifiedResourceHub({
           ))
         )}
         </div>
+        </div>
+        )}
       </div>
 
       {/* ── TESTER DRAWER (FOR CODES) ──────────────────────────────────── */}

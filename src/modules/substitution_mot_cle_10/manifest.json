@@ -1,0 +1,40 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "substitution_mot_cle_10",
+  "name": "Substitution par mot-clé (10 lettres)",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Chiffre les chiffres 0–9 via un mot-clé de 10 lettres distinctes (ex. CHARLESTON).",
+  "data_capability": "numeric",
+  "supported_inputs": [
+    "numeric_string"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "numeric",
+    "substitution",
+    "keyword"
+  ],
+  "family": "numeric",
+  "keywords": [
+    "mot-cle",
+    "numerique",
+    "chiffres",
+    "cle-secrete",
+    "substitution-chiffres",
+    "horaires",
+    "scout-classique"
+  ],
+  "label": "Substitution mot-clé (10 lettres)",
+  "shortDesc": "Associe les chiffres 0–9 aux 10 lettres d’un mot-clé (CHARLESTON)",
+  "category": "crypted_message",
+  "accentColor": "#7E22CE",
+  "supportsDecode": true,
+  "order": 23,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

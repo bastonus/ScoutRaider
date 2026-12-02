@@ -4,6 +4,9 @@ import { HashRouter } from 'react-router-dom'
 import RouterRoot from './RouterRoot'
 import './index.css'
 import 'leaflet/dist/leaflet.css'
+import { initModuleFonts } from './logic/moduleFontLoader'
+
+initModuleFonts()
 
 import { AppProvider } from './AppContext'
 import { AuthProvider } from './AuthContext'

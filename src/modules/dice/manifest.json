@@ -1,0 +1,48 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "dice_cipher",
+  "name": "Dés (Origin Matrix / 2d6)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "CC0-1.0",
+  "description": "Chiffre des dés avec la table officielle Origin Matrix à 7 776 lignes (CipherAcademy, CC0 1.0) : sélection par 5 dés / mot Diceware / code 3 caractères, dérivation 4 chiffres, et mode classique 2 dés 6×6 en SVG.",
+  "data_capability": "symbolic_visual",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "entrypoint": "index.ts",
+  "pedagogy": {
+    "recommended_levels": [
+      "louveteaux",
+      "seconde_classe",
+      "premiere_classe",
+      "raider"
+    ],
+    "difficulty_weight": 2.5,
+    "rules_explanation": "Un lancer de 5 dés (ex. 1,1,1,1,1 = abacus / 000) désigne une ligne de l’Origin Matrix associant les 40 symboles (A–Z, 0–9, ., /, #, @) aux coordonnées 01–40 ; le mode 2d6 utilise une grille 6×6 classique à paires de dés."
+  },
+  "family": "symbolic",
+  "keywords": [
+    "dice",
+    "des",
+    "matrice",
+    "otp",
+    "grille",
+    "symbolique",
+    "ludique",
+    "svg"
+  ],
+  "label": "Dés (Dice / 2d6)",
+  "shortDesc": "Origin Matrix 7 776 lignes (CipherAcademy, CC0) · 5 dés / dérivation OTP & grille 2d6 SVG",
+  "category": "crypted_message",
+  "accentColor": "#DC2626",
+  "fontClass": "font-mono",
+  "supportsDecode": true,
+  "defaultAnnexeId": "dice_cipher",
+  "order": 46,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

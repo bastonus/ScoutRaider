@@ -1,0 +1,65 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "gunjala_gondi",
+  "name": "Gunjala Gondi",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Écriture redécouverte sur manuscrits de Gunjala (𑵠–𑶩) & chiffres. Inclut mode réversible 1:1 et transcription phonétique avec chiffres natifs.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "brahmique",
+    "abugida",
+    "inde",
+    "unicode",
+    "historique"
+  ],
+  "label": "Gunjala Gondi",
+  "shortDesc": "Écriture redécouverte sur manuscrits de Gunjala (𑵠–𑶩) & chiffres",
+  "category": "crypted_message",
+  "accentColor": "#92400E",
+  "fontClass": "font-noto-gunjala-gondi-default",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "annexeIncludeDigits": true,
+  "sampleClear": "SCOUT RAIDER",
+  "order": 253,
+  "assets": [
+    "fonts/NotoSansGunjalaGondi-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansGunjalaGondi_gunjala_gondi_0",
+      "className": "font-noto-gunjala-gondi-default",
+      "css": "font-family: 'SR_NotoSansGunjalaGondi_gunjala_gondi_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansGunjalaGondi-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "XVIIIe s. · Telangana",
+    "origin": "Telangana",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Écriture redécouverte sur manuscrits de Gunjala (𑵠–𑶩) & chiffres. Inclut mode réversible 1:1 et transcription phonétique avec chiffres natifs."
+  }
+}

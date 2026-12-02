@@ -1,0 +1,61 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "hexahue",
+  "name": "Alphabet Hexahue",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "Public Domain / OpenType COLR (Bryndan W. Meyerholt)",
+  "description": "Chiffre chromatique Hexahue inventé par Josh Cramer : chaque lettre (A–Z), chiffre (0–9) et ponctuation est codé par un bloc 2×3 de 6 couleurs (rouge, jaune, vert, cyan, bleu, magenta, noir, gris, blanc), avec rendu SVG fidèle à hexahue.colr.ttf et mode police couleur.",
+  "data_capability": "symbolic_visual",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "entrypoint": "index.ts",
+  "pedagogy": {
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe"
+    ],
+    "difficulty_weight": 2.4,
+    "rules_explanation": "Chaque caractère est représenté par une grille 2 colonnes × 3 lignes de carrés colorés : 6 couleurs chromatiques (R, J, V, C, B, M) pour les lettres A–Z et 3 nuances (noir, gris, blanc) pour les chiffres 0–9 et la ponctuation."
+  },
+  "assets": [
+    "fonts/hexahue.colr.ttf"
+  ],
+  "family": "symbolic",
+  "keywords": [
+    "hexahue",
+    "couleurs",
+    "chromatique",
+    "grille",
+    "visuel",
+    "symbolique",
+    "police",
+    "svg"
+  ],
+  "label": "Alphabet Hexahue",
+  "shortDesc": "Grilles chromatiques 2×3 à 6 couleurs (SVG + police hexahue.colr.ttf)",
+  "category": "crypted_message",
+  "accentColor": "#EC4899",
+  "fontClass": "font-hexahue",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "defaultAnnexeId": "hexahue",
+  "order": 50,
+  "fontFaces": [
+    {
+      "family": "HexahueColor",
+      "sources": [
+        {
+          "file": "fonts/hexahue.colr.ttf",
+          "format": "truetype"
+        }
+      ]
+    }
+  ],
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

@@ -1,0 +1,79 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "nko",
+  "name": "N'Ko",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "OFL-1.1",
+  "description": "Alphabet N'Ko (ߊ–ߣ, chiffres ߀–߉) en Unicode avec la police Noto Sans N'Ko.",
+  "data_capability": "symbolic_visual",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "symbolic",
+  "keywords": [
+    "ecriture",
+    "alphabet",
+    "afrique",
+    "unicode",
+    "police",
+    "reversible"
+  ],
+  "label": "N'Ko (alphabet mandingue)",
+  "shortDesc": "Écriture N'Ko Unicode (Liée & Isolée · A–Z, 0–9 & mode phonétique)",
+  "category": "crypted_message",
+  "accentColor": "#059669",
+  "fontClass": "font-nko",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeIncludeDigits": true,
+  "order": 120,
+  "assets": [
+    "fonts/NotoSansNKo-Regular.ttf",
+    "fonts/NotoSansNKoUnjoined-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "NotoSansNKo",
+      "className": "font-nko",
+      "css": "font-family: 'NotoSansNKo', sans-serif; font-size: 1.45em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansNKo-Regular.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "NotoSansNKoUnjoined",
+      "className": "font-nko-unjoined",
+      "css": "font-family: 'NotoSansNKoUnjoined', sans-serif; font-size: 1.45em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansNKoUnjoined-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "label": "GeocachingInfo",
+      "url": "https://geocachinginfo.nl/nko-schrift/"
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Substitution 1:1 des lettres A–Z (U+07CA..U+07E3) et des chiffres 0–9 (߀–߉, U+07C0..U+07C9) en écriture N'Ko."
+  },
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

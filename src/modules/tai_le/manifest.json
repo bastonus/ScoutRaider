@@ -1,0 +1,64 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "tai_le",
+  "name": "Tai Le (Dehong Dai)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Écriture anguleuse du Yunnan (ᥐ–ᥴ). Inclut mode réversible 1:1 et transcription phonétique.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "brahmique",
+    "abugida",
+    "asie-sud-est",
+    "unicode",
+    "historique"
+  ],
+  "label": "Tai Le",
+  "shortDesc": "Écriture anguleuse du Yunnan (ᥐ–ᥴ)",
+  "category": "crypted_message",
+  "accentColor": "#0284C7",
+  "fontClass": "font-noto-tai-le-default",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 235,
+  "assets": [
+    "fonts/NotoSansTaiLe-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansTaiLe_tai_le_0",
+      "className": "font-noto-tai-le-default",
+      "css": "font-family: 'SR_NotoSansTaiLe_tai_le_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansTaiLe-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "XIVe s.–aujourd’hui · Yunnan",
+    "origin": "Yunnan",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Écriture anguleuse du Yunnan (ᥐ–ᥴ). Inclut mode réversible 1:1 et transcription phonétique."
+  }
+}

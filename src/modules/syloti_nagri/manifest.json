@@ -1,0 +1,64 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "syloti_nagri",
+  "name": "Syloti Nagri",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Écriture calligraphique du Sylhet (ꠀ–꠬). Inclut mode réversible 1:1 et transcription phonétique.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "brahmique",
+    "abugida",
+    "inde",
+    "unicode",
+    "historique"
+  ],
+  "label": "Syloti Nagri",
+  "shortDesc": "Écriture calligraphique du Sylhet (ꠀ–꠬)",
+  "category": "crypted_message",
+  "accentColor": "#0E7490",
+  "fontClass": "font-noto-syloti-nagri-default",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 221,
+  "assets": [
+    "fonts/NotoSansSylotiNagri-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansSylotiNagri_syloti_nagri_0",
+      "className": "font-noto-syloti-nagri-default",
+      "css": "font-family: 'SR_NotoSansSylotiNagri_syloti_nagri_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansSylotiNagri-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "XIVe s. · Sylhet",
+    "origin": "Sylhet",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Écriture calligraphique du Sylhet (ꠀ–꠬). Inclut mode réversible 1:1 et transcription phonétique."
+  }
+}

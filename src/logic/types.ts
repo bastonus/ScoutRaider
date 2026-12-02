@@ -279,6 +279,8 @@ export interface CarnetStep {
     annexes?: AnnexeId[];
     /** Manual steps inserted between lines of this computed step */
     inlineManualSteps?: Record<number, CarnetStep>;
+    /** Optional stacked cipher pipeline for multi-layer encryption */
+    cipherStack?: import('./ModuleEngine').CipherStackStepInput[];
 }
 
 export type NavLanguage = 'Horaire' | 'Cardinaux' | 'Azimut' | 'Tournant';

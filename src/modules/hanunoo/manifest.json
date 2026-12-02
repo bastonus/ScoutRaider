@@ -1,0 +1,64 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "hanunoo",
+  "name": "Hanunó’o (Mindoro)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Écriture gravée sur bambou des Mangyan des Philippines (ᜠ–᜴). Inclut mode réversible 1:1 et transcription phonétique.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "brahmique",
+    "abugida",
+    "philippines",
+    "asie-sud-est",
+    "historique"
+  ],
+  "label": "Hanunó’o",
+  "shortDesc": "Écriture gravée sur bambou des Mangyan des Philippines (ᜠ–᜴)",
+  "category": "crypted_message",
+  "accentColor": "#047857",
+  "fontClass": "font-noto-hanunoo-default",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 231,
+  "assets": [
+    "fonts/NotoSansHanunoo-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansHanunoo_hanunoo_0",
+      "className": "font-noto-hanunoo-default",
+      "css": "font-family: 'SR_NotoSansHanunoo_hanunoo_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansHanunoo-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "Précolonial–aujourd’hui · Mindoro",
+    "origin": "Mindoro",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Écriture gravée sur bambou des Mangyan des Philippines (ᜠ–᜴). Inclut mode réversible 1:1 et transcription phonétique."
+  }
+}

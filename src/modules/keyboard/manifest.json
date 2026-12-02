@@ -1,0 +1,35 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "keyboard_code",
+  "name": "Clavier (AZERTY / QWERTY)",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Décalage cyclique gauche ou droite le long des rangées physiques AZERTY ou QWERTY.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "clavier",
+    "azerty",
+    "qwerty",
+    "decalage",
+    "substitution",
+    "informatique",
+    "reversible"
+  ],
+  "label": "Clavier (AZERTY / QWERTY)",
+  "shortDesc": "Décalage des touches sur rangée de clavier AZERTY ou QWERTY",
+  "category": "crypted_message",
+  "accentColor": "#334155",
+  "supportsDecode": true,
+  "order": 64,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all"
+}

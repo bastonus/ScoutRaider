@@ -1,0 +1,55 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "numeration_egyptienne",
+  "name": "Numération égyptienne (Hiéroglyphes)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Système numéral additif de l'Égypte antique (1=bâtonnet, 10=anse, 100=spirale, 1000=lotus, 10 000=doigt, 100 000=têtard, 1 000 000=Heh) en SVG et Unicode.",
+  "data_capability": "numeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "svgWordSplittable": true,
+  "entrypoint": "index.ts",
+  "family": "numeric",
+  "keywords": [
+    "egypte",
+    "hieroglyphes",
+    "base-10",
+    "numeration",
+    "additif",
+    "antique",
+    "svg"
+  ],
+  "label": "Numération égyptienne",
+  "shortDesc": "Hiéroglyphes numéraux égyptiens (1 à 1 000 000) en SVG & Unicode",
+  "category": "crypted_message",
+  "accentColor": "#CA8A04",
+  "supportsDecode": true,
+  "order": 142,
+  "links": [
+    {
+      "label": "GeocachingInfo",
+      "url": "https://geocachinginfo.nl/egyptische-cijfers/"
+    },
+    {
+      "label": "dCode",
+      "url": "https://www.dcode.fr/numeration-egyptienne"
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "louveteaux",
+      "seconde_classe",
+      "premiere_classe"
+    ],
+    "difficulty_weight": 1.3,
+    "rules_explanation": "La numération égyptienne est additive en base 10 : chaque puissance de 10 (1, 10, 100, 1000…) possède son hiéroglyphe répété jusqu'à 9 fois pour former un nombre."
+  },
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

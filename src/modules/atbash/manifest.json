@@ -1,0 +1,41 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "atbash",
+  "name": "Atbash",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Miroir alphabétique involutif A ↔ Z, B ↔ Y, C ↔ X.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphabetic",
+    "atbash",
+    "mirror"
+  ],
+  "family": "substitution",
+  "keywords": [
+    "atbash",
+    "miroir",
+    "involutif",
+    "substitution",
+    "monoalphabetique",
+    "hebreu",
+    "antique",
+    "historique"
+  ],
+  "label": "Atbash",
+  "shortDesc": "Miroir alphabétique involutif A↔Z, B↔Y, C↔X",
+  "category": "crypted_message",
+  "accentColor": "#4338CA",
+  "supportsDecode": true,
+  "order": 7,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all"
+}

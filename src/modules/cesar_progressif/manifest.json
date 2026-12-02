@@ -1,0 +1,48 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "chiffre_cesar_progressif",
+  "name": "César Progressif",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Décalage de César incrémenté progressivement à chaque lettre.",
+  "data_capability": "alphabetic",
+  "cipherNature": "algorithmic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphabetic",
+    "algorithmic",
+    "classic"
+  ],
+  "family": "polyalphabetic",
+  "keywords": [
+    "decalage-progressif",
+    "tritheme",
+    "polyalphabetique",
+    "decalage-alphabetique",
+    "cle-numerique",
+    "substitution",
+    "classique"
+  ],
+  "label": "César Progressif",
+  "shortDesc": "Décalage de César incrémenté progressivement à chaque lettre",
+  "category": "crypted_message",
+  "accentColor": "#1E40AF",
+  "supportsDecode": true,
+  "order": 248,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all",
+  "links": [
+    {
+      "label": "Outil · dCode",
+      "url": "https://www.dcode.fr/chiffre-cesar-progressif"
+    }
+  ],
+  "hasSettings": true
+}

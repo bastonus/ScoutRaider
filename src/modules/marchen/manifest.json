@@ -1,0 +1,65 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "marchen",
+  "name": "Écriture Marchen (Zhang Zhung)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Écriture ancienne associée à la tradition Bön du Tibet occidental (Zhang Zhung).",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "brahmique",
+    "abugida",
+    "himalaya",
+    "tibet",
+    "bouddhisme",
+    "historique"
+  ],
+  "label": "Marchen (Bön)",
+  "shortDesc": "Écriture sacrée de l’ancien royaume tibétain de Zhang Zhung (𑱰–𑲷)",
+  "category": "crypted_message",
+  "accentColor": "#991B1B",
+  "fontClass": "font-noto-marchen-noto-marchen",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 181,
+  "assets": [
+    "fonts/NotoSansMarchen-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansMarchen_marchen_0",
+      "className": "font-noto-marchen-noto-marchen",
+      "css": "font-family: 'SR_NotoSansMarchen_marchen_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansMarchen-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "Moyen Âge · Tibet occidental",
+    "origin": "Tradition Bön / Zhang Zhung",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Écriture ancienne associée à la tradition Bön du Tibet occidental (Zhang Zhung)."
+  }
+}

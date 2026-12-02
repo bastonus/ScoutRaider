@@ -1,0 +1,48 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "echange_cle_diffie_hellman",
+  "name": "Echange de Clés Diffie-Hellman",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "conversion bidirectionnelle Echange de Clés Diffie-Hellman.",
+  "data_capability": "alphanumeric",
+  "cipherNature": "algorithmic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphanumeric",
+    "algorithmic",
+    "info"
+  ],
+  "family": "encoding",
+  "keywords": [
+    "diffie-hellman",
+    "asymetrique",
+    "modulaire",
+    "cle-secrete",
+    "cryptographie",
+    "securite",
+    "informatique"
+  ],
+  "label": "Echange de Clés Diffie-Hellman",
+  "shortDesc": "Simulation de l’échange cryptographique de clés Diffie-Hellman (mod p)",
+  "category": "crypted_message",
+  "accentColor": "#0F766E",
+  "supportsDecode": false,
+  "order": 369,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all",
+  "links": [
+    {
+      "label": "Outil · dCode",
+      "url": "https://www.dcode.fr/echange-cle-diffie-hellman"
+    }
+  ],
+  "hasSettings": true
+}

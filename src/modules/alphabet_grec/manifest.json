@@ -1,0 +1,37 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "alphabet_grec",
+  "name": "Alphabet grec",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Transcription en lettres grecques Unicode (Α–Ω / α–ω, sigma final ς).",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "grec",
+    "alphabet-grec",
+    "alphabet",
+    "unicode",
+    "antique",
+    "phonetique",
+    "substitution",
+    "reversible"
+  ],
+  "label": "Alphabet grec",
+  "shortDesc": "Grec Unicode authentique (Α–Ω / α–ω, ς final) réversible ou phonétique",
+  "category": "crypted_message",
+  "accentColor": "#0369A1",
+  "fontClass": "font-grec",
+  "supportsDecode": true,
+  "order": 38,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

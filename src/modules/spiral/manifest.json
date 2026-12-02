@@ -1,0 +1,34 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "spiral_cipher",
+  "name": "Spirale (Escargot)",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Transposition sur grille carrée parcourue en spirale centripète ou centrifuge.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "grid",
+  "entrypoint": "index.ts",
+  "family": "polyalphabetic",
+  "keywords": [
+    "spirale",
+    "transposition",
+    "grille",
+    "geometrique",
+    "reversible",
+    "alphanumerique"
+  ],
+  "label": "Spirale",
+  "shortDesc": "Matrice carrée remplie et lue en escargot (entrant ou sortant)",
+  "category": "crypted_message",
+  "accentColor": "#4338CA",
+  "supportsDecode": true,
+  "order": 61,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all"
+}

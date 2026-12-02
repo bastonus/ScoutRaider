@@ -1,0 +1,29 @@
+{
+  "id": "book_cipher",
+  "name": "Ottendorf (Livre)",
+  "version": "1.0.0",
+  "category": "crypted_message",
+  "family": "polyalphabetic",
+  "data_capability": "alphabetic",
+  "render_type": "text",
+  "pedagogy_levels": [
+    "seconde_classe",
+    "premiere_classe",
+    "raider"
+  ],
+  "keywords": [
+    "ottendorf",
+    "livre-cle",
+    "coordonnees",
+    "ligne-mot-lettre",
+    "steganographie",
+    "historique"
+  ],
+  "label": "Ottendorf (Livre)",
+  "shortDesc": "Coordonnées Ligne:Mot:Lettre extraites d’un passage partagé",
+  "accentColor": "#92400E",
+  "supportsDecode": true,
+  "order": 67,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all"
+}

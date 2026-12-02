@@ -1,0 +1,78 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "maya",
+  "name": "Numération Maya (Noto Sans Mayan Numerals)",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider & Google Noto Fonts",
+  "license": "OFL-1.1 / MIT",
+  "description": "Encodage vigésimal (base 20) en chiffres mayas Unicode (U+1D2E0..U+1D2F3) via Noto Sans Mayan Numerals et rendu SVG vertical.",
+  "data_capability": "numeric",
+  "supported_inputs": [
+    "numeric_string",
+    "non_negative_integer"
+  ],
+  "render_type": "svg",
+  "entrypoint": "index.ts",
+  "pedagogy": {
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "raider"
+    ],
+    "difficulty_weight": 2.5,
+    "rules_explanation": "Système en base 20 : un point vaut 1, une barre vaut 5, le coquillage vaut 0. Les niveaux se lisent de haut (×400, ×20) en bas (×1)."
+  },
+  "constraints": {
+    "min_distance_m": 0,
+    "max_distance_m": null,
+    "max_azimuts": 2,
+    "max_proportion": 0.25,
+    "allow_consecutive": false
+  },
+  "assets": [
+    "fonts/NotoSansMayanNumerals-Regular.ttf"
+  ],
+  "tags": [
+    "numeric",
+    "maya",
+    "vigesimal",
+    "noto",
+    "unicode",
+    "svg"
+  ],
+  "family": "numeric",
+  "keywords": [
+    "maya",
+    "numeration",
+    "vigesimal",
+    "glyphique",
+    "points-barres",
+    "mesoamerique",
+    "antique",
+    "svg"
+  ],
+  "label": "Numération Maya",
+  "shortDesc": "Base 20 vigésimale (Noto Sans Mayan Numerals + SVG vertical)",
+  "category": "crypted_message",
+  "accentColor": "#0F766E",
+  "fontClass": "font-maya",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "defaultAnnexeId": "guide_maya",
+  "order": 34,
+  "fontFaces": [
+    {
+      "family": "Noto Sans Mayan Numerals",
+      "sources": [
+        {
+          "file": "fonts/NotoSansMayanNumerals-Regular.ttf",
+          "format": "truetype"
+        }
+      ]
+    }
+  ],
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

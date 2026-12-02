@@ -1,0 +1,37 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "rosicrucien",
+  "name": "Rosicrucien",
+  "version": "2.3.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Chiffre Rosicrucien en SVG vectoriel : grille unique 3×3 avec 3 lettres par case identifiées par la position du point.",
+  "data_capability": "symbolic_visual",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "entrypoint": "index.ts",
+  "family": "symbolic",
+  "keywords": [
+    "rosicrucien",
+    "pigpen",
+    "grille-9-cases",
+    "points-diacritiques",
+    "grille",
+    "geometrique",
+    "esoterique",
+    "symbolique",
+    "svg"
+  ],
+  "label": "Rosicrucien",
+  "shortDesc": "Grille 3×3 unique (3 lettres par case identifiées par la position du point)",
+  "category": "crypted_message",
+  "accentColor": "#7C3AED",
+  "supportsDecode": true,
+  "order": 30,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "schemas"
+}

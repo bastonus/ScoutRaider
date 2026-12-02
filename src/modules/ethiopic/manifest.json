@@ -1,0 +1,77 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "ethiopic",
+  "name": "Écriture Guèze / Éthiopienne",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Abugida millénaire du royaume d’Aksoum et de l’Éthiopie (Guèze, Amharique), regroupant Sans & Serif avec modes syllabaire CV et réversible 1:1 + chiffres éthiopiens.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "abugida",
+    "semitique",
+    "afrique",
+    "historique",
+    "unicode"
+  ],
+  "label": "Éthiopien / Guèze (Sans & Serif)",
+  "shortDesc": "2 polices regroupées (Sans & Serif), syllabaire fidel CV (ሀ–፼) & chiffres ፩–፱",
+  "category": "crypted_message",
+  "accentColor": "#15803D",
+  "fontClass": "font-noto-ethiopic-sans",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "annexeIncludeDigits": true,
+  "sampleClear": "SCOUT RAIDER",
+  "order": 196,
+  "assets": [
+    "fonts/NotoSansEthiopic-Regular.otf",
+    "fonts/NotoSerifEthiopic-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansEthiopic_ethiopic_0",
+      "className": "font-noto-ethiopic-sans",
+      "css": "font-family: 'SR_NotoSansEthiopic_ethiopic_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansEthiopic-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "SR_NotoSerifEthiopic_ethiopic_1",
+      "className": "font-noto-ethiopic-serif",
+      "css": "font-family: 'SR_NotoSerifEthiopic_ethiopic_1', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSerifEthiopic-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "IVe s.–aujourd’hui · Aksoum & Éthiopie",
+    "origin": "Royaume d’Aksoum",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.9,
+    "rules_explanation": "Abugida millénaire du royaume d’Aksoum et de l’Éthiopie (Guèze, Amharique), regroupant Sans & Serif avec modes syllabaire CV et réversible 1:1 + chiffres éthiopiens."
+  }
+}

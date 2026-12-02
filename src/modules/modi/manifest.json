@@ -1,0 +1,65 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "modi",
+  "name": "Modi (Chancellerie Marathe)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Écriture cursive rapide des archives marathes (𑘀–𑙙) & chiffres. Inclut mode réversible 1:1 et transcription phonétique avec chiffres natifs.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "brahmique",
+    "abugida",
+    "inde",
+    "manuscrit",
+    "historique"
+  ],
+  "label": "Modi",
+  "shortDesc": "Écriture cursive rapide des archives marathes (𑘀–𑙙) & chiffres",
+  "category": "crypted_message",
+  "accentColor": "#B91C1C",
+  "fontClass": "font-noto-modi-default",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "annexeIncludeDigits": true,
+  "sampleClear": "SCOUT RAIDER",
+  "order": 211,
+  "assets": [
+    "fonts/NotoSansModi-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansModi_modi_0",
+      "className": "font-noto-modi-default",
+      "css": "font-family: 'SR_NotoSansModi_modi_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansModi-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "XVIIe–XXe s. · Maharashtra",
+    "origin": "Maharashtra",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Écriture cursive rapide des archives marathes (𑘀–𑙙) & chiffres. Inclut mode réversible 1:1 et transcription phonétique avec chiffres natifs."
+  }
+}

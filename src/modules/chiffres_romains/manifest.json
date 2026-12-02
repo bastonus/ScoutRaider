@@ -1,0 +1,39 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "chiffres_romains",
+  "name": "Chiffres romains",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Conversion bidirectionnelle des entiers (1–3999) en numération romaine (I, V, X, L, C, D, M).",
+  "data_capability": "numeric",
+  "supported_inputs": [
+    "numeric_string"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "numeric",
+    "roman"
+  ],
+  "family": "numeric",
+  "keywords": [
+    "romain",
+    "numeration",
+    "antique",
+    "historique",
+    "nombres",
+    "additif",
+    "canonique"
+  ],
+  "label": "Chiffres romains",
+  "shortDesc": "Conversion nombres 1–3999 ↔ notation romaine avec validation canonique",
+  "category": "crypted_message",
+  "accentColor": "#78350F",
+  "supportsDecode": true,
+  "order": 26,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all"
+}

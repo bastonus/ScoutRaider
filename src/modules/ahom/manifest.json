@@ -1,0 +1,66 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "ahom",
+  "name": "Écriture Ahom (Assam)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Chroniques royales Buranji du royaume Ahom (𑜀–𑜿) & chiffres. Inclut mode réversible 1:1 et transcription phonétique avec chiffres natifs.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "brahmique",
+    "abugida",
+    "inde",
+    "asie",
+    "unicode",
+    "historique"
+  ],
+  "label": "Écriture Ahom",
+  "shortDesc": "Chroniques royales Buranji du royaume Ahom (𑜀–𑜿) & chiffres",
+  "category": "crypted_message",
+  "accentColor": "#7C2D12",
+  "fontClass": "font-noto-ahom-default",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "annexeIncludeDigits": true,
+  "sampleClear": "SCOUT RAIDER",
+  "order": 224,
+  "assets": [
+    "fonts/NotoSerifAhom-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSerifAhom_ahom_0",
+      "className": "font-noto-ahom-default",
+      "css": "font-family: 'SR_NotoSerifAhom_ahom_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSerifAhom-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "XIIIe–XVIIIe s. · Assam",
+    "origin": "Assam",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Chroniques royales Buranji du royaume Ahom (𑜀–𑜿) & chiffres. Inclut mode réversible 1:1 et transcription phonétique avec chiffres natifs."
+  }
+}

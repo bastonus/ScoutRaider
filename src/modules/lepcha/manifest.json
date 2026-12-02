@@ -1,0 +1,65 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "lepcha",
+  "name": "Écriture Lepcha (Róng)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Écriture du Sikkim (ᰀ–᱉) & chiffres. Inclut mode réversible 1:1 et transcription phonétique avec chiffres natifs.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "brahmique",
+    "abugida",
+    "himalaya",
+    "tibet",
+    "historique"
+  ],
+  "label": "Écriture Lepcha",
+  "shortDesc": "Écriture du Sikkim (ᰀ–᱉) & chiffres",
+  "category": "crypted_message",
+  "accentColor": "#047857",
+  "fontClass": "font-noto-lepcha-default",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "annexeIncludeDigits": true,
+  "sampleClear": "SCOUT RAIDER",
+  "order": 239,
+  "assets": [
+    "fonts/NotoSansLepcha-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansLepcha_lepcha_0",
+      "className": "font-noto-lepcha-default",
+      "css": "font-family: 'SR_NotoSansLepcha_lepcha_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansLepcha-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "XVIIIe s.–aujourd’hui · Sikkim",
+    "origin": "Sikkim",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Écriture du Sikkim (ᰀ–᱉) & chiffres. Inclut mode réversible 1:1 et transcription phonétique avec chiffres natifs."
+  }
+}

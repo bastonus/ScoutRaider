@@ -1,0 +1,52 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "weerstandscode",
+  "name": "Code couleur des résistances (IEC 60062)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Code couleur international des résistances électroniques (0=Noir à 9=Blanc) : rendu vectoriel en anneaux colorés sur résistance et décodage.",
+  "data_capability": "numeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "svgWordSplittable": true,
+  "entrypoint": "index.ts",
+  "family": "numeric",
+  "keywords": [
+    "resistance",
+    "electronique",
+    "couleurs",
+    "chromatique",
+    "ohm",
+    "iec-60062",
+    "chiffres",
+    "svg"
+  ],
+  "label": "Code couleur résistances",
+  "shortDesc": "Anneaux colorés IEC 60062 (0=Noir … 9=Blanc) en SVG & texte",
+  "category": "crypted_message",
+  "accentColor": "#B45309",
+  "supportsDecode": true,
+  "order": 131,
+  "links": [
+    {
+      "label": "GeocachingInfo",
+      "url": "https://geocachinginfo.nl/weerstandscode/"
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.4,
+    "rules_explanation": "Chaque chiffre de 0 à 9 correspond à une couleur normalisée : 0 Noir, 1 Marron, 2 Rouge, 3 Orange, 4 Jaune, 5 Vert, 6 Bleu, 7 Violet, 8 Gris, 9 Blanc."
+  },
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

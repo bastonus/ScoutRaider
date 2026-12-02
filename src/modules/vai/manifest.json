@@ -1,0 +1,64 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "vai",
+  "name": "Syllabaire Vaï",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "L’un des plus célèbres systèmes d’écriture indigènes d’Afrique de l’Ouest, inventé au Libéria en 1833, avec 300 signes syllabiques et chiffres propres.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "symbolic",
+  "keywords": [
+    "ecriture",
+    "syllabaire",
+    "afrique",
+    "unicode",
+    "historique"
+  ],
+  "label": "Syllabaire Vaï (Libéria)",
+  "shortDesc": "Syllabaire inventé vers 1833 par Momolu Duwalu Bukele (ꔀ–ꘫ) & chiffres ꘠–꘩",
+  "category": "crypted_message",
+  "accentColor": "#047857",
+  "fontClass": "font-noto-vai-noto-vai",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "annexeIncludeDigits": true,
+  "sampleClear": "SCOUT RAIDER",
+  "order": 198,
+  "assets": [
+    "fonts/NotoSansVai-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansVai_vai_0",
+      "className": "font-noto-vai-noto-vai",
+      "css": "font-family: 'SR_NotoSansVai_vai_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansVai-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "1833–aujourd’hui · Libéria & Sierra Leone",
+    "origin": "Momolu Duwalu Bukele",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.9,
+    "rules_explanation": "L’un des plus célèbres systèmes d’écriture indigènes d’Afrique de l’Ouest, inventé au Libéria en 1833, avec 300 signes syllabiques et chiffres propres."
+  }
+}

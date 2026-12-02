@@ -1,0 +1,65 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "old_hungarian",
+  "name": "Runes Hongroises (Rovásírás)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Écriture runiforme gravée sur bâtons de bois en Hongrie et Transylvanie (Székely-Magyar Rovásírás), dotée de signes pour digrammes (CS, SZ, GY, NY, TY, ZS) et de chiffres propres.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "runes",
+    "europe",
+    "gravure",
+    "medieval",
+    "historique"
+  ],
+  "label": "Runes Hongroises (Rovás)",
+  "shortDesc": "Runes des Sicules de Transylvanie (𐲀–𐳿) : réversible, digrammes & chiffres Rovás",
+  "category": "crypted_message",
+  "accentColor": "#B91C1C",
+  "fontClass": "font-noto-old-hungarian-noto-rovas",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "annexeIncludeDigits": true,
+  "sampleClear": "SCOUT RAIDER",
+  "order": 183,
+  "assets": [
+    "fonts/NotoSansOldHungarian-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansOldHungarian_old_hungarian_0",
+      "className": "font-noto-old-hungarian-noto-rovas",
+      "css": "font-family: 'SR_NotoSansOldHungarian_old_hungarian_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansOldHungarian-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "Xe–XVIIe s. · Transylvanie & Bassin des Carpates",
+    "origin": "Tradition sicule (Székely Rovásírás)",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Écriture runiforme gravée sur bâtons de bois en Hongrie et Transylvanie (Székely-Magyar Rovásírás), dotée de signes pour digrammes (CS, SZ, GY, NY, TY, ZS) et de chiffres propres."
+  }
+}

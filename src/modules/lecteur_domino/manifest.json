@@ -1,0 +1,55 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "lecteur_domino",
+  "name": "Domino (Double-Six)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Chiffre par tuiles de dominos (0 à 6 points par moitié, base 7 : top × 7 + bas) encodant A–Z et 0–9 en dominos vectoriels SVG.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "svgWordSplittable": true,
+  "entrypoint": "index.ts",
+  "family": "symbolic",
+  "keywords": [
+    "domino",
+    "double-six",
+    "points",
+    "base-7",
+    "ludique",
+    "symbolique",
+    "svg"
+  ],
+  "label": "Domino (Double-Six)",
+  "shortDesc": "Tuiles de dominos (0–6 points par case, base 7 pour A–Z & 0–9) en SVG",
+  "category": "crypted_message",
+  "accentColor": "#0F172A",
+  "supportsDecode": true,
+  "annexeIncludeDigits": true,
+  "order": 145,
+  "links": [
+    {
+      "label": "GeocachingInfo",
+      "url": "https://geocachinginfo.nl/domino/"
+    },
+    {
+      "label": "dCode",
+      "url": "https://www.dcode.fr/lecteur-domino"
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "louveteaux",
+      "seconde_classe"
+    ],
+    "difficulty_weight": 1.3,
+    "rules_explanation": "Chaque domino double-six porte deux valeurs (haut, bas) entre 0 et 6 lues en base 7 : N = haut × 7 + bas. Les valeurs 1–26 donnent A–Z (ex. [0|1]=A, [3|5]=Z) et 27–36 donnent les chiffres 0–9."
+  },
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

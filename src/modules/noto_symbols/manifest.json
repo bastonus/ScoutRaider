@@ -1,0 +1,77 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "noto_symbols",
+  "name": "Symboles Ésotériques (Alchimie, Phaistos, Yi Jing, Zodiaque)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Regroupe les trésors ésotériques et anciens des polices Noto Sans Symbols & Symbols 2 en 5 chiffres thématiques 100% réversibles (A–Z & 0–9) : Alchimie, Disque de Phaistos crétois, 64 Hexagrammes du Yi Jing, Astronomie & Numération Kaktovik/Bâtonnets.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "symbolic",
+  "keywords": [
+    "alchimie",
+    "esoterique",
+    "astronomie",
+    "symbolique",
+    "unicode",
+    "police"
+  ],
+  "label": "Alchimie, Phaistos & Yi Jing",
+  "shortDesc": "5 codes thématiques (Alchimie ☿, Disque de Phaistos 𐇐, Yi Jing ䷀, Zodiaque ♈, Kaktovik)",
+  "category": "crypted_message",
+  "accentColor": "#9333EA",
+  "fontClass": "font-noto-noto-symbols-symbols1",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "annexeIncludeDigits": true,
+  "sampleClear": "SCOUT RAIDER",
+  "order": 268,
+  "assets": [
+    "fonts/NotoSansSymbols-Regular.otf",
+    "fonts/NotoSansSymbols2-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansSymbols_noto_symbols_0",
+      "className": "font-noto-noto-symbols-symbols1",
+      "css": "font-family: 'SR_NotoSansSymbols_noto_symbols_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansSymbols-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "SR_NotoSansSymbols2_noto_symbols_1",
+      "className": "font-noto-noto-symbols-symbols2",
+      "css": "font-family: 'SR_NotoSansSymbols2_noto_symbols_1', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansSymbols2-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "Antiquité–Renaissance · Alchimie & Énigmes",
+    "origin": "Noto Sans Symbols 1 & 2 (Unicode Archéo-Ésotérique)",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Regroupe les trésors ésotériques et anciens des polices Noto Sans Symbols & Symbols 2 en 5 chiffres thématiques 100% réversibles (A–Z & 0–9) : Alchimie, Disque de Phaistos crétois, 64 Hexagrammes du Yi Jing, Astronomie & Numération Kaktovik/Bâtonnets."
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "affine",
+  "name": "Affine",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Chiffrement affine E(x) = (ax + b) mod 26 avec a premier avec 26 (défaut a=5, b=8).",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphabetic",
+    "affine",
+    "modular"
+  ],
+  "family": "substitution",
+  "keywords": [
+    "affine",
+    "mathematique",
+    "modulaire",
+    "modulo-26",
+    "substitution",
+    "monoalphabetique",
+    "decalage-alphabetique",
+    "reversible"
+  ],
+  "label": "Affine",
+  "shortDesc": "Substitution mathématique E(x) = (ax + b) mod 26",
+  "category": "crypted_message",
+  "accentColor": "#1E40AF",
+  "supportsDecode": true,
+  "order": 8,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

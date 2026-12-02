@@ -1,0 +1,30 @@
+{
+  "id": "grille_mgrs_utm",
+  "name": "Grille MGRS / UTM (WGS84)",
+  "version": "1.0.0",
+  "category": "ign_map",
+  "family": "cartography",
+  "data_capability": "map_overview",
+  "render_type": "text",
+  "pedagogy_levels": [
+    "premiere_classe",
+    "raider"
+  ],
+  "keywords": [
+    "mgrs",
+    "utm",
+    "wgs84",
+    "gps",
+    "coordonnees",
+    "grille",
+    "topographie",
+    "carte"
+  ],
+  "label": "Grille MGRS / UTM (WGS84)",
+  "shortDesc": "Conversion coordonnées lat/lon ↔ quadrillage métrique MGRS ou UTM",
+  "accentColor": "#1E40AF",
+  "supportsDecode": true,
+  "order": 74,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all"
+}

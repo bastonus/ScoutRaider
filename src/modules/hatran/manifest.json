@@ -1,0 +1,64 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "hatran",
+  "name": "Alphabet Hatrénien",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Alphabet des inscriptions royales et religieuses de Hatra en Haute-Mésopotamie.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "semitique",
+    "arameen",
+    "abjad",
+    "mesopotamie",
+    "antique"
+  ],
+  "label": "Hatrénien",
+  "shortDesc": "Écriture araméenne antique de Hatra (𐣠–𐣿)",
+  "category": "crypted_message",
+  "accentColor": "#7C2D12",
+  "fontClass": "font-noto-hatran-noto-hatran",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 162,
+  "assets": [
+    "fonts/NotoSansHatran-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansHatran_hatran_0",
+      "className": "font-noto-hatran-noto-hatran",
+      "css": "font-family: 'SR_NotoSansHatran_hatran_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansHatran-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "Ier–IIIe s. · Royaume de Hatra (Irak)",
+    "origin": "Hatra (Mésopotamie)",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Alphabet des inscriptions royales et religieuses de Hatra en Haute-Mésopotamie."
+  }
+}

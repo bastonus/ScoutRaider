@@ -7,6 +7,7 @@ import { CarnetEngine } from './CarnetEngine';
 import { ConstraintChecker } from './ConstraintChecker';
 import { NavigationText } from './NavigationText';
 import { ModuleLogic } from './ModuleLogic';
+import { encodeCipherStack, normalizeCipherStackOrdering } from './ModuleEngine';
 
 // ── AUTO-MERGE: If two adjacent steps have the same module, fuse them ──
 export function autoMergeSteps(steps: CarnetStep[]): CarnetStep[] {
@@ -115,6 +116,9 @@ export function autoRebuildCarnet(state: AppState): AppState {
         if (oldStep) {
             newStep.navLanguage = oldStep.navLanguage;
             newStep.mapPersist = oldStep.mapPersist;
+            if (oldStep.cipherStack && oldStep.cipherStack.length >= 2) {
+                newStep.cipherStack = oldStep.cipherStack;
+            }
             
             // If the user manually edited this step, preserve their text and flag
             if (oldStep.isEdited) {
@@ -125,20 +129,32 @@ export function autoRebuildCarnet(state: AppState): AppState {
                     encodedText: oldStep.encodedText,
                     navLanguage: oldStep.navLanguage,
                     pois: oldStep.pois, // Preserve POI selections too
+                    cipherStack: oldStep.cipherStack,
                 };
             }
         }
         
         // ── Cache: skip regeneration if nothing that affects the text has changed ──
         if (oldStep && oldStep.solutionText) {
-            const oldSelectedPoi = oldStep.pois?.find((p: any) => p.selected);
-            const newSelectedPoi = newStep.pois?.find((p: any) => p.selected);
-            
+            const getSegPoiId = (i: number) => {
+                const segPois = state.segment_pois?.[i.toString()] || [];
+                const sel = segPois.find((p: any) => p.selected) || segPois[0];
+                return sel?.id ?? '';
+            };
+            const allSegPoisPresentInText = newStep.segmentIndices.every((i) => {
+                const segPois = state.segment_pois?.[i.toString()] || [];
+                const sel = segPois.find((p: any) => p.selected) || segPois[0];
+                if (!sel?.name) return true;
+                return oldStep.solutionText.toLowerCase().includes(sel.name.toLowerCase());
+            });
+            const oldFirstPoiId =
+                (oldStep.pois?.find((p: any) => p.selected) || oldStep.pois?.[0])?.id ?? '';
+
             // Build cache key from all inputs that affect the output text
             const cacheInputs = [
                 newStep.moduleId,
                 newStep.navLanguage ?? '',
-                newSelectedPoi?.id ?? '',
+                ...newStep.segmentIndices.map(getSegPoiId),
                 state.theme_id,
                 // All segments' azimut+distance
                 ...newStep.segmentIndices.map(i => {
@@ -150,7 +166,8 @@ export function autoRebuildCarnet(state: AppState): AppState {
             const oldCacheInputs = [
                 oldStep.moduleId,
                 oldStep.navLanguage ?? '',
-                oldSelectedPoi?.id ?? '',
+                oldFirstPoiId,
+                ...newStep.segmentIndices.slice(1).map(getSegPoiId),
                 state.theme_id,
                 ...newStep.segmentIndices.map(i => {
                     const s = state.polygonal_steps[i];
@@ -158,12 +175,12 @@ export function autoRebuildCarnet(state: AppState): AppState {
                 })
             ].join('|');
 
-            if (cacheInputs === oldCacheInputs) {
+            if (cacheInputs === oldCacheInputs && allSegPoisPresentInText) {
                 return {
                     ...newStep,
                     solutionText: oldStep.solutionText,
                     encodedText: oldStep.encodedText,
-                    pois: oldStep.pois, // Preserve POI selections
+                    pois: newStep.pois ?? oldStep.pois, // Preserve updated POIs
                 };
             }
         }
@@ -252,13 +269,22 @@ export function autoRebuildCarnet(state: AppState): AppState {
 }
 
 export function regenerateStepTexts(step: CarnetStep, state: AppState): CarnetStep {
+    const hasStack = Boolean(step.cipherStack && step.cipherStack.length >= 2);
+    const encodeSingleLine = (text: string, vigenereKey?: string): string => {
+        if (hasStack) {
+            const normalized = normalizeCipherStackOrdering(step.cipherStack!);
+            return encodeCipherStack(text, normalized).hybrid.textOutput;
+        }
+        return ModuleLogic.encode(step.moduleId, text, { key: vigenereKey });
+    };
+
     if (step.isManual) {
         const _t = themeManager.getTheme(state.theme_id);
         const src = step.solutionText || step.encodedText;
         return {
             ...step,
             solutionText: src,
-            encodedText: ModuleLogic.encode(step.moduleId, src, { key: _t.vigenere_key })
+            encodedText: encodeSingleLine(src, _t.vigenere_key),
         };
     }
 
@@ -285,7 +311,7 @@ export function regenerateStepTexts(step: CarnetStep, state: AppState): CarnetSt
     });
     const navText = navTexts.join('\n');
 
-    const encodedTexts = navTexts.map(text => ModuleLogic.encode(step.moduleId, text, { key: theme.vigenere_key }));
+    const encodedTexts = navTexts.map(text => encodeSingleLine(text, theme.vigenere_key));
     const encodedText = encodedTexts.join('\n');
 
     return {

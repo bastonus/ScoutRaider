@@ -1,0 +1,49 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "chiffre_wolseley",
+  "name": "Wolseley",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Substitution réciproque à alphabet inversé et mot-clé de Lord Wolseley.",
+  "data_capability": "alphabetic",
+  "cipherNature": "algorithmic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphabetic",
+    "algorithmic",
+    "classic"
+  ],
+  "family": "substitution",
+  "keywords": [
+    "wolseley",
+    "miroir",
+    "involutif",
+    "mot-cle",
+    "substitution",
+    "monoalphabetique",
+    "militaire",
+    "historique"
+  ],
+  "label": "Wolseley",
+  "shortDesc": "Substitution réciproque à alphabet inversé et mot-clé de Lord Wolseley",
+  "category": "crypted_message",
+  "accentColor": "#1E40AF",
+  "supportsDecode": true,
+  "order": 244,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all",
+  "links": [
+    {
+      "label": "Outil · dCode",
+      "url": "https://www.dcode.fr/chiffre-wolseley"
+    }
+  ],
+  "hasSettings": true
+}

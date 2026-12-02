@@ -1,0 +1,40 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "hexadecimal_ascii",
+  "name": "Hexadécimal / ASCII",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Conversion UTF-8 / ASCII en octets hexadécimaux (base 16).",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphanumeric",
+    "hex",
+    "ascii"
+  ],
+  "family": "encoding",
+  "keywords": [
+    "hexadecimal",
+    "base-16",
+    "octets",
+    "ascii-utf8",
+    "encodage",
+    "informatique",
+    "reversible"
+  ],
+  "label": "Hexadécimal / ASCII",
+  "shortDesc": "Conversion texte UTF-8 ↔ octets hexadécimaux (base 16)",
+  "category": "crypted_message",
+  "accentColor": "#1E293B",
+  "supportsDecode": true,
+  "order": 19,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all"
+}

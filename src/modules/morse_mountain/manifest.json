@@ -1,0 +1,51 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "morse_mountain",
+  "name": "Morse Mountain (Crêtes Morse)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Variante graphique du code Morse dessinant une chaîne de montagnes où les petits sommets codent les points (.) et les grands sommets codent les traits (−).",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "svgWordSplittable": true,
+  "entrypoint": "index.ts",
+  "family": "symbolic",
+  "keywords": [
+    "morse",
+    "montagne",
+    "sommets",
+    "points-traits",
+    "geometrique",
+    "symbolique",
+    "svg"
+  ],
+  "label": "Morse Mountain (Sommets)",
+  "shortDesc": "Relief Morse SVG : petits pics (·) et hauts sommets (—) pour A–Z, 0–9",
+  "category": "crypted_message",
+  "accentColor": "#0F766E",
+  "supportsDecode": true,
+  "annexeIncludeDigits": true,
+  "order": 140,
+  "links": [
+    {
+      "label": "GeocachingInfo",
+      "url": "https://geocachinginfo.nl/morse-mountain/"
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "louveteaux",
+      "seconde_classe"
+    ],
+    "difficulty_weight": 1.3,
+    "rules_explanation": "Chaque lettre est tracée sous forme de profil montagneux : un petit sommet pointu vaut un point (·), un grand sommet vaut un trait (—). Un plat sépare les lettres."
+  },
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

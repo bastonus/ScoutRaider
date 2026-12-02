@@ -5,6 +5,45 @@ Tous les changements notables apportés à ce projet seront documentés dans ce 
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.1] - 2026-12-02
+
+### Carnet Text Studio, 370+ modules de chiffrement, Marketplace & Catalogue pop-up
+
+#### Carnet textuel (`TextualView` + `TextVisualEditor`)
+- **Nouvel éditeur de carnet intégré** : `TextualView.tsx` remplace le corps textuel principal par `TextVisualEditor.tsx` et ses sous-composants (`WysiwygMarkdownEditor`, `UnifiedCipherEditor`, `MarkdownCipherRenderer`, `VisualBlockEditors`, `AnnexeDrawer`, `SlashPalette`, `ContextMenuLibrary`, `CodeExportModal`), avec `hideTitleHeader={true}`, `hideFloatingFooter={true}` et `embedded={true}` afin d'éviter toute duplication du header ou footer du studio autonome.
+- **Typographie normale & alignement sans marge** : l'édition (blocs chiffrés et pastilles inline `.sr-cipher-pill-input`), l'aperçu, le rendu par défaut des codes textuels (`TEXT_CIPHER_FONT_FIELD` par défaut sur `font-ui-clean`, `.font-polybe`/`.font-vigenere`/`.font-avocat`/`.font-cassis` en `var(--font-ui)`) et l'affichage en clair (`Solutions`) utilisent la police normale (`15px`, interligne `1.65`) ; suppression du padding/bordure gauche et haut/bas parasite sur les blocs chiffrés au repos et pastilles inline.
+- **Éléments Electron conservés** :
+  - `CarnetDocumentTitle` (titre, icône, couverture et bouton *Profil altimétrique*) et `CarnetElevationBlock`.
+  - Bascule Plein écran / Split en haut à droite et `SplitStageBadgesOverlay`.
+  - Étapes d'itinéraire calculées sur la carte (`!step.isManual`).
+  - **Actions rapides** (*Commencer avec* : Message en Morse, Texte libre, Vigenère, Polybe, Templier, `...` ouvrant `SlashPalette`), distinctes de la barre de solution du bas.
+  - **`TextualStatusBar`** en bas de la colonne textuelle : indicateur et panneau d'erreurs (`ErrorBottomSheet`) à gauche et bascule **`Solutions Alt+S`** à droite.
+- **Mode Page & Export pixel-par-pixel (`PageModeToolbar.tsx` + `PageExportEngine.ts` + `ExportModal.tsx`)** :
+  - Bascule **Flux / Page** sur le carnet (`CarnetDocument.pageLayout` dans `carnetTypes.ts`) avec feuilles calibrées à 96 DPI (`.sr-page-sheet` en `A4`, `A5`, `A3`, `Letter`, Portrait/Paysage, thème Papier blanc avec adaptation complète des tokens CSS ou Thème app, zoom auto/manuel).
+  - **Alignement exact & séparation réelle des pages** : compensation de la gouttière d'édition (`-EDITOR_GUTTER_OFFSET` + `pageMode` sur `TextVisualEditor`) pour aligner titre, altimétrie, étapes et blocs sur les mêmes marges gauche/droite ; pagination dynamique (`computeLivePagePagination`) avec option `separatePages` (écart visuel configurable entre pages, marges haut/bas respectées sur chaque feuille).
+  - **Marges & En-têtes / Pieds de page personnalisables** : réglages des 4 marges (mm) + présets (10/18/25 mm), et personnalisation complète haut/bas (3 zones Gauche/Centre/Droite, variables `{{title}}`, `{{page}}`, `{{pages}}`, `{{date}}`, taille, couleur, bordure, affichage page 1) synchronisée à l'identique entre l'aperçu Mode Page et l'export.
+  - Export **PDF / PNG / HTML** pixel-par-pixel identique au carnet : collecte de toutes les feuilles CSS actives (KaTeX, thème, éditeur), inlining Base64 de **toutes** les polices des 370+ modules (`getAllInlineModuleFontsCss()` dans `moduleFontLoader.ts`) et des images/canvas, rendu PDF vectoriel via Chromium `printToPDF` avec attente `document.fonts.ready` et capture PNG haute densité via `capture-html-to-png` (`electron/main.js`).
+
+#### Modules cryptographiques, moteur & polices (`src/modules/`, `src/logic/`)
+- **Import complet de tous les modules (`403` dossiers dans `src/modules/`)** : intégration des 374 modules non-cartographiques ET des 21 nouveaux modules cartographiques `ign_map` en complément des moteurs Electron existants (`370` `crypted_message`, `22` `ign_map`, `5` `graphic`, `1` `langues_construites`, `3` `routing_engine`, `2` `path_provider`).
+- **Migration des modules existants & suppression de l'ancien barrel d'encodage** : migration de `apercu_carte`, `profil_altimetrique` et `gilwell` vers les versions studio v2 (`APERCU_CARTE_SETTINGS`, `PROFIL_ALTIMETRIQUE_SETTINGS`, `GILWELL_SETTINGS`, `GilwellEngine` étendu) ; suppression de l'ancien barrel statique `src/modules/index.ts` et mise à jour de `ModuleManagementService.ts` pour exposer dynamiquement tous les modules découverts par `ModuleEngine.ts`.
+- **Code Beale (`beale_cipher`) enrichi** : ajout de `BEALE_PRESET_TEXTS` (Charte scoute pangrammatique A–Z + 0–9, Loi scoute, Promesse & Principes, Droits de l'Homme 1789, Beale #2 Indépendance US 1776), import de fichiers texte `.txt`/`.md`, couverture alphabétique A–Z en direct (`getBealeAlphabetCoverage`), rendu du texte de référence **sans fond ni marge ni bouton d'édition apparent** avec ouverture des paramètres liés au clic direct (`elementPopover` `kind: 'beale_text'` dans `AnnexeDrawer.tsx`, sur le modèle de Gilwell), synchronisation temps réel (`syncBealeBookTextInBlocks`) entre annexe et blocs chiffrés, et panneau élargi (`BealeBookTextControl`) dans les paramètres contextuels.
+- **Règles extensibles de persistance documentaire & `Ctrl+Z` / `Ctrl+Y` pour toutes les annexes et blocs** :
+  - Tous les paramètres d'annexes (`bookText`, couleurs, tailles, niveaux d'aide, libellés personnalisés) sont enregistrés dans `CarnetDocument` via `commitDocUpdate` (`TextualView.tsx`) avec regroupement par rafales (`burstKey` pour `annexe` et `sync:*`).
+  - Raccourci global `Ctrl+Z` / `Ctrl+Y` (`Cmd+Z` / `Cmd+Shift+Z`) dans `TextVisualEditor.tsx` actif sur les annexes, curseurs, popovers et champs documentaires `data-doc-undoable="true"`.
+  - Règles documentées dans `src/components/editor/README.md`, `src/components/textual/README.md` et `src/logic/README.md`.
+- **Moteur unifié & chargement dynamique** : ajout de `ModuleEngine.ts`, `moduleFontLoader.ts` (`initModuleFonts()` appelé au démarrage dans `src/main.tsx`), `annexeRegistry.ts`, `blockSplit.ts`, `carnetTypes.ts`, `codeExport.ts`, `installedModules.ts`, `manifestAffinity.ts`, `marketplacePreviewPrefs.ts`, `moduleHistoryCatalog.ts`, `multiSelectionOps.ts` et `sampleCarnet.ts`.
+- **Pont de compatibilité** : `ModuleLogic.ts` et `ModuleRegistry.ts` délèguent désormais vers `encodeWithModule` / `ModuleEngine` tout en préservant les encodages historiques (`morseWithSymbols('SOS') === '... --- ...'`) et le filtrage des moteurs `routing_engine` / `path_provider`.
+
+#### Marketplace & Documentation in-app
+- **Marketplace unifié au design Text Studio (`UnifiedResourceHub.tsx` + `MarketplaceModal.tsx`)** : l'onglet par défaut (`Codes & Outils`) et `code` affichent directement le design du tab central du Text Studio (`CipherMarketplaceView.tsx` : en-tête épuré, champ texte d'aperçu en direct, puces nature, filtres avancés, familles, carrousel « Codes mis en avant » avec aperçus multi-vues et cartes 370+ modules, sans double barre de recherche), tout en conservant l'accès direct aux onglets Cartes, Routage, Trames, Thèmes et Bibliothèque ainsi que l'insertion immédiate dans le carnet via `scoutraider:insert-carnet-block`.
+- **Documentation & Catalogue interactif en pop-up (`CodeCatalogModal.tsx`)** : regroupant `CodeCatalogView` et `ModuleTestWorkbench` dans une fenêtre modale accessible depuis les sous-menus **Aide** et **Marketplace** (`MenuBar.tsx`), la palette de commandes (`CommandPalette.tsx`) et le hub Marketplace (`scoutraider:open-catalog`).
+
+#### Qualité & build
+- `npm run typecheck` : 0 erreur.
+- `npm run test` : 5 fichiers / 41 tests passés (`vitest run`).
+- `npm run build` : bundle Vite compilé en ~7,3 s avec polices de modules et visuels (`2799` modules transformés).
+
 ## [0.5.0] - 2026-11-26
 
 ### Éditeur Notion-style & système de dock de panneaux

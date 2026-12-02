@@ -1,0 +1,28 @@
+{
+  "id": "combination_cipher",
+  "name": "Sur-chiffrement combiné (multi-étapes)",
+  "version": "1.0.0",
+  "category": "crypted_message",
+  "family": "polyalphabetic",
+  "data_capability": "alphanumeric",
+  "render_type": "text",
+  "pedagogy_levels": [
+    "premiere_classe",
+    "raider"
+  ],
+  "keywords": [
+    "sur-chiffrement",
+    "pipeline",
+    "combinaison",
+    "multi-etapes",
+    "polyalphabetique",
+    "reversible"
+  ],
+  "label": "Sur-chiffrement combiné",
+  "shortDesc": "Chaînage multi-étapes (ex. César +3 puis Atbash puis Morse)",
+  "accentColor": "#9D174D",
+  "supportsDecode": true,
+  "order": 65,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all"
+}

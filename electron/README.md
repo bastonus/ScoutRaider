@@ -120,11 +120,12 @@ Powered by `electron-updater` (`autoUpdater.autoDownload = true`), routing updat
      5. `py -3.12 -m weasyprint`
      6. `python3 -m weasyprint`
    - Deletes the temporary HTML file after execution and returns `{ success: true }` or `{ success: false, error }`.
-3. **Chromium Fallback Path (`renderHtmlToPdfWithChromium`)**:
+3. **Chromium Pixel-Perfect Path (`renderHtmlToPdfWithChromium` & `capture-html-to-png`)**:
    - Writes HTML to `os.tmpdir()/scoutraider_print_<timestamp>_<rand>.html`.
-   - Creates a hidden offscreen `BrowserWindow` (`show: false`, `offscreen: true`, `sandbox: false`), loads the temporary HTML file, and waits `600` ms for fonts and layout to settle.
-   - Prints via `printWin.webContents.printToPDF({ printBackground: true, preferCSSPageSize: true, pageSize: 'A4', margins: { marginType: 'none' } })`.
-   - Writes the resulting PDF buffer to `outputPath`, removes the temporary HTML file, and closes `printWin`.
+   - Creates a hidden offscreen `BrowserWindow` (`show: false`, `offscreen: true`, `sandbox: false`), loads the temporary HTML file, and waits for `document.fonts.ready` plus all `<img>` elements + two `requestAnimationFrame` ticks before capture.
+   - PDF: prints via `printWin.webContents.printToPDF({ printBackground: true, preferCSSPageSize: true, pageSize: 'A4', margins: { marginType: 'none' } })`.
+   - PNG (`capture-html-to-png`): sizes the offscreen `BrowserWindow` to exact page pixel dimensions (`widthPx × heightPx` at `deviceScaleFactor: 2`) and captures via `webContents.capturePage()`.
+   - Writes the resulting buffer to `outputPath`, removes the temporary HTML file, and closes `printWin`.
 
 ## Security Model & Invariants
 

@@ -1,0 +1,36 @@
+{
+  "id": "grille_occupation_pixel_map",
+  "name": "Grille d'occupation / Pixel Map",
+  "version": "1.0.0",
+  "category": "ign_map",
+  "family": "cartography",
+  "cipherNature": "algorithmic",
+  "data_capability": "map_overview",
+  "render_type": "svg",
+  "svgWordSplittable": false,
+  "pedagogy": {
+    "era": "Cartographie numérique · Matrice d’occupation binaire",
+    "origin": "Encodage binaire 5 colonnes (# terrain dense / . voie libre)",
+    "rules_explanation": "Convertit un message (A–Z, espace) en matrice binaire de terrain sur 5 colonnes (# = occupé/forêt, . = libre/chemin) en codage 5 bits (A=1..Z=26), ou normalise directement une grille #/. avec tracé SVG.",
+    "recommended_levels": [
+      "premiere_classe",
+      "raider"
+    ]
+  },
+  "keywords": [
+    "grille",
+    "matrice",
+    "pixel",
+    "binaire",
+    "carte",
+    "topographie"
+  ],
+  "label": "Grille d’occupation / Pixel Map",
+  "shortDesc": "Matrice binaire d’occupation terrain (# / .) réversible et tracé matriciel SVG",
+  "sampleClear": "PISTE",
+  "accentColor": "#15803D",
+  "supportsDecode": true,
+  "order": 86,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all"
+}

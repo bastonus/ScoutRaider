@@ -1,0 +1,65 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "tirhuta",
+  "name": "Tirhuta (Mithilakshar)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Écriture millénaire du Mithila (𑒁–𑓙) & chiffres. Inclut mode réversible 1:1 et transcription phonétique avec chiffres natifs.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "brahmique",
+    "abugida",
+    "inde",
+    "sanskrit",
+    "historique"
+  ],
+  "label": "Tirhuta",
+  "shortDesc": "Écriture millénaire du Mithila (𑒁–𑓙) & chiffres",
+  "category": "crypted_message",
+  "accentColor": "#BE185D",
+  "fontClass": "font-noto-tirhuta-default",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "annexeIncludeDigits": true,
+  "sampleClear": "SCOUT RAIDER",
+  "order": 218,
+  "assets": [
+    "fonts/NotoSansTirhuta-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansTirhuta_tirhuta_0",
+      "className": "font-noto-tirhuta-default",
+      "css": "font-family: 'SR_NotoSansTirhuta_tirhuta_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansTirhuta-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "Xe s. · Mithila",
+    "origin": "Mithila",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Écriture millénaire du Mithila (𑒁–𑓙) & chiffres. Inclut mode réversible 1:1 et transcription phonétique avec chiffres natifs."
+  }
+}

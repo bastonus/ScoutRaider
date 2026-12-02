@@ -1,0 +1,56 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "alphabet_chappe",
+  "name": "Télégraphe de Chappe (Optique 1794)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Télégraphe optique à bras articulés de Claude Chappe (régulateur et deux indicateurs orientables) dessiné en SVG avec décodage.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "svgWordSplittable": true,
+  "entrypoint": "index.ts",
+  "family": "cartography",
+  "keywords": [
+    "chappe",
+    "semaphore",
+    "telegraphie",
+    "optique",
+    "signalisation",
+    "historique",
+    "svg"
+  ],
+  "label": "Télégraphe de Chappe",
+  "shortDesc": "Sémaphore optique de Claude Chappe (régulateur + 2 bras) en SVG",
+  "category": "crypted_message",
+  "accentColor": "#0369A1",
+  "supportsDecode": true,
+  "annexeIncludeDigits": true,
+  "order": 147,
+  "links": [
+    {
+      "label": "GeocachingInfo",
+      "url": "https://geocachinginfo.nl/chappe-code/"
+    },
+    {
+      "label": "dCode",
+      "url": "https://www.dcode.fr/alphabet-chappe"
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Chaque signal Chappe combine l'orientation du régulateur central (Horizontal H ou Vertical V) et deux bras latéraux pouvant prendre 7 positions à 45° (1–7)."
+  },
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

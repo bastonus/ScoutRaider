@@ -1,0 +1,54 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "ecriture_dotsies",
+  "name": "Écriture Dotsies",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Système sténographique binaire Dotsies codant A–Z en colonnes verticales de 5 points (A=1 à Z=26 en binaire) avec rendu SVG.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "svgWordSplittable": true,
+  "entrypoint": "index.ts",
+  "family": "encoding",
+  "keywords": [
+    "dotsies",
+    "binaire",
+    "5-bits",
+    "points",
+    "compact",
+    "tactile",
+    "svg"
+  ],
+  "label": "Écriture Dotsies (5 points verticaux)",
+  "shortDesc": "Colonnes de 5 points Dotsies (binaire A=1 .. Z=26) en SVG & texte",
+  "category": "crypted_message",
+  "accentColor": "#4F46E5",
+  "supportsDecode": true,
+  "order": 136,
+  "links": [
+    {
+      "label": "GeocachingInfo",
+      "url": "https://geocachinginfo.nl/dotsies/"
+    },
+    {
+      "label": "dCode",
+      "url": "https://www.dcode.fr/ecriture-dotsies"
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe"
+    ],
+    "difficulty_weight": 1.4,
+    "rules_explanation": "Chaque lettre A–Z (rang 1 à 26) est représentée sur une colonne de 5 points de haut en bas (poids 16, 8, 4, 2, 1). Par exemple A = ••••• (bas seul = 1), Z = ●●·●· (16+8+2 = 26)."
+  },
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

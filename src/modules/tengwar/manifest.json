@@ -1,0 +1,296 @@
+{
+  "id": "tengwar",
+  "name": "Tengwar / Elfique (Tecendil)",
+  "version": "2.3.0",
+  "category": "crypted_message",
+  "data_capability": "symbolic_visual",
+  "render_type": "svg",
+  "family": "symbolic",
+  "keywords": [
+    "tolkien",
+    "elfique",
+    "tengwar",
+    "calligraphie",
+    "phonetique",
+    "diacritiques",
+    "alphabet-fictif",
+    "esoterique",
+    "svg"
+  ],
+  "pedagogy_levels": [
+    "seconde_classe",
+    "premiere_classe",
+    "raider"
+  ],
+  "settings": [
+    {
+      "key": "tengwarMode",
+      "label": "Mode Tengwar (Tecendil)",
+      "type": "select",
+      "defaultValue": "french_general"
+    },
+    {
+      "key": "tengwarFont",
+      "label": "Police Tengwar",
+      "type": "select",
+      "defaultValue": "svg"
+    },
+    {
+      "key": "showSvgLabels",
+      "label": "Afficher le texte latin sous les glyphes",
+      "type": "toggle",
+      "defaultValue": false
+    }
+  ],
+  "label": "Tengwar / Elfique (Tecendil)",
+  "shortDesc": "Écriture elfique de Tolkien (modes Français, Sindarin, Quenya, Beleriand, Anglais) · SVG + 18 polices Tengwar",
+  "accentColor": "#047857",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "order": 39,
+  "assets": [
+    "fonts/AlcarinTengwar-Regular.woff2",
+    "fonts/CZ_TengwarNoldor.ttf",
+    "fonts/CZ_TengwarSindarin.ttf",
+    "fonts/Constructium.ttf",
+    "fonts/Eldamar.otf",
+    "fonts/ElficCaslin.ttf",
+    "fonts/FreeMonoTengwar-embedding.ttf",
+    "fonts/Gothika2008-se001.ttf",
+    "fonts/Parmaite.TTF",
+    "fonts/TengwarAnnatarCSUR.otf",
+    "fonts/TengwarArtano.ttf",
+    "fonts/TengwarFormalCSUR.ttf",
+    "fonts/TengwarHanno.ttf",
+    "fonts/TengwarMiriel.ttf",
+    "fonts/TengwarNoldor.ttf",
+    "fonts/TengwarQuenya.ttf",
+    "fonts/TengwarRacina.ttf",
+    "fonts/TengwarSindarin.ttf",
+    "fonts/TengwarTelcontar.ttf",
+    "fonts/tngan.ttf",
+    "fonts/tnganai.ttf",
+    "fonts/tnganb.ttf",
+    "fonts/tnganbi.ttf",
+    "fonts/tngani.ttf"
+  ],
+  "fontFaces": [
+    {
+      "family": "Tengwar Artano",
+      "sources": [
+        {
+          "file": "fonts/TengwarArtano.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "Alcarin Tengwar",
+      "sources": [
+        {
+          "file": "fonts/AlcarinTengwar-Regular.woff2",
+          "format": "woff2"
+        }
+      ]
+    },
+    {
+      "family": "Tengwar Annatar CSUR",
+      "sources": [
+        {
+          "file": "fonts/TengwarAnnatarCSUR.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "Tengwar Eldamar CSUR",
+      "sources": [
+        {
+          "file": "fonts/Eldamar.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "Tengwar Formal CSUR",
+      "sources": [
+        {
+          "file": "fonts/TengwarFormalCSUR.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "Tengwar Free Mono",
+      "sources": [
+        {
+          "file": "fonts/FreeMonoTengwar-embedding.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "Tengwar Miriel",
+      "sources": [
+        {
+          "file": "fonts/TengwarMiriel.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "Tengwar Hanno",
+      "sources": [
+        {
+          "file": "fonts/TengwarHanno.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "Tengwar Racina",
+      "sources": [
+        {
+          "file": "fonts/TengwarRacina.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "Tengwar Telcontar",
+      "sources": [
+        {
+          "file": "fonts/TengwarTelcontar.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "Constructium",
+      "sources": [
+        {
+          "file": "fonts/Constructium.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "Tengwar Annatar",
+      "sources": [
+        {
+          "file": "fonts/tngan.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "Tengwar Annatar Italic",
+      "sources": [
+        {
+          "file": "fonts/tngani.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "Tengwar Parmaite",
+      "sources": [
+        {
+          "file": "fonts/Parmaite.TTF",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "Tengwar Noldor",
+      "sources": [
+        {
+          "file": "fonts/TengwarNoldor.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "Tengwar Quenya",
+      "sources": [
+        {
+          "file": "fonts/TengwarQuenya.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "Tengwar Sindarin",
+      "sources": [
+        {
+          "file": "fonts/TengwarSindarin.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "Tengwar Gothika",
+      "sources": [
+        {
+          "file": "fonts/Gothika2008-se001.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "Tengwar Elfic Caslin",
+      "sources": [
+        {
+          "file": "fonts/ElficCaslin.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "Tengwar Annatar Bold",
+      "className": "font-tengwar-annatar-bold",
+      "css": "font-family: 'Tengwar Annatar Bold', serif; font-size: 1.6em; line-height: 2.05; letter-spacing: 0.02em;",
+      "sources": [
+        {
+          "file": "fonts/tnganb.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "Tengwar Annatar Bold Italic",
+      "className": "font-tengwar-annatar-bold-italic",
+      "css": "font-family: 'Tengwar Annatar Bold Italic', serif; font-size: 1.65em; line-height: 2.1; letter-spacing: 0.02em;",
+      "sources": [
+        {
+          "file": "fonts/tnganbi.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "CZ Tengwar Noldor",
+      "className": "font-tengwar-noldor-cz",
+      "css": "font-family: 'CZ Tengwar Noldor', serif; font-size: 1.6em; line-height: 1.95; letter-spacing: 0.02em;",
+      "sources": [
+        {
+          "file": "fonts/CZ_TengwarNoldor.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "CZ Tengwar Sindarin",
+      "className": "font-tengwar-sindarin-cz",
+      "css": "font-family: 'CZ Tengwar Sindarin', serif; font-size: 1.6em; line-height: 2.05; letter-spacing: 0.02em;",
+      "sources": [
+        {
+          "file": "fonts/CZ_TengwarSindarin.ttf",
+          "format": "truetype"
+        }
+      ]
+    }
+  ],
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

@@ -1,0 +1,30 @@
+{
+  "id": "plus_codes",
+  "name": "Plus Codes (Open Location Code)",
+  "version": "1.0.0",
+  "category": "ign_map",
+  "family": "cartography",
+  "data_capability": "map_overview",
+  "render_type": "text",
+  "pedagogy_levels": [
+    "seconde_classe",
+    "premiere_classe",
+    "raider"
+  ],
+  "keywords": [
+    "open-location-code",
+    "gps",
+    "wgs84",
+    "geocodage",
+    "coordonnees",
+    "topographie",
+    "carte"
+  ],
+  "label": "Plus Codes (Open Location Code)",
+  "shortDesc": "Conversion coordonnées GPS ↔ code alphanumérique OLC court",
+  "accentColor": "#1D4ED8",
+  "supportsDecode": true,
+  "order": 73,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all"
+}

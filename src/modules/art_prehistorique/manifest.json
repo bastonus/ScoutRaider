@@ -1,0 +1,61 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "art_prehistorique",
+  "name": "Art Préhistorique (Peintures Rupestres)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "Freeware / PrehistoricPaintings Font",
+  "description": "Code pictographique inspiré de l'art pariétal et des peintures rupestres (animaux, chasseurs, empreintes et signes géométriques pour A–Z et 0–9).",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "gravure",
+    "antique",
+    "symbolique",
+    "scout-classique",
+    "police",
+    "ludique"
+  ],
+  "label": "Art Préhistorique (Rupestre)",
+  "shortDesc": "Peintures rupestres A–Z & 0–9 (Police Prehistoric Paintings)",
+  "category": "crypted_message",
+  "accentColor": "#9A3412",
+  "fontClass": "font-art-prehistorique",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "annexeIncludeDigits": true,
+  "order": 134,
+  "assets": [
+    "fonts/PrehistoricPaintings.ttf"
+  ],
+  "fontFaces": [
+    {
+      "family": "PrehistoricPaintings",
+      "className": "font-art-prehistorique",
+      "css": "font-family: 'PrehistoricPaintings', sans-serif; font-size: 1.45em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/PrehistoricPaintings.ttf",
+          "format": "truetype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "louveteaux",
+      "seconde_classe"
+    ],
+    "difficulty_weight": 1.3,
+    "rules_explanation": "Chaque lettre A–Z et chiffre 0–9 correspond à un motif rupestre distinct."
+  }
+}

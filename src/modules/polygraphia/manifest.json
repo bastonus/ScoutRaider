@@ -1,0 +1,29 @@
+{
+  "id": "polygraphia",
+  "name": "Polygraphia de Trithème (Ave Maria)",
+  "version": "1.0.0",
+  "category": "crypted_message",
+  "family": "polyalphabetic",
+  "data_capability": "alphabetic",
+  "render_type": "text",
+  "pedagogy_levels": [
+    "premiere_classe",
+    "raider"
+  ],
+  "keywords": [
+    "tritheme",
+    "ave-maria",
+    "latin",
+    "substitution-mots",
+    "steganographie",
+    "renaissance",
+    "historique"
+  ],
+  "label": "Polygraphia (Trithème)",
+  "shortDesc": "Substitution de mots latins en 3 colonnes d’Ave Maria (XVIe s.)",
+  "accentColor": "#7E22CE",
+  "supportsDecode": true,
+  "order": 70,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

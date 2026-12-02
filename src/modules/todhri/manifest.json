@@ -1,0 +1,64 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "todhri",
+  "name": "Alphabet Todhri",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Alphabet original de 52 signes conçu vers 1780 par Theodhor Haxhifilipi pour les manuscrits secrets et liturgiques d’Elbasan.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "alphabet",
+    "europe",
+    "manuscrit",
+    "alphabet-invente",
+    "historique"
+  ],
+  "label": "Alphabet Todhri",
+  "shortDesc": "Écriture manuscrite du XVIIIe siècle d’Elbasan (𐗀–𐗳)",
+  "category": "crypted_message",
+  "accentColor": "#0369A1",
+  "fontClass": "font-noto-todhri-noto-todhri",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 187,
+  "assets": [
+    "fonts/NotoSerifTodhri-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSerifTodhri_todhri_0",
+      "className": "font-noto-todhri-noto-todhri",
+      "css": "font-family: 'SR_NotoSerifTodhri_todhri_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSerifTodhri-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "XVIIIe s. · Elbasan",
+    "origin": "Theodhor Haxhifilipi (Dhaskal Todhri)",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Alphabet original de 52 signes conçu vers 1780 par Theodhor Haxhifilipi pour les manuscrits secrets et liturgiques d’Elbasan."
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "id": "enigmes_topographiques",
+  "name": "Énigmes topographiques simples",
+  "version": "1.0.0",
+  "category": "ign_map",
+  "family": "cartography",
+  "cipherNature": "algorithmic",
+  "data_capability": "alphabetic",
+  "render_type": "text",
+  "pedagogy": {
+    "era": "Grand jeu · Stéganographie topographique",
+    "origin": "Dissimulation d’un mot-clé dans une fiche de toponymes et altitudes",
+    "rules_explanation": "Transforme chaque lettre d’un message en fiche d’indice topographique (Toponyme IGN, Altitude en m, Azimut°) où la lettre secrète se trouve à l’acrostiche ou au N-ième caractère du toponyme (et réciproquement pour décoder).",
+    "recommended_levels": [
+      "louveteaux",
+      "seconde_classe"
+    ]
+  },
+  "keywords": [
+    "enigme",
+    "altitude",
+    "acrostiche",
+    "carte",
+    "topographie",
+    "jeu-de-piste"
+  ],
+  "label": "Énigmes topographiques",
+  "shortDesc": "Génère des fiches d’énigmes toponymiques (toponyme, altitude, cap) avec décodeur",
+  "sampleClear": "REFUGE",
+  "accentColor": "#B45309",
+  "supportsDecode": true,
+  "order": 91,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all"
+}

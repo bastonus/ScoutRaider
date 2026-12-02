@@ -1,0 +1,66 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "takri",
+  "name": "Takri (Himalaya occidental)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Écriture des principautés himalayennes (𑚀–𑛉) & chiffres. Inclut mode réversible 1:1 et transcription phonétique avec chiffres natifs.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "brahmique",
+    "abugida",
+    "inde",
+    "himalaya",
+    "commercial",
+    "historique"
+  ],
+  "label": "Takri",
+  "shortDesc": "Écriture des principautés himalayennes (𑚀–𑛉) & chiffres",
+  "category": "crypted_message",
+  "accentColor": "#0284C7",
+  "fontClass": "font-noto-takri-default",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "annexeIncludeDigits": true,
+  "sampleClear": "SCOUT RAIDER",
+  "order": 216,
+  "assets": [
+    "fonts/NotoSansTakri-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansTakri_takri_0",
+      "className": "font-noto-takri-default",
+      "css": "font-family: 'SR_NotoSansTakri_takri_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansTakri-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "XVIe–XXe s. · Himachal Pradesh",
+    "origin": "Himachal Pradesh",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Écriture des principautés himalayennes (𑚀–𑛉) & chiffres. Inclut mode réversible 1:1 et transcription phonétique avec chiffres natifs."
+  }
+}

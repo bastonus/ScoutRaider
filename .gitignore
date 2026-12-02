@@ -39,4 +39,8 @@ build-activity.log
 .claude/
 *.figcraft
 
+# Artefacts temporaires / exports de design
+.xdp-*.tmp-*
+app-design-of-marketplace.zip
+
 

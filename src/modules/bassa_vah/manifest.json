@@ -1,0 +1,63 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "bassa_vah",
+  "name": "Alphabet Bassa Vah",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Alphabet traditionnel du peuple Bassa (Libéria), codifié au début du XXe siècle par Flo Darvin Lewis.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "alphabet",
+    "afrique",
+    "unicode",
+    "historique"
+  ],
+  "label": "Bassa Vah (Libéria)",
+  "shortDesc": "Alphabet ouest-africain « Vah » aux courbes distinctives (𖫐–𖫯)",
+  "category": "crypted_message",
+  "accentColor": "#15803D",
+  "fontClass": "font-noto-bassa-vah-noto-bassa",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 201,
+  "assets": [
+    "fonts/NotoSansBassaVah-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansBassaVah_bassa_vah_0",
+      "className": "font-noto-bassa-vah-noto-bassa",
+      "css": "font-family: 'SR_NotoSansBassaVah_bassa_vah_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansBassaVah-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "1900–aujourd’hui · Libéria",
+    "origin": "Flo Darvin Lewis & Tradition Vah",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Alphabet traditionnel du peuple Bassa (Libéria), codifié au début du XXe siècle par Flo Darvin Lewis."
+  }
+}

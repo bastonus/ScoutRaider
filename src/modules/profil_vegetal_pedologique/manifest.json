@@ -1,0 +1,36 @@
+{
+  "id": "profil_vegetal_pedologique",
+  "name": "Itinéraire par profil végétal et pédologique",
+  "version": "1.0.0",
+  "category": "ign_map",
+  "family": "cartography",
+  "cipherNature": "algorithmic",
+  "data_capability": "alphabetic",
+  "render_type": "text",
+  "svgWordSplittable": false,
+  "pedagogy": {
+    "era": "Observation naturaliste · Écologie de terrain",
+    "origin": "Succession de biotopes végétaux et d’horizons pédologiques comme balises d’étape",
+    "rules_explanation": "Chaque lettre (A–Z) est codée par un milieu botanique et son sol caractéristique (ex. C = Chênaie · Brunisol limoneux). L’initiale du milieu reconstitue le message secret tout en décrivant la coupe écologique d’un itinéraire.",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe"
+    ]
+  },
+  "keywords": [
+    "topographie",
+    "vegetal",
+    "pedologie",
+    "flore",
+    "terrain",
+    "itineraire"
+  ],
+  "label": "Profil végétal & pédologique",
+  "shortDesc": "Succession de milieux botaniques et d’horizons pédologiques (texte structuré + coupe SVG)",
+  "sampleClear": "CAP NORD",
+  "accentColor": "#15803D",
+  "supportsDecode": true,
+  "order": 83,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all"
+}

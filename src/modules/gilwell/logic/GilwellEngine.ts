@@ -528,6 +528,57 @@ export class GilwellEngine {
     };
   }
 
+  private static estimateStepGapCm(
+    prevStep: GilwellStep,
+    nextStep: GilwellStep,
+    prevVec: { dx: number; dy: number },
+    nextVec: { dx: number; dy: number },
+    metrics: {
+      margin: number;
+      wrapWidth: number;
+      effectiveFontSizeBase: number;
+      colWidthCm: number;
+    },
+    config: GilwellConfig
+  ): number {
+    const baseGap =
+      metrics.margin +
+      Math.max(0, prevVec.dy) +
+      Math.abs(Math.min(0, nextVec.dy));
+
+    const prevLines = wrapText(
+      formatStepText(prevStep, config.stepTextTemplate),
+      metrics.wrapWidth
+    );
+    const nextLines = wrapText(
+      formatStepText(nextStep, config.stepTextTemplate),
+      metrics.wrapWidth
+    );
+    const lineH = (metrics.effectiveFontSizeBase * 1.25 * 1.25) / PX_PER_CM;
+
+    // Labels pointing up extend above prevVec.dy; labels pointing down extend below nextVec.dy
+    const prevUpExtent =
+      prevVec.dy >= -0.05 ? prevLines.length * lineH + 0.28 : 0.35;
+    const nextDownExtent =
+      nextVec.dy < 0 ? nextLines.length * lineH + 0.28 : 0.35;
+
+    const sameSide =
+      prevVec.dx * nextVec.dx >= -0.15 ||
+      Math.abs(prevVec.dx - nextVec.dx) < metrics.colWidthCm * 0.42;
+
+    if (!sameSide) {
+      return baseGap;
+    }
+
+    const labelClearanceGap =
+      Math.max(0, prevVec.dy) +
+      Math.abs(Math.min(0, nextVec.dy)) +
+      prevUpExtent +
+      nextDownExtent;
+
+    return Math.max(baseGap, labelClearanceGap);
+  }
+
   /**
    * Computes height-aware pagination AND side-by-side multi-column layout.
    */
@@ -569,29 +620,71 @@ export class GilwellEngine {
         if (slice.length > 0) {
           colSlices.push({ slice, startOffset });
           const vecs = slice.map((s) => this.getVector(s, metrics.arrowLen));
-          let curY = metrics.margin + Math.abs(Math.min(0, vecs[0].dy));
+          const lineH = (metrics.effectiveFontSizeBase * 1.25 * 1.25) / PX_PER_CM;
+          const firstLines = wrapText(
+            formatStepText(slice[0], config.stepTextTemplate),
+            metrics.wrapWidth
+          );
+          const firstExtraDown =
+            vecs[0].dy < 0 ? firstLines.length * lineH + 0.3 : 0.2;
+          let curY = metrics.margin + Math.abs(Math.min(0, vecs[0].dy)) + firstExtraDown;
           for (let i = 0; i < slice.length - 1; i++) {
-            curY +=
-              metrics.margin +
-              Math.max(0, vecs[i].dy) +
-              Math.abs(Math.min(0, vecs[i + 1].dy));
+            curY += this.estimateStepGapCm(
+              slice[i],
+              slice[i + 1],
+              vecs[i],
+              vecs[i + 1],
+              metrics,
+              config
+            );
           }
-          const needed = curY + Math.max(0, vecs[vecs.length - 1].dy) + metrics.margin + 4.4;
+          const lastLines = wrapText(
+            formatStepText(slice[slice.length - 1], config.stepTextTemplate),
+            metrics.wrapWidth
+          );
+          const lastExtraUp = lastLines.length * lineH + 0.35;
+          const needed =
+            curY +
+            Math.max(0, vecs[vecs.length - 1].dy) +
+            lastExtraUp +
+            metrics.margin +
+            4.8;
           if (needed > maxColHeightCm) maxColHeightCm = needed;
         }
       }
 
-      return [
-        this.computePageWithColumns(
-          colSlices,
-          1,
-          1,
-          widthCm,
-          maxColHeightCm,
-          config,
-          metrics
-        ),
-      ];
+      const page = this.computePageWithColumns(
+        colSlices,
+        1,
+        1,
+        widthCm,
+        maxColHeightCm,
+        config,
+        metrics
+      );
+
+      // If collision resolution expanded a column past its top reserve, expand infinite page height cleanly
+      let extraTopPx = 0;
+      for (const col of page.columns) {
+        if (col.northTextY < 26) {
+          extraTopPx = Math.max(extraTopPx, 28 - col.northTextY);
+        }
+      }
+      if (extraTopPx > 0) {
+        return [
+          this.computePageWithColumns(
+            colSlices,
+            1,
+            1,
+            widthCm,
+            Number((maxColHeightCm + (extraTopPx + 18) / PX_PER_CM).toFixed(2)),
+            config,
+            metrics
+          ),
+        ];
+      }
+
+      return [page];
     }
 
     // Fixed paper format: pack steps into column slices first, then group `cols` per page
@@ -628,12 +721,11 @@ export class GilwellEngine {
           cursor++;
           if (needed > usableHeightCm) break;
         } else {
-          const prevVec = this.getVector(slice[slice.length - 1], metrics.arrowLen);
+          const prevStep = slice[slice.length - 1];
+          const prevVec = this.getVector(prevStep, metrics.arrowLen);
           const nextY =
             curY +
-            metrics.margin +
-            Math.max(0, prevVec.dy) +
-            Math.abs(Math.min(0, vec.dy));
+            this.estimateStepGapCm(prevStep, candidate, prevVec, vec, metrics, config);
           const needed = nextY + Math.max(0, vec.dy) + metrics.margin * 0.65;
           if (needed <= usableHeightCm) {
             curY = nextY;
@@ -678,13 +770,17 @@ export class GilwellEngine {
           const vecs = slice.map((s) => this.getVector(s, metrics.arrowLen));
           let spanCm = metrics.margin * 0.55 + Math.abs(Math.min(0, vecs[0].dy));
           for (let i = 0; i < slice.length - 1; i++) {
-            spanCm +=
-              metrics.margin +
-              Math.max(0, vecs[i].dy) +
-              Math.abs(Math.min(0, vecs[i + 1].dy));
+            spanCm += this.estimateStepGapCm(
+              slice[i],
+              slice[i + 1],
+              vecs[i],
+              vecs[i + 1],
+              metrics,
+              config
+            );
           }
           spanCm += Math.max(0, vecs[slice.length - 1].dy) + metrics.margin * 0.55;
-          const needed = topReserveCm + spanCm + bottomReserveCm + 0.25;
+          const needed = topReserveCm + spanCm + bottomReserveCm + 0.45;
           if (needed > maxNeededHeightCm) {
             maxNeededHeightCm = needed;
           }
@@ -776,9 +872,23 @@ export class GilwellEngine {
         originalIndex: number;
       }> = [];
 
+      const baseFontPx = metrics.effectiveFontSizeBase * 1.25;
+      const lineHeightPx = baseFontPx * 1.25;
+      const firstLines =
+        slice.length > 0
+          ? wrapText(formatStepText(slice[0], config.stepTextTemplate), metrics.wrapWidth)
+          : [];
+      const firstExtraDownCm =
+        slice.length > 0 && vecs[0].dy < 0
+          ? (firstLines.length * lineHeightPx) / PX_PER_CM + 0.25
+          : 0;
+
       let currentY =
         slice.length > 0
-          ? bottomReserveCm + metrics.margin * 0.55 + Math.abs(Math.min(0, vecs[0].dy))
+          ? bottomReserveCm +
+            metrics.margin * 0.55 +
+            Math.abs(Math.min(0, vecs[0].dy)) +
+            firstExtraDownCm
           : bottomReserveCm + 2;
 
       for (let i = 0; i < slice.length; i++) {
@@ -791,17 +901,32 @@ export class GilwellEngine {
         });
 
         if (i < slice.length - 1) {
-          const gap =
-            metrics.margin +
-            Math.max(0, vecs[i].dy) +
-            Math.abs(Math.min(0, vecs[i + 1].dy));
-          currentY += gap;
+          currentY += this.estimateStepGapCm(
+            slice[i],
+            slice[i + 1],
+            vecs[i],
+            vecs[i + 1],
+            metrics,
+            config
+          );
         }
       }
 
+      const lastLines =
+        slice.length > 0
+          ? wrapText(
+              formatStepText(slice[slice.length - 1], config.stepTextTemplate),
+              metrics.wrapWidth
+            )
+          : [];
+      const lastExtraUpCm =
+        slice.length > 0 ? (lastLines.length * lineHeightPx) / PX_PER_CM + 0.35 : 0;
+
       const stackTopMathY =
         slice.length > 0
-          ? currentY + Math.max(0, vecs[slice.length - 1].dy) + metrics.margin * 0.55
+          ? currentY +
+            Math.max(0, vecs[slice.length - 1].dy) +
+            Math.max(metrics.margin * 0.55, lastExtraUpCm)
           : bottomReserveCm + 6;
 
       // Top-align the stack inside the usable page area so partially-filled pages
@@ -926,6 +1051,170 @@ export class GilwellEngine {
         };
       });
 
+      // ── Automatic Label Anti-Overlap Solver ──────────────────────────────────
+      // Guarantees no two arrow labels (or pions/badges) ever collide visually.
+      const getLabelBox = (
+        tx: number,
+        ty: number,
+        anchor: 'start' | 'middle' | 'end',
+        baseline: 'auto' | 'middle' | 'hanging',
+        lines: string[]
+      ) => {
+        const maxChars = Math.max(1, ...lines.map((l) => l.length));
+        const w = maxChars * baseFontPx * 0.57 + 8;
+        const minX =
+          anchor === 'start'
+            ? tx - 2
+            : anchor === 'end'
+              ? tx - w + 2
+              : tx - w / 2;
+        const maxX = minX + w;
+
+        let minY: number;
+        let maxY: number;
+        if (baseline === 'auto') {
+          minY = ty - (lines.length - 1) * lineHeightPx - baseFontPx * 0.92;
+          maxY = ty + baseFontPx * 0.24;
+        } else if (baseline === 'hanging') {
+          minY = ty - 2;
+          maxY = ty + (lines.length - 1) * lineHeightPx + baseFontPx * 1.05;
+        } else {
+          minY = ty - baseFontPx * 0.58;
+          maxY = ty + (lines.length - 1) * lineHeightPx + baseFontPx * 0.58;
+        }
+        return { minX, minY, maxX, maxY };
+      };
+
+      const boxesOverlap = (
+        a: { minX: number; minY: number; maxX: number; maxY: number },
+        b: { minX: number; minY: number; maxX: number; maxY: number },
+        padX = 6,
+        padY = 5
+      ) =>
+        a.minX < b.maxX + padX &&
+        a.maxX + padX > b.minX &&
+        a.minY < b.maxY + padY &&
+        a.maxY + padY > b.minY;
+
+      const numFontPxCol = metrics.effectiveNumberingFontSize * 1.25;
+      const badgeRCol = Math.max(9, numFontPxCol * 0.78);
+      const pionObstacles = computedSteps.map((st) => ({
+        minX: Math.min(st.numX - badgeRCol, st.svgX0 - 6),
+        minY: st.svgY0 - badgeRCol - 3,
+        maxX: Math.max(st.numX + badgeRCol, st.svgX0 + 6),
+        maxY: st.svgY0 + badgeRCol + 3,
+      }));
+
+      // Clamp every label inside its column's horizontal bounds
+      for (const st of computedSteps) {
+        const box = getLabelBox(st.textX, st.textY, st.textAnchor, st.dominantBaseline, st.lines);
+        if (box.minX < colLeftX + 3) {
+          st.textX += colLeftX + 3 - box.minX;
+        } else if (box.maxX > colRightX - 3) {
+          st.textX -= box.maxX - (colRightX - 3);
+        }
+      }
+
+      const placedBoxes: Array<{ minX: number; minY: number; maxX: number; maxY: number }> = [];
+
+      for (let i = 0; i < computedSteps.length; i++) {
+        const st = computedSteps[i];
+        const origX = st.textX;
+        const origY = st.textY;
+        const origBaseline = st.dominantBaseline;
+
+        const baseBox = getLabelBox(origX, origY, st.textAnchor, origBaseline, st.lines);
+        const hitsPlaced = (box: typeof baseBox) =>
+          placedBoxes.some((pb) => boxesOverlap(box, pb, 6, 6));
+        const hitsPion = (box: typeof baseBox) =>
+          pionObstacles.some((po, idx) => idx !== i && boxesOverlap(box, po, 4, 4));
+
+        if (!hitsPlaced(baseBox) && !hitsPion(baseBox)) {
+          placedBoxes.push(baseBox);
+          continue;
+        }
+
+        const dirSide = st.dx >= -0.02 ? 1 : -1;
+        const yCandidates = [0, -14, 14, -26, 26, -38, 38, -52, 52, -68, 68, -86];
+        const xCandidates = [0, dirSide * 14, -dirSide * 14, dirSide * 26];
+        const baseCandidates: Array<'auto' | 'middle' | 'hanging'> =
+          origBaseline === 'auto'
+            ? ['auto', 'middle', 'hanging']
+            : origBaseline === 'hanging'
+              ? ['hanging', 'middle', 'auto']
+              : ['middle', 'auto', 'hanging'];
+
+        type LabelCandidate = {
+          x: number;
+          y: number;
+          baseline: 'auto' | 'middle' | 'hanging';
+          box: typeof baseBox;
+          score: number;
+        };
+        let best = null as LabelCandidate | null;
+
+        for (const dyOff of yCandidates) {
+          for (const dxOff of xCandidates) {
+            for (const bl of baseCandidates) {
+              let cx = origX + dxOff;
+              const cy = origY + dyOff;
+              let candBox = getLabelBox(cx, cy, st.textAnchor, bl, st.lines);
+              if (candBox.minX < colLeftX + 3) {
+                cx += colLeftX + 3 - candBox.minX;
+                candBox = getLabelBox(cx, cy, st.textAnchor, bl, st.lines);
+              } else if (candBox.maxX > colRightX - 3) {
+                cx -= candBox.maxX - (colRightX - 3);
+                candBox = getLabelBox(cx, cy, st.textAnchor, bl, st.lines);
+              }
+
+              // Prevent crossing centerline axis when avoidCenterAxisText is on
+              if (config.avoidCenterAxisText) {
+                const crossesAxis =
+                  dirSide > 0
+                    ? candBox.minX < axisX + 6
+                    : candBox.maxX > axisX - 6;
+                if (crossesAxis) continue;
+              }
+
+              if (!hitsPlaced(candBox) && !hitsPion(candBox)) {
+                const penalty =
+                  Math.abs(dyOff) +
+                  Math.abs(dxOff) * 1.4 +
+                  (bl === origBaseline ? 0 : 8) +
+                  (dyOff > 0 && st.dy > 0 ? 12 : 0);
+                if (!best || penalty < best.score) {
+                  best = { x: cx, y: cy, baseline: bl, box: candBox, score: penalty };
+                }
+              }
+            }
+          }
+          if (best && best.score <= Math.abs(dyOff) + 10) break;
+        }
+
+        if (best) {
+          st.textX = best.x;
+          st.textY = best.y;
+          st.dominantBaseline = best.baseline;
+          placedBoxes.push(best.box);
+        } else {
+          // Last-resort push upward strictly above all colliding labels so overlap is impossible
+          let highestConflictMinY = origY;
+          for (const pb of placedBoxes) {
+            if (baseBox.minX < pb.maxX + 6 && baseBox.maxX + 6 > pb.minX) {
+              highestConflictMinY = Math.min(highestConflictMinY, pb.minY);
+            }
+          }
+          const h = baseBox.maxY - baseBox.minY;
+          st.dominantBaseline = 'auto';
+          st.textY = highestConflictMinY - 10;
+          const forcedBox = getLabelBox(st.textX, st.textY, st.textAnchor, 'auto', st.lines);
+          if (forcedBox.maxY > highestConflictMinY - 6) {
+            st.textY -= forcedBox.maxY - (highestConflictMinY - 6) + h * 0.1;
+          }
+          placedBoxes.push(getLabelBox(st.textX, st.textY, st.textAnchor, st.dominantBaseline, st.lines));
+        }
+      }
+
       const firstStepLabel =
         computedSteps[0]?.displayNumber ?? String(startOffset + 1);
       const lastStepLabel =
@@ -968,6 +1257,27 @@ export class GilwellEngine {
         (metrics.effectiveFontSizeTitle * 1.25 * 0.35) / PX_PER_CM + 0.15
       );
 
+      let axisTopY = toSvgY(axisTopMathY);
+      const minLabelTopY =
+        placedBoxes.length > 0
+          ? Math.min(...placedBoxes.map((b) => b.minY))
+          : axisTopY;
+      if (axisTopY > minLabelTopY - 10) {
+        axisTopY = minLabelTopY - 10;
+      }
+      const northArrowTipY = axisTopY - northArrowCm * PX_PER_CM;
+      const northTextY = northArrowTipY - northTextGapCm * PX_PER_CM;
+
+      let axisBottomY = toSvgY(axisBottomMathY);
+      const maxLabelBottomY =
+        placedBoxes.length > 0
+          ? Math.max(...placedBoxes.map((b) => b.maxY))
+          : axisBottomY;
+      if (axisBottomY < maxLabelBottomY + 8) {
+        axisBottomY = maxLabelBottomY + 8;
+      }
+      const startTextY = axisBottomY + startClearanceCm * PX_PER_CM;
+
       computedColumns.push({
         colIndex: visualColIdx,
         readingOrderIndex: readingIdxZero + 1,
@@ -976,11 +1286,11 @@ export class GilwellEngine {
         axisX,
         colLeftX,
         colRightX,
-        axisTopY: toSvgY(axisTopMathY),
-        axisBottomY: toSvgY(axisBottomMathY),
-        northArrowTipY: toSvgY(axisTopMathY + northArrowCm),
-        northTextY: toSvgY(axisTopMathY + northArrowCm + northTextGapCm),
-        startTextY: toSvgY(axisBottomMathY - startClearanceCm),
+        axisTopY,
+        axisBottomY,
+        northArrowTipY,
+        northTextY,
+        startTextY,
         startLabel,
         firstStepLabel,
         lastStepLabel,
@@ -1021,10 +1331,10 @@ export class GilwellEngine {
   ): string {
     const escapeXml = (str: string) =>
       str
-        .replace(/&/g, '&')
-        .replace(/</g, '<')
-        .replace(/>/g, '>')
-        .replace(/"/g, '"');
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
 
     const { colors, arrow, numbering, axis } = config;
     const firstCol = page.columns[0];
@@ -1057,30 +1367,39 @@ export class GilwellEngine {
     const northMarkerId = `gilwell-north-p${page.pageNumber}`;
     const flowMarkerId = `gilwell-flow-p${page.pageNumber}`;
 
-    const darkModeCss = config.responsiveDarkModeSvg
-      ? `<style type="text/css">
-    @media (prefers-color-scheme: dark) {
+    const interactiveCss = `<style type="text/css">
+    .gw-interactive { transition: opacity 120ms ease; }
+    .gw-interactive:hover { opacity: 0.72; }
+    ${
+      config.responsiveDarkModeSvg
+        ? `@media (prefers-color-scheme: dark) {
       svg { background: none !important; }
       .gw-text { fill: #FFFFFF !important; }
       .gw-stroke { stroke: #FFFFFF !important; }
       .gw-fill { fill: #FFFFFF !important; }
+    }`
+        : ''
     }
-  </style>`
-      : '';
+  </style>`;
 
     const dashArray = getStrokeDashArray(axis.lineStyle, axis.strokeWidth);
     const dashAttr = dashArray ? `stroke-dasharray="${dashArray}"` : '';
     const dotCap = axis.lineStyle === 'dotted' ? 'stroke-linecap="round"' : '';
 
-    // Column dividers placed in the center of the inter-column gap
+    // Column dividers placed in the center of the inter-column gap (always clickable when >1 col)
     let dividersMarkup = '';
-    if (page.columns.length > 1 && config.showColumnDividers) {
+    if (page.columns.length > 1) {
       const topDivY = Math.max(8, (config.pageMarginTopCm ?? 1.0) * PX_PER_CM * 0.6);
       const botDivY = page.viewBoxHeight - Math.max(8, (config.pageMarginBottomCm ?? 1.0) * PX_PER_CM * 0.6);
       const divColor = config.columnDividerColor || '#CBD5E1';
       for (let i = 1; i < page.columns.length; i++) {
         const divX = (page.columns[i - 1].colRightX + page.columns[i].colLeftX) / 2;
-        dividersMarkup += `\n  <line x1="${divX.toFixed(1)}" y1="${topDivY.toFixed(1)}" x2="${divX.toFixed(1)}" y2="${botDivY.toFixed(1)}" stroke="${divColor}" stroke-width="1" stroke-dasharray="3 4" />`;
+        const visibleDiv = config.showColumnDividers
+          ? `<line x1="${divX.toFixed(1)}" y1="${topDivY.toFixed(1)}" x2="${divX.toFixed(1)}" y2="${botDivY.toFixed(1)}" stroke="${divColor}" stroke-width="1" stroke-dasharray="3 4" />`
+          : '';
+        dividersMarkup += `\n  <g class="gw-interactive" data-gw-role="col-divider" style="cursor: pointer;">
+    <line x1="${divX.toFixed(1)}" y1="${topDivY.toFixed(1)}" x2="${divX.toFixed(1)}" y2="${botDivY.toFixed(1)}" stroke="transparent" stroke-width="16" />${visibleDiv}
+  </g>`;
       }
     }
 
@@ -1119,41 +1438,52 @@ export class GilwellEngine {
           d = `M ${startX.toFixed(1)} ${fromY.toFixed(1)} L ${midX.toFixed(1)} ${fromY.toFixed(1)} L ${midX.toFixed(1)} ${toY.toFixed(1)} L ${endX.toFixed(1)} ${toY.toFixed(1)}`;
         }
 
-        flowConnectorsMarkup += `\n  <path d="${d}" fill="none" stroke="${fc.color}" stroke-width="${fc.strokeWidth}" ${fcDashAttr} ${fcCap} ${fcMarkerAttr} />`;
-
+        let fcLabelMarkup = '';
         if (fc.showLabel) {
           const labelTxt = (fc.labelText || '{from} → {to}')
             .replace(/\{from\}/gi, String(fromCol.globalSectionNumber))
             .replace(/\{to\}/gi, String(toCol.globalSectionNumber));
           const midY = (fromY + toY) / 2;
-          flowConnectorsMarkup += `\n  <rect x="${(midX - 24).toFixed(1)}" y="${(midY - 9).toFixed(1)}" width="48" height="18" rx="4" fill="#FFFFFF" fill-opacity="0.9" />`;
-          flowConnectorsMarkup += `\n  <text x="${midX.toFixed(1)}" y="${midY.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${escapeXml(flowFamily)}" font-size="${flowFontPx.toFixed(1)}" font-weight="${flowWeight}" fill="${fc.color}">${escapeXml(labelTxt)}</text>`;
+          fcLabelMarkup = `
+    <rect x="${(midX - 24).toFixed(1)}" y="${(midY - 9).toFixed(1)}" width="48" height="18" rx="4" fill="#FFFFFF" fill-opacity="0.9" />
+    <text x="${midX.toFixed(1)}" y="${midY.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${escapeXml(flowFamily)}" font-size="${flowFontPx.toFixed(1)}" font-weight="${flowWeight}" fill="${fc.color}">${escapeXml(labelTxt)}</text>`;
         }
+
+        flowConnectorsMarkup += `\n  <g class="gw-interactive" data-gw-role="flow-connector" style="cursor: pointer;">
+    <path d="${d}" fill="none" stroke="transparent" stroke-width="14" />
+    <path d="${d}" fill="none" stroke="${fc.color}" stroke-width="${fc.strokeWidth}" ${fcDashAttr} ${fcCap} ${fcMarkerAttr} />${fcLabelMarkup}
+  </g>`;
       }
     }
 
     const columnsMarkup = page.columns
       .map((col) => {
-        let axisMarkup = '';
+        let visibleAxisMarkup = '';
         if (axis.visible) {
           if (axis.lineStyle === 'double') {
-            axisMarkup = `
+            visibleAxisMarkup = `
     <line x1="${(col.axisX - 2.2).toFixed(1)}" y1="${col.axisBottomY.toFixed(1)}" x2="${(col.axisX - 2.2).toFixed(1)}" y2="${col.axisTopY.toFixed(1)}" stroke="${axis.color}" stroke-width="${Math.max(1, axis.strokeWidth * 0.7)}" class="gw-stroke" />
     <line x1="${(col.axisX + 2.2).toFixed(1)}" y1="${col.axisBottomY.toFixed(1)}" x2="${(col.axisX + 2.2).toFixed(1)}" y2="${col.axisTopY.toFixed(1)}" stroke="${axis.color}" stroke-width="${Math.max(1, axis.strokeWidth * 0.7)}" class="gw-stroke" />`;
           } else {
-            axisMarkup = `
+            visibleAxisMarkup = `
     <line x1="${col.axisX.toFixed(1)}" y1="${col.axisBottomY.toFixed(1)}" x2="${col.axisX.toFixed(1)}" y2="${col.axisTopY.toFixed(1)}" stroke="${axis.color}" stroke-width="${axis.strokeWidth}" ${dashAttr} ${dotCap} class="gw-stroke" />`;
           }
         }
+        const axisMarkup = `\n    <g class="gw-interactive" data-gw-role="axis-line" data-col-key="${escapeXml(col.startKey)}" style="cursor: pointer;">
+      <line x1="${col.axisX.toFixed(1)}" y1="${col.axisBottomY.toFixed(1)}" x2="${col.axisX.toFixed(1)}" y2="${col.axisTopY.toFixed(1)}" stroke="transparent" stroke-width="16" />${visibleAxisMarkup}
+    </g>`;
 
         const northMarkup = config.showNorth
-          ? `\n    <line x1="${col.axisX.toFixed(1)}" y1="${col.axisTopY.toFixed(1)}" x2="${col.axisX.toFixed(1)}" y2="${col.northArrowTipY.toFixed(1)}" stroke="${colors.northArrow}" stroke-width="2" marker-end="url(#${northMarkerId})" class="gw-stroke" />
-    <text x="${col.axisX.toFixed(1)}" y="${col.northTextY.toFixed(1)}" text-anchor="middle" dominant-baseline="auto" font-family="${escapeXml(northFamily)}" font-size="${titleFontPx.toFixed(1)}" font-weight="${northWeight}" fill="${colors.northText}" class="gw-text">${escapeXml(config.northLabel)}</text>`
-          : '';
+          ? `\n    <g class="gw-interactive" data-gw-role="north-arrow" data-col-key="${escapeXml(col.startKey)}" style="cursor: pointer;">
+      <line x1="${col.axisX.toFixed(1)}" y1="${col.axisTopY.toFixed(1)}" x2="${col.axisX.toFixed(1)}" y2="${col.northArrowTipY.toFixed(1)}" stroke="transparent" stroke-width="18" />
+      <line x1="${col.axisX.toFixed(1)}" y1="${col.axisTopY.toFixed(1)}" x2="${col.axisX.toFixed(1)}" y2="${col.northArrowTipY.toFixed(1)}" stroke="${colors.northArrow}" stroke-width="2" marker-end="url(#${northMarkerId})" class="gw-stroke" />
+    </g>
+    <text x="${col.axisX.toFixed(1)}" y="${col.northTextY.toFixed(1)}" text-anchor="middle" dominant-baseline="auto" font-family="${escapeXml(northFamily)}" font-size="${titleFontPx.toFixed(1)}" font-weight="${northWeight}" fill="${colors.northText}" class="gw-text gw-interactive" data-gw-role="north-label" data-col-key="${escapeXml(col.startKey)}" style="cursor: text;">${escapeXml(config.northLabel)}</text>`
+          : `\n    <rect x="${(col.axisX - 12).toFixed(1)}" y="${(col.axisTopY - 24).toFixed(1)}" width="24" height="24" fill="transparent" class="gw-interactive" data-gw-role="north-arrow" data-col-key="${escapeXml(col.startKey)}" style="cursor: pointer;" />`;
 
         const startMarkup = config.showStart
-          ? `\n    <text x="${col.axisX.toFixed(1)}" y="${col.startTextY.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-family="${escapeXml(startFamily)}" font-size="${startFontPx.toFixed(1)}" font-weight="${startWeight}" fill="${colors.startText}" class="gw-text">${escapeXml(col.startLabel)}</text>`
-          : '';
+          ? `\n    <text x="${col.axisX.toFixed(1)}" y="${col.startTextY.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-family="${escapeXml(startFamily)}" font-size="${startFontPx.toFixed(1)}" font-weight="${startWeight}" fill="${colors.startText}" class="gw-text gw-interactive" data-gw-role="start-label" data-col-key="${escapeXml(col.startKey)}" style="cursor: text;">${escapeXml(col.startLabel)}</text>`
+          : `\n    <rect x="${(col.axisX - 24).toFixed(1)}" y="${(col.startTextY - 12).toFixed(1)}" width="48" height="24" fill="transparent" class="gw-interactive" data-gw-role="start-toggle" data-col-key="${escapeXml(col.startKey)}" style="cursor: pointer;" />`;
 
         const stepsMarkup = col.steps
           .map((s) => {
@@ -1171,25 +1501,30 @@ export class GilwellEngine {
 
             let nodeSvg = '';
             const nr = axis.nodeSize * fontScale;
+            const nodeColor = s.step.customColor || axis.nodeColor;
             if (axis.nodeStyle === 'circle') {
-              nodeSvg = `<circle cx="${s.svgX0.toFixed(1)}" cy="${s.svgY0.toFixed(1)}" r="${nr.toFixed(1)}" fill="${axis.nodeColor}" class="gw-fill" />`;
+              nodeSvg = `<circle cx="${s.svgX0.toFixed(1)}" cy="${s.svgY0.toFixed(1)}" r="${nr.toFixed(1)}" fill="${nodeColor}" class="gw-fill" />`;
             } else if (axis.nodeStyle === 'ring') {
-              nodeSvg = `<circle cx="${s.svgX0.toFixed(1)}" cy="${s.svgY0.toFixed(1)}" r="${nr.toFixed(1)}" fill="#FFFFFF" stroke="${axis.nodeColor}" stroke-width="2" class="gw-stroke" />`;
+              nodeSvg = `<circle cx="${s.svgX0.toFixed(1)}" cy="${s.svgY0.toFixed(1)}" r="${nr.toFixed(1)}" fill="transparent" stroke="${nodeColor}" stroke-width="2" class="gw-stroke" />`;
             } else if (axis.nodeStyle === 'square') {
-              nodeSvg = `<rect x="${(s.svgX0 - nr).toFixed(1)}" y="${(s.svgY0 - nr).toFixed(1)}" width="${(nr * 2).toFixed(1)}" height="${(nr * 2).toFixed(1)}" fill="${axis.nodeColor}" class="gw-fill" />`;
+              nodeSvg = `<rect x="${(s.svgX0 - nr).toFixed(1)}" y="${(s.svgY0 - nr).toFixed(1)}" width="${(nr * 2).toFixed(1)}" height="${(nr * 2).toFixed(1)}" fill="${nodeColor}" class="gw-fill" />`;
             } else if (axis.nodeStyle === 'diamond') {
               const d = nr * 1.3;
-              nodeSvg = `<polygon points="${s.svgX0},${s.svgY0 - d} ${s.svgX0 + d},${s.svgY0} ${s.svgX0},${s.svgY0 + d} ${s.svgX0 - d},${s.svgY0}" fill="${axis.nodeColor}" class="gw-fill" />`;
+              nodeSvg = `<polygon points="${s.svgX0},${s.svgY0 - d} ${s.svgX0 + d},${s.svgY0} ${s.svgX0},${s.svgY0 + d} ${s.svgX0 - d},${s.svgY0}" fill="${nodeColor}" class="gw-fill" />`;
             }
+            // Invisible hit target around node for easy clicking even when nodeStyle === 'none'
+            const hitNodeSvg = `<circle cx="${s.svgX0.toFixed(1)}" cy="${s.svgY0.toFixed(1)}" r="${Math.max(10, nr + 5).toFixed(1)}" fill="transparent" />`;
 
             let numberSvg = '';
             if (numbering.enabled) {
+              const badgeColor = s.step.customColor || numbering.badgeBorderColor || numbering.color;
+              const numTextColor = s.step.customColor || numbering.color;
               if (numbering.badgeShape !== 'none') {
                 const badgeR = Math.max(9, numFontPx * 0.78);
                 const badgeFill = numbering.badgeFilled
                   ? numbering.badgeFillColor
-                  : 'none';
-                const badgeStroke = numbering.badgeBorderColor || numbering.color;
+                  : 'transparent';
+                const badgeStroke = badgeColor;
                 const badgeSw = Math.max(0.8, numbering.badgeBorderWidth || 1.3);
                 let shapeMarkup = '';
 
@@ -1215,13 +1550,19 @@ export class GilwellEngine {
                 }
 
                 numberSvg = `
+    <circle cx="${s.numX.toFixed(1)}" cy="${s.numY.toFixed(1)}" r="${Math.max(13, badgeR + 3).toFixed(1)}" fill="transparent" />
     ${shapeMarkup}
-    <text x="${s.numX.toFixed(1)}" y="${s.numY.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${escapeXml(numFamily)}" font-size="${(numFontPx * 0.82).toFixed(1)}" font-weight="${numWeight}" fill="${numbering.color}" class="gw-text">${escapeXml(s.displayNumber)}</text>`;
+    <text x="${s.numX.toFixed(1)}" y="${s.numY.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="${escapeXml(numFamily)}" font-size="${(numFontPx * 0.82).toFixed(1)}" font-weight="${numWeight}" fill="${numTextColor}" class="gw-text">${escapeXml(s.displayNumber)}</text>`;
               } else {
                 numberSvg = `
-    <text x="${s.numX.toFixed(1)}" y="${s.numY.toFixed(1)}" text-anchor="${s.numAnchor}" dominant-baseline="middle" font-family="${escapeXml(numFamily)}" font-size="${numFontPx.toFixed(1)}" font-weight="${numWeight}" fill="${numbering.color}" class="gw-text">${escapeXml(s.displayNumber)}</text>`;
+    <circle cx="${s.numX.toFixed(1)}" cy="${s.numY.toFixed(1)}" r="13" fill="transparent" />
+    <text x="${s.numX.toFixed(1)}" y="${s.numY.toFixed(1)}" text-anchor="${s.numAnchor}" dominant-baseline="middle" font-family="${escapeXml(numFamily)}" font-size="${numFontPx.toFixed(1)}" font-weight="${numWeight}" fill="${numTextColor}" class="gw-text">${escapeXml(s.displayNumber)}</text>`;
               }
             }
+
+            const badgeGroup = numberSvg
+              ? `<g class="gw-step-badge gw-interactive" data-gw-role="step-badge" data-step-id="${escapeXml(s.step.id)}" data-step-index="${s.originalIndex}" style="cursor: pointer;">${numberSvg}</g>`
+              : '';
 
             const tspans = s.lines
               .map((line, lineIdx) => {
@@ -1235,10 +1576,16 @@ export class GilwellEngine {
               })
               .join('');
 
-            return `  <g class="gw-step" data-step-index="${s.originalIndex}">
-    ${nodeSvg}${numberSvg}
-    <line x1="${s.svgX0.toFixed(1)}" y1="${s.svgY0.toFixed(1)}" x2="${lineEndX.toFixed(1)}" y2="${lineEndY.toFixed(1)}" stroke="${stepArrowColor}" stroke-width="${arrowShaftW.toFixed(1)}" stroke-linecap="butt" marker-end="url(#${stepMarker})" class="gw-stroke" />
-    <text x="${s.textX.toFixed(1)}" y="${s.textY.toFixed(1)}" text-anchor="${s.textAnchor}" dominant-baseline="${s.dominantBaseline}" font-family="${escapeXml(stepFamily)}" font-size="${baseFontPx.toFixed(1)}" font-weight="${stepWeight}" fill="${stepTextColor}" class="gw-text">${tspans}</text>
+            return `  <g class="gw-step" data-step-index="${s.originalIndex}" data-step-id="${escapeXml(s.step.id)}">
+    <g class="gw-step-arrow gw-interactive" data-gw-role="step-arrow" data-step-id="${escapeXml(s.step.id)}" data-step-index="${s.originalIndex}" style="cursor: pointer;">
+      <line x1="${s.svgX0.toFixed(1)}" y1="${s.svgY0.toFixed(1)}" x2="${s.svgX1.toFixed(1)}" y2="${s.svgY1.toFixed(1)}" stroke="transparent" stroke-width="14" />
+      <line x1="${s.svgX0.toFixed(1)}" y1="${s.svgY0.toFixed(1)}" x2="${lineEndX.toFixed(1)}" y2="${lineEndY.toFixed(1)}" stroke="${stepArrowColor}" stroke-width="${arrowShaftW.toFixed(1)}" stroke-linecap="butt" marker-end="url(#${stepMarker})" class="gw-stroke" />
+    </g>
+    <g class="gw-step-pion gw-interactive" data-gw-role="step-pion" data-step-id="${escapeXml(s.step.id)}" data-step-index="${s.originalIndex}" style="cursor: pointer;">
+      ${hitNodeSvg}${nodeSvg}
+    </g>
+    ${badgeGroup}
+    <text x="${s.textX.toFixed(1)}" y="${s.textY.toFixed(1)}" text-anchor="${s.textAnchor}" dominant-baseline="${s.dominantBaseline}" font-family="${escapeXml(stepFamily)}" font-size="${baseFontPx.toFixed(1)}" font-weight="${stepWeight}" fill="${stepTextColor}" class="gw-text gw-step-label gw-interactive" data-gw-role="step-text" data-step-id="${escapeXml(s.step.id)}" data-step-index="${s.originalIndex}" style="cursor: text;">${tspans}</text>
   </g>`;
           })
           .join('\n');
@@ -1262,7 +1609,7 @@ export class GilwellEngine {
       : 'background: #FFFFFF;';
 
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${page.viewBoxWidth.toFixed(1)} ${page.viewBoxHeight.toFixed(1)}" width="${page.widthCm}cm" height="${page.heightCm.toFixed(1)}cm" style="max-width: 100%; height: auto; ${bgStyle}">
-  ${darkModeCss}
+  ${interactiveCss}
   <defs>
     <marker id="${markerId}" markerWidth="${headL}" markerHeight="${headW}" refX="${headL - 1}" refY="${headW / 2}" orient="auto" markerUnits="userSpaceOnUse">
       <polygon points="0,0 ${headL},${headW / 2} 0,${headW}" fill="${colors.arrowFill}" class="gw-fill" />

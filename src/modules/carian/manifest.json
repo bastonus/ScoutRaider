@@ -1,0 +1,63 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "carian",
+  "name": "Alphabet Carien",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Alphabet de la Carie antique (Asie Mineure), célèbre pour avoir dérouté les épigraphistes car ses signes ressemblant au grec notaient de tout autres sons.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "alphabet",
+    "anatolie",
+    "mediterranee",
+    "antique"
+  ],
+  "label": "Alphabet Carien",
+  "shortDesc": "Alphabet antique de Carie (𐊠–𐋐) aux signes inversés énigmatiques",
+  "category": "crypted_message",
+  "accentColor": "#9F1239",
+  "fontClass": "font-noto-carian-noto-carian",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 155,
+  "assets": [
+    "fonts/NotoSansCarian-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansCarian_carian_0",
+      "className": "font-noto-carian-noto-carian",
+      "css": "font-family: 'SR_NotoSansCarian_carian_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansCarian-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "VIIe–IIIe s. av. J.-C. · Carie (Anatolie)",
+    "origin": "Asie Mineure & Égypte (mercenaires cariens)",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Alphabet de la Carie antique (Asie Mineure), célèbre pour avoir dérouté les épigraphistes car ses signes ressemblant au grec notaient de tout autres sons."
+  }
+}

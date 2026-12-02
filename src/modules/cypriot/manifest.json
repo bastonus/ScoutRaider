@@ -1,0 +1,63 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "cypriot",
+  "name": "Syllabaire Chypriote",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Écriture syllabique utilisée à Chypre du XIe au IIIe siècle av. J.-C. pour noter le grec arcadochypriote.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "symbolic",
+  "keywords": [
+    "ecriture",
+    "syllabaire",
+    "mediterranee",
+    "antique",
+    "historique"
+  ],
+  "label": "Syllabaire Chypriote",
+  "shortDesc": "Syllabaire grec de Chypre antique (𐠀–𐠿) CV & 1:1",
+  "category": "crypted_message",
+  "accentColor": "#0369A1",
+  "fontClass": "font-noto-cypriot-noto-cypriot",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 152,
+  "assets": [
+    "fonts/NotoSansCypriot-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansCypriot_cypriot_0",
+      "className": "font-noto-cypriot-noto-cypriot",
+      "css": "font-family: 'SR_NotoSansCypriot_cypriot_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansCypriot-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "XIe–IIIe s. av. J.-C. · Chypre antique",
+    "origin": "Royaumes antiques de Chypre",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.9,
+    "rules_explanation": "Écriture syllabique utilisée à Chypre du XIe au IIIe siècle av. J.-C. pour noter le grec arcadochypriote."
+  }
+}

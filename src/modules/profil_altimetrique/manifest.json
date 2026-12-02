@@ -9,18 +9,42 @@
   "license": "MIT",
   "description": "Calcul et restitution vectorielle SVG du profil altimétrique (altitudes min/max, dénivelés D+/D-, pentes et jalons topographiques).",
   "data_capability": "elevation_profile",
-  "supported_inputs": ["elevation_points", "poly_segments"],
+  "supported_inputs": [
+    "elevation_points",
+    "poly_segments"
+  ],
   "render_type": "svg",
   "entrypoint": "index.ts",
   "pedagogy": {
-    "recommended_levels": ["louveteaux", "seconde_classe", "premiere_classe", "raider"],
-    "difficulty_weight": 1.0,
+    "recommended_levels": [
+      "louveteaux",
+      "seconde_classe",
+      "premiere_classe",
+      "raider"
+    ],
+    "difficulty_weight": 1,
     "rules_explanation": "Aide visuelle essentielle pour anticiper les efforts physiques et les points d'eau."
   },
   "constraints": {
-    "min_distance_m": 0.0,
+    "min_distance_m": 0,
     "max_distance_m": null,
-    "max_proportion": 0.20,
+    "max_proportion": 0.2,
     "allow_consecutive": false
-  }
+  },
+  "family": "cartography",
+  "keywords": [
+    "topographie",
+    "carte",
+    "relief",
+    "altitude",
+    "denivele",
+    "terrain",
+    "svg"
+  ],
+  "label": "Profil Altimétrique",
+  "shortDesc": "Courbe de dénivelé D+ / D- vectorielle (SVG)",
+  "category": "graphic",
+  "accentColor": "#0369A1",
+  "order": 54,
+  "annexeVisibility": "none"
 }

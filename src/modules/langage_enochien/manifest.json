@@ -1,0 +1,61 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "langage_enochien",
+  "name": "Alphabet Énochien (John Dee)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "Freeware / Enochian Font",
+  "description": "Alphabet ésotérique énochien attribué à John Dee et Edward Kelley (XVIe siècle), composé de 21/22 glyphes traditionnels.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "alphabet",
+    "esoterique",
+    "renaissance",
+    "secret",
+    "alphabet-invente",
+    "police"
+  ],
+  "label": "Alphabet Énochien",
+  "shortDesc": "Alphabet énochien de John Dee (22 glyphes authentiques)",
+  "category": "crypted_message",
+  "accentColor": "#6D28D9",
+  "fontClass": "font-enochien",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "order": 127,
+  "assets": [
+    "fonts/Enochian.ttf"
+  ],
+  "fontFaces": [
+    {
+      "family": "EnochianScript",
+      "className": "font-enochien",
+      "css": "font-family: 'EnochianScript', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/Enochian.ttf",
+          "format": "truetype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.8,
+    "rules_explanation": "L'alphabet énochien historique compte 21 lettres distinctes : G s'assimile à C, J à I, M à N et W à V."
+  }
+}

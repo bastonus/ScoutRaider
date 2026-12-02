@@ -1,0 +1,65 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "dancing_men",
+  "name": "Dancing Men (hommes dansants)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "Freeware",
+  "description": "Chiffre des Hommes Dansants (Sherlock Holmes · Arthur Conan Doyle) avec rendu SVG vectoriel, police GL-DancingMen (OTF/TTF), drapeaux de fin de mot et chiffres 0–9.",
+  "data_capability": "symbolic_visual",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "entrypoint": "index.ts",
+  "pedagogy": {
+    "recommended_levels": [
+      "louveteaux",
+      "seconde_classe"
+    ],
+    "difficulty_weight": 2,
+    "rules_explanation": "Chaque silhouette dansante représente une lettre de A à Z ; un petit drapeau tenu par le bonhomme signale généralement la dernière lettre de chaque mot."
+  },
+  "assets": [
+    "fonts/GlDancingmen-PvXr.ttf",
+    "fonts/GlDancingmen-zmy4.otf"
+  ],
+  "family": "symbolic",
+  "keywords": [
+    "dancing",
+    "sherlock",
+    "symbolique",
+    "substitution",
+    "ludique",
+    "historique",
+    "svg"
+  ],
+  "label": "Dancing Men (hommes dansants)",
+  "shortDesc": "Bonshommes articulés (SVG + GL-DancingMen), drapeaux de fin de mot et chiffres 0–9",
+  "category": "crypted_message",
+  "accentColor": "#B45309",
+  "fontClass": "font-dancing-men",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "defaultAnnexeId": "dancing_men",
+  "order": 45,
+  "fontFaces": [
+    {
+      "family": "GlDancingmen",
+      "sources": [
+        {
+          "file": "fonts/GlDancingmen-zmy4.otf",
+          "format": "opentype"
+        },
+        {
+          "file": "fonts/GlDancingmen-PvXr.ttf",
+          "format": "truetype"
+        }
+      ]
+    }
+  ],
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

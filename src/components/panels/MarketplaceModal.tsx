@@ -27,10 +27,10 @@ export default function MarketplaceModal({ onClose, initialCategory = 'all' }: M
         </span>
       }
       onClose={onClose}
-      width="1100px"
+      width="1260px"
       maxWidth="96vw"
-      height="88dvh"
-      maxHeight="92dvh"
+      height="90dvh"
+      maxHeight="94dvh"
       fullScreenMobile
       isMobile={isMobile}
     >
@@ -38,6 +38,7 @@ export default function MarketplaceModal({ onClose, initialCategory = 'all' }: M
         <UnifiedResourceHub
           initialCategory={cat}
           isCompact={false}
+          onItemInserted={onClose}
         />
       </div>
     </Modal>

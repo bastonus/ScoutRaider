@@ -1,0 +1,64 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "bamum",
+  "name": "Écriture Bamoun (Shü-mom)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Écriture royale inventée à partir de 1896 par le sultan Ibrahim Njoya de Foumban (Cameroun) pour les archives et secrets de cour.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "symbolic",
+  "keywords": [
+    "ecriture",
+    "syllabaire",
+    "afrique",
+    "historique",
+    "unicode"
+  ],
+  "label": "Écriture Bamoun (Cameroun)",
+  "shortDesc": "Syllabaire du roi Ibrahim Njoya (ꚠ–꛷) & chiffres ꛦ–ꛯ",
+  "category": "crypted_message",
+  "accentColor": "#B45309",
+  "fontClass": "font-noto-bamum-noto-bamum",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "annexeIncludeDigits": true,
+  "sampleClear": "SCOUT RAIDER",
+  "order": 199,
+  "assets": [
+    "fonts/NotoSansBamum-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansBamum_bamum_0",
+      "className": "font-noto-bamum-noto-bamum",
+      "css": "font-family: 'SR_NotoSansBamum_bamum_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansBamum-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "1896–1930 · Royaume Bamoun (Cameroun)",
+    "origin": "Sultan Ibrahim Njoya",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.9,
+    "rules_explanation": "Écriture royale inventée à partir de 1896 par le sultan Ibrahim Njoya de Foumban (Cameroun) pour les archives et secrets de cour."
+  }
+}

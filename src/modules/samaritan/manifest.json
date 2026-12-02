@@ -1,0 +1,64 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "samaritan",
+  "name": "Alphabet Samaritain",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Écriture liturgique conservant les formes archaïques du paléo-hébreu d’avant l’exil babylonien.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "semitique",
+    "abjad",
+    "hebreu",
+    "moyen-orient",
+    "antique"
+  ],
+  "label": "Samaritain",
+  "shortDesc": "Descendant direct de l’écriture paléo-hébraïque antique (ࠀ–࠿)",
+  "category": "crypted_message",
+  "accentColor": "#0F766E",
+  "fontClass": "font-noto-samaritan-noto-samaritan",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 163,
+  "assets": [
+    "fonts/NotoSansSamaritan-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansSamaritan_samaritan_0",
+      "className": "font-noto-samaritan-noto-samaritan",
+      "css": "font-family: 'SR_NotoSansSamaritan_samaritan_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansSamaritan-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "Antiquité–aujourd’hui · Mont Garizim",
+    "origin": "Tradition samaritaine (paléo-hébreu)",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Écriture liturgique conservant les formes archaïques du paléo-hébreu d’avant l’exil babylonien."
+  }
+}

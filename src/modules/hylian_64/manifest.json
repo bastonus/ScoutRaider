@@ -1,0 +1,63 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "hylian_64",
+  "name": "Hylien (Ocarina of Time / Hylian 64)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "Fan Font (Hylian 64, 2003 — The Legend of Zelda by Nintendo)",
+  "description": "Premier script hylien de l'ère Nintendo 64 (Ocarina of Time & Majora's Mask), avec glyphes vectoriels SVG extraits de Hylian64.ttf et mode police TTF couvrant a–z, 0–9 et signes (, - . / ' ; = [ \\ ]).",
+  "data_capability": "symbolic_visual",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "entrypoint": "index.ts",
+  "pedagogy": {
+    "recommended_levels": [
+      "louveteaux",
+      "seconde_classe",
+      "premiere_classe"
+    ],
+    "difficulty_weight": 1.7,
+    "rules_explanation": "Inspiré des panneaux de la Place du Marché d'Hyrule dans Ocarina of Time : les lettres a–z (normalisées en minuscules pour la police Hylian64.ttf), les chiffres 0–9 et la ponctuation deviennent des idéogrammes hyliens géométriques."
+  },
+  "assets": [
+    "fonts/Hylian64.ttf"
+  ],
+  "family": "symbolic",
+  "keywords": [
+    "zelda",
+    "hylian",
+    "hylien",
+    "ocarina-of-time",
+    "jeu-video",
+    "alphabet-fictif",
+    "ludique",
+    "police",
+    "svg"
+  ],
+  "label": "Hylien (Ocarina of Time)",
+  "shortDesc": "Hylien N64 d'Ocarina of Time & Majora's Mask (SVG & Hylian64.ttf, a–z & 0–9)",
+  "category": "crypted_message",
+  "accentColor": "#059669",
+  "fontClass": "font-hylian-64",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "defaultAnnexeId": "hylian_64",
+  "order": 87,
+  "fontFaces": [
+    {
+      "family": "Hylian64",
+      "sources": [
+        {
+          "file": "fonts/Hylian64.ttf",
+          "format": "truetype"
+        }
+      ]
+    }
+  ],
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

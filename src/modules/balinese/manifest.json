@@ -1,0 +1,78 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "balinese",
+  "name": "Écriture Balinaise (Aksara Bali)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Écriture ornementale de Bali gravée au stylet sur feuilles de palmier lontar, accompagnée de ses chiffres 0–9.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "brahmique",
+    "abugida",
+    "indonesie",
+    "asie-sud-est",
+    "manuscrit",
+    "historique"
+  ],
+  "label": "Balinais (Sans & Serif)",
+  "shortDesc": "2 polices regroupées (Sans & Serif) sur feuilles de lontar (ᬅ–᭟) & chiffres ᭐–᭙",
+  "category": "crypted_message",
+  "accentColor": "#B45309",
+  "fontClass": "font-noto-balinese-sans",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "annexeIncludeDigits": true,
+  "sampleClear": "SCOUT RAIDER",
+  "order": 208,
+  "assets": [
+    "fonts/NotoSansBalinese-Regular.otf",
+    "fonts/NotoSerifBalinese-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansBalinese_balinese_0",
+      "className": "font-noto-balinese-sans",
+      "css": "font-family: 'SR_NotoSansBalinese_balinese_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansBalinese-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "SR_NotoSerifBalinese_balinese_1",
+      "className": "font-noto-balinese-serif",
+      "css": "font-family: 'SR_NotoSerifBalinese_balinese_1', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSerifBalinese-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "XIe s.–aujourd’hui · Île de Bali",
+    "origin": "Manuscrits lontar de Bali",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Écriture ornementale de Bali gravée au stylet sur feuilles de palmier lontar, accompagnée de ses chiffres 0–9."
+  }
+}

@@ -2,28 +2,37 @@
   "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
   "schema_version": "2.0",
   "id": "morse",
-  "name": "Code Morse International",
+  "name": "Morse International",
   "version": "2.0.0",
   "resource_type": "crypto_module",
   "author": "ScoutRaider Core Team",
   "license": "MIT",
   "description": "Transmission par signaux sonores, lumineux ou tracés sous forme de points et de traits.",
-  "data_capability": "alphabetic",
-  "supported_inputs": ["raw_text"],
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
   "render_type": "text",
   "entrypoint": "index.ts",
   "pedagogy": {
-    "recommended_levels": ["louveteaux", "seconde_classe", "premiere_classe", "raider"],
-    "difficulty_weight": 2.0,
+    "recommended_levels": [
+      "louveteaux",
+      "seconde_classe",
+      "premiere_classe",
+      "raider"
+    ],
+    "difficulty_weight": 2,
     "rules_explanation": "Codes écrits : Pour ne pas saturer l'attention de la patrouille, évitez d'enchaîner plus de 3 messages cryptés consécutifs."
   },
   "constraints": {
-    "min_distance_m": 0.0,
+    "min_distance_m": 0,
     "max_distance_m": null,
     "max_azimuts": 2,
-    "max_proportion": 0.30,
+    "max_proportion": 0.3,
     "allow_consecutive": false,
-    "forbidden_zones": ["high_poi_density"]
+    "forbidden_zones": [
+      "high_poi_density"
+    ]
   },
   "annexes": [
     {
@@ -32,5 +41,39 @@
       "file": "assets/alphabet_morse.html"
     }
   ],
-  "assets": []
+  "assets": [
+    "fonts/morse.ttf"
+  ],
+  "family": "encoding",
+  "keywords": [
+    "morse",
+    "telegraphie",
+    "signalisation",
+    "points-traits",
+    "optique",
+    "sonore",
+    "radio",
+    "international",
+    "scout-classique"
+  ],
+  "label": "Morse",
+  "shortDesc": "Points & traits Unicode (· −), ponctuation et décodeur bidirectionnel",
+  "category": "crypted_message",
+  "accentColor": "#0F766E",
+  "supportsDecode": true,
+  "defaultAnnexeId": "alphabet_morse",
+  "order": 1,
+  "fontFaces": [
+    {
+      "family": "Morse",
+      "sources": [
+        {
+          "file": "fonts/morse.ttf",
+          "format": "truetype"
+        }
+      ]
+    }
+  ],
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
 }

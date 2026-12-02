@@ -1,0 +1,64 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "mahajani",
+  "name": "Mahajani (Marchands)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Écriture secrète commerciale sans voyelles des banquiers du Nord (𑅐–𑅶). Inclut mode réversible 1:1 et transcription phonétique.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "brahmique",
+    "abugida",
+    "inde",
+    "commercial",
+    "historique"
+  ],
+  "label": "Mahajani",
+  "shortDesc": "Écriture secrète commerciale sans voyelles des banquiers du Nord (𑅐–𑅶)",
+  "category": "crypted_message",
+  "accentColor": "#A16207",
+  "fontClass": "font-noto-mahajani-default",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 214,
+  "assets": [
+    "fonts/NotoSansMahajani-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansMahajani_mahajani_0",
+      "className": "font-noto-mahajani-default",
+      "css": "font-family: 'SR_NotoSansMahajani_mahajani_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansMahajani-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "XVIIIe–XXe s. · Rajasthan & Pendjab",
+    "origin": "Rajasthan & Pendjab",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Écriture secrète commerciale sans voyelles des banquiers du Nord (𑅐–𑅶). Inclut mode réversible 1:1 et transcription phonétique."
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "liste_mots_pgp",
+  "name": "Liste de Mots PGP",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Liste de Mots PGP selon la spécification classique référencée sur dCode.",
+  "data_capability": "alphabetic",
+  "cipherNature": "algorithmic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphabetic",
+    "algorithmic",
+    "classic"
+  ],
+  "family": "encoding",
+  "keywords": [
+    "pgp",
+    "octets",
+    "lexique",
+    "biometrique",
+    "informatique",
+    "securite",
+    "encodage"
+  ],
+  "label": "Liste de Mots PGP",
+  "shortDesc": "Représentation biométrique d’octets via la liste de mots PGP (Even/Odd)",
+  "category": "crypted_message",
+  "accentColor": "#1E40AF",
+  "supportsDecode": false,
+  "order": 354,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all",
+  "links": [
+    {
+      "label": "Outil · dCode",
+      "url": "https://www.dcode.fr/liste-mots-pgp"
+    }
+  ],
+  "hasSettings": false
+}

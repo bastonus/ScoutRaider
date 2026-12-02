@@ -1,0 +1,30 @@
+{
+  "id": "huttese",
+  "name": "Huttese (Star Wars)",
+  "version": "1.0.0",
+  "category": "crypted_message",
+  "family": "substitution",
+  "data_capability": "alphabetic",
+  "render_type": "text",
+  "pedagogy_levels": [
+    "louveteaux",
+    "seconde_classe",
+    "premiere_classe"
+  ],
+  "keywords": [
+    "huttese",
+    "star-wars",
+    "langue-fictive",
+    "imaginaire",
+    "tatooine",
+    "lexique",
+    "alphabet-fictif"
+  ],
+  "label": "Huttese (Star Wars)",
+  "shortDesc": "Lexique Huttese de Tatooine et transcription phonétique",
+  "accentColor": "#15803D",
+  "supportsDecode": true,
+  "order": 72,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

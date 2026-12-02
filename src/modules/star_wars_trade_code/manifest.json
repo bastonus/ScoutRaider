@@ -1,0 +1,64 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "star_wars_trade_code",
+  "name": "Star Wars Trade Code (Neimoidien)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "CC-0 Public Domain (Ender Smith)",
+  "description": "Écriture commerciale de la Fédération du Commerce (Neimoidien / TF Gunray, Star Wars) avec glyphes vectoriels SVG extraits de TFGunray-Bold.otf et mode police dédiée (A–Z, 0–9 et parenthèses).",
+  "data_capability": "symbolic_visual",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "entrypoint": "index.ts",
+  "pedagogy": {
+    "recommended_levels": [
+      "louveteaux",
+      "seconde_classe"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Chaque lettre A–Z, chiffre 0–9 et parenthèse () correspond à un glyphe géométrique anguleux inspiré de l’écriture commerciale de la Fédération du Commerce."
+  },
+  "assets": [
+    "fonts/TFGunray-Bold.otf"
+  ],
+  "family": "symbolic",
+  "keywords": [
+    "star-wars",
+    "trade-code",
+    "neimoidien",
+    "gunray",
+    "sci-fi",
+    "alphabet-fictif",
+    "ludique",
+    "police",
+    "svg"
+  ],
+  "label": "Star Wars Trade Code",
+  "shortDesc": "Alphabet commercial Star Wars (SVG vectoriel + TFGunray-Bold.otf, A–Z & 0–9)",
+  "category": "crypted_message",
+  "accentColor": "#4F46E5",
+  "fontClass": "font-trade-code",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "defaultAnnexeId": "star_wars_trade_code",
+  "order": 53,
+  "fontFaces": [
+    {
+      "family": "TFGunray",
+      "weight": 700,
+      "style": "normal",
+      "sources": [
+        {
+          "file": "fonts/TFGunray-Bold.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

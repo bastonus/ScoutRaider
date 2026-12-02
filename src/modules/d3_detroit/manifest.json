@@ -1,0 +1,50 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "code_d3_detroit",
+  "name": "Détroit D3",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Code Détroit D3 selon la spécification classique référencée sur dCode.",
+  "data_capability": "alphabetic",
+  "cipherNature": "algorithmic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphabetic",
+    "algorithmic",
+    "classic"
+  ],
+  "family": "substitution",
+  "keywords": [
+    "detroit",
+    "d3",
+    "decalage",
+    "decalage-alphabetique",
+    "decalage-fixe",
+    "cle-lettre-chiffre",
+    "substitution",
+    "monoalphabetique",
+    "scout-classique"
+  ],
+  "label": "Détroit D3",
+  "shortDesc": "Substitution scout à décalage fixe D = 3 (Détroit)",
+  "category": "crypted_message",
+  "accentColor": "#1E40AF",
+  "supportsDecode": true,
+  "order": 301,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all",
+  "links": [
+    {
+      "label": "Outil · dCode",
+      "url": "https://www.dcode.fr/code-d3-detroit"
+    }
+  ],
+  "hasSettings": false
+}

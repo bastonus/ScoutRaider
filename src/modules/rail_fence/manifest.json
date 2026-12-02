@@ -1,0 +1,40 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "rail_fence",
+  "name": "Zigzag (Rail Fence)",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Transposition en dents de scie sur N rails (défaut 3).",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphabetic",
+    "rail-fence",
+    "zigzag"
+  ],
+  "family": "polyalphabetic",
+  "keywords": [
+    "rail-fence",
+    "transposition",
+    "zigzag",
+    "geometrique",
+    "cle-numerique",
+    "alphabetique",
+    "scout-classique"
+  ],
+  "label": "Zigzag (Rail Fence)",
+  "shortDesc": "Transposition en dents de scie sur N rails",
+  "category": "crypted_message",
+  "accentColor": "#155E75",
+  "supportsDecode": true,
+  "order": 12,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all"
+}

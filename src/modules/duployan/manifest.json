@@ -1,0 +1,64 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "duployan",
+  "name": "Sténographie Duployé",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Méthode de sténographie géométrique inventée en France en 1860 par les frères Émile et Alphonse Duployé (arcs, cercles et traits rapides), avec mode phonétique et mode réversible 1:1.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "encoding",
+  "keywords": [
+    "duploye",
+    "stenographie",
+    "phonetique",
+    "francais",
+    "rapide",
+    "ecriture"
+  ],
+  "label": "Sténographie Duployé",
+  "shortDesc": "Célèbre sténographie française des abbés Duployé (1860) : phonétique & 1:1 (𛰀–𛲟)",
+  "category": "crypted_message",
+  "accentColor": "#1E293B",
+  "fontClass": "font-noto-duployan-noto-duployan",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 265,
+  "assets": [
+    "fonts/NotoSansDuployan-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansDuployan_duployan_0",
+      "className": "font-noto-duployan-noto-duployan",
+      "css": "font-family: 'SR_NotoSansDuployan_duployan_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansDuployan-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "1860 · France (Frères Duployé)",
+    "origin": "Émile & Alphonse Duployé",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Méthode de sténographie géométrique inventée en France en 1860 par les frères Émile et Alphonse Duployé (arcs, cercles et traits rapides), avec mode phonétique et mode réversible 1:1."
+  }
+}

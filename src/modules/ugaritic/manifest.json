@@ -1,0 +1,64 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "ugaritic",
+  "name": "Cunéiforme Ougaritique",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "L’un des plus anciens alphabets au monde (~1400 av. J.-C.), combinant la technique des clous cunéiformes avec un abjad purement alphabétique.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "cuneiforme",
+    "semitique",
+    "alphabet",
+    "mesopotamie",
+    "antique"
+  ],
+  "label": "Cunéiforme Ougaritique",
+  "shortDesc": "Alphabet cunéiforme à 30 clous d’Ougarit (𐎀–𐎟)",
+  "category": "crypted_message",
+  "accentColor": "#78350F",
+  "fontClass": "font-noto-ugaritic-noto-ugaritic",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 158,
+  "assets": [
+    "fonts/NotoSansUgaritic-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansUgaritic_ugaritic_0",
+      "className": "font-noto-ugaritic-noto-ugaritic",
+      "css": "font-family: 'SR_NotoSansUgaritic_ugaritic_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansUgaritic-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "XIVe–XIIe s. av. J.-C. · Ougarit (Syrie)",
+    "origin": "Ras Shamra / Ougarit",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "L’un des plus anciens alphabets au monde (~1400 av. J.-C.), combinant la technique des clous cunéiformes avec un abjad purement alphabétique."
+  }
+}

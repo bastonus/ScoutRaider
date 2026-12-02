@@ -1,0 +1,62 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "deadspace",
+  "name": "Dead Space (Unitologie)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "Freeware / Fan Font (Kira Polyarush — BY-NC-ND)",
+  "description": "Alphabet Unitologue (Unitology Script) de l'univers Dead Space avec glyphes vectoriels SVG extraits de DeadSpace_Unitology_V2.2.ttf et mode police dédiée (A–Z, 0–9, ?, ! et ligatures @=DBL, $=SS, %=TH).",
+  "data_capability": "symbolic_visual",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "entrypoint": "index.ts",
+  "pedagogy": {
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.9,
+    "rules_explanation": "Chaque lettre A–Z, chiffre 0–9 (le symbole 0 correspond au nombre 10 unitologue) et signe (? ! @ $ %) correspond à un glyphe géométrique à points et courbes. @ désigne le marqueur de double lettre (DBL LTR), $ le digramme SS et % le digramme TH."
+  },
+  "assets": [
+    "fonts/DeadSpace_Unitology_V2.2.ttf"
+  ],
+  "family": "symbolic",
+  "keywords": [
+    "deadspace",
+    "unitologie",
+    "sci-fi",
+    "jeu-video",
+    "alphabet-fictif",
+    "ludique",
+    "police",
+    "svg"
+  ],
+  "label": "Dead Space (Unitologie)",
+  "shortDesc": "Alphabet Unitologue Dead Space (SVG vectoriel + DeadSpace_Unitology_V2.2.ttf, A–Z & 0–9)",
+  "category": "crypted_message",
+  "accentColor": "#B91C1C",
+  "fontClass": "font-deadspace",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "defaultAnnexeId": "deadspace",
+  "order": 55,
+  "fontFaces": [
+    {
+      "family": "DeadSpaceUnitology",
+      "sources": [
+        {
+          "file": "fonts/DeadSpace_Unitology_V2.2.ttf",
+          "format": "truetype"
+        }
+      ]
+    }
+  ],
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

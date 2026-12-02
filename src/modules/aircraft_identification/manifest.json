@@ -1,0 +1,67 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "aircraft_identification",
+  "name": "Aircraft Identification",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "Custom",
+  "description": "Code d'identification d'aéronefs (silhouettes d'avions distinctes pour A–Z, a–z et 0–9).",
+  "data_capability": "symbolic_visual",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "symbolic",
+  "keywords": [
+    "avions",
+    "silhouettes",
+    "militaire",
+    "observation",
+    "symbolique",
+    "police"
+  ],
+  "label": "Aircrafts (Silhouettes d'avions)",
+  "shortDesc": "Silhouettes d'aéronefs encodant A–Z, a–z et chiffres 0–9",
+  "category": "crypted_message",
+  "accentColor": "#0369A1",
+  "fontClass": "font-aircraft-identification",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeIncludeDigits": true,
+  "order": 112,
+  "assets": [
+    "fonts/AircraftIdentificationRegular.woff2"
+  ],
+  "fontFaces": [
+    {
+      "family": "AircraftIdentification",
+      "className": "font-aircraft-identification",
+      "css": "font-family: 'AircraftIdentification', monospace; font-size: 1.65em; line-height: 1.4;",
+      "sources": [
+        {
+          "file": "fonts/AircraftIdentificationRegular.woff2",
+          "format": "woff2"
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "label": "GeocachingInfo",
+      "url": "https://geocachinginfo.nl/aircrafts/"
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe"
+    ],
+    "difficulty_weight": 1.5,
+    "rules_explanation": "La police Aircraft Identification associe une silhouette d'avion différente aux majuscules A–Z, aux minuscules a–z et aux chiffres 0–9."
+  },
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

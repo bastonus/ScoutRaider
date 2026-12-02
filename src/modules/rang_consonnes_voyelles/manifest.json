@@ -1,0 +1,46 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "chiffre_rang_consonnes_voyelles",
+  "name": "Rang Consonnes/Voyelles",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Encodage séparé par rang de voyelle et rang de consonne.",
+  "data_capability": "alphabetic",
+  "cipherNature": "algorithmic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphabetic",
+    "algorithmic",
+    "classic"
+  ],
+  "family": "substitution",
+  "keywords": [
+    "consonnes",
+    "voyelles",
+    "rang-alphabetique",
+    "substitution-chiffres",
+    "substitution",
+    "classique"
+  ],
+  "label": "Rang Consonnes/Voyelles",
+  "shortDesc": "Encodage séparé par rang de voyelle et rang de consonne",
+  "category": "crypted_message",
+  "accentColor": "#1E40AF",
+  "supportsDecode": true,
+  "order": 224,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all",
+  "links": [
+    {
+      "label": "Outil · dCode",
+      "url": "https://www.dcode.fr/chiffre-rang-consonnes-voyelles"
+    }
+  ]
+}

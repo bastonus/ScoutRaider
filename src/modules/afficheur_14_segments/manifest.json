@@ -1,0 +1,52 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "afficheur_14_segments",
+  "name": "Afficheur 14 segments",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Afficheur LED/LCD à 14 segments (Union Jack) pour lettres A–Z, chiffres 0–9 et symboles, avec couleurs sélectionnables et décodage.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "svgWordSplittable": true,
+  "entrypoint": "index.ts",
+  "family": "symbolic",
+  "keywords": [
+    "14-segments",
+    "afficheur",
+    "led",
+    "electronique",
+    "geometrique",
+    "alphanumerique",
+    "svg"
+  ],
+  "label": "Afficheur 14 segments",
+  "shortDesc": "Afficheur LED alphanumérique à 14 segments (A–Z, 0–9) en SVG",
+  "category": "crypted_message",
+  "accentColor": "#DC2626",
+  "supportsDecode": true,
+  "annexeIncludeDigits": true,
+  "order": 134,
+  "links": [
+    {
+      "label": "GeocachingInfo",
+      "url": "https://geocachinginfo.nl/segmenten-14/"
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "louveteaux",
+      "seconde_classe",
+      "premiere_classe"
+    ],
+    "difficulty_weight": 1.3,
+    "rules_explanation": "L'afficheur 14 segments (a–f, g1, g2, h–m) ajoute des barres verticales et diagonales centrales à l'afficheur 7 segments pour dessiner toutes les lettres de l'alphabet."
+  },
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

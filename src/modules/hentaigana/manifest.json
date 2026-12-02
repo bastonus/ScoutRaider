@@ -1,0 +1,65 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "hentaigana",
+  "name": "Hentaïgana (Kana archaïques japonais)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Variantes cursives historiques des hiragana japonais avant la réforme de 1900, utilisées dans les manuscrits du Dit du Genji et la calligraphie classique.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "symbolic",
+  "keywords": [
+    "ecriture",
+    "japonais",
+    "kana",
+    "syllabaire",
+    "calligraphie",
+    "asie",
+    "historique"
+  ],
+  "label": "Hentaïgana (Japon)",
+  "shortDesc": "Syllabaire cursif japonais de l’époque Heian (𛀀–𛄢)",
+  "category": "crypted_message",
+  "accentColor": "#9D174D",
+  "fontClass": "font-noto-hentaigana-noto-hentaigana",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 194,
+  "assets": [
+    "fonts/NotoSerifHentaigana-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSerifHentaigana_hentaigana_0",
+      "className": "font-noto-hentaigana-noto-hentaigana",
+      "css": "font-family: 'SR_NotoSerifHentaigana_hentaigana_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSerifHentaigana-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "IXe–XIXe s. · Japon (Époque Heian–Edo)",
+    "origin": "Calligraphie classique japonaise",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.9,
+    "rules_explanation": "Variantes cursives historiques des hiragana japonais avant la réforme de 1900, utilisées dans les manuscrits du Dit du Genji et la calligraphie classique."
+  }
+}

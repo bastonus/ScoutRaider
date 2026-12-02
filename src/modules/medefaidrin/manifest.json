@@ -1,0 +1,65 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "medefaidrin",
+  "name": "Écriture Secrète Médefaïdrine",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Langue et écriture sacrées créées dans les années 1930 par la congrégation d’Obɛri Ɔkaimɛ au Nigeria, dotée de ses propres chiffres vigésimaux.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "alphabet",
+    "afrique",
+    "sacre",
+    "secret",
+    "alphabet-invente"
+  ],
+  "label": "Médefaïdrine (Obɛri Ɔkaimɛ)",
+  "shortDesc": "Écriture initiatique d’Ibibio au Nigeria (𖹀–𖺚) & chiffres vigésimaux 𖺀–𖺉",
+  "category": "crypted_message",
+  "accentColor": "#6D28D9",
+  "fontClass": "font-noto-medefaidrin-noto-medefaidrin",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "annexeIncludeDigits": true,
+  "sampleClear": "SCOUT RAIDER",
+  "order": 202,
+  "assets": [
+    "fonts/NotoSansMedefaidrin-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansMedefaidrin_medefaidrin_0",
+      "className": "font-noto-medefaidrin-noto-medefaidrin",
+      "css": "font-family: 'SR_NotoSansMedefaidrin_medefaidrin_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansMedefaidrin-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "1931 · Ibibio (Nigeria)",
+    "origin": "Congrégation d’Obɛri Ɔkaimɛ",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Langue et écriture sacrées créées dans les années 1930 par la congrégation d’Obɛri Ɔkaimɛ au Nigeria, dotée de ses propres chiffres vigésimaux."
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "hebrew",
+  "name": "Alphabet Hébreu & Atbash Biblique",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Regroupe les trois styles historiques hébraïques (linéale, carré traditionnel et écriture rabbinique semi-cursive de Rachi) avec modes réversible, phonétique et le célèbre chiffre biblique Atbash.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "semitique",
+    "abjad",
+    "hebreu",
+    "atbash",
+    "esoterique",
+    "antique",
+    "police"
+  ],
+  "label": "Hébreu (Sans / Serif / Rachi)",
+  "shortDesc": "3 polices hébraïques (Sans, Serif, Rachi) + mode Atbash biblique (א↔ת)",
+  "category": "crypted_message",
+  "accentColor": "#1D4ED8",
+  "fontClass": "font-noto-hebrew-sans",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 166,
+  "assets": [
+    "fonts/NotoSansHebrew-Regular.otf",
+    "fonts/NotoSerifHebrew-Regular.otf",
+    "fonts/NotoRashiHebrew-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansHebrew_hebrew_0",
+      "className": "font-noto-hebrew-sans",
+      "css": "font-family: 'SR_NotoSansHebrew_hebrew_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansHebrew-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "SR_NotoSerifHebrew_hebrew_1",
+      "className": "font-noto-hebrew-serif",
+      "css": "font-family: 'SR_NotoSerifHebrew_hebrew_1', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSerifHebrew-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "SR_NotoRashiHebrew_hebrew_2",
+      "className": "font-noto-hebrew-rashi",
+      "css": "font-family: 'SR_NotoRashiHebrew_hebrew_2', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoRashiHebrew-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "IIIe s. av. J.-C.–aujourd’hui · Levant & Médiéval",
+    "origin": "Écriture carrée & Rachi (XIe s. Champagne)",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Regroupe les trois styles historiques hébraïques (linéale, carré traditionnel et écriture rabbinique semi-cursive de Rachi) avec modes réversible, phonétique et le célèbre chiffre biblique Atbash."
+  }
+}

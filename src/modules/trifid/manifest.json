@@ -1,0 +1,35 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "trifid",
+  "name": "Trifide (Delastelle)",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Fractionnement 3D de Félix Delastelle sur cube 3×3×3 (27 symboles) avec regroupement périodique.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "grid",
+  "entrypoint": "index.ts",
+  "family": "polyalphabetic",
+  "keywords": [
+    "trifide",
+    "delastelle",
+    "polyalphabetique",
+    "fractionnement",
+    "cube-3x3x3",
+    "mot-cle",
+    "reversible"
+  ],
+  "label": "Trifide (Delastelle)",
+  "shortDesc": "Cube 3×3×3 à 3 coordonnées et fractionnement par période",
+  "category": "crypted_message",
+  "accentColor": "#5B21B6",
+  "supportsDecode": true,
+  "order": 63,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

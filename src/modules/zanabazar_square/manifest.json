@@ -1,0 +1,65 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "zanabazar_square",
+  "name": "Carré de Zanabazar",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Écriture carrée monumentale développée par Zanabazar pour transcrire sanskrit, tibétain et mongol avec une régularité géométrique absolue.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "symbolic",
+  "keywords": [
+    "ecriture",
+    "brahmique",
+    "abugida",
+    "mongolie",
+    "geometrique",
+    "bouddhisme",
+    "historique"
+  ],
+  "label": "Carré de Zanabazar",
+  "shortDesc": "Alphabet géométrique carré horizontal de Zanabazar (𑨀–𑩇)",
+  "category": "crypted_message",
+  "accentColor": "#B45309",
+  "fontClass": "font-noto-zanabazar-square-noto-zanabazar",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 180,
+  "assets": [
+    "fonts/NotoSansZanabazarSquare-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansZanabazarSquare_zanabazar_square_0",
+      "className": "font-noto-zanabazar-square-noto-zanabazar",
+      "css": "font-family: 'SR_NotoSansZanabazarSquare_zanabazar_square_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansZanabazarSquare-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "Fin XVIIe s. · Mongolie",
+    "origin": "Öndör Gegeen Zanabazar",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Écriture carrée monumentale développée par Zanabazar pour transcrire sanskrit, tibétain et mongol avec une régularité géométrique absolue."
+  }
+}

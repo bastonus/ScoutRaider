@@ -1,0 +1,129 @@
+{
+  "id": "cirth",
+  "name": "Runes naines / Cirth (Angerthas)",
+  "version": "1.0.0",
+  "category": "crypted_message",
+  "data_capability": "symbolic_visual",
+  "render_type": "svg",
+  "family": "symbolic",
+  "keywords": [
+    "tolkien",
+    "cirth",
+    "runes",
+    "gravure",
+    "phonetique",
+    "alphabet-fictif",
+    "esoterique",
+    "svg"
+  ],
+  "pedagogy_levels": [
+    "seconde_classe",
+    "premiere_classe"
+  ],
+  "settings": [
+    {
+      "key": "cirthMode",
+      "label": "Mode Angerthas",
+      "type": "select",
+      "defaultValue": "angerthas_erebor",
+      "options": [
+        {
+          "value": "angerthas_erebor",
+          "label": "Angerthas Erebor (Le Hobbit / Balin)"
+        },
+        {
+          "value": "angerthas_moria",
+          "label": "Angerthas Moria (Khazad-dûm)"
+        },
+        {
+          "value": "angerthas_daeron",
+          "label": "Angerthas Daeron (Sindarin)"
+        },
+        {
+          "value": "cirth_nurlam",
+          "label": "Cirth Nûrlâm (Noir Parler)"
+        }
+      ]
+    },
+    {
+      "key": "cirthFont",
+      "label": "Police Cirth",
+      "type": "select",
+      "defaultValue": "svg"
+    },
+    {
+      "key": "cirthSeparator",
+      "label": "Séparateur de mots",
+      "type": "select",
+      "defaultValue": "dot"
+    },
+    {
+      "key": "showSvgLabels",
+      "label": "Afficher le texte latin sous les runes",
+      "type": "toggle",
+      "defaultValue": false
+    }
+  ],
+  "label": "Runes naines / Cirth (Angerthas)",
+  "shortDesc": "Certar d’Erebor, de la Moria et de Daeron · SVG gravé + Cirth Erebor, Angerthas, Constructium",
+  "accentColor": "#B45309",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "order": 41,
+  "assets": [
+    "fonts/ANGERTH.TTF",
+    "fonts/CirthErebor.ttf",
+    "fonts/CirthErebor1.ttf",
+    "fonts/CirthErebor2.ttf",
+    "fonts/Constructium.ttf"
+  ],
+  "fontFaces": [
+    {
+      "family": "Cirth Erebor",
+      "sources": [
+        {
+          "file": "fonts/CirthErebor.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "Cirth Erebor-1",
+      "sources": [
+        {
+          "file": "fonts/CirthErebor1.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "Cirth Erebor-2",
+      "sources": [
+        {
+          "file": "fonts/CirthErebor2.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "Angerthas",
+      "sources": [
+        {
+          "file": "fonts/ANGERTH.TTF",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "Constructium",
+      "sources": [
+        {
+          "file": "fonts/Constructium.ttf",
+          "format": "truetype"
+        }
+      ]
+    }
+  ],
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

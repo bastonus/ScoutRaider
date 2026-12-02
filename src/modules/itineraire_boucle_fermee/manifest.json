@@ -1,0 +1,36 @@
+{
+  "id": "itineraire_boucle_fermee",
+  "name": "Itinéraire en boucle fermée",
+  "version": "1.0.0",
+  "category": "ign_map",
+  "family": "cartography",
+  "cipherNature": "algorithmic",
+  "data_capability": "map_path",
+  "render_type": "svg",
+  "svgWordSplittable": false,
+  "pedagogy": {
+    "era": "Topographie · Cheminement aveugle & fermeture",
+    "origin": "Vérification de fermeture vectorielle d’une boucle à la boussole",
+    "rules_explanation": "Saisissez une suite de vecteurs Azimut° Distance m (ex. 0° 250m ; 90° 250m ; 180° 250m ; 265° 240m). Le module calcule l’écart de fermeture en mètres et en pourcentage ainsi que le cap exact de retour au point de départ.",
+    "recommended_levels": [
+      "premiere_classe",
+      "raider"
+    ]
+  },
+  "keywords": [
+    "boucle",
+    "azimut",
+    "vecteur",
+    "itineraire",
+    "orientation",
+    "topographie"
+  ],
+  "label": "Itinéraire en boucle fermée",
+  "shortDesc": "Vérification d’écart de fermeture vectorielle et cap de retour au départ",
+  "sampleClear": "0° 250m ; 90° 250m ; 180° 250m ; 265° 240m",
+  "accentColor": "#4338CA",
+  "supportsDecode": true,
+  "order": 83,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all"
+}

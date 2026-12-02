@@ -1,0 +1,35 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "digraph_cipher",
+  "name": "Quatre carrés (Digrammes)",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Chiffrement par paires de lettres (Four-Square) utilisant quatre grilles 5×5 et deux mots-clés.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "grid",
+  "entrypoint": "index.ts",
+  "family": "polyalphabetic",
+  "keywords": [
+    "digrammes",
+    "quatre-carres",
+    "grille-5x5",
+    "carre-coordonnees",
+    "polyalphabetique",
+    "mot-cle",
+    "reversible"
+  ],
+  "label": "Quatre carrés (Digraph)",
+  "shortDesc": "Chiffrement par paires de lettres via 2 grilles clés 5×5",
+  "category": "crypted_message",
+  "accentColor": "#6D28D9",
+  "supportsDecode": true,
+  "order": 62,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

@@ -1,0 +1,61 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "dorabella",
+  "name": "Dorabella (Edward Elgar)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "Public Domain / Freeware",
+  "description": "Chiffre épistolaire d’Edward Elgar (1897) composé de 24 symboles à 1, 2 ou 3 demi-cercles sur 8 orientations, avec rendu SVG vectoriel fidèle à la police elgar.ttf (ShadowWolf387/DorabellaCipher) et clé de substitution.",
+  "data_capability": "symbolic_visual",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "entrypoint": "index.ts",
+  "pedagogy": {
+    "recommended_levels": [
+      "premiere_classe",
+      "raider"
+    ],
+    "difficulty_weight": 3,
+    "rules_explanation": "Chaque symbole d’Elgar combine 1, 2 ou 3 demi-cercles orientés selon 8 directions (24 signes avec I=J et U=V), correspondant directement aux lettres A–Z de la police elgar.ttf ou à une clé de substitution."
+  },
+  "assets": [
+    "fonts/elgar.ttf"
+  ],
+  "family": "symbolic",
+  "keywords": [
+    "dorabella",
+    "elgar",
+    "musique",
+    "courbes",
+    "symbolique",
+    "substitution",
+    "historique",
+    "svg"
+  ],
+  "label": "Dorabella (Elgar)",
+  "shortDesc": "24 symboles orientés d’Edward Elgar (SVG + police elgar.ttf) et clé DorabellaCipher",
+  "category": "crypted_message",
+  "accentColor": "#7C3AED",
+  "fontClass": "font-dorabella",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "defaultAnnexeId": "dorabella",
+  "order": 47,
+  "fontFaces": [
+    {
+      "family": "ElgarDorabella",
+      "sources": [
+        {
+          "file": "fonts/elgar.ttf",
+          "format": "truetype"
+        }
+      ]
+    }
+  ],
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

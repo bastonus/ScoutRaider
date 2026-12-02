@@ -1,0 +1,29 @@
+{
+  "id": "trace_gisement_xy",
+  "name": "Tracé par gisement & coordonnées XY",
+  "version": "1.0.0",
+  "category": "ign_map",
+  "family": "cartography",
+  "data_capability": "map_path",
+  "render_type": "text",
+  "pedagogy_levels": [
+    "premiere_classe",
+    "raider"
+  ],
+  "keywords": [
+    "gisement",
+    "azimut",
+    "vecteur",
+    "cartesien",
+    "distances",
+    "itineraire",
+    "topographie"
+  ],
+  "label": "Tracé par gisement & ΔX/ΔY",
+  "shortDesc": "Convertit azimuts & distances en vecteurs cartésiens (ΔX Est, ΔY Nord)",
+  "accentColor": "#0369A1",
+  "supportsDecode": true,
+  "order": 78,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all"
+}

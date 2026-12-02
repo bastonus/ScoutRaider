@@ -1,0 +1,41 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "bacon",
+  "name": "Bilitère de Francis Bacon",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Encodage bilitère binaire sur 5 symboles A/B par lettre (A=AAAAA, B=AAAAB...).",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphabetic",
+    "bacon",
+    "binary"
+  ],
+  "family": "encoding",
+  "keywords": [
+    "bacon",
+    "bilitere",
+    "binaire",
+    "5-bits",
+    "steganographie",
+    "base-puissance-2",
+    "historique",
+    "renaissance"
+  ],
+  "label": "Bilitère de Bacon",
+  "shortDesc": "Encodage binaire 5 bits en lettres A/B avec séparation des mots",
+  "category": "crypted_message",
+  "accentColor": "#374151",
+  "supportsDecode": true,
+  "order": 10,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

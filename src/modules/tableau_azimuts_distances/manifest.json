@@ -1,0 +1,30 @@
+{
+  "id": "tableau_azimuts_distances",
+  "name": "Tableau d’azimuts & distances",
+  "version": "1.0.0",
+  "category": "ign_map",
+  "family": "cartography",
+  "data_capability": "map_path",
+  "render_type": "grid",
+  "pedagogy_levels": [
+    "louveteaux",
+    "seconde_classe",
+    "premiere_classe"
+  ],
+  "keywords": [
+    "roadbook",
+    "azimut",
+    "tableau",
+    "distances",
+    "itineraire",
+    "orientation",
+    "topographie"
+  ],
+  "label": "Tableau d’azimuts & distances",
+  "shortDesc": "Feuille tabulée numérotée d’étapes avec azimut, distance et cumul",
+  "accentColor": "#047857",
+  "supportsDecode": true,
+  "order": 80,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all"
+}

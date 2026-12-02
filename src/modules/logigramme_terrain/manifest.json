@@ -1,0 +1,36 @@
+{
+  "id": "logigramme_terrain",
+  "name": "Logigramme terrain (exclusion)",
+  "version": "1.0.0",
+  "category": "ign_map",
+  "family": "cartography",
+  "cipherNature": "algorithmic",
+  "data_capability": "alphanumeric",
+  "render_type": "svg",
+  "svgWordSplittable": false,
+  "pedagogy": {
+    "era": "Déduction · Matrice logique d’exclusion",
+    "origin": "Tableau booléen de validation des points de passage",
+    "rules_explanation": "Encode un texte en matrice d’indices booléens [✓ / ✗] (ou formate des lignes « Point : crit1=oui, crit2=non ») pour déduire par élimination le chemin ou le code secret, avec grille SVG.",
+    "recommended_levels": [
+      "premiere_classe",
+      "raider"
+    ]
+  },
+  "keywords": [
+    "logigramme",
+    "matrice",
+    "exclusion",
+    "logique",
+    "piste",
+    "jeu-de-piste"
+  ],
+  "label": "Logigramme terrain (exclusion)",
+  "shortDesc": "Matrice booléenne [✓ / ✗] d’indices de passage ou d’encodage logique avec SVG",
+  "sampleClear": "Nord : eau=oui, pont=non, balise=oui ; Sud : eau=non, pont=oui, balise=non",
+  "accentColor": "#7C3AED",
+  "supportsDecode": true,
+  "order": 90,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all"
+}

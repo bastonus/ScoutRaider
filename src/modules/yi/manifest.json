@@ -1,0 +1,64 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "yi",
+  "name": "Syllabaire Yi Classique",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Écriture syllabique des montagnes du Liangshan (Chine du Sud-Ouest), aux formes géométriques et pictographiques nettes.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "symbolic",
+  "keywords": [
+    "ecriture",
+    "chinois",
+    "syllabaire",
+    "asie",
+    "unicode",
+    "historique"
+  ],
+  "label": "Syllabaire Yi",
+  "shortDesc": "Syllabaire standardisé de 819 signes du Yunnan & Sichuan (ꀀ–ꒌ)",
+  "category": "crypted_message",
+  "accentColor": "#0F766E",
+  "fontClass": "font-noto-yi-noto-yi",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 195,
+  "assets": [
+    "fonts/NotoSansYi-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansYi_yi_0",
+      "className": "font-noto-yi-noto-yi",
+      "css": "font-family: 'SR_NotoSansYi_yi_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansYi-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "XVe s.–aujourd’hui · Sichuan & Yunnan",
+    "origin": "Tradition Yi (Nuosu)",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.9,
+    "rules_explanation": "Écriture syllabique des montagnes du Liangshan (Chine du Sud-Ouest), aux formes géométriques et pictographiques nettes."
+  }
+}

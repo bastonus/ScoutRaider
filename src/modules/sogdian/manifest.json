@@ -1,0 +1,76 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "sogdian",
+  "name": "Alphabet Sogdien (Ancien & Classique)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Langue et écriture des grands marchands caravaniers de Samarcande sur la Route de la Soie, ancêtre des alphabets ouïghour et mongol.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "semitique",
+    "arameen",
+    "alphabet",
+    "route-de-la-soie",
+    "antique"
+  ],
+  "label": "Alphabet Sogdien",
+  "shortDesc": "2 écritures de la Route de la Soie (Sogdien ancien & Sogdien cursif)",
+  "category": "crypted_message",
+  "accentColor": "#0284C7",
+  "fontClass": "font-noto-sogdian-sogdian",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 170,
+  "assets": [
+    "fonts/NotoSansSogdian-Regular.otf",
+    "fonts/NotoSansOldSogdian-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansSogdian_sogdian_0",
+      "className": "font-noto-sogdian-sogdian",
+      "css": "font-family: 'SR_NotoSansSogdian_sogdian_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansSogdian-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "SR_NotoSansOldSogdian_sogdian_1",
+      "className": "font-noto-sogdian-old-sogdian",
+      "css": "font-family: 'SR_NotoSansOldSogdian_sogdian_1', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansOldSogdian-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "IVe–Xe s. · Samarcande & Route de la Soie",
+    "origin": "Sogdiane (Asie centrale)",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Langue et écriture des grands marchands caravaniers de Samarcande sur la Route de la Soie, ancêtre des alphabets ouïghour et mongol."
+  }
+}

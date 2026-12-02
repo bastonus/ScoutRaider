@@ -1,0 +1,36 @@
+{
+  "id": "trilateration",
+  "name": "Trilatération",
+  "version": "1.0.0",
+  "category": "ign_map",
+  "family": "cartography",
+  "cipherNature": "algorithmic",
+  "data_capability": "map_path",
+  "render_type": "svg",
+  "svgWordSplittable": false,
+  "pedagogy": {
+    "era": "Topographie & Géodésie · Intersection de cercles",
+    "origin": "Localisation exacte par distances depuis 3 points connus",
+    "rules_explanation": "Indiquez 3 amers avec coordonnées (X, Y) et distance en mètres (ex. A(0,0):500 ; B(800,0):500 ; C(400,700):400). Le module résout le système linéaire des cercles et affiche l’intersection.",
+    "recommended_levels": [
+      "premiere_classe",
+      "raider"
+    ]
+  },
+  "keywords": [
+    "trilateration",
+    "distances",
+    "amers",
+    "geodesie",
+    "topographie",
+    "svg"
+  ],
+  "label": "Trilatération (3 distances)",
+  "shortDesc": "Calcul d’intersection de 3 cercles de distance depuis des amers avec tracé SVG",
+  "sampleClear": "A (0, 0) : 500 ; B (800, 0) : 500 ; C (400, 700) : 400",
+  "accentColor": "#0F766E",
+  "supportsDecode": true,
+  "order": 80,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all"
+}

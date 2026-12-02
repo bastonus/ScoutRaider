@@ -1,0 +1,57 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "code_baudot",
+  "name": "Baudot (ITA2 / CCITT-2)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Code télégraphique binaire à 5 bits Baudot-Murray (ITA2) avec bascules Lettres/Chiffres et ruban perforé SVG.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "svgWordSplittable": true,
+  "entrypoint": "index.ts",
+  "family": "encoding",
+  "keywords": [
+    "baudot",
+    "ita2",
+    "5-bits",
+    "binaire",
+    "telegraphie",
+    "ruban-perfore",
+    "signalisation",
+    "historique",
+    "svg"
+  ],
+  "label": "Baudot (ITA2 5 bits)",
+  "shortDesc": "Téléscripteur 5 bits Baudot ITA2 (ruban perforé SVG & binaire LTRS/FIGS)",
+  "category": "crypted_message",
+  "accentColor": "#0F766E",
+  "supportsDecode": true,
+  "annexeIncludeDigits": true,
+  "order": 130,
+  "links": [
+    {
+      "label": "GeocachingInfo",
+      "url": "https://geocachinginfo.nl/baudot/"
+    },
+    {
+      "label": "dCode",
+      "url": "https://www.dcode.fr/code-baudot"
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.8,
+    "rules_explanation": "Chaque caractère ITA2 est codé sur 5 bits. Le mode Lettres (LTRS = 11111) code A–Z ; le mode Chiffres (FIGS = 11011) bascule vers 0–9 et la ponctuation. Sur le ruban perforé SVG, le petit trou central est la piste d'entraînement."
+  },
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

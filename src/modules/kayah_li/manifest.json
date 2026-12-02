@@ -1,0 +1,64 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "kayah_li",
+  "name": "Kayah Li",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Alphabet de Htae Bu Phae (1962) (꤀–꤯) & chiffres. Inclut mode réversible 1:1 et transcription phonétique avec chiffres natifs.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "alphabet",
+    "asie-sud-est",
+    "unicode",
+    "historique"
+  ],
+  "label": "Kayah Li",
+  "shortDesc": "Alphabet de Htae Bu Phae (1962) (꤀–꤯) & chiffres",
+  "category": "crypted_message",
+  "accentColor": "#BE123C",
+  "fontClass": "font-noto-kayah-li-default",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "annexeIncludeDigits": true,
+  "sampleClear": "SCOUT RAIDER",
+  "order": 252,
+  "assets": [
+    "fonts/NotoSansKayahLi-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansKayahLi_kayah_li_0",
+      "className": "font-noto-kayah-li-default",
+      "css": "font-family: 'SR_NotoSansKayahLi_kayah_li_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansKayahLi-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "1962 · État Kayah",
+    "origin": "État Kayah",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Alphabet de Htae Bu Phae (1962) (꤀–꤯) & chiffres. Inclut mode réversible 1:1 et transcription phonétique avec chiffres natifs."
+  }
+}

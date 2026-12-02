@@ -1,0 +1,64 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "warang_citi",
+  "name": "Warang Citi (Lako Bodra)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Alphabet du peuple Ho inventé par Lako Bodra (𑢠–𑣩) & chiffres. Inclut mode réversible 1:1 et transcription phonétique avec chiffres natifs.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "abugida",
+    "inde",
+    "unicode",
+    "historique"
+  ],
+  "label": "Warang Citi",
+  "shortDesc": "Alphabet du peuple Ho inventé par Lako Bodra (𑢠–𑣩) & chiffres",
+  "category": "crypted_message",
+  "accentColor": "#047857",
+  "fontClass": "font-noto-warang-citi-default",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "annexeIncludeDigits": true,
+  "sampleClear": "SCOUT RAIDER",
+  "order": 250,
+  "assets": [
+    "fonts/NotoSansWarangCiti-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansWarangCiti_warang_citi_0",
+      "className": "font-noto-warang-citi-default",
+      "css": "font-family: 'SR_NotoSansWarangCiti_warang_citi_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansWarangCiti-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "1940s · Jharkhand",
+    "origin": "Jharkhand",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Alphabet du peuple Ho inventé par Lako Bodra (𑢠–𑣩) & chiffres. Inclut mode réversible 1:1 et transcription phonétique avec chiffres natifs."
+  }
+}

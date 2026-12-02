@@ -1,0 +1,55 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "nombres_babyloniens",
+  "name": "Nombres babyloniens (Base 60)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Numération sexagésimale mésopotamienne en cunéiforme (base 60) avec clous verticaux (1) et chevrons (10) dessinés en vectoriel SVG.",
+  "data_capability": "numeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "svgWordSplittable": true,
+  "entrypoint": "index.ts",
+  "family": "numeric",
+  "keywords": [
+    "babylonien",
+    "cuneiforme",
+    "base-60",
+    "sexagesimal",
+    "mesopotamie",
+    "numeration",
+    "antique",
+    "svg"
+  ],
+  "label": "Nombres babyloniens (Base 60)",
+  "shortDesc": "Numération cunéiforme babylonienne en base 60 (clous ▼ & chevrons <)",
+  "category": "crypted_message",
+  "accentColor": "#92400E",
+  "supportsDecode": true,
+  "order": 141,
+  "links": [
+    {
+      "label": "GeocachingInfo",
+      "url": "https://geocachinginfo.nl/babylonische-cijfers/"
+    },
+    {
+      "label": "dCode",
+      "url": "https://www.dcode.fr/nombres-babyloniens"
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.8,
+    "rules_explanation": "La numération babylonienne est positionnelle en base 60 : chaque position de 1 à 59 combine des chevrons (10, <) et des clous verticaux (1, ▼). Zéro est noté par deux petits obliques."
+  },
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

@@ -1,0 +1,30 @@
+{
+  "id": "navigation_estime",
+  "name": "Navigation à l’estime (Double-pas)",
+  "version": "1.0.0",
+  "category": "ign_map",
+  "family": "cartography",
+  "data_capability": "map_path",
+  "render_type": "text",
+  "pedagogy_levels": [
+    "seconde_classe",
+    "premiere_classe",
+    "raider"
+  ],
+  "keywords": [
+    "estime",
+    "double-pas",
+    "azimut",
+    "allure",
+    "marche",
+    "orientation",
+    "topographie"
+  ],
+  "label": "Navigation à l’estime (Double-pas)",
+  "shortDesc": "Calcule doubles-pas et temps de marche à partir d’azimuts et distances",
+  "accentColor": "#047857",
+  "supportsDecode": true,
+  "order": 75,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all"
+}

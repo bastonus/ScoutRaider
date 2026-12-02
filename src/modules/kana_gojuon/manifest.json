@@ -1,0 +1,47 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "kana_gojuon",
+  "name": "Kana Japonais (GoJuOn)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "Freeware / GoJuOn Font",
+  "description": "Transposition syllabique basée sur l'ordre traditionnel japonais Gojūon (あ–は / ア–ハ et chiffres Kanji 〇–九) avec la police stylisée GoJuOn.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "japonais",
+    "kana",
+    "syllabaire",
+    "asie",
+    "police",
+    "reversible"
+  ],
+  "label": "Kana Japonais (GoJuOn)",
+  "shortDesc": "Substitution japonais Gojūon (Hiragana / Katakana + Kanji 〇–九)",
+  "category": "crypted_message",
+  "accentColor": "#BE123C",
+  "fontClass": "font-kana-gojuon",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "annexeIncludeDigits": true,
+  "order": 136,
+  "pedagogy": {
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.8,
+    "rules_explanation": "Les 26 lettres A–Z sont projetées sur les 26 premiers kanas de l'ordre Gojūon (Hiragana ou Katakana) et les chiffres 0–9 sur les kanjis 〇 à 九."
+  }
+}

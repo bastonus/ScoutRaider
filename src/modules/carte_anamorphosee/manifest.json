@@ -1,0 +1,36 @@
+{
+  "id": "carte_anamorphosee",
+  "name": "Carte anamorphosée (schéma topologique)",
+  "version": "1.0.0",
+  "category": "ign_map",
+  "family": "cartography",
+  "cipherNature": "algorithmic",
+  "data_capability": "map_path",
+  "render_type": "svg",
+  "svgWordSplittable": false,
+  "pedagogy": {
+    "era": "Cartographie topologique · Graphe octilinéaire",
+    "origin": "Schématisation façon plan de métro préservant carrefours et directions principales",
+    "rules_explanation": "Saisissez des tronçons « NœudA --Azimut° Distance--> NœudB » (ou « Azimut° Distance »). Le module redresse les angles aux 8 directions octilinéaires (multiple de 45°) et égalise les longueurs pour produire un plan topologique clair.",
+    "recommended_levels": [
+      "premiere_classe",
+      "raider"
+    ]
+  },
+  "keywords": [
+    "carte",
+    "topologie",
+    "graphe",
+    "anamorphose",
+    "itineraire",
+    "topographie"
+  ],
+  "label": "Carte anamorphosée (topologique)",
+  "shortDesc": "Graphe topologique octilinéaire façon plan de métro préservant carrefours et directions",
+  "sampleClear": "Départ --35° 400m--> Croix ; Croix --105° 850m--> Gué ; Gué --190° 250m--> Refuge",
+  "accentColor": "#E11D48",
+  "supportsDecode": true,
+  "order": 89,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all"
+}

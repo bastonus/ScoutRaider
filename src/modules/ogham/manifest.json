@@ -1,0 +1,51 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "ogham",
+  "name": "Ogham (écriture celtique)",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Encoches celtiques Ogham en Unicode (ᚁ–᚜) avec Forfeda et plumes.",
+  "data_capability": "symbolic_visual",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "symbolic",
+  "keywords": [
+    "ecriture",
+    "ogham",
+    "celtique",
+    "traits",
+    "gravure",
+    "unicode",
+    "antique",
+    "symbolique"
+  ],
+  "label": "Ogham (écriture celtique)",
+  "shortDesc": "Encoches Unicode Ogham (ᚁ–᚜) avec digrammes Forfeda et plumes",
+  "category": "crypted_message",
+  "accentColor": "#15803D",
+  "fontClass": "font-ogham",
+  "supportsDecode": true,
+  "order": 36,
+  "assets": [
+    "fonts/NotoSansOgham-Regular.ttf"
+  ],
+  "fontFaces": [
+    {
+      "family": "Noto Sans Ogham",
+      "sources": [
+        {
+          "file": "fonts/NotoSansOgham-Regular.ttf",
+          "format": "truetype"
+        }
+      ]
+    }
+  ],
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

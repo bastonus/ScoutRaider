@@ -1,0 +1,49 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "chiffre_hill",
+  "name": "Hill",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Substitution polygraphique par multiplication matricielle modulo 26.",
+  "data_capability": "alphabetic",
+  "cipherNature": "algorithmic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphabetic",
+    "algorithmic",
+    "classic"
+  ],
+  "family": "substitution",
+  "keywords": [
+    "hill",
+    "matrice",
+    "mathematique",
+    "modulaire",
+    "modulo-26",
+    "digrammes",
+    "polygraphique",
+    "historique"
+  ],
+  "label": "Hill",
+  "shortDesc": "Substitution polygraphique par multiplication matricielle modulo 26",
+  "category": "crypted_message",
+  "accentColor": "#1E40AF",
+  "supportsDecode": true,
+  "order": 212,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all",
+  "links": [
+    {
+      "label": "Outil · dCode",
+      "url": "https://www.dcode.fr/chiffre-hill"
+    }
+  ],
+  "hasSettings": true
+}

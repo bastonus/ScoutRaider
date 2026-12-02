@@ -1,0 +1,55 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "code_tom_tom",
+  "name": "Tom-Tom (/ et \\)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Chiffre scout classique Tom-Tom utilisant uniquement des séries de 1 à 4 traits obliques (/ et \\) avec rendu SVG et décodage.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "svgWordSplittable": true,
+  "entrypoint": "index.ts",
+  "family": "symbolic",
+  "keywords": [
+    "tom-tom",
+    "slash",
+    "oblique",
+    "traits",
+    "scout-classique",
+    "symbolique",
+    "svg"
+  ],
+  "label": "Tom-Tom (/ et \\)",
+  "shortDesc": "Traits obliques scouts / et \\ (1 à 4 traits par lettre) en SVG",
+  "category": "crypted_message",
+  "accentColor": "#B45309",
+  "supportsDecode": true,
+  "order": 139,
+  "links": [
+    {
+      "label": "GeocachingInfo",
+      "url": "https://geocachinginfo.nl/tomtom-code/"
+    },
+    {
+      "label": "dCode",
+      "url": "https://www.dcode.fr/code-tom-tom"
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "louveteaux",
+      "seconde_classe",
+      "premiere_classe"
+    ],
+    "difficulty_weight": 1.4,
+    "rules_explanation": "Chaque lettre A–Z est codée par une combinaison de 1 à 4 barres obliques (/ et \\) : A=/, B=//, C=///, D=////, E=/\\, etc."
+  },
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

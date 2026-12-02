@@ -1,0 +1,89 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "syriac",
+  "name": "Alphabet Syriaque (Estrangelo / Oriental / Occidental)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Écriture sémitique historique de la Route de la Soie et du Levant, regroupant les 3 grandes traditions calligraphiques : Estrangelo, Oriental (Madnhaya) et Occidental (Serto).",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "semitique",
+    "arameen",
+    "abjad",
+    "moyen-orient",
+    "calligraphie",
+    "antique"
+  ],
+  "label": "Alphabet Syriaque",
+  "shortDesc": "3 calligraphies syriaques regroupées (Estrangelo, Oriental, Serto)",
+  "category": "crypted_message",
+  "accentColor": "#0E7490",
+  "fontClass": "font-noto-syriac-estrangelo",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 165,
+  "assets": [
+    "fonts/NotoSansSyriac-Regular.otf",
+    "fonts/NotoSansSyriacEastern-Regular.otf",
+    "fonts/NotoSansSyriacWestern-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansSyriac_syriac_0",
+      "className": "font-noto-syriac-estrangelo",
+      "css": "font-family: 'SR_NotoSansSyriac_syriac_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansSyriac-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "SR_NotoSansSyriacEastern_syriac_1",
+      "className": "font-noto-syriac-eastern",
+      "css": "font-family: 'SR_NotoSansSyriacEastern_syriac_1', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansSyriacEastern-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "SR_NotoSansSyriacWestern_syriac_2",
+      "className": "font-noto-syriac-western",
+      "css": "font-family: 'SR_NotoSansSyriacWestern_syriac_2', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansSyriacWestern-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "Ier s.–aujourd’hui · Édesse & Route de la Soie",
+    "origin": "Tradition araméenne syriaque",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Écriture sémitique historique de la Route de la Soie et du Levant, regroupant les 3 grandes traditions calligraphiques : Estrangelo, Oriental (Madnhaya) et Occidental (Serto)."
+  }
+}

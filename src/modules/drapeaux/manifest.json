@@ -1,0 +1,36 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "drapeaux",
+  "name": "Parcours à Fanions",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Fanions colorés vectoriels (SVG) pour parcours de piste et jeux scouts.",
+  "data_capability": "symbolic_visual",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "entrypoint": "index.ts",
+  "family": "cartography",
+  "keywords": [
+    "pavillons",
+    "fanions",
+    "signalisation",
+    "optique",
+    "balisage",
+    "terrain",
+    "scout-classique",
+    "svg"
+  ],
+  "label": "Parcours à Fanions",
+  "shortDesc": "Fanions colorés vectoriels (SVG) et repères sur itinéraire",
+  "category": "graphic",
+  "accentColor": "#0369A1",
+  "supportsDecode": true,
+  "order": 43,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

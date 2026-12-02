@@ -1,0 +1,62 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "code_lingua_ignota",
+  "name": "Lingua Ignota (Litterae Ignotae)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "Freeware / LitteraeIgnotae Font",
+  "description": "Alphabet secret médiéval (« Litterae Ignotae ») conçu par Hildegarde de Bingen au XIIe siècle pour accompagner sa langue secrète Lingua Ignota.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "alphabet",
+    "medieval",
+    "esoterique",
+    "secret",
+    "alphabet-invente",
+    "police"
+  ],
+  "label": "Lingua Ignota (Hildegarde)",
+  "shortDesc": "Litterae Ignotae médiévales A–Z (Hildegarde de Bingen, XIIe s.)",
+  "category": "crypted_message",
+  "accentColor": "#854D0E",
+  "fontClass": "font-lingua-ignota",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "order": 129,
+  "assets": [
+    "fonts/LitteraeIgnotae.ttf"
+  ],
+  "fontFaces": [
+    {
+      "family": "LitteraeIgnotae",
+      "className": "font-lingua-ignota",
+      "css": "font-family: 'LitteraeIgnotae', sans-serif; font-size: 1.45em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/LitteraeIgnotae.ttf",
+          "format": "truetype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Les 23 à 26 lettres de l'alphabet secret de Hildegarde de Bingen remplacent directement les lettres latines A–Z."
+  }
+}

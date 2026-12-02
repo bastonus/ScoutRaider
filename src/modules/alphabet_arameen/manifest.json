@@ -1,0 +1,122 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "alphabet_arameen",
+  "name": "Alphabet Araméen (Qumrân / Nabatéen / Éléphantine / Damas)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "Freeware / Epigraphic Semitic Fonts",
+  "description": "Écriture sémitique araméenne antique regroupant 4 variantes épigraphiques : Qumrân (Manuscrits de la mer Morte), Damas, Éléphantine et Nabatéen.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "semitique",
+    "arameen",
+    "abjad",
+    "moyen-orient",
+    "antique",
+    "police"
+  ],
+  "label": "Alphabet Araméen",
+  "shortDesc": "Araméen antique A–Z (6 polices : Qumrân, Damas, Éléphantine, Nabatéen, Impérial Noto, Nabatéen Noto)",
+  "category": "crypted_message",
+  "accentColor": "#92400E",
+  "fontClass": "font-arameen-qumran",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "order": 126,
+  "assets": [
+    "fonts/Qumran.ttf",
+    "fonts/SPDamascus.ttf",
+    "fonts/ElephantineAramaic.ttf",
+    "fonts/NabataeanAramaic.ttf",
+    "fonts/NotoSansImperialAramaic-Regular.otf",
+    "fonts/NotoSansNabataean-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "AramaicQumran",
+      "className": "font-arameen-qumran",
+      "css": "font-family: 'AramaicQumran', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/Qumran.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "AramaicDamascus",
+      "className": "font-arameen-damascus",
+      "css": "font-family: 'AramaicDamascus', sans-serif; font-size: 1.45em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/SPDamascus.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "AramaicElephantine",
+      "className": "font-arameen-elephantine",
+      "css": "font-family: 'AramaicElephantine', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/ElephantineAramaic.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "AramaicNabataean",
+      "className": "font-arameen-nabataean",
+      "css": "font-family: 'AramaicNabataean', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NabataeanAramaic.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "NotoSansImperialAramaic",
+      "className": "font-arameen-noto-imperial",
+      "css": "font-family: 'NotoSansImperialAramaic', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansImperialAramaic-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "NotoSansNabataean",
+      "className": "font-arameen-noto-nabataean",
+      "css": "font-family: 'NotoSansNabataean', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansNabataean-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.8,
+    "rules_explanation": "Les alphabets araméens comptent 22 consonnes sémitiques (complétées à 26 glyphes distincts en Qumrân et Damas). Choisissez la variante épigraphique dans les paramètres."
+  }
+}

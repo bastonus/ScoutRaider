@@ -1,0 +1,77 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "grantha",
+  "name": "Écriture Grantha (Sans & Serif)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Écriture historique d’Inde du Sud destinée au sanskrit et aux textes védiques sur feuilles de palmier.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "brahmique",
+    "abugida",
+    "inde",
+    "sanskrit",
+    "police",
+    "historique"
+  ],
+  "label": "Grantha (Sans & Serif)",
+  "shortDesc": "2 polices regroupées (Sans & Serif) de l’écriture sacrée de l’Inde du Sud (𑌅–𑍴)",
+  "category": "crypted_message",
+  "accentColor": "#0E7490",
+  "fontClass": "font-noto-grantha-sans",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 206,
+  "assets": [
+    "fonts/NotoSansGrantha-Regular.otf",
+    "fonts/NotoSerifGrantha-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansGrantha_grantha_0",
+      "className": "font-noto-grantha-sans",
+      "css": "font-family: 'SR_NotoSansGrantha_grantha_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansGrantha-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "SR_NotoSerifGrantha_grantha_1",
+      "className": "font-noto-grantha-serif",
+      "css": "font-family: 'SR_NotoSerifGrantha_grantha_1', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSerifGrantha-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "VIe–XIXe s. · Inde du Sud",
+    "origin": "Royaumes Pallava & Chola",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Écriture historique d’Inde du Sud destinée au sanskrit et aux textes védiques sur feuilles de palmier."
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "map_cipher",
+  "name": "Flèches 5×6 (Grille)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "Public Domain",
+  "description": "Chiffre scout à grille 5×6 (lignes 1–5 × colonnes 1–6) représenté par des flèches verticales à barbes : le nombre de traits à gauche indique la ligne et le nombre de traits à droite indique la colonne.",
+  "data_capability": "symbolic_visual",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "entrypoint": "index.ts",
+  "pedagogy": {
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe"
+    ],
+    "difficulty_weight": 1.8,
+    "rules_explanation": "On place A–Z dans une grille de 5 lignes × 6 colonnes (A–F sur la ligne 1, G–L sur la 2, M–R sur la 3, S–X sur la 4, Y–Z sur la 5). Chaque lettre est une flèche ↑ dont les barbes gauches donnent la ligne (1–5) et les barbes droites la colonne (1–6)."
+  },
+  "family": "symbolic",
+  "keywords": [
+    "map-cipher",
+    "fleches",
+    "grille",
+    "coordonnees",
+    "grille-5x6",
+    "scout-classique",
+    "ludique",
+    "svg"
+  ],
+  "label": "Flèches 5×6 (Grille)",
+  "shortDesc": "Grille 5×6 encodée par flèches verticales à barbes gauche/droite (SVG)",
+  "category": "crypted_message",
+  "accentColor": "#0F766E",
+  "fontClass": "font-mono",
+  "supportsDecode": true,
+  "defaultAnnexeId": "map_cipher",
+  "order": 55,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "schemas"
+}

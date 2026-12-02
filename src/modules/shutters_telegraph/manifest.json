@@ -1,0 +1,53 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "shutters_telegraph",
+  "name": "Télégraphe à volets (Murray 1796)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Télégraphe optique à 6 volets de George Murray (grille 2×3 de volets ouverts/fermés, binaire 1–36 pour A–Z et 0–9) avec rendu vectoriel SVG.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "svgWordSplittable": true,
+  "entrypoint": "index.ts",
+  "family": "encoding",
+  "keywords": [
+    "shutters",
+    "murray",
+    "telegraphie",
+    "optique",
+    "signalisation",
+    "binaire",
+    "historique",
+    "svg"
+  ],
+  "label": "Télégraphe à volets (Shutters)",
+  "shortDesc": "Grille 2×3 à 6 volets de Murray (binaire A–Z & 0–9) en SVG",
+  "category": "crypted_message",
+  "accentColor": "#3F6212",
+  "supportsDecode": true,
+  "annexeIncludeDigits": true,
+  "order": 149,
+  "links": [
+    {
+      "label": "GeocachingInfo",
+      "url": "https://geocachinginfo.nl/shutters-telegraph-4-1796/"
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.5,
+    "rules_explanation": "Le sémaphore à volets de l'Amirauté (1796) comporte 6 volets disposés en 2 colonnes sur 3 rangées (poids binaires 32, 16, 8, 4, 2, 1). Un volet plein représente 1, un volet ouvert représente 0."
+  },
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

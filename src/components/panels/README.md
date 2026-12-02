@@ -1,9 +1,10 @@
 # panels
 
 ## Overview
-Sidebar panels and modals for route editing, layer management, exports, and cloud auth.
+Sidebar panels and modals for route editing, layer management, exports, cloud auth, the updated Cryptography Marketplace (`UnifiedResourceHub.tsx` + `MarketplaceModal.tsx` embedding `../marketplace/CipherMarketplaceView.tsx`), and the Documentation & Code Catalog pop-up (`CodeCatalogModal.tsx`).
 
 ## Interface
+- `[CodeCatalogModal.tsx] function CodeCatalogModal()` (modal pop-up hosting `../catalog/CodeCatalogView.tsx` and `../workbench/ModuleTestWorkbench.tsx`, triggered from `MenuBar` `'Aide'` / `'Marketplace'` submenus, `CommandPalette`, and `scoutraider:open-catalog`)
 - `[AICopilotModal.tsx] function AICopilotModal()`
 - `[AuthModal.tsx] function AuthModal()`
 - `[CloudProjectsModal.tsx] function CloudProjectsModal()`

@@ -1,0 +1,49 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "chiffre_slidefair",
+  "name": "Slidefair",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Chiffrement polyalphabétique par paires de lettres (digrammes) sur tabula recta.",
+  "data_capability": "alphabetic",
+  "cipherNature": "algorithmic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphabetic",
+    "algorithmic",
+    "classic"
+  ],
+  "family": "polyalphabetic",
+  "keywords": [
+    "slidefair",
+    "polyalphabetique",
+    "tabula-recta",
+    "digrammes",
+    "mot-cle",
+    "cle-alphabetique",
+    "involutif",
+    "substitution"
+  ],
+  "label": "Slidefair",
+  "shortDesc": "Chiffrement polyalphabétique par paires de lettres (digrammes) sur tabula recta",
+  "category": "crypted_message",
+  "accentColor": "#1E40AF",
+  "supportsDecode": true,
+  "order": 238,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all",
+  "links": [
+    {
+      "label": "Outil · dCode",
+      "url": "https://www.dcode.fr/chiffre-slidefair"
+    }
+  ],
+  "hasSettings": true
+}

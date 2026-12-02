@@ -1,0 +1,41 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "playfair",
+  "name": "Playfair",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Chiffrement par digrammes sur grille 5×5 à mot-clé (J assimilé à I).",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "grid",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphabetic",
+    "playfair",
+    "digram"
+  ],
+  "family": "polyalphabetic",
+  "keywords": [
+    "playfair",
+    "polyalphabetique",
+    "mot-cle",
+    "grille-5x5",
+    "carre-coordonnees",
+    "digrammes",
+    "militaire",
+    "historique"
+  ],
+  "label": "Playfair",
+  "shortDesc": "Chiffrement par digrammes sur grille 5×5 à mot-clé",
+  "category": "crypted_message",
+  "accentColor": "#7C2D12",
+  "supportsDecode": true,
+  "order": 9,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

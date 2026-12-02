@@ -1,0 +1,47 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "chiffre_rot_47",
+  "name": "ROT-47",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Rotation involutive de 47 crans sur les 94 caractères ASCII imprimables (! à ~).",
+  "data_capability": "alphabetic",
+  "cipherNature": "algorithmic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphabetic",
+    "algorithmic",
+    "classic"
+  ],
+  "family": "encoding",
+  "keywords": [
+    "rot47",
+    "rot",
+    "ascii-utf8",
+    "decalage",
+    "involutif",
+    "informatique",
+    "reversible"
+  ],
+  "label": "ROT-47",
+  "shortDesc": "Rotation involutive de 47 crans sur les 94 caractères ASCII imprimables (! à ~)",
+  "category": "crypted_message",
+  "accentColor": "#1E40AF",
+  "supportsDecode": true,
+  "order": 233,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all",
+  "links": [
+    {
+      "label": "Outil · dCode",
+      "url": "https://www.dcode.fr/chiffre-rot-47"
+    }
+  ]
+}

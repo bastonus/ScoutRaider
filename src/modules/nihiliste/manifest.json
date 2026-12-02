@@ -1,0 +1,48 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "chiffre_nihiliste",
+  "name": "Nihiliste",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Addition des coordonnées de Polybe d’un clair et d’une clé (Nihilistes russes).",
+  "data_capability": "alphabetic",
+  "cipherNature": "algorithmic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "grid",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphabetic",
+    "algorithmic",
+    "classic"
+  ],
+  "family": "polyalphabetic",
+  "keywords": [
+    "nihiliste",
+    "grille-5x5",
+    "carre-coordonnees",
+    "coordonnees",
+    "polyalphabetique",
+    "mot-cle",
+    "historique"
+  ],
+  "label": "Nihiliste",
+  "shortDesc": "Addition des coordonnées de Polybe d’un clair et d’une clé (Nihilistes russes)",
+  "category": "crypted_message",
+  "accentColor": "#1E40AF",
+  "supportsDecode": true,
+  "order": 216,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all",
+  "links": [
+    {
+      "label": "Outil · dCode",
+      "url": "https://www.dcode.fr/chiffre-nihiliste"
+    }
+  ],
+  "hasSettings": true
+}

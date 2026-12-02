@@ -12,6 +12,46 @@ import type { ModuleId, CarnetStep, NavLanguage } from '../../logic/types';
 // ─── Largeur fixe de la gouttière (Lot A : 40px) ──────────────────────────
 export const GUTTER_WIDTH = 40;
 
+export function BlockDropIndicator({
+    position,
+    leftPx = 40,
+}: {
+    position: 'before' | 'after';
+    leftPx?: number;
+}) {
+    return (
+        <div
+            data-no-export="true"
+            style={{
+                position: 'absolute',
+                ...(position === 'before' ? { top: '-2px' } : { bottom: '-2px' }),
+                left: `${leftPx}px`,
+                right: 0,
+                height: '3px',
+                background: 'var(--accent-default)',
+                borderRadius: '9999px',
+                zIndex: 80,
+                pointerEvents: 'none',
+            }}
+        >
+            <span
+                style={{
+                    position: 'absolute',
+                    left: '-4px',
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    width: '9px',
+                    height: '9px',
+                    borderRadius: '9999px',
+                    background: 'var(--bg-base, #09090b)',
+                    border: '2.5px solid var(--accent-default)',
+                    boxSizing: 'border-box',
+                }}
+            />
+        </div>
+    );
+}
+
 export interface BlockGutterProps {
     blockType: 'html' | 'code' | 'computed' | 'map' | 'title' | 'generic';
     blockData: CarnetStep;
@@ -234,6 +274,7 @@ export default function BlockGutter({
             {/* Indicateur de multi-sélection */}
             {isSelected && (
                 <div
+                    data-no-export="true"
                     style={{
                         position: 'absolute',
                         right: '8px',

@@ -1,0 +1,76 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "siyaq_numbers",
+  "name": "Chiffres Anciens Siyaq (Inde & Empire Ottoman)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Système numéral cryptique autrefois utilisé par les trésoriers moghols et les scribes financiers ottomans pour empêcher la falsification des comptes impériaux (encode tout entier 0–9999).",
+  "data_capability": "numeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "numeric",
+  "keywords": [
+    "siyaq",
+    "ottoman",
+    "comptable",
+    "numeration",
+    "arabe",
+    "historique"
+  ],
+  "label": "Chiffres Siyaq (0–9999)",
+  "shortDesc": "2 systèmes comptables secrets regroupés : Siyaq indien & Siyaq ottoman (𞱱–𞴽)",
+  "category": "crypted_message",
+  "accentColor": "#B45309",
+  "fontClass": "font-noto-siyaq-numbers-indic",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "42 120 1984",
+  "order": 269,
+  "assets": [
+    "fonts/NotoSansIndicSiyaqNumbers-Regular.otf",
+    "fonts/NotoSerifOttomanSiyaq-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansIndicSiyaqNumbers_siyaq_numbers_0",
+      "className": "font-noto-siyaq-numbers-indic",
+      "css": "font-family: 'SR_NotoSansIndicSiyaqNumbers_siyaq_numbers_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansIndicSiyaqNumbers-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "SR_NotoSerifOttomanSiyaq_siyaq_numbers_1",
+      "className": "font-noto-siyaq-numbers-ottoman",
+      "css": "font-family: 'SR_NotoSerifOttomanSiyaq_siyaq_numbers_1', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSerifOttomanSiyaq-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "XVIe–XIXe s. · Empires Moghol & Ottoman",
+    "origin": "Chancelleries mogholes & ottomanes (Rakam / Siyaqat)",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Système numéral cryptique autrefois utilisé par les trésoriers moghols et les scribes financiers ottomans pour empêcher la falsification des comptes impériaux (encode tout entier 0–9999)."
+  }
+}

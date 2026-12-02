@@ -1,0 +1,50 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "chiffre_autoclave",
+  "name": "Autoclave",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Polyalphabétique de Vigenère utilisant le texte clair comme suite de clé.",
+  "data_capability": "alphabetic",
+  "cipherNature": "algorithmic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphabetic",
+    "algorithmic",
+    "classic"
+  ],
+  "family": "polyalphabetic",
+  "keywords": [
+    "autoclave",
+    "vigenere",
+    "polyalphabetique",
+    "tabula-recta",
+    "mot-cle",
+    "cle-alphabetique",
+    "cle-secrete",
+    "substitution",
+    "historique"
+  ],
+  "label": "Autoclave",
+  "shortDesc": "Polyalphabétique de Vigenère utilisant le texte clair comme suite de clé",
+  "category": "crypted_message",
+  "accentColor": "#1E40AF",
+  "supportsDecode": true,
+  "order": 202,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all",
+  "links": [
+    {
+      "label": "Outil · dCode",
+      "url": "https://www.dcode.fr/chiffre-autoclave"
+    }
+  ],
+  "hasSettings": true
+}

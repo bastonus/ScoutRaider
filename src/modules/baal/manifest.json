@@ -1,0 +1,66 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "baal",
+  "name": "Baal (Stargate)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "Custom",
+  "description": "Écriture extraterrestre Baal de l'univers Stargate (lettres A–Z).",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "symbolic",
+  "keywords": [
+    "baal",
+    "stargate",
+    "sci-fi",
+    "alphabet-fictif",
+    "ludique",
+    "police"
+  ],
+  "label": "Baal (Stargate)",
+  "shortDesc": "Police extraterrestre Baal (Stargate, A–Z)",
+  "category": "crypted_message",
+  "accentColor": "#7C2D12",
+  "fontClass": "font-baal",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "order": 114,
+  "assets": [
+    "fonts/Baal.woff2"
+  ],
+  "fontFaces": [
+    {
+      "family": "BaalStargate",
+      "className": "font-baal",
+      "css": "font-family: 'BaalStargate', monospace; font-size: 1.55em; line-height: 1.4;",
+      "sources": [
+        {
+          "file": "fonts/Baal.woff2",
+          "format": "woff2"
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "label": "GeocachingInfo",
+      "url": "https://geocachinginfo.nl/baal/"
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Substitution alphabétique directe A–Z utilisant les glyphes de Baal (Stargate SG-1). Cette police ne contient pas les chiffres 0–9 : utilisez un complément numérique au besoin."
+  },
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

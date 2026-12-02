@@ -1,0 +1,47 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "rang_alphabet_grec",
+  "name": "Rang Alphabet Grec α=1, β=2, γ=3",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Rang Alphabet Grec α=1, β=2, γ=3 selon la spécification classique référencée sur dCode.",
+  "data_capability": "alphabetic",
+  "cipherNature": "algorithmic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphabetic",
+    "algorithmic",
+    "classic"
+  ],
+  "family": "substitution",
+  "keywords": [
+    "grec",
+    "alphabet-grec",
+    "rang-alphabetique",
+    "numerique",
+    "substitution",
+    "antique"
+  ],
+  "label": "Rang Alphabet Grec α=1, β=2, γ=3",
+  "shortDesc": "Substitution numérique par rang dans l’alphabet grec (α=1, β=2, …, ω=24)",
+  "category": "crypted_message",
+  "accentColor": "#1E40AF",
+  "supportsDecode": false,
+  "order": 356,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all",
+  "links": [
+    {
+      "label": "Outil · dCode",
+      "url": "https://www.dcode.fr/rang-alphabet-grec"
+    }
+  ],
+  "hasSettings": false
+}

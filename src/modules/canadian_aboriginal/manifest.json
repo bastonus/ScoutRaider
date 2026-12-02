@@ -1,0 +1,64 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "canadian_aboriginal",
+  "name": "Syllabaire Autochtone Canadien",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Système géométrique brillant où chaque orientation d’un triangle (haut, bas, gauche, droite) indique la voyelle de la syllabe ! Utilisé en Inuktitut et en Cris.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "symbolic",
+  "keywords": [
+    "ecriture",
+    "syllabaire",
+    "amerique",
+    "geometrique",
+    "triangles",
+    "unicode"
+  ],
+  "label": "Syllabaire Canadien (Inuktitut/Cris)",
+  "shortDesc": "Triangles orientés des nations Cris, Inuktitut & Ojibwé (ᐁ–ᙿ)",
+  "category": "crypted_message",
+  "accentColor": "#0369A1",
+  "fontClass": "font-noto-canadian-aboriginal-noto-canadian",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 197,
+  "assets": [
+    "fonts/NotoSansCanadianAboriginal-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansCanadianAboriginal_canadian_aboriginal_0",
+      "className": "font-noto-canadian-aboriginal-noto-canadian",
+      "css": "font-family: 'SR_NotoSansCanadianAboriginal_canadian_aboriginal_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansCanadianAboriginal-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "1840–aujourd’hui · Grand Nord canadien",
+    "origin": "James Evans & Peuples Cris / Inuit",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.9,
+    "rules_explanation": "Système géométrique brillant où chaque orientation d’un triangle (haut, bas, gauche, droite) indique la voyelle de la syllabe ! Utilisé en Inuktitut et en Cris."
+  }
+}

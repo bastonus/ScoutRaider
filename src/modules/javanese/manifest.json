@@ -1,0 +1,66 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "javanese",
+  "name": "Javanais (Aksara Jawa)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Écriture calligraphique Hanacaraka de Java (ꦄ–꧙) & chiffres. Inclut mode réversible 1:1 et transcription phonétique avec chiffres natifs.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "brahmique",
+    "abugida",
+    "indonesie",
+    "asie-sud-est",
+    "calligraphie",
+    "historique"
+  ],
+  "label": "Javanais",
+  "shortDesc": "Écriture calligraphique Hanacaraka de Java (ꦄ–꧙) & chiffres",
+  "category": "crypted_message",
+  "accentColor": "#B45309",
+  "fontClass": "font-noto-javanese-default",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "annexeIncludeDigits": true,
+  "sampleClear": "SCOUT RAIDER",
+  "order": 225,
+  "assets": [
+    "fonts/NotoSansJavanese-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansJavanese_javanese_0",
+      "className": "font-noto-javanese-default",
+      "css": "font-family: 'SR_NotoSansJavanese_javanese_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansJavanese-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "XVIe s.–aujourd’hui · Île de Java",
+    "origin": "Île de Java",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Écriture calligraphique Hanacaraka de Java (ꦄ–꧙) & chiffres. Inclut mode réversible 1:1 et transcription phonétique avec chiffres natifs."
+  }
+}

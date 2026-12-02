@@ -1,0 +1,66 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "bhaiksuki",
+  "name": "Bhaiksuki (Flèches du Bihar)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Écriture « à tête de flèche » des monastères du Bihar (𑰀–𑱬). Inclut mode réversible 1:1 et transcription phonétique avec chiffres natifs.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "brahmique",
+    "abugida",
+    "inde",
+    "bouddhisme",
+    "unicode",
+    "historique"
+  ],
+  "label": "Bhaiksuki",
+  "shortDesc": "Écriture « à tête de flèche » des monastères du Bihar (𑰀–𑱬)",
+  "category": "crypted_message",
+  "accentColor": "#B45309",
+  "fontClass": "font-noto-bhaiksuki-default",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "annexeIncludeDigits": true,
+  "sampleClear": "SCOUT RAIDER",
+  "order": 209,
+  "assets": [
+    "fonts/NotoSansBhaiksuki-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansBhaiksuki_bhaiksuki_0",
+      "className": "font-noto-bhaiksuki-default",
+      "css": "font-family: 'SR_NotoSansBhaiksuki_bhaiksuki_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansBhaiksuki-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "XIe–XIIe s. · Bihar",
+    "origin": "Bihar",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Écriture « à tête de flèche » des monastères du Bihar (𑰀–𑱬). Inclut mode réversible 1:1 et transcription phonétique avec chiffres natifs."
+  }
+}

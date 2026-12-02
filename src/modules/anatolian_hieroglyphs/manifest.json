@@ -1,0 +1,64 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "anatolian_hieroglyphs",
+  "name": "Hiéroglyphes Anatoliens (Louvite)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Écriture hiéroglyphique monumentale de l’Empire hittite et des royaumes néo-hittites (Anatolie & Syrie du Nord).",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "symbolic",
+  "keywords": [
+    "ecriture",
+    "hieroglyphes",
+    "anatolie",
+    "mediterranee",
+    "gravure",
+    "antique"
+  ],
+  "label": "Hiéroglyphes Louvites",
+  "shortDesc": "Hiéroglyphes hittites & louvites d’Anatolie (𔐀–𔙆)",
+  "category": "crypted_message",
+  "accentColor": "#A16207",
+  "fontClass": "font-noto-anatolian-hieroglyphs-noto-anatolian",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 154,
+  "assets": [
+    "fonts/NotoSansAnatolianHieroglyphs-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansAnatolianHieroglyphs_anatolian_hieroglyphs_0",
+      "className": "font-noto-anatolian-hieroglyphs-noto-anatolian",
+      "css": "font-family: 'SR_NotoSansAnatolianHieroglyphs_anatolian_hieroglyphs_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansAnatolianHieroglyphs-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "XVe–VIIe s. av. J.-C. · Empire hittite",
+    "origin": "Anatolie & Syrie néo-hittite",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.9,
+    "rules_explanation": "Écriture hiéroglyphique monumentale de l’Empire hittite et des royaumes néo-hittites (Anatolie & Syrie du Nord)."
+  }
+}

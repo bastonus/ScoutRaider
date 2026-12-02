@@ -1,0 +1,65 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "manichaean",
+  "name": "Alphabet Manichéen",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Écriture calligraphique créée par Mani au IIIe siècle pour les manuscrits enluminés de Perse et de Tourfan.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "semitique",
+    "arameen",
+    "abjad",
+    "route-de-la-soie",
+    "sacre",
+    "antique"
+  ],
+  "label": "Alphabet Manichéen",
+  "shortDesc": "Écriture enluminée de Mani le long de la Route de la Soie (𐫀–𐫶)",
+  "category": "crypted_message",
+  "accentColor": "#6D28D9",
+  "fontClass": "font-noto-manichaean-noto-manichaean",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 171,
+  "assets": [
+    "fonts/NotoSansManichaean-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansManichaean_manichaean_0",
+      "className": "font-noto-manichaean-noto-manichaean",
+      "css": "font-family: 'SR_NotoSansManichaean_manichaean_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansManichaean-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "IIIe–Xe s. · Perse & Oasis de Tourfan",
+    "origin": "Tradition manichéenne",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Écriture calligraphique créée par Mani au IIIe siècle pour les manuscrits enluminés de Perse et de Tourfan."
+  }
+}

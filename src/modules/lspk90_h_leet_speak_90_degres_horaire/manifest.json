@@ -1,0 +1,47 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "lspk90_h_leet_speak_90_degres_horaire",
+  "name": "Ecriture LSPK90 Horaire",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "conversion bidirectionnelle Ecriture LSPK90 Horaire.",
+  "data_capability": "alphanumeric",
+  "cipherNature": "algorithmic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphanumeric",
+    "algorithmic",
+    "info"
+  ],
+  "family": "encoding",
+  "keywords": [
+    "leetspeak",
+    "lspk90",
+    "rotation",
+    "geometrique",
+    "ludique",
+    "informatique"
+  ],
+  "label": "Ecriture LSPK90 Horaire",
+  "shortDesc": "Leetspeak pivoté à 90° dans le sens horaire (LSPK90)",
+  "category": "crypted_message",
+  "accentColor": "#0F766E",
+  "supportsDecode": false,
+  "order": 371,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all",
+  "links": [
+    {
+      "label": "Outil · dCode",
+      "url": "https://www.dcode.fr/lspk90-h-leet-speak-90-degres-horaire"
+    }
+  ],
+  "hasSettings": false
+}

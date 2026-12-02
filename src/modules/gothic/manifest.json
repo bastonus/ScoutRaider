@@ -1,0 +1,65 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "gothic",
+  "name": "Alphabet Gotique (Wulfila)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Créé au IVe siècle par l’évêque Wulfila (Codex Argenteus) en mêlant lettres runiques et tracés antiques, avec système complet de lettres-chiffres.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "alphabet",
+    "europe",
+    "runes",
+    "medieval",
+    "manuscrit",
+    "historique"
+  ],
+  "label": "Gotique (Wulfila)",
+  "shortDesc": "Alphabet antique des Goths (𐌰–𐍊) : réversible, phonétique & numération",
+  "category": "crypted_message",
+  "accentColor": "#4338CA",
+  "fontClass": "font-noto-gothic-noto-gothic",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 182,
+  "assets": [
+    "fonts/NotoSansGothic-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansGothic_gothic_0",
+      "className": "font-noto-gothic-noto-gothic",
+      "css": "font-family: 'SR_NotoSansGothic_gothic_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansGothic-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "IVe–VIe s. · Royaume des Goths",
+    "origin": "Wulfila (Mésie)",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Créé au IVe siècle par l’évêque Wulfila (Codex Argenteus) en mêlant lettres runiques et tracés antiques, avec système complet de lettres-chiffres."
+  }
+}

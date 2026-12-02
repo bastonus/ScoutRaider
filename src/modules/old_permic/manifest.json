@@ -1,0 +1,64 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "old_permic",
+  "name": "Ancien Permien (Abur)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Alphabet créé en 1372 par Étienne de Perm pour les Komis de l’Oural et utilisé jusqu’au XVIIe siècle comme écriture secrète et cryptographique en Russie.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "alphabet",
+    "europe",
+    "medieval",
+    "secret",
+    "historique"
+  ],
+  "label": "Ancien Permien (Abur)",
+  "shortDesc": "Écriture cryptique de l’Oural médiéval (𐍐–𐍺, XIVe s.)",
+  "category": "crypted_message",
+  "accentColor": "#3730A3",
+  "fontClass": "font-noto-old-permic-noto-permic",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 184,
+  "assets": [
+    "fonts/NotoSansOldPermic-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansOldPermic_old_permic_0",
+      "className": "font-noto-old-permic-noto-permic",
+      "css": "font-family: 'SR_NotoSansOldPermic_old_permic_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansOldPermic-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "1372 · Oural (Komi)",
+    "origin": "Étienne de Perm",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Alphabet créé en 1372 par Étienne de Perm pour les Komis de l’Oural et utilisé jusqu’au XVIIe siècle comme écriture secrète et cryptographique en Russie."
+  }
+}

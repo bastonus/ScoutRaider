@@ -1,0 +1,67 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "tibetan",
+  "name": "Écriture Tibétaine (Uchen)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Écriture sacrée Uchen inspirée du gupta au VIIe siècle sous Songtsen Gampo, incluant les chiffres tibétains 0–9.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "brahmique",
+    "abugida",
+    "himalaya",
+    "tibet",
+    "monastique",
+    "bouddhisme",
+    "historique"
+  ],
+  "label": "Tibétain (Uchen)",
+  "shortDesc": "Abugida des monastères himalayens (ཀ–༔) & chiffres tibétains ༠–༩",
+  "category": "crypted_message",
+  "accentColor": "#B91C1C",
+  "fontClass": "font-noto-tibetan-noto-tibetan",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "annexeIncludeDigits": true,
+  "sampleClear": "SCOUT RAIDER",
+  "order": 176,
+  "assets": [
+    "fonts/NotoSerifTibetan-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSerifTibetan_tibetan_0",
+      "className": "font-noto-tibetan-noto-tibetan",
+      "css": "font-family: 'SR_NotoSerifTibetan_tibetan_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSerifTibetan-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "VIIe s.–aujourd’hui · Tibet & Himalaya",
+    "origin": "Thonmi Sambhota (Tibet)",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Écriture sacrée Uchen inspirée du gupta au VIIe siècle sous Songtsen Gampo, incluant les chiffres tibétains 0–9."
+  }
+}

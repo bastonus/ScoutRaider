@@ -1,0 +1,65 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "tangsa",
+  "name": "Alphabet Tangsa",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Alphabet à 89 signes créé par Lakhum Mossang en 1990 (𖩰–𖫉) & chiffres. Inclut mode réversible 1:1 et transcription phonétique avec chiffres natifs.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "alphabet",
+    "inde",
+    "asie",
+    "unicode",
+    "historique"
+  ],
+  "label": "Alphabet Tangsa",
+  "shortDesc": "Alphabet à 89 signes créé par Lakhum Mossang en 1990 (𖩰–𖫉) & chiffres",
+  "category": "crypted_message",
+  "accentColor": "#0284C7",
+  "fontClass": "font-noto-tangsa-default",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "annexeIncludeDigits": true,
+  "sampleClear": "SCOUT RAIDER",
+  "order": 258,
+  "assets": [
+    "fonts/NotoSansTangsa-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansTangsa_tangsa_0",
+      "className": "font-noto-tangsa-default",
+      "css": "font-family: 'SR_NotoSansTangsa_tangsa_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansTangsa-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "1990 · Arunachal Pradesh",
+    "origin": "Arunachal Pradesh",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Alphabet à 89 signes créé par Lakhum Mossang en 1990 (𖩰–𖫉) & chiffres. Inclut mode réversible 1:1 et transcription phonétique avec chiffres natifs."
+  }
+}

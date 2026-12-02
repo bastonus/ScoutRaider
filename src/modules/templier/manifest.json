@@ -2,26 +2,65 @@
   "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
   "schema_version": "2.0",
   "id": "templier",
-  "name": "Croix des Templiers",
-  "version": "2.0.0",
+  "name": "Chiffre des Templiers (croix de Malte)",
+  "version": "2.3.0",
   "resource_type": "crypto_module",
   "author": "ScoutRaider Core Team",
   "license": "MIT",
-  "description": "Chiffre maçonnique / pigpen traditionnel basé sur la croix templière et la police TemplarsCipherPlus.",
+  "description": "Chiffre des Templiers (croix de Malte SVG et police TemplarsCipherPlus).",
   "data_capability": "symbolic_visual",
-  "supported_inputs": ["raw_text"],
-  "render_type": "text",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
   "entrypoint": "index.ts",
   "pedagogy": {
-    "recommended_levels": ["seconde_classe", "premiere_classe"],
-    "difficulty_weight": 3.0,
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe"
+    ],
+    "difficulty_weight": 3,
     "rules_explanation": "Idéal pour les messages solennels, le désert spirituel ou les enveloppes scellées."
   },
   "constraints": {
-    "min_distance_m": 0.0,
+    "min_distance_m": 0,
     "max_distance_m": null,
     "max_proportion": 0.25,
     "allow_consecutive": false
   },
-  "assets": ["assets/fonts/TemplarsCipherPlus.ttf"]
+  "assets": [
+    "fonts/TemplarsCipherPlus.ttf"
+  ],
+  "family": "symbolic",
+  "keywords": [
+    "templiers",
+    "croix",
+    "geometrique",
+    "esoterique",
+    "ordre-historique",
+    "symbolique",
+    "svg",
+    "scout-classique"
+  ],
+  "label": "Chiffre des Templiers (croix de Malte)",
+  "shortDesc": "Croix de Malte SVG vectoriel + police TemplarsCipherPlus",
+  "category": "crypted_message",
+  "accentColor": "#B91C1C",
+  "fontClass": "font-templier",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "order": 27,
+  "fontFaces": [
+    {
+      "family": "TemplarsCipherPlus",
+      "sources": [
+        {
+          "file": "fonts/TemplarsCipherPlus.ttf",
+          "format": "truetype"
+        }
+      ]
+    }
+  ],
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "schemas"
 }

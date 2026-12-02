@@ -1,0 +1,29 @@
+{
+  "id": "beale_cipher",
+  "name": "Beale",
+  "version": "1.0.0",
+  "category": "crypted_message",
+  "family": "polyalphabetic",
+  "data_capability": "alphabetic",
+  "render_type": "text",
+  "pedagogy_levels": [
+    "premiere_classe",
+    "raider"
+  ],
+  "keywords": [
+    "beale",
+    "livre-cle",
+    "initiales",
+    "numeros-mots",
+    "homophonique",
+    "steganographie",
+    "historique"
+  ],
+  "label": "Beale",
+  "shortDesc": "Chaque lettre devient le numéro d’un mot d’un texte-clé dont elle est l’initiale",
+  "accentColor": "#78350F",
+  "supportsDecode": true,
+  "order": 66,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all"
+}

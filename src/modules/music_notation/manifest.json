@@ -1,0 +1,78 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "music_notation",
+  "name": "Notations Musicales (Solfège & Neumes Znamenny)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Transforme un texte en partition cryptée : notes occidentales/byzantines/grecques antiques (Noto Music) ou neumes liturgiques russes Znamenny (Noto Znamenny), avec mode 1:1 ou solfège.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "symbolic",
+  "keywords": [
+    "musique",
+    "solfege",
+    "neumes",
+    "znamenny",
+    "notes",
+    "partition",
+    "calligraphie",
+    "historique"
+  ],
+  "label": "Musique & Neumes Znamenny",
+  "shortDesc": "2 polices musicales regroupées (Noto Music 𝄞–𝈅 & Neumes Znamenny 𜼀–𜿃)",
+  "category": "crypted_message",
+  "accentColor": "#7C3AED",
+  "fontClass": "font-noto-music-notation-music",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 267,
+  "assets": [
+    "fonts/NotoMusic-Regular.otf",
+    "fonts/NotoZnamennyMusicalNotation-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoMusic_music_notation_0",
+      "className": "font-noto-music-notation-music",
+      "css": "font-family: 'SR_NotoMusic_music_notation_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoMusic-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "SR_NotoZnamennyMusicalNotation_music_notation_1",
+      "className": "font-noto-music-notation-znamenny",
+      "css": "font-family: 'SR_NotoZnamennyMusicalNotation_music_notation_1', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoZnamennyMusicalNotation-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "Antiquité–Moyen Âge · Solfège & Neumes",
+    "origin": "Notations musicales occidentales, byzantines & Znamenny",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Transforme un texte en partition cryptée : notes occidentales/byzantines/grecques antiques (Noto Music) ou neumes liturgiques russes Znamenny (Noto Znamenny), avec mode 1:1 ou solfège."
+  }
+}

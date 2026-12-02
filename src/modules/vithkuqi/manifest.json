@@ -1,0 +1,75 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "vithkuqi",
+  "name": "Alphabet Vithkuqi (Büthakukye)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Alphabet original inventé en 1824 par Naum Veqilharxhi (l’« Evetar »), combinant élégance calligraphique et tracés totalement indépendants du latin et du grec.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "alphabet",
+    "europe",
+    "alphabet-invente",
+    "historique"
+  ],
+  "label": "Vithkuqi (Sans & Serif)",
+  "shortDesc": "2 polices regroupées (Sans & Serif) de l’alphabet inventé par Naum Veqilharxhi (𐖗–𐖿)",
+  "category": "crypted_message",
+  "accentColor": "#6D28D9",
+  "fontClass": "font-noto-vithkuqi-sans",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 186,
+  "assets": [
+    "fonts/NotoSansVithkuqi-Regular.otf",
+    "fonts/NotoSerifVithkuqi-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansVithkuqi_vithkuqi_0",
+      "className": "font-noto-vithkuqi-sans",
+      "css": "font-family: 'SR_NotoSansVithkuqi_vithkuqi_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansVithkuqi-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "SR_NotoSerifVithkuqi_vithkuqi_1",
+      "className": "font-noto-vithkuqi-serif",
+      "css": "font-family: 'SR_NotoSerifVithkuqi_vithkuqi_1', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSerifVithkuqi-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "1824–1845 · Albanie",
+    "origin": "Naum Veqilharxhi",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Alphabet original inventé en 1824 par Naum Veqilharxhi (l’« Evetar »), combinant élégance calligraphique et tracés totalement indépendants du latin et du grec."
+  }
+}

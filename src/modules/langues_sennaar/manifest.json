@@ -1,0 +1,28 @@
+{
+  "id": "langues_sennaar",
+  "version": "1.0.0",
+  "label": "Langues de Chants of Sennaar",
+  "shortDesc": "Les 5 écritures logographiques du jeu Chants of Sennaar (Dévots, Guerriers, Bardes, Alchimistes, Ermites). Attention : ce ne sont PAS des codes alphabétiques A–Z — chaque peuple possède un lexique fermé de ~32 à 42 concepts.",
+  "family": "symbolic",
+  "category": "langues_construites",
+  "data_capability": "alphanumeric",
+  "render_type": "svg",
+  "supportsDecode": true,
+  "svgWordSplittable": false,
+  "annexeVisibility": "auto",
+  "pedagogy": {
+    "difficulty": 4,
+    "rules_explanation": "Contrairement à un chiffrement alphabétique (César, Pigpen, Braille), les langues de la Tour de Sennaar sont des idéogrammes à vocabulaire très limité (~32 à 42 signes par peuple, ~176 concepts au total + les nombres 0–9999 chez les Alchimistes). On ne peut donc pas épeler n’importe quel mot ou nom propre : il faut reformuler avec les concepts connus du peuple choisi (ex. « Moi aimer musique », « Guerriers pas peur mort », « Beauté barde aimer ? »). Chaque peuple possède aussi sa propre grammaire : redoublement du pluriel chez les Dévots, marqueur avant/après le nom, ordre Objet–Sujet–Verbe (OSV) et barre continue (shirorekha) chez les Bardes, numération cistercienne chez les Alchimistes.",
+    "scout_tip": "Adaptez toujours votre message au lexique du peuple sélectionné avant de le graver sur un indice (consultez l’Annexe pour voir les 32–42 mots exacts disponibles)."
+  },
+  "keywords": [
+    "sennaar",
+    "logographique",
+    "ideogrammes",
+    "lexique",
+    "jeu-video",
+    "langue-construite",
+    "alphabet-fictif",
+    "svg"
+  ]
+}

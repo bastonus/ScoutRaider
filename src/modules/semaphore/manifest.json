@@ -1,0 +1,200 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "semaphore",
+  "name": "Sémaphore (pavillons à deux bras)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "OFL-1.1",
+  "description": "Code sémaphore complet (A–Z, chiffres 0–9 avec signaux $ / #, erreur ~, séparateur ., rose didactique *) avec les 15 fontes Semafor OTF (Pilier, Vide, Bonhomme × Régulier, Gras, Penché, Gras Penché, Mono) et rendu vectoriel SVG.",
+  "data_capability": "symbolic_visual",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "entrypoint": "index.ts",
+  "pedagogy": {
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe"
+    ],
+    "difficulty_weight": 2.5,
+    "rules_explanation": "Chaque lettre, chiffre ou signal de service correspond à une combinaison de positions des deux pavillons sur un cadran à 8 directions."
+  },
+  "assets": [
+    "fonts/smfb10.otf",
+    "fonts/smfbsl10.otf",
+    "fonts/smfeb10.otf",
+    "fonts/smfebsl10.otf",
+    "fonts/smfer10.otf",
+    "fonts/smfesl10.otf",
+    "fonts/smfett10.otf",
+    "fonts/smfpb10.otf",
+    "fonts/smfpbsl10.otf",
+    "fonts/smfpr10.otf",
+    "fonts/smfpsl10.otf",
+    "fonts/smfptt10.otf",
+    "fonts/smfr10.otf",
+    "fonts/smfsl10.otf",
+    "fonts/smftt10.otf"
+  ],
+  "family": "cartography",
+  "keywords": [
+    "semaphore",
+    "pavillons",
+    "signalisation",
+    "optique",
+    "maritime",
+    "scout-classique",
+    "svg"
+  ],
+  "label": "Sémaphore (pavillons)",
+  "shortDesc": "15 fontes Semafor OTF (pilier/vide/bonhomme) + SVG, chiffres $/# et signaux ~ . *",
+  "category": "crypted_message",
+  "accentColor": "#C8102E",
+  "fontClass": "font-semaphore-person-regular",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "defaultAnnexeId": "semaphore",
+  "order": 44,
+  "fontFaces": [
+    {
+      "family": "Semaphor Pillar Regular",
+      "sources": [
+        {
+          "file": "fonts/smfr10.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "Semaphor Pillar Bold",
+      "sources": [
+        {
+          "file": "fonts/smfb10.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "Semaphor Pillar Slanted",
+      "sources": [
+        {
+          "file": "fonts/smfsl10.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "Semaphor Pillar Bold Slanted",
+      "sources": [
+        {
+          "file": "fonts/smfbsl10.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "Semaphor Pillar Mono",
+      "sources": [
+        {
+          "file": "fonts/smftt10.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "Semaphor Empty Regular",
+      "sources": [
+        {
+          "file": "fonts/smfer10.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "Semaphor Empty Bold",
+      "sources": [
+        {
+          "file": "fonts/smfeb10.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "Semaphor Empty Slanted",
+      "sources": [
+        {
+          "file": "fonts/smfesl10.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "Semaphor Empty Bold Slanted",
+      "sources": [
+        {
+          "file": "fonts/smfebsl10.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "Semaphor Empty Mono",
+      "sources": [
+        {
+          "file": "fonts/smfett10.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "Semaphor Person Regular",
+      "sources": [
+        {
+          "file": "fonts/smfpr10.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "Semaphor Person Bold",
+      "sources": [
+        {
+          "file": "fonts/smfpb10.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "Semaphor Person Slanted",
+      "sources": [
+        {
+          "file": "fonts/smfpsl10.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "Semaphor Person Bold Slanted",
+      "sources": [
+        {
+          "file": "fonts/smfpbsl10.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "Semaphor Person Mono",
+      "sources": [
+        {
+          "file": "fonts/smfptt10.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

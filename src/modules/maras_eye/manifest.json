@@ -1,0 +1,68 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "maras_eye",
+  "name": "Mara's Eye",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "Custom",
+  "description": "Écriture de l'Œil de Mara (She-Ra / Mara's Eye) avec glyphes pour A–Z, a–z et 0–9.",
+  "data_capability": "symbolic_visual",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "symbolic",
+  "keywords": [
+    "maras-eye",
+    "disney",
+    "indiana-jones",
+    "symbolique",
+    "alphabet-fictif",
+    "ludique",
+    "police"
+  ],
+  "label": "Mara's Eye",
+  "shortDesc": "Police symbolique Mara's Eye (A–Z, a–z et 0–9)",
+  "category": "crypted_message",
+  "accentColor": "#0284C7",
+  "fontClass": "font-maras-eye",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeIncludeDigits": true,
+  "order": 118,
+  "assets": [
+    "fonts/MarasEye.woff2"
+  ],
+  "fontFaces": [
+    {
+      "family": "MarasEye",
+      "className": "font-maras-eye",
+      "css": "font-family: 'MarasEye', monospace; font-size: 1.55em; line-height: 1.4;",
+      "sources": [
+        {
+          "file": "fonts/MarasEye.woff2",
+          "format": "woff2"
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "label": "GeocachingInfo",
+      "url": "https://geocachinginfo.nl/mara/"
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "louveteaux",
+      "seconde_classe"
+    ],
+    "difficulty_weight": 1.4,
+    "rules_explanation": "Substitution visuelle Mara's Eye prenant en charge les majuscules A–Z, les minuscules a–z et les chiffres 0–9."
+  },
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

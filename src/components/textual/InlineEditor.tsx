@@ -25,6 +25,7 @@ interface InlineEditorProps {
     preservedHeight?: number;
     initialContextMenuPos?: { x: number; y: number } | null;
     blockContext?: SelectionBlockContext;
+    disableBlurClose?: boolean;
     onClose: () => void;
     onEnterCreateBelow?: () => void;
 }
@@ -38,6 +39,7 @@ export default function InlineEditor({
     preservedHeight,
     initialContextMenuPos,
     blockContext,
+    disableBlurClose = false,
     onClose,
     onEnterCreateBelow,
 }: InlineEditorProps) {
@@ -159,7 +161,9 @@ export default function InlineEditor({
             persistCurrentMarkdown(el);
         }
         setBubbleVisible(false);
-        onClose();
+        if (!disableBlurClose) {
+            onClose();
+        }
     };
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {

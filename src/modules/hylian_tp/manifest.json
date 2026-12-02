@@ -1,0 +1,96 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "hylian_tp",
+  "name": "Hylian (Twilight Princess)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "Fan Font (TP Hylian GCN/Wii — The Legend of Zelda by Nintendo)",
+  "description": "Alphabet hylien médiéval de The Legend of Zelda: Twilight Princess avec ses 4 déclinaisons authentiques : GameCube (Regular & Bold) et Wii Miroir (Regular & Bold), couvrant A–Z, a–z et ponctuation (! , . : ;).",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "entrypoint": "index.ts",
+  "pedagogy": {
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe"
+    ],
+    "difficulty_weight": 1.8,
+    "rules_explanation": "Les versions GameCube (GCN) et Wii de Twilight Princess étant inversées en miroir gauche-droite, les deux tracés authentiques sont proposés (Regular et Bold) pour A–Z, a–z et la ponctuation (! , . : ;)."
+  },
+  "assets": [
+    "fonts/TPHylian-GCNRegular.otf",
+    "fonts/TPHylian-GCNBold.otf",
+    "fonts/TPHylian-WiiRegular.otf",
+    "fonts/TPHylian-WiiBold.otf"
+  ],
+  "family": "symbolic",
+  "keywords": [
+    "zelda",
+    "hylian",
+    "hylien",
+    "twilight-princess",
+    "jeu-video",
+    "alphabet-fictif",
+    "ludique",
+    "police",
+    "svg"
+  ],
+  "label": "Hylian (Twilight Princess)",
+  "shortDesc": "Hylien Twilight Princess GCN & Wii Miroir (Regular/Bold, SVG & OTF)",
+  "category": "crypted_message",
+  "accentColor": "#4F46E5",
+  "fontClass": "font-hylian-tp-gcn",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "defaultAnnexeId": "hylian_tp",
+  "order": 85,
+  "fontFaces": [
+    {
+      "family": "TPHylianGCN",
+      "weight": "normal",
+      "sources": [
+        {
+          "file": "fonts/TPHylian-GCNRegular.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "TPHylianGCNBold",
+      "weight": "bold",
+      "sources": [
+        {
+          "file": "fonts/TPHylian-GCNBold.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "TPHylianWii",
+      "weight": "normal",
+      "sources": [
+        {
+          "file": "fonts/TPHylian-WiiRegular.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "TPHylianWiiBold",
+      "weight": "bold",
+      "sources": [
+        {
+          "file": "fonts/TPHylian-WiiBold.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

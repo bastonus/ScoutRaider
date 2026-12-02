@@ -1,0 +1,69 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "brahmi",
+  "name": "Brahmi",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "OFL-1.1",
+  "description": "Écriture ancienne Brahmi en Unicode (U+11005..U+1106F) pour lettres A–Z et chiffres 0–9.",
+  "data_capability": "symbolic_visual",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "symbolic",
+  "keywords": [
+    "ecriture",
+    "brahmique",
+    "abugida",
+    "inde",
+    "antique",
+    "unicode",
+    "police",
+    "historique"
+  ],
+  "label": "Brahmi (écriture indienne antique)",
+  "shortDesc": "Glyphes Brahmi Unicode (A–Z & 0–9 avec Noto Sans Brahmi)",
+  "category": "crypted_message",
+  "accentColor": "#9333EA",
+  "fontClass": "font-brahmi",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeIncludeDigits": true,
+  "order": 115,
+  "assets": [
+    "fonts/NotoSansBrahmi-Regular.ttf"
+  ],
+  "fontFaces": [
+    {
+      "family": "NotoSansBrahmi",
+      "className": "font-brahmi",
+      "css": "font-family: 'NotoSansBrahmi', sans-serif; font-size: 1.45em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansBrahmi-Regular.ttf",
+          "format": "truetype"
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "label": "GeocachingInfo",
+      "url": "https://geocachinginfo.nl/brahmi/"
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.8,
+    "rules_explanation": "Chaque lettre A–Z est associée de façon bijective à un caractère Brahmi (U+11005..U+11033) et les chiffres 0–9 aux chiffres Brahmi (𑁦–𑁯)."
+  },
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

@@ -1,0 +1,74 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "sheikah_botw",
+  "name": "Langage Sheikah (Breath of the Wild)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "Fan Font (Sarinilli Morian & Calico Stonewolf 2012–2017 — Nintendo)",
+  "description": "Alphabet technologique Sheikah issu de The Legend of Zelda: Breath of the Wild, complet avec A–Z, chiffres 0–9, ponctuation (! - . ?), barre séparatrice (|) et sceaux de l'Œil Sheikah (~ et `) en deux graisses (Regular & Bold).",
+  "data_capability": "symbolic_visual",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "entrypoint": "index.ts",
+  "pedagogy": {
+    "recommended_levels": [
+      "louveteaux",
+      "seconde_classe",
+      "premiere_classe"
+    ],
+    "difficulty_weight": 1.8,
+    "rules_explanation": "Chaque caractère (A–Z, 0–9, ! - . ?) s'inscrit dans une matrice carrée géométrique Sheikah. Les symboles | (barre), ~ et ` (Œil Sheikah) servent de ponctuation et de sceaux de sanctuaire."
+  },
+  "assets": [
+    "fonts/BotW_Sheikah.ttf",
+    "fonts/BotW_Sheikah_Bold.ttf"
+  ],
+  "family": "symbolic",
+  "keywords": [
+    "zelda",
+    "sheikah",
+    "botw",
+    "jeu-video",
+    "alphabet-fictif",
+    "ludique",
+    "police",
+    "svg"
+  ],
+  "label": "Langage Sheikah (BotW)",
+  "shortDesc": "Glyphes carrés Sheikah de Breath of the Wild (Regular & Bold, A–Z & 0–9)",
+  "category": "crypted_message",
+  "accentColor": "#0284C7",
+  "fontClass": "font-sheikah",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "defaultAnnexeId": "sheikah_botw",
+  "order": 82,
+  "fontFaces": [
+    {
+      "family": "BotW Sheikah",
+      "weight": "normal",
+      "sources": [
+        {
+          "file": "fonts/BotW_Sheikah.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "BotW Sheikah Bold",
+      "weight": "bold",
+      "sources": [
+        {
+          "file": "fonts/BotW_Sheikah_Bold.ttf",
+          "format": "truetype"
+        }
+      ]
+    }
+  ],
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

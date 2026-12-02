@@ -1,0 +1,105 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "etruscan",
+  "name": "Étrusque (Old Italic)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "OFL-1.1",
+  "description": "Alphabet étrusque / ancien italique (𐌀–𐌞, Unicode U+10300) avec police Noto Sans Old Italic.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "alphabet",
+    "mediterranee",
+    "europe",
+    "gravure",
+    "unicode",
+    "antique",
+    "police"
+  ],
+  "label": "Étrusque (Old Italic)",
+  "shortDesc": "Alphabet étrusque antique (4 polices : Noto Old Italic, Classic, Épigraphique, Tardif)",
+  "category": "crypted_message",
+  "accentColor": "#9A3412",
+  "fontClass": "font-etruscan",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "order": 116,
+  "assets": [
+    "fonts/NotoSansOldItalic-Regular.ttf",
+    "fonts/Etruscan.ttf",
+    "fonts/EtruscanEpigraphic.ttf",
+    "fonts/EtruscanMidLateBold.ttf"
+  ],
+  "fontFaces": [
+    {
+      "family": "NotoSansOldItalic",
+      "className": "font-etruscan",
+      "css": "font-family: 'NotoSansOldItalic', sans-serif; font-size: 1.45em; line-height: 1.4;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansOldItalic-Regular.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "EtruscanClassic",
+      "className": "font-etruscan-classic",
+      "css": "font-family: 'EtruscanClassic', sans-serif; font-size: 1.45em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/Etruscan.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "EtruscanEpigraphic",
+      "className": "font-etruscan-epigraphic",
+      "css": "font-family: 'EtruscanEpigraphic', sans-serif; font-size: 1.45em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/EtruscanEpigraphic.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "EtruscanMidLateBold",
+      "className": "font-etruscan-midlate",
+      "css": "font-family: 'EtruscanMidLateBold', sans-serif; font-size: 1.45em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/EtruscanMidLateBold.ttf",
+          "format": "truetype"
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "label": "GeocachingInfo",
+      "url": "https://geocachinginfo.nl/etruscan/"
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Correspondance bijective 1:1 des lettres latines vers les glyphes anciens italiques/étrusques (U+10300..U+1031E ou variantes épigraphiques)."
+  },
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

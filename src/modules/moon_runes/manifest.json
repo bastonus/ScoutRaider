@@ -1,0 +1,76 @@
+{
+  "id": "moon_runes",
+  "name": "Runes lunaires / Futhorc anglo-saxon (Le Hobbit)",
+  "version": "1.0.0",
+  "category": "crypted_message",
+  "data_capability": "symbolic_visual",
+  "render_type": "text",
+  "family": "symbolic",
+  "keywords": [
+    "tolkien",
+    "futhorc",
+    "runes",
+    "gravure",
+    "phonetique",
+    "unicode",
+    "alphabet-fictif",
+    "reversible"
+  ],
+  "pedagogy_levels": [
+    "seconde_classe",
+    "premiere_classe"
+  ],
+  "settings": [
+    {
+      "key": "moonRuneMode",
+      "label": "Mode Futhorc",
+      "type": "select",
+      "defaultValue": "hobbit_phonetic"
+    },
+    {
+      "key": "moonRunesFont",
+      "label": "Police runique",
+      "type": "select",
+      "defaultValue": "babelstone_runic"
+    },
+    {
+      "key": "runeSeparator",
+      "label": "Séparateur de mots",
+      "type": "select",
+      "defaultValue": "dot"
+    }
+  ],
+  "label": "Runes lunaires / Futhorc (Le Hobbit)",
+  "shortDesc": "33 runes anglo-saxonnes Futhorc (Carte de Thrór) · BabelStone Runic & Noto Sans Runic",
+  "accentColor": "#4338CA",
+  "fontClass": "font-runes-babelstone",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "order": 42,
+  "assets": [
+    "fonts/BabelStoneRunic.ttf",
+    "fonts/NotoSansRunic-Regular.ttf"
+  ],
+  "fontFaces": [
+    {
+      "family": "BabelStone Runic",
+      "sources": [
+        {
+          "file": "fonts/BabelStoneRunic.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "Noto Sans Runic",
+      "sources": [
+        {
+          "file": "fonts/NotoSansRunic-Regular.ttf",
+          "format": "truetype"
+        }
+      ]
+    }
+  ],
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

@@ -1,0 +1,92 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "adlam",
+  "name": "Adlam",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "OFL-1.1",
+  "description": "Alphabet Adlam (𞤀–𞤻) utilisé pour le peul, avec police Noto Sans Adlam et variante de chasse fixe.",
+  "data_capability": "symbolic_visual",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "symbolic",
+  "keywords": [
+    "ecriture",
+    "alphabet",
+    "afrique",
+    "unicode",
+    "police",
+    "reversible"
+  ],
+  "label": "Adlam (alphabet peul)",
+  "shortDesc": "Écriture Adlam (Noto Sans Adlam, Unjoined & Geocaching)",
+  "category": "crypted_message",
+  "accentColor": "#D97706",
+  "fontClass": "font-adlam-noto",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeIncludeDigits": true,
+  "order": 110,
+  "assets": [
+    "fonts/NotoSansAdlam-Regular.ttf",
+    "fonts/Adlam.woff2",
+    "fonts/NotoSansAdlamUnjoined-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "NotoSansAdlam",
+      "className": "font-adlam-noto",
+      "css": "font-family: 'NotoSansAdlam', sans-serif; font-size: 1.45em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansAdlam-Regular.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "AdlamGC",
+      "className": "font-adlam-gc",
+      "css": "font-family: 'AdlamGC', monospace; font-size: 1.45em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/Adlam.woff2",
+          "format": "woff2"
+        }
+      ]
+    },
+    {
+      "family": "NotoSansAdlamUnjoined",
+      "className": "font-adlam-unjoined",
+      "css": "font-family: 'NotoSansAdlamUnjoined', sans-serif; font-size: 1.45em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansAdlamUnjoined-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "label": "GeocachingInfo",
+      "url": "https://geocachinginfo.nl/adlam/"
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Chaque lettre A–Z et chaque chiffre 0–9 correspond à un caractère Adlam (blocs Unicode U+1E900..U+1E959 en mode Noto, ou minuscules/chiffres en mode Geocaching)."
+  },
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

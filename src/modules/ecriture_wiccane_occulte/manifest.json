@@ -1,0 +1,108 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "ecriture_wiccane_occulte",
+  "name": "Écritures Wiccanes & Symboles Occultes",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "Freeware / Esoteric Fonts",
+  "description": "Recueil de 5 alphabets ésotériques et symboliques : Wiccan Ways (Droit, Italique, Incliné gauche), Sigilos de Conhecimento et Agathodaimon.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "esoterique",
+    "occulte",
+    "symbolique",
+    "secret",
+    "police"
+  ],
+  "label": "Écritures Wiccanes & Occultes",
+  "shortDesc": "Alphabets symboliques A–Z (5 polices : Wiccan Ways ×3, Sigilos, Agathodaimon)",
+  "category": "crypted_message",
+  "accentColor": "#581C87",
+  "fontClass": "font-wiccan-regular",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "order": 130,
+  "assets": [
+    "fonts/WiccanWays.ttf",
+    "fonts/WiccanWaysItalic.ttf",
+    "fonts/WiccanWaysLeftalic.ttf",
+    "fonts/SigilosDeConhecimento.ttf",
+    "fonts/Agathodaimon.ttf"
+  ],
+  "fontFaces": [
+    {
+      "family": "WiccanWays",
+      "className": "font-wiccan-regular",
+      "css": "font-family: 'WiccanWays', sans-serif; font-size: 1.45em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/WiccanWays.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "WiccanWaysItalic",
+      "className": "font-wiccan-italic",
+      "css": "font-family: 'WiccanWaysItalic', sans-serif; font-size: 1.45em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/WiccanWaysItalic.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "WiccanWaysLeftalic",
+      "className": "font-wiccan-leftalic",
+      "css": "font-family: 'WiccanWaysLeftalic', sans-serif; font-size: 1.45em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/WiccanWaysLeftalic.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "SigilosDeConhecimento",
+      "className": "font-wiccan-sigilos",
+      "css": "font-family: 'SigilosDeConhecimento', sans-serif; font-size: 1.45em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/SigilosDeConhecimento.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "Agathodaimon",
+      "className": "font-wiccan-agathodaimon",
+      "css": "font-family: 'Agathodaimon', sans-serif; font-size: 1.45em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/Agathodaimon.ttf",
+          "format": "truetype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Substitution directe A–Z vers l'alphabet wiccan ou alchimique choisi dans les paramètres."
+  }
+}

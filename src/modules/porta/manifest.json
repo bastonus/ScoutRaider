@@ -1,0 +1,50 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "chiffre_porta",
+  "name": "Porta",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Table polyalphabétique réciproque à 13 paires d’alphabets de Giovan Battista della Porta.",
+  "data_capability": "alphabetic",
+  "cipherNature": "algorithmic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "grid",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphabetic",
+    "algorithmic",
+    "classic"
+  ],
+  "family": "polyalphabetic",
+  "keywords": [
+    "porta",
+    "polyalphabetique",
+    "tableau-croise",
+    "mot-cle",
+    "cle-alphabetique",
+    "involutif",
+    "renaissance",
+    "substitution",
+    "historique"
+  ],
+  "label": "Porta",
+  "shortDesc": "Table polyalphabétique réciproque à 13 paires d’alphabets de Giovan Battista della Porta",
+  "category": "crypted_message",
+  "accentColor": "#1E40AF",
+  "supportsDecode": true,
+  "order": 214,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all",
+  "links": [
+    {
+      "label": "Outil · dCode",
+      "url": "https://www.dcode.fr/chiffre-porta"
+    }
+  ],
+  "hasSettings": true
+}

@@ -1,0 +1,66 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "chakma",
+  "name": "Chakma (Ajhapat)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Écriture cursive des collines de Chittagong (𑄃–𑄿) & chiffres. Inclut mode réversible 1:1 et transcription phonétique avec chiffres natifs.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "brahmique",
+    "abugida",
+    "inde",
+    "asie",
+    "unicode",
+    "historique"
+  ],
+  "label": "Chakma",
+  "shortDesc": "Écriture cursive des collines de Chittagong (𑄃–𑄿) & chiffres",
+  "category": "crypted_message",
+  "accentColor": "#0F766E",
+  "fontClass": "font-noto-chakma-default",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "annexeIncludeDigits": true,
+  "sampleClear": "SCOUT RAIDER",
+  "order": 243,
+  "assets": [
+    "fonts/NotoSansChakma-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansChakma_chakma_0",
+      "className": "font-noto-chakma-default",
+      "css": "font-family: 'SR_NotoSansChakma_chakma_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansChakma-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "Traditionnel · Chittagong & Tripura",
+    "origin": "Chittagong & Tripura",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Écriture cursive des collines de Chittagong (𑄃–𑄿) & chiffres. Inclut mode réversible 1:1 et transcription phonétique avec chiffres natifs."
+  }
+}

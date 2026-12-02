@@ -1,0 +1,64 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "chorasmian",
+  "name": "Alphabet Chorasmien",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Alphabet de l’ancienne civilisation du Khwarezm (basse Amou-Daria), dérivé de l’araméen impérial.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "semitique",
+    "arameen",
+    "abjad",
+    "route-de-la-soie",
+    "antique"
+  ],
+  "label": "Chorasmien",
+  "shortDesc": "Écriture antique du Khwarezm en mer d’Aral (𐾰–𐿋)",
+  "category": "crypted_message",
+  "accentColor": "#B45309",
+  "fontClass": "font-noto-chorasmian-noto-chorasmian",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 173,
+  "assets": [
+    "fonts/NotoSansChorasmian-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansChorasmian_chorasmian_0",
+      "className": "font-noto-chorasmian-noto-chorasmian",
+      "css": "font-family: 'SR_NotoSansChorasmian_chorasmian_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansChorasmian-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "IIe–XIIIe s. · Khwarezm (Ouzbékistan)",
+    "origin": "Oasis du Khwarezm",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Alphabet de l’ancienne civilisation du Khwarezm (basse Amou-Daria), dérivé de l’araméen impérial."
+  }
+}

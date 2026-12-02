@@ -1,0 +1,203 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "alphabet_tifinagh",
+  "name": "Alphabet Tifinagh",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "OFL-1.1",
+  "description": "Transcription en alphabet Néo-Tifinagh amazighe (ⴰ–ⵣ, Unicode U+2D30..U+2D6F) avec police Noto Sans Tifinagh.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "alphabet",
+    "afrique",
+    "geometrique",
+    "unicode",
+    "gravure"
+  ],
+  "label": "Alphabet Tifinagh",
+  "shortDesc": "Alphabet Néo-Tifinagh Unicode (ⴰ–ⵣ) · 12 variantes régionales Noto",
+  "category": "crypted_message",
+  "accentColor": "#0F766E",
+  "fontClass": "font-tifinagh",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "order": 113,
+  "assets": [
+    "fonts/NotoSansTifinagh-Regular.ttf",
+    "fonts/NotoSansTifinaghAdrar-Regular.otf",
+    "fonts/NotoSansTifinaghAgrawImazighen-Regular.otf",
+    "fonts/NotoSansTifinaghAhaggar-Regular.otf",
+    "fonts/NotoSansTifinaghAir-Regular.otf",
+    "fonts/NotoSansTifinaghAPT-Regular.otf",
+    "fonts/NotoSansTifinaghAzawagh-Regular.otf",
+    "fonts/NotoSansTifinaghGhat-Regular.otf",
+    "fonts/NotoSansTifinaghHawad-Regular.otf",
+    "fonts/NotoSansTifinaghRhissaIxa-Regular.otf",
+    "fonts/NotoSansTifinaghSIL-Regular.otf",
+    "fonts/NotoSansTifinaghTawellemmet-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "NotoSansTifinagh",
+      "className": "font-tifinagh",
+      "css": "font-family: 'NotoSansTifinagh', sans-serif; font-size: 1.45em; line-height: 1.4;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansTifinagh-Regular.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "NotoSansTifinaghAdrar",
+      "className": "font-tifinagh-adrar",
+      "css": "font-family: 'NotoSansTifinaghAdrar', sans-serif; font-size: 1.45em; line-height: 1.4;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansTifinaghAdrar-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "NotoSansTifinaghAgrawImazighen",
+      "className": "font-tifinagh-agrawimazighen",
+      "css": "font-family: 'NotoSansTifinaghAgrawImazighen', sans-serif; font-size: 1.45em; line-height: 1.4;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansTifinaghAgrawImazighen-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "NotoSansTifinaghAhaggar",
+      "className": "font-tifinagh-ahaggar",
+      "css": "font-family: 'NotoSansTifinaghAhaggar', sans-serif; font-size: 1.45em; line-height: 1.4;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansTifinaghAhaggar-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "NotoSansTifinaghAir",
+      "className": "font-tifinagh-air",
+      "css": "font-family: 'NotoSansTifinaghAir', sans-serif; font-size: 1.45em; line-height: 1.4;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansTifinaghAir-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "NotoSansTifinaghAPT",
+      "className": "font-tifinagh-apt",
+      "css": "font-family: 'NotoSansTifinaghAPT', sans-serif; font-size: 1.45em; line-height: 1.4;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansTifinaghAPT-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "NotoSansTifinaghAzawagh",
+      "className": "font-tifinagh-azawagh",
+      "css": "font-family: 'NotoSansTifinaghAzawagh', sans-serif; font-size: 1.45em; line-height: 1.4;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansTifinaghAzawagh-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "NotoSansTifinaghGhat",
+      "className": "font-tifinagh-ghat",
+      "css": "font-family: 'NotoSansTifinaghGhat', sans-serif; font-size: 1.45em; line-height: 1.4;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansTifinaghGhat-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "NotoSansTifinaghHawad",
+      "className": "font-tifinagh-hawad",
+      "css": "font-family: 'NotoSansTifinaghHawad', sans-serif; font-size: 1.45em; line-height: 1.4;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansTifinaghHawad-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "NotoSansTifinaghRhissaIxa",
+      "className": "font-tifinagh-rhissaixa",
+      "css": "font-family: 'NotoSansTifinaghRhissaIxa', sans-serif; font-size: 1.45em; line-height: 1.4;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansTifinaghRhissaIxa-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "NotoSansTifinaghSIL",
+      "className": "font-tifinagh-sil",
+      "css": "font-family: 'NotoSansTifinaghSIL', sans-serif; font-size: 1.45em; line-height: 1.4;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansTifinaghSIL-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "NotoSansTifinaghTawellemmet",
+      "className": "font-tifinagh-tawellemmet",
+      "css": "font-family: 'NotoSansTifinaghTawellemmet', sans-serif; font-size: 1.45em; line-height: 1.4;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansTifinaghTawellemmet-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "label": "GeocachingInfo",
+      "url": "https://geocachinginfo.nl/tifinagh/"
+    },
+    {
+      "label": "dCode",
+      "url": "https://www.dcode.fr/alphabet-tifinagh"
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "En mode réversible, chacune des 26 lettres latines A–Z correspond de manière unique à un caractère Tifinagh (ⴰ=A, ⴱ=B, ⵛ=C…). En mode phonétique, les digrammes GH, KH, SH, CH utilisent leur lettre berbère exacte."
+  },
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

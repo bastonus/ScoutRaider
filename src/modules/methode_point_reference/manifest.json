@@ -1,0 +1,28 @@
+{
+  "id": "methode_point_reference",
+  "name": "Méthode du point de référence",
+  "version": "1.0.0",
+  "category": "ign_map",
+  "family": "cartography",
+  "data_capability": "map_overview",
+  "render_type": "text",
+  "pedagogy_levels": [
+    "premiere_classe",
+    "raider"
+  ],
+  "keywords": [
+    "point-reference",
+    "decalage-metrique",
+    "coordonnees",
+    "orientation",
+    "secret",
+    "topographie"
+  ],
+  "label": "Méthode du point de référence",
+  "shortDesc": "Masque des coordonnées GPS sous forme de décalages ΔNord / ΔEst en mètres",
+  "accentColor": "#166534",
+  "supportsDecode": true,
+  "order": 77,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all"
+}

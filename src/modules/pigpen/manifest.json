@@ -1,0 +1,60 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "pigpen",
+  "name": "Chiffre des francs-maçons (Pigpen)",
+  "version": "2.3.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider",
+  "license": "MIT",
+  "description": "Chiffre classique des francs-maçons (Pigpen) : deux grilles # (A–I, J–R à point) et deux croix × (S–V, W–Z à point).",
+  "data_capability": "symbolic_visual",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "entrypoint": "index.ts",
+  "tags": [
+    "pigpen",
+    "maconnique",
+    "symbolique"
+  ],
+  "family": "symbolic",
+  "keywords": [
+    "pigpen",
+    "maconnique",
+    "grille-9-cases",
+    "points-diacritiques",
+    "croix",
+    "grille",
+    "geometrique",
+    "esoterique",
+    "symbolique",
+    "svg"
+  ],
+  "label": "Chiffre des francs-maçons (Pigpen)",
+  "shortDesc": "2 grilles # (A–I, J–R à point) et 2 croix × (S–V, W–Z à point) · SVG ou police MasonicCipher",
+  "category": "crypted_message",
+  "accentColor": "#4338CA",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "order": 29,
+  "assets": [
+    "fonts/MasonicCipher.ttf"
+  ],
+  "fontFaces": [
+    {
+      "family": "MasonicCipher",
+      "className": "font-pigpen-masonic",
+      "css": "font-family: 'MasonicCipher', sans-serif; font-size: 1.5em; line-height: 1.45; letter-spacing: 0.08em;",
+      "sources": [
+        {
+          "file": "fonts/MasonicCipher.ttf",
+          "format": "truetype"
+        }
+      ]
+    }
+  ],
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "schemas"
+}

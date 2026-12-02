@@ -1,0 +1,64 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "tangut",
+  "name": "Écriture Tangoute (Xixia)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Inventée sur ordre impérial en 1036 pour l’Empire Xixia, célèbre comme l’un des systèmes graphiques les plus denses jamais créés.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "symbolic",
+  "keywords": [
+    "ecriture",
+    "logographique",
+    "asie",
+    "route-de-la-soie",
+    "imperial",
+    "historique"
+  ],
+  "label": "Tangoute (Xixia)",
+  "shortDesc": "Écriture logographique monumentale des Xia occidentaux (𗀀–𘟷)",
+  "category": "crypted_message",
+  "accentColor": "#B45309",
+  "fontClass": "font-noto-tangut-noto-tangut",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 193,
+  "assets": [
+    "fonts/NotoSerifTangut-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSerifTangut_tangut_0",
+      "className": "font-noto-tangut-noto-tangut",
+      "css": "font-family: 'SR_NotoSerifTangut_tangut_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSerifTangut-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "1036–XIIIe s. · Empire des Xia occidentaux",
+    "origin": "Yeli Renrong (Dynastie Xixia)",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.9,
+    "rules_explanation": "Inventée sur ordre impérial en 1036 pour l’Empire Xixia, célèbre comme l’un des systèmes graphiques les plus denses jamais créés."
+  }
+}

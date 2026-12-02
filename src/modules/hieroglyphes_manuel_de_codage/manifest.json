@@ -1,0 +1,99 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "hieroglyphes_manuel_de_codage",
+  "name": "Hiéroglyphes (Manuel de Codage)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "Freeware / Unicode-MdC Fonts",
+  "description": "Écriture hiéroglyphique égyptienne (A–Z et chiffres 0–9) déclinée en 3 polices historiques : Egypt0, GlyphBasic2 et Pharaoh Glyph Medium.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "hieroglyphes",
+    "egypte",
+    "manuel-de-codage",
+    "antique",
+    "police",
+    "reversible"
+  ],
+  "label": "Hiéroglyphes (Manuel de Codage)",
+  "shortDesc": "Hiéroglyphes égyptiens A–Z & 0–9 (Egypt0, GlyphBasic2, Pharaoh & Noto Gardiner Unicode)",
+  "category": "crypted_message",
+  "accentColor": "#B45309",
+  "fontClass": "font-hieroglyphes-egypt0",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "annexeIncludeDigits": true,
+  "order": 125,
+  "assets": [
+    "fonts/Egypt0.ttf",
+    "fonts/GlyphBasic2.ttf",
+    "fonts/PharaohGlyphMedium.ttf",
+    "fonts/NotoSansEgyptianHieroglyphs-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "Egypt0",
+      "className": "font-hieroglyphes-egypt0",
+      "css": "font-family: 'Egypt0', sans-serif; font-size: 1.45em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/Egypt0.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "GlyphBasic2",
+      "className": "font-hieroglyphes-basic2",
+      "css": "font-family: 'GlyphBasic2', sans-serif; font-size: 1.45em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/GlyphBasic2.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "PharaohGlyphMedium",
+      "className": "font-hieroglyphes-pharaoh",
+      "css": "font-family: 'PharaohGlyphMedium', sans-serif; font-size: 1.45em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/PharaohGlyphMedium.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "NotoSansEgyptianHieroglyphs",
+      "className": "font-hieroglyphes-noto",
+      "css": "font-family: 'NotoSansEgyptianHieroglyphs', sans-serif; font-size: 1.55em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansEgyptianHieroglyphs-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "louveteaux",
+      "seconde_classe",
+      "premiere_classe"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Chaque lettre A–Z et chiffre 0–9 est associé à un hiéroglyphe unilitère ou numérique selon la police choisie."
+  }
+}

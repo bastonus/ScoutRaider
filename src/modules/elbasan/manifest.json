@@ -1,0 +1,64 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "elbasan",
+  "name": "Écriture d’Elbasan",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Écriture originale à 40 lettres utilisée dans le célèbre codex anonyme d’Elbasan (XVIIIe siècle). Strictement filtrée sur ses glyphes propres U+10500..U+10527.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "alphabet",
+    "europe",
+    "manuscrit",
+    "alphabet-invente",
+    "historique"
+  ],
+  "label": "Écriture d’Elbasan",
+  "shortDesc": "Alphabet énigmatique de l’Évangéliaire d’Elbasan (𐔀–𐔧)",
+  "category": "crypted_message",
+  "accentColor": "#1E40AF",
+  "fontClass": "font-noto-elbasan-noto-elbasan",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 188,
+  "assets": [
+    "fonts/NotoSansElbasan-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansElbasan_elbasan_0",
+      "className": "font-noto-elbasan-noto-elbasan",
+      "css": "font-family: 'SR_NotoSansElbasan_elbasan_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansElbasan-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "XVIIIe s. · Codex d’Elbasan",
+    "origin": "Anonyme d’Elbasan",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Écriture originale à 40 lettres utilisée dans le célèbre codex anonyme d’Elbasan (XVIIIe siècle). Strictement filtrée sur ses glyphes propres U+10500..U+10527."
+  }
+}

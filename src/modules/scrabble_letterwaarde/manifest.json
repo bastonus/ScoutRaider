@@ -1,0 +1,49 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "scrabble_letterwaarde",
+  "name": "Valeurs Scrabble (Letterwaarde)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Conversion des lettres en points du jeu de Scrabble selon les grilles officielles FR, NL, EN ou DE (valeur par lettre ou somme par mot).",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "scrabble",
+    "letterwaarde",
+    "points",
+    "sommes",
+    "calcul",
+    "ludique",
+    "langues"
+  ],
+  "label": "Valeurs Scrabble (FR / NL / EN / DE)",
+  "shortDesc": "Valeur des lettres au Scrabble (points individuels ou somme par mot)",
+  "category": "crypted_message",
+  "accentColor": "#15803D",
+  "supportsDecode": false,
+  "order": 128,
+  "links": [
+    {
+      "label": "GeocachingInfo",
+      "url": "https://geocachinginfo.nl/scrabble-letterwaarde/"
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "louveteaux",
+      "seconde_classe"
+    ],
+    "difficulty_weight": 1.2,
+    "rules_explanation": "Remplace chaque lettre par sa valeur en points dans l'édition choisie (Français, Néerlandais, Anglais ou Allemand), ou calcule le total de points de chaque mot."
+  },
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

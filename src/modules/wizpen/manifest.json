@@ -1,0 +1,68 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "wizpen",
+  "name": "Wizpen",
+  "version": "2.2.0",
+  "resource_type": "crypto_module",
+  "author": "Morgan Jones (numinit/wizpen)",
+  "license": "LPPL",
+  "description": "Chiffre Wizpen (numinit/wizpen) : variante compacte à traits partagés (caractères collés par défaut), 1 ou 2 points sur A–R, diagonales S–Z et chiffres 0–9 en négatif.",
+  "data_capability": "symbolic_visual",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "entrypoint": "index.ts",
+  "tags": [
+    "wizpen",
+    "compact",
+    "font",
+    "alphanumeric",
+    "symbolique"
+  ],
+  "family": "symbolic",
+  "keywords": [
+    "wizpen",
+    "pigpen",
+    "grille-9-cases",
+    "points-diacritiques",
+    "traits-partages",
+    "compact",
+    "grille",
+    "geometrique",
+    "esoterique",
+    "symbolique",
+    "svg"
+  ],
+  "label": "Wizpen",
+  "shortDesc": "Pigpen de Morgan Jones : forme compacte collée (ou espacée), 1/2 points et chiffres négatifs",
+  "category": "crypted_message",
+  "accentColor": "#2563EB",
+  "fontClass": "font-wizpen",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "defaultAnnexeId": "guide_wizpen",
+  "order": 31,
+  "assets": [
+    "fonts/wizpen.otf",
+    "fonts/wizpen.ttf"
+  ],
+  "fontFaces": [
+    {
+      "family": "Wizpen",
+      "sources": [
+        {
+          "file": "fonts/wizpen.otf",
+          "format": "opentype"
+        },
+        {
+          "file": "fonts/wizpen.ttf",
+          "format": "truetype"
+        }
+      ]
+    }
+  ],
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "schemas"
+}

@@ -1,0 +1,40 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "base32_base64",
+  "name": "Base32 / Base64",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Encodage et décodage UTF-8 Base64 et RFC 4648 Base32.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphanumeric",
+    "base64",
+    "base32"
+  ],
+  "family": "encoding",
+  "keywords": [
+    "base32",
+    "base64",
+    "base-puissance-2",
+    "ascii-utf8",
+    "transport",
+    "encodage",
+    "informatique"
+  ],
+  "label": "Base32 / Base64",
+  "shortDesc": "Encodage UTF-8 vers Base64 standard ou RFC 4648 Base32",
+  "category": "crypted_message",
+  "accentColor": "#334155",
+  "supportsDecode": true,
+  "order": 18,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all"
+}

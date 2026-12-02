@@ -1,0 +1,55 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "soroban_boulier",
+  "name": "Soroban (Boulier japonais)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Représentation vectorielle SVG du boulier japonais Soroban (inspirée de pgf-soroban d'Alain Delmotte) : 1 bille quinaire (5) + 4 billes unaires (1) par tige, points d'unité tous les 3 rangs, encodage/décodage textuel et commandes \\tige{nu}{val}{un}.",
+  "data_capability": "numeric",
+  "cipherNature": "graphic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "svgWordSplittable": false,
+  "entrypoint": "index.ts",
+  "source": "pgf-soroban (Alain Delmotte, 2013) · Boulier japonais 1:4",
+  "pedagogy": {
+    "recommended_levels": [
+      "louveteaux",
+      "seconde_classe",
+      "premiere_classe"
+    ],
+    "difficulty_weight": 2.1,
+    "rules_explanation": "Chaque colonne (tige) représente un chiffre décimal de 0 à 9 : la bille du haut (ciel, valeur 5) compte 5 lorsqu'elle est abaissée contre la barre centrale ; les 4 billes du bas (terre, valeur 1 chacune) comptent 1 lorsqu'elles sont remontées contre la barre centrale. Les points noirs sur la barre blanche indiquent le rang des unités, des milliers, des millions…"
+  },
+  "family": "numeric",
+  "keywords": [
+    "soroban",
+    "boulier",
+    "abacus",
+    "japonais",
+    "quinaire",
+    "numeration",
+    "calcul",
+    "svg"
+  ],
+  "label": "Soroban (Boulier japonais)",
+  "shortDesc": "Boulier japonais Soroban 1+4 billes (SVG pgf-soroban, décodage & annexe 0–9)",
+  "category": "crypted_message",
+  "accentColor": "#B45309",
+  "hasCustomFont": false,
+  "supportsDecode": true,
+  "order": 75,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "links": [
+    {
+      "label": "Outil · dCode",
+      "url": "https://www.dcode.fr/soroban-boulier"
+    }
+  ]
+}

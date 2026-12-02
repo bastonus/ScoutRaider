@@ -1,0 +1,50 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "code_k6_cassis",
+  "name": "Cassis K6",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Code Cassis K6 selon la spécification classique référencée sur dCode.",
+  "data_capability": "alphabetic",
+  "cipherNature": "algorithmic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphabetic",
+    "algorithmic",
+    "classic"
+  ],
+  "family": "substitution",
+  "keywords": [
+    "cassis",
+    "k6",
+    "decalage",
+    "decalage-alphabetique",
+    "decalage-fixe",
+    "cle-lettre-chiffre",
+    "substitution",
+    "monoalphabetique",
+    "scout-classique"
+  ],
+  "label": "Cassis K6",
+  "shortDesc": "Décalage scout classique Cassis (K = 6, +21 mod 26)",
+  "category": "crypted_message",
+  "accentColor": "#1E40AF",
+  "supportsDecode": true,
+  "order": 300,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all",
+  "links": [
+    {
+      "label": "Outil · dCode",
+      "url": "https://www.dcode.fr/code-k6-cassis"
+    }
+  ],
+  "hasSettings": false
+}

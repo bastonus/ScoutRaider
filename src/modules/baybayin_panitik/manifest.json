@@ -1,0 +1,74 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "baybayin_panitik",
+  "name": "Baybayin (Panitik)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "Freeware / PANITIK16 Font",
+  "description": "Écriture précoloniale des Philippines (Tagalog / Baybayin) adaptée pour l'alphabet complet A–Z et les chiffres 0–9 via la police Panitik.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "brahmique",
+    "abugida",
+    "philippines",
+    "asie-sud-est",
+    "police",
+    "historique"
+  ],
+  "label": "Baybayin (Panitik)",
+  "shortDesc": "Écriture philippine Baybayin A–Z & 0–9 (Panitik & Noto Sans Tagalog Unicode)",
+  "category": "crypted_message",
+  "accentColor": "#0369A1",
+  "fontClass": "font-baybayin-panitik",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "annexeIncludeDigits": true,
+  "order": 133,
+  "assets": [
+    "fonts/PANITIK16.ttf",
+    "fonts/NotoSansTagalog-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "PanitikBaybayin",
+      "className": "font-baybayin-panitik",
+      "css": "font-family: 'PanitikBaybayin', sans-serif; font-size: 1.45em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/PANITIK16.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "NotoSansTagalog",
+      "className": "font-baybayin-noto",
+      "css": "font-family: 'NotoSansTagalog', sans-serif; font-size: 1.45em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansTagalog-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "louveteaux",
+      "seconde_classe"
+    ],
+    "difficulty_weight": 1.5,
+    "rules_explanation": "Substitution directe des lettres A–Z et chiffres 0–9 vers les tracés calligraphiques du syllabaire Baybayin."
+  }
+}

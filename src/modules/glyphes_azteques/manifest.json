@@ -1,0 +1,73 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "glyphes_azteques",
+  "name": "Glyphes Aztèques",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "Freeware / Aztec Fonts",
+  "description": "Système pictographique mésoaméricain regroupant les icônes complètes Aztecs Icons (A–Z) et les symboles gravés Aztec SymbolZ 101.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "glyphique",
+    "mesoamerique",
+    "amerique",
+    "precolombien",
+    "police",
+    "antique"
+  ],
+  "label": "Glyphes Aztèques",
+  "shortDesc": "Pictogrammes aztèques A–Z (2 polices : Aztecs Icons, Aztec SymbolZ)",
+  "category": "crypted_message",
+  "accentColor": "#0F766E",
+  "fontClass": "font-aztec-icons",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "order": 132,
+  "assets": [
+    "fonts/AztecsIcons.otf",
+    "fonts/AztecSymbolZ101.ttf"
+  ],
+  "fontFaces": [
+    {
+      "family": "AztecsIcons",
+      "className": "font-aztec-icons",
+      "css": "font-family: 'AztecsIcons', sans-serif; font-size: 1.45em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/AztecsIcons.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "AztecSymbolZ101",
+      "className": "font-aztec-symbolz",
+      "css": "font-family: 'AztecSymbolZ101', sans-serif; font-size: 1.45em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/AztecSymbolZ101.ttf",
+          "format": "truetype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "louveteaux",
+      "seconde_classe"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Chaque lettre latine est associée à un glyphe mésoaméricain. Aztecs Icons couvre les 26 lettres distinctes ; SymbolZ 101 regroupe 20 symboles sculptés."
+  }
+}

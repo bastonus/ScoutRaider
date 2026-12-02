@@ -10,6 +10,16 @@
  */
 import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
+import CipherEditPopup from '../editor/CipherEditPopup';
+import { CipherEncodedOutput } from '../editor/UnifiedCipherEditor';
+import {
+    getCipherNature,
+    hasGraphicCipherInStack,
+    insertCipherIntoStack,
+    normalizeCipherStackOrdering,
+    type CipherStackStepInput,
+    type ImplementedModuleId,
+} from '../../logic/ModuleEngine';
 import { marked } from 'marked';
 import katex from 'katex';
 import {
@@ -27,7 +37,7 @@ import { PolygonalEngine } from '../../logic/PolygonalEngine';
 import InlineEditor, { type EditSelectionMode } from './InlineEditor';
 import MiniMap, { calculateZoomForScale, calculateScaleForZoom } from './MiniMap';
 import UnifiedContextMenu from './UnifiedContextMenu';
-import BlockGutter, { GUTTER_WIDTH } from './BlockGutter';
+import BlockGutter, { BlockDropIndicator, GUTTER_WIDTH } from './BlockGutter';
 import { mapRef } from '../map/MapComponent';
 import MarkdownRenderer, { FONT_PRESETS, CIPHER_FONTS, CIPHER_FONT_SIZES } from './MarkdownRenderer';
 import WritingAids from './WritingAids';
@@ -371,6 +381,7 @@ export default function CarnetStepBlock({
             onDragOver={handleBlockDragOver}
             onDragLeave={() => setDropPos(null)}
             onDrop={handleBlockDrop}
+            className="sr-step-band"
             style={{
                 width: '100%',
                 position: 'relative',
@@ -378,7 +389,7 @@ export default function CarnetStepBlock({
                 borderRadius: 0,
             }}
         >
-            <div style={{
+            <div className="sr-step-inner" style={{
                 maxWidth: '760px',
                 width: '100%',
                 margin: '0 auto',
@@ -388,12 +399,8 @@ export default function CarnetStepBlock({
                 flexDirection: 'column',
                 position: 'relative',
             }}>
-            {dropPos === 'before' && (
-                <div style={{ position: 'absolute', top: '-1px', left: '40px', right: 0, height: '2px', background: 'var(--accent-default)', zIndex: 80, pointerEvents: 'none' }} />
-            )}
-            {dropPos === 'after' && (
-                <div style={{ position: 'absolute', bottom: '-1px', left: '40px', right: 0, height: '2px', background: 'var(--accent-default)', zIndex: 80, pointerEvents: 'none' }} />
-            )}
+            {dropPos === 'before' && <BlockDropIndicator position="before" />}
+            {dropPos === 'after' && <BlockDropIndicator position="after" />}
             {(() => {
                 const getDangerLevel = (segIdx?: number) => {
                     if (segIdx === undefined) return null;
@@ -497,7 +504,7 @@ export default function CarnetStepBlock({
                     const dotColor = lineLabel ? getStageDotColor(lineLabel, state.stages) : 'var(--accent-hover)';
 
                     return (
-                        <React.Fragment key={idx}>
+                        <div key={idx} data-sr-page-item="true" className="sr-computed-line-group">
                             {lineLabel && (
                                 <StageHeaderBlock
                                     stageLabel={lineLabel}
@@ -592,7 +599,7 @@ export default function CarnetStepBlock({
                                     />
                                 )
                             )}
-                        </React.Fragment>
+                        </div>
                     );
                 });
             })()}
@@ -962,12 +969,8 @@ function ManualStepHtml({
             onTouchEnd={handleTouchEnd}
             onTouchMove={handleTouchMove}
         >
-            {dropIndicator === 'before' && (
-                <div style={{ position: 'absolute', top: '-1px', left: '40px', right: 0, height: '2px', background: 'var(--accent-default)', zIndex: 80, pointerEvents: 'none' }} />
-            )}
-            {dropIndicator === 'after' && (
-                <div style={{ position: 'absolute', bottom: '-1px', left: '40px', right: 0, height: '2px', background: 'var(--accent-default)', zIndex: 80, pointerEvents: 'none' }} />
-            )}
+            {dropIndicator === 'before' && <BlockDropIndicator position="before" />}
+            {dropIndicator === 'after' && <BlockDropIndicator position="after" />}
 
             {/* Gutter unifié 40px : + et ⋮⋮ au survol ou au focus tactile */}
             <BlockGutter
@@ -1249,8 +1252,8 @@ function ManualCodeBlock({
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const lastContextMenuAtRef = useRef(0);
     const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-    const font = CIPHER_FONTS[step.moduleId] || 'monospace';
-    const fontSize = CIPHER_FONT_SIZES[step.moduleId] || '14px';
+    const font = 'var(--font-ui)';
+    const fontSize = '15px';
 
     // Synchroniser liveText quand le step change depuis l'extérieur (changement de module, undo…)
     useEffect(() => {
@@ -1514,21 +1517,37 @@ function ManualCodeBlock({
 
                 {/* Code encodé (toujours affiché en dessous, sans fond ni bordure) */}
                 {!isEmpty && (
-                    <div
-                        onClick={() => { setIsEditing(true); requestAnimationFrame(() => textareaRef.current?.focus()); }}
-                        style={{
-                            fontFamily: isActuallyEncoded ? font : 'var(--font-ui)',
-                            fontSize: isActuallyEncoded ? fontSize : '15px',
-                            color: 'var(--text-primary)',
-                            lineHeight: isActuallyEncoded ? 1.5 : 1.6,
-                            letterSpacing: step.moduleId === 'morse' ? '2px' : '0.02em',
-                            wordBreak: 'break-all',
-                            padding: '2px 0',
-                            cursor: 'text',
-                        }}
-                    >
-                        {encodedDisplay}
-                    </div>
+                    isActuallyEncoded && getCipherNature(step.moduleId) === 'graphic' ? (
+                        <div
+                            onClick={() => { setIsEditing(true); requestAnimationFrame(() => textareaRef.current?.focus()); }}
+                            style={{ padding: '2px 0', cursor: 'text' }}
+                        >
+                            <CipherEncodedOutput
+                                moduleId={step.moduleId}
+                                clearText={liveText}
+                                encodeOpts={{}}
+                                effectiveView="participant"
+                                textAlign={step.textAlign || 'left'}
+                                textColor={step.textColor || 'var(--text-primary)'}
+                            />
+                        </div>
+                    ) : (
+                        <div
+                            onClick={() => { setIsEditing(true); requestAnimationFrame(() => textareaRef.current?.focus()); }}
+                            style={{
+                                fontFamily: isActuallyEncoded ? font : 'var(--font-ui)',
+                                fontSize: isActuallyEncoded ? fontSize : '15px',
+                                color: 'var(--text-primary)',
+                                lineHeight: isActuallyEncoded ? 1.5 : 1.6,
+                                letterSpacing: step.moduleId === 'morse' ? '2px' : '0.02em',
+                                wordBreak: 'break-all',
+                                padding: '2px 0',
+                                cursor: 'text',
+                            }}
+                        >
+                            {encodedDisplay}
+                        </div>
+                    )
                 )}
             </div>
         </div>
@@ -1584,6 +1603,7 @@ function ComputedStepLine({
     const [editInitialOffset, setEditInitialOffset] = useState<number | undefined>(undefined);
     const [preservedHeight, setPreservedHeight] = useState<number | undefined>(undefined);
     const viewContentRef = useRef<HTMLDivElement>(null);
+    const bodyRef = useRef<HTMLDivElement>(null);
     const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     const hasMap = ['carte_ign', 'drapeaux'].includes(step.moduleId) && step.coords && step.coords.length > 0;
@@ -1591,10 +1611,16 @@ function ComputedStepLine({
 
     const meta = MODULE_META[step.moduleId as keyof typeof MODULE_META];
     const accentColor = meta?.color || '#6b7280';
-    const font = CIPHER_FONTS[step.moduleId] || 'monospace';
-    const fontSize = CIPHER_FONT_SIZES[step.moduleId] || '14px';
+    const font = 'var(--font-ui)';
+    const fontSize = '15px';
 
     const isActuallyEncoded = !isVisual && step.moduleId !== 'texte_clair' && encodedLine !== solutionLine;
+    const stepCipherStack: CipherStackStepInput[] =
+        step.cipherStack && step.cipherStack.length >= 2
+            ? step.cipherStack
+            : [{ moduleId: (step.moduleId || 'morse') as ImplementedModuleId, options: {} }];
+    const hasStack = stepCipherStack.length >= 2;
+    const isGraphicCipher = !isVisual && hasGraphicCipherInStack(stepCipherStack);
 
     let dangerColor: string | undefined;
     if (dangerLevel === 'extreme' || dangerLevel === 'motorway_cross') dangerColor = '#ef4444';
@@ -1741,6 +1767,8 @@ function ComputedStepLine({
 
             {/* Corps du texte */}
             <div
+                ref={bodyRef}
+                className="sr-computed-line-body"
                 onClick={!isVisual && !isEditing ? (e) => {
                     const sel = typeof window !== 'undefined' ? window.getSelection() : null;
                     if (sel && !sel.isCollapsed && e.detail < 2) return;
@@ -1765,7 +1793,125 @@ function ComputedStepLine({
                 }}>
                     <div style={{ flex: 1, minWidth: 0 }}>
                     {isEditing ? (
-                        <>
+                        isActuallyEncoded ? (
+                            <>
+                                <div style={{
+                                    fontFamily: font,
+                                    fontSize: fontSize,
+                                    color: step.textColor || dangerColor || 'var(--text-primary)',
+                                    fontWeight: dangerColor ? 700 : 'normal',
+                                    wordBreak: 'break-word',
+                                    lineHeight: 1.65,
+                                    boxShadow: '0 0 0 1.5px var(--accent-default)',
+                                    background: 'rgba(37, 99, 235, 0.08)',
+                                    borderRadius: '4px',
+                                }}>
+                                    {isGraphicCipher ? (
+                                        <CipherEncodedOutput
+                                            moduleId={step.moduleId}
+                                            cipherStack={hasStack ? stepCipherStack : undefined}
+                                            clearText={solutionLine}
+                                            encodeOpts={{}}
+                                            effectiveView="participant"
+                                            textAlign={step.textAlign || 'left'}
+                                            textColor={step.textColor || dangerColor || 'var(--text-primary)'}
+                                        />
+                                    ) : (
+                                        <HighlightedText text={encodedLine} pois={pois} isEncoded={true} sourceLine={solutionLine} onPoiToggle={onPoiToggle} navLanguage={navLanguage} onNavLanguageChange={onNavLanguageChange} />
+                                    )}
+                                </div>
+                                <CipherEditPopup
+                                    isOpen={true}
+                                    anchorEl={bodyRef.current}
+                                    moduleId={(step.moduleId || 'morse') as ImplementedModuleId}
+                                    cipherStack={stepCipherStack}
+                                    clearText={solutionLine}
+                                    encodeOpts={{}}
+                                    settingsValues={{}}
+                                    effectiveView={isSolutionView ? 'solution' : 'participant'}
+                                    textAlign={step.textAlign || 'left'}
+                                    textColor={step.textColor}
+                                    onAddStackStep={(candModuleId, insertAfterIdx) => {
+                                        if (insertAfterIdx !== undefined && insertAfterIdx < stepCipherStack.length - 1) {
+                                            const nextSteps = normalizeCipherStackOrdering([
+                                                ...stepCipherStack.slice(0, insertAfterIdx + 1),
+                                                { moduleId: candModuleId, options: {} },
+                                                ...stepCipherStack.slice(insertAfterIdx + 1),
+                                            ]);
+                                            dispatch({ type: 'SET_STEP_CIPHER_STACK', stepId: step.id, cipherStack: nextSteps });
+                                            return;
+                                        }
+                                        const res = insertCipherIntoStack(stepCipherStack, candModuleId);
+                                        if (!res.ok) return;
+                                        dispatch({ type: 'SET_STEP_CIPHER_STACK', stepId: step.id, cipherStack: res.steps });
+                                    }}
+                                    onChangeStepModule={(stepIdx, nextModId) => {
+                                        if (hasStack) {
+                                            const updated = stepCipherStack.map((st, i) =>
+                                                i === stepIdx ? { moduleId: nextModId, options: {} } : st,
+                                            );
+                                            dispatch({ type: 'SET_STEP_CIPHER_STACK', stepId: step.id, cipherStack: updated });
+                                        } else {
+                                            dispatch({ type: 'MANUAL_MODULE_ASSIGNMENT', stepId: step.id, moduleId: nextModId as ModuleId });
+                                        }
+                                    }}
+                                    onUpdateStackStep={(stepIdx, patch) => {
+                                        const updated = stepCipherStack.map((st, i) =>
+                                            i === stepIdx ? { ...st, options: { ...(st.options ?? {}), ...patch } } : st,
+                                        );
+                                        dispatch({ type: 'SET_STEP_CIPHER_STACK', stepId: step.id, cipherStack: updated });
+                                    }}
+                                    onRemoveStackStep={(stepIdx) => {
+                                        const nextSteps = stepCipherStack.filter((_, i) => i !== stepIdx);
+                                        if (nextSteps.length <= 1) {
+                                            const remaining = nextSteps[0]?.moduleId || 'texte_clair';
+                                            dispatch({ type: 'MANUAL_MODULE_ASSIGNMENT', stepId: step.id, moduleId: remaining as ModuleId });
+                                        } else {
+                                            dispatch({ type: 'SET_STEP_CIPHER_STACK', stepId: step.id, cipherStack: nextSteps });
+                                        }
+                                    }}
+                                    onReorderStack={(nextSteps) => {
+                                        dispatch({ type: 'SET_STEP_CIPHER_STACK', stepId: step.id, cipherStack: nextSteps });
+                                    }}
+                                    onChangeSetting={() => {
+                                        onOpenSettings?.(step.id);
+                                    }}
+                                    onConvertToPlain={() => {
+                                        dispatch({ type: 'MANUAL_MODULE_ASSIGNMENT', stepId: step.id, moduleId: 'texte_clair' });
+                                        setIsEditing(false);
+                                    }}
+                                    onClose={() => { setIsEditing(false); setEditSelectionMode('caret'); setPreservedHeight(undefined); setEditContextMenuPos(null); }}
+                                    renderClearEditor={() => (
+                                        <InlineEditor
+                                            stepId={step.id}
+                                            solutionText={solutionLine}
+                                            moduleId={step.moduleId}
+                                            lineIdx={lineIdx}
+                                            initialSelectionMode={editSelectionMode}
+                                            initialOffset={editInitialOffset}
+                                            preservedHeight={undefined}
+                                            initialContextMenuPos={editContextMenuPos}
+                                            disableBlurClose={true}
+                                            blockContext={{
+                                                isComputed: true,
+                                                moduleId: step.moduleId,
+                                                isEdited: step.isEdited,
+                                                navLanguage,
+                                                themeId: state.theme_id,
+                                                onChangeLanguage: onNavLanguageChange,
+                                                onChangeTheme: (themeId) => dispatch({ type: 'SET_THEME', themeId }),
+                                                onRegenerate: () => dispatch({ type: 'RESTORE_COMPUTED_STEP', stepId: step.id }),
+                                                onDetach: () => dispatch({ type: 'DETACH_COMPUTED_STEP', stepId: step.id }),
+                                                onRestoreGenerated: () => dispatch({ type: 'RESTORE_COMPUTED_STEP', stepId: step.id }),
+                                                onOpenSettings: () => onOpenSettings?.(step.id),
+                                            }}
+                                            onClose={() => { setIsEditing(false); setEditSelectionMode('caret'); setPreservedHeight(undefined); setEditContextMenuPos(null); }}
+                                            onEnterCreateBelow={() => onSplitBlockOnEnter?.(step.id, '')}
+                                        />
+                                    )}
+                                />
+                            </>
+                        ) : (
                             <InlineEditor
                                 stepId={step.id}
                                 solutionText={solutionLine}
@@ -1791,20 +1937,7 @@ function ComputedStepLine({
                                 onClose={() => { setIsEditing(false); setEditSelectionMode('caret'); setPreservedHeight(undefined); setEditContextMenuPos(null); }}
                                 onEnterCreateBelow={() => onSplitBlockOnEnter?.(step.id, '')}
                             />
-                            {isActuallyEncoded && (
-                                <div style={{
-                                    marginTop: '4px',
-                                    fontFamily: font,
-                                    fontSize: fontSize,
-                                    color: step.textColor || dangerColor || 'var(--text-secondary)',
-                                    wordBreak: 'break-all',
-                                    letterSpacing: step.moduleId === 'morse' ? '2px' : '0.02em',
-                                    lineHeight: 1.4,
-                                }}>
-                                    <HighlightedText text={encodedLine} pois={pois} isEncoded={true} sourceLine={solutionLine} onPoiToggle={onPoiToggle} navLanguage={navLanguage} onNavLanguageChange={onNavLanguageChange} />
-                                </div>
-                            )}
-                        </>
+                        )
                     ) : !isVisual ? (
                         <div
                             ref={viewContentRef}
@@ -1812,8 +1945,8 @@ function ComputedStepLine({
                         >
                             {isActuallyEncoded ? (
                                 <>
-                                    {/* Texte en clair au-dessus uniquement au survol ou si Solutions actif */}
-                                    {(hovered || isSolutionView) && (
+                                    {/* Texte en clair au-dessus uniquement si Solutions actif (jamais au hover) */}
+                                    {isSolutionView && (
                                         <div style={{
                                             marginBottom: '6px',
                                             paddingLeft: '10px',
@@ -1827,8 +1960,20 @@ function ComputedStepLine({
                                         </div>
                                     )}
                                     {/* Code chiffré */}
-                                    <div style={{ fontFamily: font, fontSize: fontSize, color: step.textColor || dangerColor || 'var(--text-primary)', fontWeight: dangerColor ? 700 : 'normal', wordBreak: 'break-all', letterSpacing: step.moduleId === 'morse' ? '2px' : '0.02em', lineHeight: 1.4 }}>
-                                        <HighlightedText text={encodedLine} pois={pois} isEncoded={true} sourceLine={solutionLine} onPoiToggle={onPoiToggle} navLanguage={navLanguage} onNavLanguageChange={onNavLanguageChange} />
+                                    <div style={{ fontFamily: font, fontSize: fontSize, color: step.textColor || dangerColor || 'var(--text-primary)', fontWeight: dangerColor ? 700 : 'normal', wordBreak: 'break-word', lineHeight: 1.65 }}>
+                                        {isGraphicCipher ? (
+                                            <CipherEncodedOutput
+                                                moduleId={step.moduleId}
+                                                cipherStack={hasStack ? stepCipherStack : undefined}
+                                                clearText={solutionLine}
+                                                encodeOpts={{}}
+                                                effectiveView="participant"
+                                                textAlign={step.textAlign || 'left'}
+                                                textColor={step.textColor || dangerColor || 'var(--text-primary)'}
+                                            />
+                                        ) : (
+                                            <HighlightedText text={encodedLine} pois={pois} isEncoded={true} sourceLine={solutionLine} onPoiToggle={onPoiToggle} navLanguage={navLanguage} onNavLanguageChange={onNavLanguageChange} />
+                                        )}
                                     </div>
                                 </>
                             ) : (
@@ -1844,7 +1989,7 @@ function ComputedStepLine({
                             {hasMap && isFirst && (
                                 <MiniMap stepId={step.id} moduleId={step.moduleId} coords={step.coords} initialPersist={step.mapPersist} />
                             )}
-                            {(hovered || isSolutionView) && step.moduleId !== 'texte_clair' && !hasMap && solutionLine && (
+                            {isSolutionView && step.moduleId !== 'texte_clair' && !hasMap && solutionLine && (
                                 <div style={{
                                     marginTop: '6px',
                                     paddingLeft: '10px',
@@ -1989,7 +2134,7 @@ function AzimutToken({ children, navLanguage, onNavLanguageChange }: {
                 style={{
                     position: 'relative',
                     display: 'inline',
-                    borderBottom: '1px dotted var(--text-dim)',
+                    borderBottom: (hovered || open) ? '1px dotted var(--text-dim)' : 'none',
                     color: 'inherit', fontWeight: 'inherit', fontSize: 'inherit',
                     cursor: 'pointer', userSelect: 'none',
                 }}
@@ -2105,7 +2250,7 @@ function AzimutToken({ children, navLanguage, onNavLanguageChange }: {
 }
 
 // Token POI — style variable sobre : soulignement pointillé + caret au survol
-function PoiToken({ pois, onPoiToggle }: { pois: Array<{ id: string; name: string; selected: boolean; type?: string }>; onPoiToggle?: (id: string) => void }) {
+function PoiToken({ pois, encodedLabel, onPoiToggle }: { pois: Array<{ id: string; name: string; selected: boolean; type?: string }>; encodedLabel?: string; onPoiToggle?: (id: string) => void }) {
     const [open, setOpen] = useState(false);
     const [hovered, setHovered] = useState(false);
     const [frozen, setFrozen] = useState(false);
@@ -2143,8 +2288,9 @@ function PoiToken({ pois, onPoiToggle }: { pois: Array<{ id: string; name: strin
         onPoiToggle?.(id);
         setOpen(false);
     };
+    const displayLabel = encodedLabel !== undefined ? encodedLabel : (selectedPoi ? selectedPoi.name : '…');
     if (frozen) {
-        return <span>{selectedPoi ? selectedPoi.name : '…'}</span>;
+        return <span>{displayLabel}</span>;
     }
     const rect = ref.current?.getBoundingClientRect();
     return (
@@ -2156,13 +2302,13 @@ function PoiToken({ pois, onPoiToggle }: { pois: Array<{ id: string; name: strin
                 style={{
                     position: 'relative',
                     display: 'inline',
-                    borderBottom: '1px dotted var(--text-dim)',
+                    borderBottom: (hovered || open) ? '1px dotted var(--text-dim)' : 'none',
                     color: 'inherit', fontWeight: 'inherit', fontSize: 'inherit',
                     cursor: 'pointer', userSelect: 'none',
                 }}
                 title={selectedPoi ? `POI : ${selectedPoi.name}` : 'Choisir un point d\'intérêt'}
             >
-                {selectedPoi ? selectedPoi.name : '…'}
+                {displayLabel}
                 {(hovered || open) && (
                     <span
                         aria-hidden="true"
@@ -2527,7 +2673,7 @@ function EncodedHighlightedText({
         if (eEnd > eStart) {
             const slice = encoded.slice(eStart, eEnd);
             if (span.type === 'poi') {
-                segments.push(<PoiToken key={`poi-${si}`} pois={pois || []} onPoiToggle={onPoiToggle} />);
+                segments.push(<PoiToken key={`poi-${si}`} pois={pois || []} encodedLabel={slice} onPoiToggle={onPoiToggle} />);
             } else if (span.type === 'distance') {
                 segments.push(<span key={`dist-${si}`}>{slice}</span>);
             } else {

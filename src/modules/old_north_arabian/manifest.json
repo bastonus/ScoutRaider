@@ -1,0 +1,65 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "old_north_arabian",
+  "name": "Nord-Arabique Ancien",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Écriture des inscriptions rupestres des nomades du désert syro-arabique (safaïtique, hismaïque, taymanitique).",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "semitique",
+    "abjad",
+    "arabe",
+    "moyen-orient",
+    "gravure",
+    "antique"
+  ],
+  "label": "Nord-Arabique Ancien",
+  "shortDesc": "Écritures rupestres du désert d’Arabie (Safaïtique, Thamudéen 𐪀–𐪟)",
+  "category": "crypted_message",
+  "accentColor": "#A16207",
+  "fontClass": "font-noto-old-north-arabian-noto-ona",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 160,
+  "assets": [
+    "fonts/NotoSansOldNorthArabian-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansOldNorthArabian_old_north_arabian_0",
+      "className": "font-noto-old-north-arabian-noto-ona",
+      "css": "font-family: 'SR_NotoSansOldNorthArabian_old_north_arabian_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansOldNorthArabian-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "VIIIe s. av. J.-C.–IVe s. · Désert d’Arabie",
+    "origin": "Nord de l’Arabie & Jordanie",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Écriture des inscriptions rupestres des nomades du désert syro-arabique (safaïtique, hismaïque, taymanitique)."
+  }
+}

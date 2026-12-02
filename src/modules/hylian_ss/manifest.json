@@ -1,0 +1,63 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "hylian_ss",
+  "name": "Hylian (Skyward Sword)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "Fan Font (Sarinilli 2011 — The Legend of Zelda by Nintendo)",
+  "description": "Ancien alphabet hylien de Célesbourg dans The Legend of Zelda: Skyward Sword (cinquième script hylien officiel), avec glyphes vectoriels SVG extraits de SSAncientHylian.ttf et mode police TTF (A–Z).",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "entrypoint": "index.ts",
+  "pedagogy": {
+    "recommended_levels": [
+      "louveteaux",
+      "seconde_classe",
+      "premiere_classe"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Substitution directe des 26 lettres A–Z vers l'alphabet hylien ancien de Skyward Sword, aux tracés fins et calligraphiques à empattements célestes."
+  },
+  "assets": [
+    "fonts/SSAncientHylian.ttf"
+  ],
+  "family": "symbolic",
+  "keywords": [
+    "zelda",
+    "hylian",
+    "hylien",
+    "skyward-sword",
+    "jeu-video",
+    "alphabet-fictif",
+    "ludique",
+    "police",
+    "svg"
+  ],
+  "label": "Hylian (Skyward Sword)",
+  "shortDesc": "Alphabet hylien ancien de Skyward Sword en SVG vectoriel & TTF (A–Z)",
+  "category": "crypted_message",
+  "accentColor": "#0D9488",
+  "fontClass": "font-hylian-ss",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "defaultAnnexeId": "hylian_ss",
+  "order": 84,
+  "fontFaces": [
+    {
+      "family": "SSAncientHylian",
+      "sources": [
+        {
+          "file": "fonts/SSAncientHylian.ttf",
+          "format": "truetype"
+        }
+      ]
+    }
+  ],
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

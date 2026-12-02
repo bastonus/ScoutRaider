@@ -1,0 +1,36 @@
+{
+  "id": "navigation_astronomique_solaire",
+  "name": "Navigation astronomique / solaire",
+  "version": "1.0.0",
+  "category": "ign_map",
+  "family": "cartography",
+  "cipherNature": "algorithmic",
+  "data_capability": "map_path",
+  "render_type": "svg",
+  "svgWordSplittable": false,
+  "pedagogy": {
+    "era": "Astronomie de terrain · Cadran d’ombres & montre",
+    "origin": "Orientation par azimut solaire et règle de l’aiguille des heures",
+    "rules_explanation": "Saisissez une heure (ex. 14:30 ou 09h15). Le module calcule l’azimut du Soleil, la direction de l’ombre portée (+180°) selon le fuseau horaire et l’hémisphère, et trace la rose d’orientation solaire.",
+    "recommended_levels": [
+      "premiere_classe",
+      "raider"
+    ]
+  },
+  "keywords": [
+    "astronomie",
+    "soleil",
+    "cadran",
+    "ombre",
+    "orientation",
+    "topographie"
+  ],
+  "label": "Navigation astronomique / solaire",
+  "shortDesc": "Azimut solaire, direction de l’ombre portée et méthode de la montre à aiguilles",
+  "sampleClear": "14:30",
+  "accentColor": "#D97706",
+  "supportsDecode": true,
+  "order": 84,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all"
+}

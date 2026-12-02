@@ -1,0 +1,65 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "elymaic",
+  "name": "Alphabet Élymaïque",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Alphabet rarissime du royaume antique d’Élymaïde (Khuzestan, sud-ouest de l’Iran), issu de l’araméen.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "semitique",
+    "arameen",
+    "abjad",
+    "perse",
+    "moyen-orient",
+    "antique"
+  ],
+  "label": "Élymaïque",
+  "shortDesc": "Écriture rare du royaume d’Élymaïde en Perse antique (𐿠–𐿶)",
+  "category": "crypted_message",
+  "accentColor": "#BE123C",
+  "fontClass": "font-noto-elymaic-noto-elymaic",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 172,
+  "assets": [
+    "fonts/NotoSansElymaic-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansElymaic_elymaic_0",
+      "className": "font-noto-elymaic-noto-elymaic",
+      "css": "font-family: 'SR_NotoSansElymaic_elymaic_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansElymaic-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "IIe s. av. J.-C.–IIIe s. · Élymaïde (Iran)",
+    "origin": "Inscriptions de Tang-e Sarvak",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Alphabet rarissime du royaume antique d’Élymaïde (Khuzestan, sud-ouest de l’Iran), issu de l’araméen."
+  }
+}

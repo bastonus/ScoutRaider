@@ -1,0 +1,68 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "orkhon",
+  "name": "Runes d'Orkhon (Old Turkic)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "OFL-1.1",
+  "description": "Runes de l'alphabet d'Orkhon / vieux-turc (𐰀–𐱃, Unicode U+10C00) avec police Noto Sans Old Turkic.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "runes",
+    "asie",
+    "gravure",
+    "unicode",
+    "antique",
+    "police"
+  ],
+  "label": "Orkhon (runes turciques)",
+  "shortDesc": "Runes de l'Orkhon Unicode (Noto Sans Old Turkic, A–Z)",
+  "category": "crypted_message",
+  "accentColor": "#334155",
+  "fontClass": "font-orkhon",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "order": 121,
+  "assets": [
+    "fonts/NotoSansOldTurkic-Regular.ttf"
+  ],
+  "fontFaces": [
+    {
+      "family": "NotoSansOldTurkic",
+      "className": "font-orkhon",
+      "css": "font-family: 'NotoSansOldTurkic', sans-serif; font-size: 1.45em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansOldTurkic-Regular.ttf",
+          "format": "truetype"
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "label": "GeocachingInfo",
+      "url": "https://geocachinginfo.nl/orkhon/"
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.7,
+    "rules_explanation": "Substitution bijective des 26 lettres latines A–Z vers les runes historiques d'Orkhon (U+10C00..U+10C48)."
+  },
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

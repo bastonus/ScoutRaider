@@ -1,0 +1,90 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "khitan_small_script",
+  "name": "Petite Écriture Khitan",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Écriture secrète de la dynastie Liao (Xe–XIIe s.) inspirée des caractères chinois mais indéchiffrable par les lettrés Han. Regroupe les 3 polices Noto/Fangsong.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "symbolic",
+  "keywords": [
+    "ecriture",
+    "chinois",
+    "logographique",
+    "imperial",
+    "mongolie",
+    "asie",
+    "police",
+    "historique"
+  ],
+  "label": "Khitan (Serif / Vertical / Rotatif)",
+  "shortDesc": "3 polices impériales Liao regroupées (Serif, Vertical, Rotatif) 𘬀–𘳕",
+  "category": "crypted_message",
+  "accentColor": "#991B1B",
+  "fontClass": "font-noto-khitan-small-script-serif",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 192,
+  "assets": [
+    "fonts/NotoSerifKhitanSmallScript-Regular.otf",
+    "fonts/NotoFangsongKSSVertical-Regular.otf",
+    "fonts/NotoFangsongKSSRotated-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSerifKhitanSmallScript_khitan_small_script_0",
+      "className": "font-noto-khitan-small-script-serif",
+      "css": "font-family: 'SR_NotoSerifKhitanSmallScript_khitan_small_script_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSerifKhitanSmallScript-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "SR_NotoFangsongKSSVertical_khitan_small_script_1",
+      "className": "font-noto-khitan-small-script-vertical",
+      "css": "font-family: 'SR_NotoFangsongKSSVertical_khitan_small_script_1', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoFangsongKSSVertical-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "SR_NotoFangsongKSSRotated_khitan_small_script_2",
+      "className": "font-noto-khitan-small-script-rotated",
+      "css": "font-family: 'SR_NotoFangsongKSSRotated_khitan_small_script_2', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoFangsongKSSRotated-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "925–XIIe s. · Empire Khitan (Liao)",
+    "origin": "Yelü Diela (Dynastie Liao)",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Écriture secrète de la dynastie Liao (Xe–XIIe s.) inspirée des caractères chinois mais indéchiffrable par les lettrés Han. Regroupe les 3 polices Noto/Fangsong."
+  }
+}

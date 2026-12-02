@@ -1,0 +1,65 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "mandaic",
+  "name": "Alphabet Mandéen",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Écriture cursive gnostique et sacrée de Basse-Mésopotamie (Mandaïtes), notant aussi bien voyelles que consonnes.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "semitique",
+    "arameen",
+    "abjad",
+    "mesopotamie",
+    "esoterique",
+    "antique"
+  ],
+  "label": "Mandéen",
+  "shortDesc": "Écriture cursive ésotérique de Mésopotamie (ࡀ–࡟)",
+  "category": "crypted_message",
+  "accentColor": "#0369A1",
+  "fontClass": "font-noto-mandaic-noto-mandaic",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 164,
+  "assets": [
+    "fonts/NotoSansMandaic-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansMandaic_mandaic_0",
+      "className": "font-noto-mandaic-noto-mandaic",
+      "css": "font-family: 'SR_NotoSansMandaic_mandaic_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansMandaic-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "IIe s.–aujourd’hui · Basse-Mésopotamie",
+    "origin": "Tradition mandéenne",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Écriture cursive gnostique et sacrée de Basse-Mésopotamie (Mandaïtes), notant aussi bien voyelles que consonnes."
+  }
+}

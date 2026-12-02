@@ -1,0 +1,40 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "code_horloge",
+  "name": "Horloge (Clock)",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Correspondance horaire (01h..12h AM/PM) avec les lettres de l'alphabet.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphanumeric",
+    "clock",
+    "horloge"
+  ],
+  "family": "numeric",
+  "keywords": [
+    "horloge",
+    "horaires",
+    "cadran",
+    "numerique",
+    "chiffres",
+    "substitution-chiffres",
+    "jeu-de-piste"
+  ],
+  "label": "Horloge (Clock)",
+  "shortDesc": "Correspondance heures 01h–24h et 00h15/00h30 ↔ lettres",
+  "category": "crypted_message",
+  "accentColor": "#0369A1",
+  "supportsDecode": true,
+  "order": 17,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all"
+}

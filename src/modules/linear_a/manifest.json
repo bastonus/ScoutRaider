@@ -1,0 +1,63 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "linear_a",
+  "name": "Linéaire A (Crète minoenne)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Écriture syllabique et idéographique de la civilisation minoenne (Crète, ~1800–1450 av. J.-C.), avec mode syllabique CV et substitution réversible 1:1.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "symbolic",
+  "keywords": [
+    "ecriture",
+    "syllabaire",
+    "mediterranee",
+    "enigme",
+    "antique"
+  ],
+  "label": "Linéaire A (Minoen)",
+  "shortDesc": "Écriture minoenne non déchiffrée de Crète (𐘀–𐝧, Syllabaire & 1:1)",
+  "category": "crypted_message",
+  "accentColor": "#B45309",
+  "fontClass": "font-noto-linear-a-noto-linear-a",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 150,
+  "assets": [
+    "fonts/NotoSansLinearA-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansLinearA_linear_a_0",
+      "className": "font-noto-linear-a-noto-linear-a",
+      "css": "font-family: 'SR_NotoSansLinearA_linear_a_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansLinearA-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "XVIIIe–XVe s. av. J.-C. · Crète minoenne",
+    "origin": "Palais minoens (Cnossos, Phaistos, Hagia Triada)",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.9,
+    "rules_explanation": "Écriture syllabique et idéographique de la civilisation minoenne (Crète, ~1800–1450 av. J.-C.), avec mode syllabique CV et substitution réversible 1:1."
+  }
+}

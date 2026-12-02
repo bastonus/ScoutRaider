@@ -11,11 +11,13 @@ import { createPortal } from 'react-dom';
 import {
     MoreVertical, Edit2, Trash2, Copy, MoveUp, MoveDown,
     Lock, Unlock, Eye, EyeOff, Palette, MapPin, Check,
-    Waves, Key, Grid, Hash, Flag, RotateCcw, Minus, Type, Layers, Code2
+    Waves, Key, Grid, Hash, Flag, RotateCcw, Minus, Type, Layers, Code2, ChevronRight
 } from 'lucide-react';
 import { ModuleManagementService } from '../../logic/ModuleManagementService';
 import { themeManager } from '../../logic/ThemeManager';
 import { useApp } from '../../AppContext';
+import { CipherPickerSubmenu } from '../ui/ContextMenuLibrary';
+import type { ImplementedModuleId } from '../../logic/ModuleEngine';
 import type { ModuleId, NavLanguage } from '../../logic/types';
 
 export interface UnifiedContextMenuProps {
@@ -557,68 +559,45 @@ export default function UnifiedContextMenu({
                             </div>
                         )}
 
-                        {/* 2. CHIFFREMENT MIS EN AVANT (codes standards + codes avancés) */}
+                        {/* 2. CHIFFREMENT & CODES (même sélecteur unifié que les blocs normaux) */}
                         {(blockType === 'code' || blockType === 'computed') && (
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', padding: '4px', borderRadius: '8px', background: 'rgba(59, 130, 246, 0.06)', border: '1px solid rgba(59, 130, 246, 0.16)' }}>
-                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                                    <div style={{ ...sectionLabelStyle, color: 'var(--accent-hover)' }}>Chiffrement & Codes</div>
-                                    {advancedCiphers.length > 0 && (
-                                        <button
-                                            type="button"
-                                            onClick={() => setShowAdvancedCodes(v => !v)}
-                                            style={{ background: 'transparent', border: 'none', color: 'var(--text-dim)', fontSize: '11px', cursor: 'pointer', padding: '0 2px' }}
-                                        >
-                                            {showAdvancedCodes ? 'Masquer avancés' : `+ ${advancedCiphers.length} avancés`}
-                                        </button>
-                                    )}
-                                </div>
-                                <div style={{
-                                    display: 'grid',
-                                    gridTemplateColumns: 'repeat(4, 1fr)',
-                                    gap: '3px',
-                                }}>
-                                    {(showAdvancedCodes ? dynamicCiphers : standardCiphers).map(c => {
-                                        const isCurrent = c.id === currentCipher;
-                                        return (
-                                            <button
-                                                key={c.id}
-                                                role="menuitem"
-                                                type="button"
-                                                onClick={() => {
-                                                    onChangeCipher?.(c.id);
-                                                    handleClose();
-                                                }}
-                                                title={`Chiffrement ${c.fullName}`}
-                                                style={{
-                                                    display: 'flex',
-                                                    flexDirection: 'column',
-                                                    alignItems: 'center',
-                                                    justifyContent: 'center',
-                                                    padding: '5px 2px',
-                                                    borderRadius: '6px',
-                                                    border: isCurrent ? `1.5px solid ${c.color}` : '1px solid var(--border-subtle)',
-                                                    background: isCurrent ? `${c.color}20` : 'transparent',
-                                                    color: isCurrent ? c.color : 'var(--text-primary)',
-                                                    cursor: 'pointer',
-                                                    fontSize: '10.5px',
-                                                    fontWeight: isCurrent ? 700 : 500,
-                                                    transition: 'all 80ms ease',
-                                                }}
-                                                onMouseEnter={e => {
-                                                    if (!isCurrent) e.currentTarget.style.background = 'var(--bg-hover)';
-                                                }}
-                                                onMouseLeave={e => {
-                                                    if (!isCurrent) e.currentTarget.style.background = 'transparent';
-                                                }}
-                                            >
-                                                <Code2 size={12} color={c.color} strokeWidth={2.4} />
-                                                <span style={{ marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '58px' }}>
-                                                    {c.label}
-                                                </span>
-                                            </button>
-                                        );
-                                    })}
-                                </div>
+                            <div style={{ position: 'relative' }}>
+                                <button
+                                    role="menuitem"
+                                    type="button"
+                                    onClick={() => setShowAdvancedCodes(v => !v)}
+                                    style={{
+                                        width: '100%',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'space-between',
+                                        gap: '8px',
+                                        padding: '7px 10px',
+                                        borderRadius: '7px',
+                                        border: '1px solid rgba(59, 130, 246, 0.22)',
+                                        background: 'rgba(59, 130, 246, 0.08)',
+                                        color: 'var(--accent-hover)',
+                                        fontSize: '12px',
+                                        fontWeight: 600,
+                                        cursor: 'pointer',
+                                    }}
+                                >
+                                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '7px' }}>
+                                        <Code2 size={14} />
+                                        <span>Chiffrement & Codes</span>
+                                    </span>
+                                    <ChevronRight size={13} />
+                                </button>
+                                {showAdvancedCodes && (
+                                    <CipherPickerSubmenu
+                                        placement="side"
+                                        currentCipher={currentCipher as ImplementedModuleId}
+                                        onSelectCipher={(cId) => {
+                                            onChangeCipher?.(cId as ModuleId);
+                                            handleClose();
+                                        }}
+                                    />
+                                )}
                             </div>
                         )}
 

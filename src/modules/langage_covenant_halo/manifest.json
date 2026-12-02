@@ -1,0 +1,85 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "langage_covenant_halo",
+  "name": "Écritures Sci-Fi (Forerunner / Covenant / Avali)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "Freeware / Fan Sci-Fi Fonts",
+  "description": "Pack d'écritures futuristes et extraterrestres (Forerunner V2 de Halo, Calligraphic Avali Scratch et LAL Proto Light) couvrant A–Z et 0–9.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "symbolic",
+  "keywords": [
+    "halo",
+    "covenant",
+    "sci-fi",
+    "jeu-video",
+    "alphabet-fictif",
+    "police"
+  ],
+  "label": "Langage Covenant & Forerunner",
+  "shortDesc": "Écritures Sci-Fi A–Z & 0–9 (3 polices : Forerunner V2, Avali, LAL Proto)",
+  "category": "crypted_message",
+  "accentColor": "#0284C7",
+  "fontClass": "font-covenant-forerunner",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "annexeIncludeDigits": true,
+  "order": 137,
+  "assets": [
+    "fonts/ForerunnerV2.ttf",
+    "fonts/CalligraphicAvaliScratch.ttf",
+    "fonts/LALProtoLight.ttf"
+  ],
+  "fontFaces": [
+    {
+      "family": "ForerunnerV2",
+      "className": "font-covenant-forerunner",
+      "css": "font-family: 'ForerunnerV2', sans-serif; font-size: 1.45em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/ForerunnerV2.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "CalligraphicAvaliScratch",
+      "className": "font-covenant-avali",
+      "css": "font-family: 'CalligraphicAvaliScratch', sans-serif; font-size: 1.45em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/CalligraphicAvaliScratch.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "LALProtoLight",
+      "className": "font-covenant-lal",
+      "css": "font-family: 'LALProtoLight', sans-serif; font-size: 1.45em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/LALProtoLight.ttf",
+          "format": "truetype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "louveteaux",
+      "seconde_classe"
+    ],
+    "difficulty_weight": 1.4,
+    "rules_explanation": "Substitution directe A–Z et 0–9 vers l'alphabet extraterrestre ou cybernétique sélectionné."
+  }
+}

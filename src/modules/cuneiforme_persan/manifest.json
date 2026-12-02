@@ -1,0 +1,75 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "cuneiforme_persan",
+  "name": "Cunéiforme Persan (Behistun)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "Freeware / Behistun Font",
+  "description": "Écriture cunéiforme inspirée de l'inscription royale trilingue de Behistun (Perse achéménide, Darius Ier).",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "cuneiforme",
+    "perse",
+    "mesopotamie",
+    "gravure",
+    "antique",
+    "police"
+  ],
+  "label": "Cunéiforme Persan (Behistun)",
+  "shortDesc": "Clous cunéiformes achéménides A–Z & 0–9 (Behistun & Noto Sans Old Persian Unicode)",
+  "category": "crypted_message",
+  "accentColor": "#B45309",
+  "fontClass": "font-cuneiforme-behistun",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "annexeIncludeDigits": true,
+  "order": 131,
+  "assets": [
+    "fonts/Behistun.otf",
+    "fonts/NotoSansOldPersian-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "Behistun",
+      "className": "font-cuneiforme-behistun",
+      "css": "font-family: 'Behistun', sans-serif; font-size: 1.45em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/Behistun.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "NotoSansOldPersian",
+      "className": "font-cuneiforme-noto-persian",
+      "css": "font-family: 'NotoSansOldPersian', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansOldPersian-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "louveteaux",
+      "seconde_classe",
+      "premiere_classe"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Chaque lettre A–Z et chiffre 0–9 est représenté par une combinaison de clous verticaux, horizontaux et obliques."
+  }
+}

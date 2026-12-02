@@ -1,0 +1,51 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "kleuren_rgb",
+  "name": "Couleurs RGB (Cube 3×3×3)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Codage des lettres A–Z en 26 couleurs du cube RGB {0, 128, 255}³ avec pastilles SVG et valeurs hexadécimales ou (R,G,B).",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "svgWordSplittable": true,
+  "entrypoint": "index.ts",
+  "family": "symbolic",
+  "keywords": [
+    "rgb",
+    "couleurs",
+    "chromatique",
+    "hexadecimal",
+    "visuel",
+    "symbolique",
+    "svg"
+  ],
+  "label": "Couleurs RGB (Kleuren RGB)",
+  "shortDesc": "26 couleurs RGB {0, 128, 255} en pastilles SVG ou codes hex",
+  "category": "crypted_message",
+  "accentColor": "#E11D48",
+  "supportsDecode": true,
+  "order": 126,
+  "links": [
+    {
+      "label": "GeocachingInfo",
+      "url": "https://geocachinginfo.nl/kleuren-rgb/"
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "louveteaux",
+      "seconde_classe",
+      "premiere_classe"
+    ],
+    "difficulty_weight": 1.5,
+    "rules_explanation": "Les composantes Rouge, Vert, Bleu prennent chacune 3 niveaux (0, 128, 255). En excluant le noir (0,0,0), les 26 combinaisons restantes codent A à Z jusqu'au blanc (255,255,255)."
+  },
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

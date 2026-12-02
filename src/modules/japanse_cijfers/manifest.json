@@ -1,0 +1,49 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "japanse_cijfers",
+  "name": "Chiffres japonais (Kanji)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Numération japonaise en kanji (〇一二三四五六七八九十百千万) : notation positionnelle standard ou chiffre par chiffre.",
+  "data_capability": "numeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "numeric",
+  "keywords": [
+    "japonais",
+    "kanji",
+    "numeration",
+    "chiffres",
+    "base-10",
+    "asie"
+  ],
+  "label": "Chiffres japonais (Kanji)",
+  "shortDesc": "Numération japonaise en kanji (〇–九, 十, 百, 千, 万) et décodage complet",
+  "category": "crypted_message",
+  "accentColor": "#BE123C",
+  "supportsDecode": true,
+  "order": 129,
+  "links": [
+    {
+      "label": "GeocachingInfo",
+      "url": "https://geocachinginfo.nl/japanse-cijfers/"
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Les chiffres japonais utilisent 〇 à 九 (0–9) et les multiplicateurs 十 (10), 百 (100), 千 (1000) et 万 (10 000). Exemple : 1984 = 千九百八十四."
+  },
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

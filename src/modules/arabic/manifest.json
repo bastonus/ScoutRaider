@@ -1,0 +1,102 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "arabic",
+  "name": "Calligraphies Arabes (Kufi / Naskh / Nastaliq)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Regroupe les grandes familles calligraphiques arabes de Monotype/Noto : Koufique géométrique (architecture et monnaies), Naskh manuscrit, Sans moderne et Nastaliq persan-ourdou.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "semitique",
+    "abjad",
+    "arabe",
+    "calligraphie",
+    "moyen-orient",
+    "police"
+  ],
+  "label": "Calligraphies Arabes",
+  "shortDesc": "4 styles regroupés (Kufi géométrique, Naskh, Sans, Nastaliq Urdu) + chiffres ا–ي / ٠–٩",
+  "category": "crypted_message",
+  "accentColor": "#047857",
+  "fontClass": "font-noto-arabic-kufi",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "annexeIncludeDigits": true,
+  "sampleClear": "SCOUT RAIDER",
+  "order": 167,
+  "assets": [
+    "fonts/NotoKufiArabic-Regular.otf",
+    "fonts/NotoNaskhArabic-Regular.otf",
+    "fonts/NotoSansArabic-Regular.otf",
+    "fonts/NotoNastaliqUrdu-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoKufiArabic_arabic_0",
+      "className": "font-noto-arabic-kufi",
+      "css": "font-family: 'SR_NotoKufiArabic_arabic_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoKufiArabic-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "SR_NotoNaskhArabic_arabic_1",
+      "className": "font-noto-arabic-naskh",
+      "css": "font-family: 'SR_NotoNaskhArabic_arabic_1', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoNaskhArabic-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "SR_NotoSansArabic_arabic_2",
+      "className": "font-noto-arabic-sans",
+      "css": "font-family: 'SR_NotoSansArabic_arabic_2', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansArabic-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "SR_NotoNastaliqUrdu_arabic_3",
+      "className": "font-noto-arabic-nastaliq",
+      "css": "font-family: 'SR_NotoNastaliqUrdu_arabic_3', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoNastaliqUrdu-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "VIIe s.–aujourd’hui · Monde arabo-persan",
+    "origin": "Koufa, Bagdad & Ispahan",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Regroupe les grandes familles calligraphiques arabes de Monotype/Noto : Koufique géométrique (architecture et monnaies), Naskh manuscrit, Sans moderne et Nastaliq persan-ourdou."
+  }
+}

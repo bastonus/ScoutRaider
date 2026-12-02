@@ -35,6 +35,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
     printToPdf: (html, outputPath) =>
         ipcRenderer.invoke('print-to-pdf', html, outputPath),
 
+    captureHtmlToPng: (html, outputPath, widthPx, heightPx, scale) =>
+        ipcRenderer.invoke('capture-html-to-png', html, outputPath, widthPx, heightPx, scale),
+
     // ─── Raw file I/O ─────────────────────────────────────────────────
     readFile: (path) =>
         ipcRenderer.invoke('read-file', path),

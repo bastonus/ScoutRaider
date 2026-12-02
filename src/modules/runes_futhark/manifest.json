@@ -1,0 +1,73 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "runes_futhark",
+  "name": "Runes (Elder Futhark)",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Alphabet runique germanique Elder Futhark en Unicode (ᚠ–ᛟ).",
+  "data_capability": "symbolic_visual",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "symbolic",
+  "keywords": [
+    "runes",
+    "nordique",
+    "gravure",
+    "esoterique",
+    "unicode",
+    "alphabet",
+    "antique",
+    "symbolique"
+  ],
+  "label": "Runes (Elder Futhark)",
+  "shortDesc": "Alphabet runique Unicode (ᚠ–ᛟ) : Elder Futhark 24 runes ou 1:1",
+  "category": "crypted_message",
+  "accentColor": "#B45309",
+  "fontClass": "font-runes",
+  "supportsDecode": true,
+  "order": 35,
+  "assets": [
+    "fonts/BabelStoneRunic.ttf",
+    "fonts/NotoSansRunic-Regular.ttf",
+    "fonts/RunicAlt.ttf"
+  ],
+  "fontFaces": [
+    {
+      "family": "Noto Sans Runic",
+      "sources": [
+        {
+          "file": "fonts/NotoSansRunic-Regular.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "BabelStone Runic",
+      "sources": [
+        {
+          "file": "fonts/BabelStoneRunic.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "RunicAlt",
+      "className": "font-runes-alt",
+      "css": "font-family: 'RunicAlt', sans-serif; font-size: 1.5em; letter-spacing: 0.05em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/RunicAlt.ttf",
+          "format": "truetype"
+        }
+      ]
+    }
+  ],
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

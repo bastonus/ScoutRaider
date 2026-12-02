@@ -1,0 +1,56 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "code_barres_code_39",
+  "name": "Code-barres Code 39",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Code-barres industriel alphanumérique Code 39 (ISO/IEC 16388) prenant en charge A–Z, 0–9 et symboles (- . $ / + %), avec rendu SVG scannable.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "svgWordSplittable": true,
+  "entrypoint": "index.ts",
+  "family": "encoding",
+  "keywords": [
+    "code-barres",
+    "code-39",
+    "barres",
+    "iso-16388",
+    "optique",
+    "encodage",
+    "svg"
+  ],
+  "label": "Code-barres Code 39",
+  "shortDesc": "Code-barres standard Code 39 (A–Z, 0–9, *…*) en SVG scannable",
+  "category": "crypted_message",
+  "accentColor": "#18181B",
+  "supportsDecode": true,
+  "annexeIncludeDigits": true,
+  "order": 138,
+  "links": [
+    {
+      "label": "GeocachingInfo",
+      "url": "https://geocachinginfo.nl/barcode-39/"
+    },
+    {
+      "label": "dCode",
+      "url": "https://www.dcode.fr/code-barres-code-39"
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.5,
+    "rules_explanation": "Chaque caractère Code 39 est encodé par 5 barres et 4 espaces (9 éléments dont 3 larges et 6 étroits). Un astérisque * sert de délimiteur de début et de fin."
+  },
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

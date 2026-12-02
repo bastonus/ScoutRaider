@@ -1,0 +1,45 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "clavier_jis_mikaka",
+  "name": "Clavier JIS (みかか Mikaka)",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Conversion romaji ↔ kana via touches d’un clavier japonais JIS.",
+  "data_capability": "alphanumeric",
+  "cipherNature": "algorithmic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphanumeric",
+    "algorithmic",
+    "encoding"
+  ],
+  "family": "encoding",
+  "keywords": [
+    "clavier",
+    "japonais",
+    "kana",
+    "jis",
+    "informatique"
+  ],
+  "label": "Clavier JIS (みかか Mikaka)",
+  "shortDesc": "Conversion romaji ↔ kana via touches d’un clavier japonais JIS",
+  "category": "crypted_message",
+  "accentColor": "#0F766E",
+  "supportsDecode": true,
+  "order": 276,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all",
+  "links": [
+    {
+      "label": "Outil · dCode",
+      "url": "https://www.dcode.fr/clavier-jis-mikaka"
+    }
+  ]
+}

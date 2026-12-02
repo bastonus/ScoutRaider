@@ -1,0 +1,66 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "meetei_mayek",
+  "name": "Meetei Mayek (Manipur)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Alphabet royal du Manipur associé aux parties du corps (ꯀ–꯹) & chiffres. Inclut mode réversible 1:1 et transcription phonétique avec chiffres natifs.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "brahmique",
+    "abugida",
+    "inde",
+    "asie",
+    "unicode",
+    "historique"
+  ],
+  "label": "Meetei Mayek",
+  "shortDesc": "Alphabet royal du Manipur associé aux parties du corps (ꯀ–꯹) & chiffres",
+  "category": "crypted_message",
+  "accentColor": "#7C3AED",
+  "fontClass": "font-noto-meetei-mayek-default",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "annexeIncludeDigits": true,
+  "sampleClear": "SCOUT RAIDER",
+  "order": 242,
+  "assets": [
+    "fonts/NotoSansMeeteiMayek-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansMeeteiMayek_meetei_mayek_0",
+      "className": "font-noto-meetei-mayek-default",
+      "css": "font-family: 'SR_NotoSansMeeteiMayek_meetei_mayek_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansMeeteiMayek-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "XIe s.–aujourd’hui · Manipur",
+    "origin": "Manipur",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Alphabet royal du Manipur associé aux parties du corps (ꯀ–꯹) & chiffres. Inclut mode réversible 1:1 et transcription phonétique avec chiffres natifs."
+  }
+}

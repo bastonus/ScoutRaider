@@ -1,0 +1,54 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "numeration_dni",
+  "name": "Numération D'ni (Myst — Base 25)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Système numéral en base 25 issu de l'univers Myst / Riven : chaque chiffre 0–24 combine des traits d'unités (1–4) et de quines pivotées à 90° (5–20).",
+  "data_capability": "numeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "svgWordSplittable": true,
+  "entrypoint": "index.ts",
+  "family": "numeric",
+  "keywords": [
+    "dni",
+    "myst",
+    "base-25",
+    "numeration",
+    "alphabet-fictif",
+    "jeu-video",
+    "svg"
+  ],
+  "label": "Numération D'ni (Myst Base 25)",
+  "shortDesc": "Chiffres géométriques D'ni en base 25 (0–24 par combinaison 5×5) en SVG",
+  "category": "crypted_message",
+  "accentColor": "#4338CA",
+  "supportsDecode": true,
+  "order": 143,
+  "links": [
+    {
+      "label": "GeocachingInfo",
+      "url": "https://geocachinginfo.nl/dni-cijfers/"
+    },
+    {
+      "label": "dCode",
+      "url": "https://www.dcode.fr/numeration-dni"
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.8,
+    "rules_explanation": "La numération D'ni fonctionne en base 25. Dans chaque carré, les unités (1 à 4) sont dessinées verticalement/horizontalement et les multiples de 5 (5, 10, 15, 20) utilisent les mêmes formes pivotées de 90°."
+  },
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

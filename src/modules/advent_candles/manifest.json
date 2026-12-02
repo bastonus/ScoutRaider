@@ -1,0 +1,66 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "advent_candles",
+  "name": "Advent Candles",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "Custom",
+  "description": "Chiffre symbolique Advent Candles représentant lettres A–Z et chiffres 0–9 par combinaisons de bougies.",
+  "data_capability": "symbolic_visual",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "symbolic",
+  "keywords": [
+    "bougies",
+    "advent",
+    "symbolique",
+    "police",
+    "ludique"
+  ],
+  "label": "Advent Candles (Bougies)",
+  "shortDesc": "Police symbolique Advent Candles (A–Z et 0–9 en bougies allumées)",
+  "category": "crypted_message",
+  "accentColor": "#B45309",
+  "fontClass": "font-advent-candles",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeIncludeDigits": true,
+  "order": 111,
+  "assets": [
+    "fonts/AdventCandles.woff2"
+  ],
+  "fontFaces": [
+    {
+      "family": "AdventCandles",
+      "className": "font-advent-candles",
+      "css": "font-family: 'AdventCandles', monospace; font-size: 1.65em; line-height: 1.4;",
+      "sources": [
+        {
+          "file": "fonts/AdventCandles.woff2",
+          "format": "woff2"
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "label": "GeocachingInfo",
+      "url": "https://geocachinginfo.nl/advent-candles/"
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "louveteaux",
+      "seconde_classe"
+    ],
+    "difficulty_weight": 1.3,
+    "rules_explanation": "Chaque lettre (A–Z) et chiffre (0–9) est représenté par une rangée spécifique de bougies allumées ou éteintes."
+  },
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "systeme_majeur",
+  "name": "Système Majeur",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Mnémonique associant les chiffres 0–9 aux sons consonantiques (0=S/Z, 1=T/D, 2=N, 3=M, 4=R, 5=L, 6=J/CH, 7=K/G, 8=F/V, 9=P/B).",
+  "data_capability": "numeric",
+  "supported_inputs": [
+    "numeric_string",
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "numeric",
+    "major-system",
+    "mnemonic"
+  ],
+  "family": "numeric",
+  "keywords": [
+    "systeme-majeur",
+    "mnemotechnie",
+    "phonetique",
+    "consonnes",
+    "numerique",
+    "chiffres",
+    "francais"
+  ],
+  "label": "Système Majeur",
+  "shortDesc": "Phonétique française des consonnes ↔ chiffres 0–9 (ch, ph, gn, c/g doux)",
+  "category": "crypted_message",
+  "accentColor": "#B45309",
+  "supportsDecode": true,
+  "order": 25,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

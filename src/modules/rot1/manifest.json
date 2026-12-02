@@ -1,0 +1,48 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "chiffre_rot1",
+  "name": "ROT1",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Décalage fixe d’un rang vers l’avant (A→B, B→C, …, Z→A).",
+  "data_capability": "alphabetic",
+  "cipherNature": "algorithmic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphabetic",
+    "algorithmic",
+    "classic"
+  ],
+  "family": "substitution",
+  "keywords": [
+    "rot1",
+    "cesar",
+    "decalage",
+    "decalage-alphabetique",
+    "decalage-fixe",
+    "substitution",
+    "monoalphabetique",
+    "reversible"
+  ],
+  "label": "ROT1",
+  "shortDesc": "Décalage fixe d’un rang vers l’avant (A→B, B→C, …, Z→A)",
+  "category": "crypted_message",
+  "accentColor": "#1E40AF",
+  "supportsDecode": true,
+  "order": 235,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all",
+  "links": [
+    {
+      "label": "Outil · dCode",
+      "url": "https://www.dcode.fr/chiffre-rot1"
+    }
+  ]
+}

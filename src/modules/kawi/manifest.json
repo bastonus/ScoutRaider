@@ -1,0 +1,66 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "kawi",
+  "name": "Kawi (Vieux-Javanais antique)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Écriture des inscriptions anciennes d’Indonésie et Angkor (𑼀–𑽙) & chiffres. Inclut mode réversible 1:1 et transcription phonétique avec chiffres natifs.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "brahmique",
+    "abugida",
+    "indonesie",
+    "asie-sud-est",
+    "antique",
+    "historique"
+  ],
+  "label": "Kawi",
+  "shortDesc": "Écriture des inscriptions anciennes d’Indonésie et Angkor (𑼀–𑽙) & chiffres",
+  "category": "crypted_message",
+  "accentColor": "#92400E",
+  "fontClass": "font-noto-kawi-default",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "annexeIncludeDigits": true,
+  "sampleClear": "SCOUT RAIDER",
+  "order": 223,
+  "assets": [
+    "fonts/NotoSansKawi-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansKawi_kawi_0",
+      "className": "font-noto-kawi-default",
+      "css": "font-family: 'SR_NotoSansKawi_kawi_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansKawi-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "VIIIe–XVIe s. · Java & Insulinde",
+    "origin": "Java & Insulinde",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Écriture des inscriptions anciennes d’Indonésie et Angkor (𑼀–𑽙) & chiffres. Inclut mode réversible 1:1 et transcription phonétique avec chiffres natifs."
+  }
+}

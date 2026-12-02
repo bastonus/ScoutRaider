@@ -1,0 +1,82 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "cistercien",
+  "name": "Numération Cistercienne (FRBCistercian)",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider & Fredrick R. Brennan (FRBCistercian OFL)",
+  "license": "OFL-1.1 / MIT",
+  "description": "Encodage des nombres de 0 à 9999 en chiffres cisterciens médiévaux via la police OpenType FRBCistercian (PUA U+100002..U+100026) et rendu vectoriel SVG.",
+  "data_capability": "numeric",
+  "supported_inputs": [
+    "numeric_string",
+    "integer_0_9999"
+  ],
+  "render_type": "svg",
+  "entrypoint": "index.ts",
+  "pedagogy": {
+    "recommended_levels": [
+      "premiere_classe",
+      "raider"
+    ],
+    "difficulty_weight": 3,
+    "rules_explanation": "Chaque glyphe encode jusqu'à 4 chiffres autour d'une hampe verticale : unités en haut à droite, dizaines en haut à gauche, centaines en bas à droite, milliers en bas à gauche."
+  },
+  "constraints": {
+    "min_distance_m": 0,
+    "max_distance_m": null,
+    "max_azimuts": 2,
+    "max_proportion": 0.25,
+    "allow_consecutive": false
+  },
+  "assets": [
+    "fonts/FRBCistercian.otf",
+    "fonts/FRBCistercian.woff2"
+  ],
+  "tags": [
+    "numeric",
+    "cistercian",
+    "frbcistercian",
+    "medieval",
+    "svg",
+    "font"
+  ],
+  "family": "numeric",
+  "keywords": [
+    "cistercien",
+    "numeration",
+    "monastique",
+    "glyphique",
+    "medieval",
+    "nombres",
+    "historique",
+    "svg"
+  ],
+  "label": "Numération Cistercienne",
+  "shortDesc": "Chiffres cisterciens 0–9999 (police FRBCistercian + SVG)",
+  "category": "crypted_message",
+  "accentColor": "#3F3F46",
+  "fontClass": "font-cistercien",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "defaultAnnexeId": "guide_cistercien",
+  "order": 33,
+  "fontFaces": [
+    {
+      "family": "FRBCistercian",
+      "sources": [
+        {
+          "file": "fonts/FRBCistercian.woff2",
+          "format": "woff2"
+        },
+        {
+          "file": "fonts/FRBCistercian.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

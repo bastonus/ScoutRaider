@@ -9,12 +9,18 @@
   "license": "MIT",
   "description": "Générateur et éditeur WYSIWYG de schémas d'azimuts (piste Gilwell) avec pagination multi-colonnes, connecteurs de lecture, export vectoriel SVG et matriciel PNG haute résolution.",
   "data_capability": "map_path",
-  "supported_inputs": ["poly_segments", "azimut_distance_list"],
+  "supported_inputs": [
+    "poly_segments",
+    "azimut_distance_list"
+  ],
   "render_type": "svg",
   "entrypoint": "index.ts",
   "ui_component": "components/GilwellSheet.tsx",
   "pedagogy": {
-    "recommended_levels": ["premiere_classe", "raider"],
+    "recommended_levels": [
+      "premiere_classe",
+      "raider"
+    ],
     "difficulty_weight": 4.5,
     "rules_explanation": "Épreuve d'orientation de précision : la patrouille doit reporter les azimuts et métrages sur le terrain ou sur table sans boussole erratique."
   },
@@ -32,5 +38,23 @@
     "wysiwyg",
     "gilwell",
     "map_path"
-  ]
+  ],
+  "family": "cartography",
+  "keywords": [
+    "gilwell",
+    "topographie",
+    "carte",
+    "terrain",
+    "orientation",
+    "azimut",
+    "scout-classique",
+    "svg"
+  ],
+  "label": "Croquis Gilwell",
+  "shortDesc": "Ruban d’azimuts & distances vectoriel (SVG)",
+  "category": "graphic",
+  "accentColor": "#047857",
+  "defaultAnnexeId": "guide_gilwell",
+  "order": 53,
+  "annexeVisibility": "none"
 }

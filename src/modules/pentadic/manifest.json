@@ -1,0 +1,51 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "pentadic",
+  "name": "Chiffres pentadiques (Bâtons runiques)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Numération médiévale scandinave en bâtons pentadiques (chiffres à encoches horizontales 1–4 et crochet quinaire 5) dessinés en vectoriel SVG.",
+  "data_capability": "numeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "svgWordSplittable": true,
+  "entrypoint": "index.ts",
+  "family": "numeric",
+  "keywords": [
+    "pentadic",
+    "runes",
+    "scandinave",
+    "calendrier",
+    "numeration",
+    "medieval",
+    "svg"
+  ],
+  "label": "Chiffres pentadiques (Pentadic)",
+  "shortDesc": "Numération pentadique scandinave à encoches (base 5/10/20) en SVG",
+  "category": "crypted_message",
+  "accentColor": "#334155",
+  "supportsDecode": true,
+  "order": 144,
+  "links": [
+    {
+      "label": "GeocachingInfo",
+      "url": "https://geocachinginfo.nl/pentadic/"
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.5,
+    "rules_explanation": "Sur une hampe verticale, chaque encoche droite vaut 1, une boucle/crochet à droite vaut 5, et une barre transversale vaut 10."
+  },
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

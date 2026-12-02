@@ -3,6 +3,7 @@
  * Consolidates manifests, constraints, and metadata from legacy config files.
  */
 import type { ModuleId, ModuleManifest, ModuleCategory, CategoryConstraints, PolySegment, PresetOverrides } from './types';
+import { MODULE_INFO_MAP, getDiscoveredManifest } from './ModuleEngine';
 
 // ─── Per-module manifests (from legacy/modules/*/manifest.json) ───────────────
 
@@ -84,11 +85,31 @@ export const ALL_MODULE_IDS: ModuleId[] = [
 export class ModuleRegistry {
 
     static getManifest(moduleId: ModuleId): ModuleManifest {
-        return MODULE_MANIFESTS[moduleId];
+        if (MODULE_MANIFESTS[moduleId]) return MODULE_MANIFESTS[moduleId];
+        const discovered = getDiscoveredManifest(moduleId);
+        if (discovered) {
+            return {
+                category: (discovered.category || 'crypted_message') as ModuleCategory,
+                type: discovered.render_type === 'svg' || discovered.render_type === 'map' ? 'visual' : 'written',
+                description: String(discovered.description || discovered.shortDesc || ''),
+                rules_explanation: discovered.rules_explanation ? String(discovered.rules_explanation) : undefined,
+            };
+        }
+        return MODULE_MANIFESTS.texte_clair;
     }
 
     static getMeta(moduleId: ModuleId) {
-        return MODULE_META[moduleId];
+        if (MODULE_META[moduleId]) return MODULE_META[moduleId];
+        const info = MODULE_INFO_MAP[moduleId];
+        if (info) {
+            return {
+                label: info.label,
+                color: info.accentColor || '#2563EB',
+                defaultAnnexes: info.defaultAnnexeId ? [info.defaultAnnexeId] : [],
+                description: info.shortDesc,
+            };
+        }
+        return undefined as any;
     }
 
     static getCategory(moduleId: ModuleId): ModuleCategory {

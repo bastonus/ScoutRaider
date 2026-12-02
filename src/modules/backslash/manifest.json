@@ -1,0 +1,51 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "backslash_cipher",
+  "name": "Backslash (| / \\)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Chiffre ternaire composé uniquement de barres droites (|), obliques droites (/) et obliques gauches (\\), avec rendu vectoriel SVG.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "svgWordSplittable": true,
+  "entrypoint": "index.ts",
+  "family": "symbolic",
+  "keywords": [
+    "backslash",
+    "slash",
+    "ternaire",
+    "traits",
+    "barres",
+    "scout-classique",
+    "symbolique",
+    "svg"
+  ],
+  "label": "Backslash (| / \\)",
+  "shortDesc": "Trigrammes de traits verticaux et obliques (SVG & texte | / \\)",
+  "category": "crypted_message",
+  "accentColor": "#475569",
+  "supportsDecode": true,
+  "order": 124,
+  "links": [
+    {
+      "label": "GeocachingInfo",
+      "url": "https://geocachinginfo.nl/backslash-code/"
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe"
+    ],
+    "difficulty_weight": 1.5,
+    "rules_explanation": "Chaque lettre A–Z est encodée par un trio de barres parmi { | , / , \\ } en base 3 (A = |||, B = ||/, C = ||\\, …, Z = \\\\/)."
+  },
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

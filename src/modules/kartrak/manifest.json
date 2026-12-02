@@ -1,0 +1,51 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "kartrak",
+  "name": "KarTrak (Bandes ferroviaires)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Système ferroviaire KarTrak ACI à bandes colorées (Rouge, Bleu, Blanc, Noir) encodant des nombres sous forme de plaques optiques.",
+  "data_capability": "numeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "svg",
+  "svgWordSplittable": true,
+  "entrypoint": "index.ts",
+  "family": "numeric",
+  "keywords": [
+    "kartrak",
+    "ferroviaire",
+    "code-barres",
+    "couleurs",
+    "chromatique",
+    "chiffres",
+    "svg"
+  ],
+  "label": "KarTrak (Ferroviaire)",
+  "shortDesc": "Bandes bicolores KarTrak ACI (0–9 en Rouge/Bleu/Blanc/Noir, SVG & texte)",
+  "category": "crypted_message",
+  "accentColor": "#1E40AF",
+  "supportsDecode": true,
+  "order": 133,
+  "links": [
+    {
+      "label": "GeocachingInfo",
+      "url": "https://geocachinginfo.nl/kartrak/"
+    }
+  ],
+  "pedagogy": {
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Chaque chiffre 0–9 est formé d'une paire de demi-bandes colorées {Rouge, Bleu, Blanc, Noir} lues de haut en bas sur une plaque noire ferroviaire."
+  },
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

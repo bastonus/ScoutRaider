@@ -1,0 +1,64 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "shavian",
+  "name": "Alphabet Shavien (George Bernard Shaw)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Créé en 1958 par Kingsley Read suite au testament de George Bernard Shaw pour remplacer l’alphabet latin par des signes sténographiques purs sans ressemblance latine.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "alphabet",
+    "phonetique",
+    "stenographie",
+    "alphabet-invente",
+    "historique"
+  ],
+  "label": "Alphabet Shavien",
+  "shortDesc": "Alphabet phonétique géométrique commandité par G.B. Shaw (𐑐–𐑿)",
+  "category": "crypted_message",
+  "accentColor": "#4F46E5",
+  "fontClass": "font-noto-shavian-noto-shavian",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 189,
+  "assets": [
+    "fonts/NotoSansShavian-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansShavian_shavian_0",
+      "className": "font-noto-shavian-noto-shavian",
+      "css": "font-family: 'SR_NotoSansShavian_shavian_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansShavian-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "1958 · Concours de G.B. Shaw",
+    "origin": "Kingsley Read & George Bernard Shaw",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Créé en 1958 par Kingsley Read suite au testament de George Bernard Shaw pour remplacer l’alphabet latin par des signes sténographiques purs sans ressemblance latine."
+  }
+}

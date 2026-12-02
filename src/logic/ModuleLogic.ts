@@ -17,6 +17,7 @@ import { encodeCassis } from '../modules/cassis';
 import { encodeTemplier } from '../modules/templier';
 import { encodeMaritime, NATO_MAP } from '../modules/maritime';
 import { normalizeAccents } from '../modules/utils';
+import { encodeWithModule } from './ModuleEngine';
 
 // ─── Shared helpers ───────────────────────────────────────────────────────────
 
@@ -32,12 +33,12 @@ export class ModuleLogic {
 
     // ── Morse ────────────────────────────────────────────────────────────────
     static morse(text: string): string {
-        return toMorseFontText(text);
+        return encodeWithModule('morse', text);
     }
 
     /** Full Morse encode with dots and dashes (for annexe display) */
     static morseWithSymbols(text: string): string {
-        return toMorseSymbols(text);
+        return encodeMorse(text, { mode: 'ascii', letterSep: ' ', wordSep: ' / ' }).encoded_text;
     }
 
     // ── Vigenère ─────────────────────────────────────────────────────────────
@@ -171,7 +172,7 @@ export class ModuleLogic {
             case 'texte_clair': return this.texteClair(text);
             case 'carte_simple':
             case 'carte_ign':   return text; // Map module, no encoding
-            default:            return text;
+            default:            return encodeWithModule(moduleId, text, options);
         }
     }
 

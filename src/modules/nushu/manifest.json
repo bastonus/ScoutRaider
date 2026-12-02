@@ -1,0 +1,76 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "nushu",
+  "name": "Nüshu (Écriture secrète des femmes)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Écriture syllabique secrète transmise exclusivement entre femmes dans le Jiangyong (Hunan, Chine) pour broder des messages et poèmes codés hors de vue des hommes.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "symbolic",
+  "keywords": [
+    "ecriture",
+    "chinois",
+    "syllabaire",
+    "secret",
+    "asie",
+    "historique"
+  ],
+  "label": "Nüshu (Sans & Traditionnel)",
+  "shortDesc": "2 polices regroupées (Sans & Traditionnel) de l’écriture secrète du Hunan (𛅰–𛋻)",
+  "category": "crypted_message",
+  "accentColor": "#BE185D",
+  "fontClass": "font-noto-nushu-traditional",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 191,
+  "assets": [
+    "fonts/NotoTraditionalNushu-Regular.otf",
+    "fonts/NotoSansNushu-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoTraditionalNushu_nushu_0",
+      "className": "font-noto-nushu-traditional",
+      "css": "font-family: 'SR_NotoTraditionalNushu_nushu_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoTraditionalNushu-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "SR_NotoSansNushu_nushu_1",
+      "className": "font-noto-nushu-sans",
+      "css": "font-family: 'SR_NotoSansNushu_nushu_1', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansNushu-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "XVIIIe–XXe s. · Hunan (Chine)",
+    "origin": "Femmes de Jiangyong",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.9,
+    "rules_explanation": "Écriture syllabique secrète transmise exclusivement entre femmes dans le Jiangyong (Hunan, Chine) pour broder des messages et poèmes codés hors de vue des hommes."
+  }
+}

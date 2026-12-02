@@ -112,6 +112,7 @@ export type AppAction =
     | { type: 'TOGGLE_GENERAL_MAP' }
     | { type: 'TOGGLE_ELEVATION_PROFILE' }
     | { type: 'MANUAL_MODULE_ASSIGNMENT'; stepId: string; moduleId: string }
+    | { type: 'SET_STEP_CIPHER_STACK'; stepId: string; cipherStack: import('./logic/ModuleEngine').CipherStackStepInput[] }
     | { type: 'UPDATE_MANUAL_TEXT'; stepId: string; text: string }
     | { type: 'INSERT_MANUAL_STEP'; afterStepId: string; content: string }
     | { type: 'INSERT_MANUAL_STEP_TYPED'; afterStepId: string; content: string; manualType: 'html' | 'code'; moduleId?: string; anchorSegmentIdx?: number }

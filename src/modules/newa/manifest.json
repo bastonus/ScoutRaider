@@ -1,0 +1,66 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "newa",
+  "name": "Newa (Prachalit Népal)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Écriture classique de la vallée de Katmandou (𑐀–𑑙) & chiffres. Inclut mode réversible 1:1 et transcription phonétique avec chiffres natifs.",
+  "data_capability": "alphanumeric",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "brahmique",
+    "abugida",
+    "himalaya",
+    "nepal",
+    "sanskrit",
+    "historique"
+  ],
+  "label": "Newa",
+  "shortDesc": "Écriture classique de la vallée de Katmandou (𑐀–𑑙) & chiffres",
+  "category": "crypted_message",
+  "accentColor": "#B45309",
+  "fontClass": "font-noto-newa-default",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "annexeIncludeDigits": true,
+  "sampleClear": "SCOUT RAIDER",
+  "order": 220,
+  "assets": [
+    "fonts/NotoSansNewa-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansNewa_newa_0",
+      "className": "font-noto-newa-default",
+      "css": "font-family: 'SR_NotoSansNewa_newa_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansNewa-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "XIIe s. · Vallée de Katmandou",
+    "origin": "Vallée de Katmandou",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Écriture classique de la vallée de Katmandou (𑐀–𑑙) & chiffres. Inclut mode réversible 1:1 et transcription phonétique avec chiffres natifs."
+  }
+}

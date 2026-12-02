@@ -1,0 +1,89 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "pahlavi",
+  "name": "Écritures Pahlavi & Parthe",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Famille complète des écritures moyen-perses et parthes d’époque arsacide et sassanide (inscriptions royales et manuscrits du Psautier).",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "semitique",
+    "arameen",
+    "abjad",
+    "perse",
+    "antique",
+    "historique"
+  ],
+  "label": "Pahlavi & Parthe",
+  "shortDesc": "3 écritures sassanides regroupées (Pahlavi monumental, Psautier, Parthe)",
+  "category": "crypted_message",
+  "accentColor": "#9333EA",
+  "fontClass": "font-noto-pahlavi-inscriptional-pahlavi",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 169,
+  "assets": [
+    "fonts/NotoSansInscriptionalPahlavi-Regular.otf",
+    "fonts/NotoSansPsalterPahlavi-Regular.otf",
+    "fonts/NotoSansInscriptionalParthian-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansInscriptionalPahlavi_pahlavi_0",
+      "className": "font-noto-pahlavi-inscriptional-pahlavi",
+      "css": "font-family: 'SR_NotoSansInscriptionalPahlavi_pahlavi_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansInscriptionalPahlavi-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "SR_NotoSansPsalterPahlavi_pahlavi_1",
+      "className": "font-noto-pahlavi-psalter-pahlavi",
+      "css": "font-family: 'SR_NotoSansPsalterPahlavi_pahlavi_1', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansPsalterPahlavi-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "SR_NotoSansInscriptionalParthian_pahlavi_2",
+      "className": "font-noto-pahlavi-parthian",
+      "css": "font-family: 'SR_NotoSansInscriptionalParthian_pahlavi_2', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansInscriptionalParthian-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "IIe s. av. J.-C.–VIIe s. · Empires parthe & sassanide",
+    "origin": "Perse impériale",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Famille complète des écritures moyen-perses et parthes d’époque arsacide et sassanide (inscriptions royales et manuscrits du Psautier)."
+  }
+}

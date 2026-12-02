@@ -1,0 +1,78 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "khojki",
+  "name": "Écriture Khojki (Sans & Serif)",
+  "version": "1.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Fonderie Noto",
+  "license": "OFL-1.1",
+  "description": "Écriture secrète et commerciale historique de la communauté Khoja du Sind et du Gujarat.",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "text",
+  "entrypoint": "index.ts",
+  "family": "substitution",
+  "keywords": [
+    "ecriture",
+    "brahmique",
+    "abugida",
+    "inde",
+    "commercial",
+    "secret",
+    "police",
+    "historique"
+  ],
+  "label": "Khojki (Sans & Serif)",
+  "shortDesc": "2 polices regroupées (Sans & Serif) de l’écriture commerciale du Sind (𑈀–𑈾)",
+  "category": "crypted_message",
+  "accentColor": "#047857",
+  "fontClass": "font-noto-khojki-sans",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all",
+  "sampleClear": "SCOUT RAIDER",
+  "order": 207,
+  "assets": [
+    "fonts/NotoSansKhojki-Regular.otf",
+    "fonts/NotoSerifKhojki-Regular.otf"
+  ],
+  "fontFaces": [
+    {
+      "family": "SR_NotoSansKhojki_khojki_0",
+      "className": "font-noto-khojki-sans",
+      "css": "font-family: 'SR_NotoSansKhojki_khojki_0', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSansKhojki-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "SR_NotoSerifKhojki_khojki_1",
+      "className": "font-noto-khojki-serif",
+      "css": "font-family: 'SR_NotoSerifKhojki_khojki_1', sans-serif; font-size: 1.5em; line-height: 1.45;",
+      "sources": [
+        {
+          "file": "fonts/NotoSerifKhojki-Regular.otf",
+          "format": "opentype"
+        }
+      ]
+    }
+  ],
+  "pedagogy": {
+    "era": "XVIe–XXe s. · Sind & Gujarat",
+    "origin": "Tradition Khoja / Pir Sadruddin",
+    "recommended_levels": [
+      "seconde_classe",
+      "premiere_classe",
+      "routiers"
+    ],
+    "difficulty_weight": 1.6,
+    "rules_explanation": "Écriture secrète et commerciale historique de la communauté Khoja du Sind et du Gujarat."
+  }
+}

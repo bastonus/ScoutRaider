@@ -1,0 +1,37 @@
+{
+  "id": "itineraire_polaire",
+  "name": "Itinéraire polaire / coordonnées relatives",
+  "version": "1.0.0",
+  "category": "ign_map",
+  "family": "cartography",
+  "cipherNature": "algorithmic",
+  "data_capability": "map_path",
+  "render_type": "svg",
+  "svgWordSplittable": false,
+  "pedagogy": {
+    "era": "Topographie & Géométrie polaire",
+    "origin": "Couples (rayon r, angle polaire θ) depuis un pôle d’origine",
+    "rules_explanation": "Convertit des points cartésiens (X, Y) en coordonnées polaires (r m, θ° depuis le Nord) par rapport au pôle d’origine, avec décodage inverse et tracé radar SVG.",
+    "recommended_levels": [
+      "premiere_classe",
+      "raider"
+    ]
+  },
+  "keywords": [
+    "polaire",
+    "azimut",
+    "vecteur",
+    "coordonnees",
+    "distances",
+    "itineraire",
+    "topographie"
+  ],
+  "label": "Itinéraire polaire (r, θ°)",
+  "shortDesc": "Convertit des coordonnées (X, Y) en couples polaires (rayon, angle θ°) et inversement",
+  "sampleClear": "250, 250 ; 0, 500 ; -300, 150",
+  "accentColor": "#2563EB",
+  "supportsDecode": true,
+  "order": 81,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all"
+}

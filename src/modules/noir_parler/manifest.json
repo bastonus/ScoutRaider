@@ -1,0 +1,191 @@
+{
+  "id": "noir_parler",
+  "name": "Inscription de l’Anneau / Noir Parler",
+  "version": "1.0.0",
+  "category": "crypted_message",
+  "data_capability": "symbolic_visual",
+  "render_type": "svg",
+  "family": "symbolic",
+  "keywords": [
+    "tolkien",
+    "anneau-unique",
+    "noir-parler",
+    "tengwar",
+    "calligraphie",
+    "phonetique",
+    "diacritiques",
+    "alphabet-fictif",
+    "svg"
+  ],
+  "pedagogy_levels": [
+    "seconde_classe",
+    "premiere_classe",
+    "raider"
+  ],
+  "settings": [
+    {
+      "key": "noirParlerMode",
+      "label": "Mode du Noir Parler",
+      "type": "select",
+      "defaultValue": "black_speech",
+      "options": [
+        {
+          "value": "black_speech",
+          "label": "Noir Parler / Anneau Unique (BSSScribe)"
+        },
+        {
+          "value": "black_speech_french",
+          "label": "Noir Parler adapté au français"
+        }
+      ]
+    },
+    {
+      "key": "tengwarFont",
+      "label": "Police de l’Anneau",
+      "type": "select",
+      "defaultValue": "svg_ring"
+    },
+    {
+      "key": "showSvgLabels",
+      "label": "Afficher le texte latin sous les glyphes",
+      "type": "toggle",
+      "defaultValue": false
+    }
+  ],
+  "label": "Inscription de l’Anneau / Noir Parler",
+  "shortDesc": "Calligraphie du Mordor (BSSScribe Black Speech) · SVG italique + Annatar Italic, Artano, Alcarin…",
+  "accentColor": "#991B1B",
+  "hasCustomFont": true,
+  "supportsDecode": true,
+  "order": 40,
+  "assets": [
+    "fonts/AlcarinTengwar-Regular.woff2",
+    "fonts/Eldamar.otf",
+    "fonts/Gothika2008-se001.ttf",
+    "fonts/Parmaite.TTF",
+    "fonts/TengwarAnnatarCSUR.otf",
+    "fonts/TengwarArtano.ttf",
+    "fonts/TengwarFormalCSUR.ttf",
+    "fonts/TengwarRacina.ttf",
+    "fonts/tngan.ttf",
+    "fonts/tnganb.ttf",
+    "fonts/tnganbi.ttf",
+    "fonts/tngani.ttf"
+  ],
+  "fontFaces": [
+    {
+      "family": "Tengwar Annatar Italic",
+      "sources": [
+        {
+          "file": "fonts/tngani.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "Tengwar Artano",
+      "sources": [
+        {
+          "file": "fonts/TengwarArtano.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "Alcarin Tengwar",
+      "sources": [
+        {
+          "file": "fonts/AlcarinTengwar-Regular.woff2",
+          "format": "woff2"
+        }
+      ]
+    },
+    {
+      "family": "Tengwar Annatar",
+      "sources": [
+        {
+          "file": "fonts/tngan.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "Tengwar Annatar CSUR",
+      "sources": [
+        {
+          "file": "fonts/TengwarAnnatarCSUR.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "Tengwar Eldamar CSUR",
+      "sources": [
+        {
+          "file": "fonts/Eldamar.otf",
+          "format": "opentype"
+        }
+      ]
+    },
+    {
+      "family": "Tengwar Formal CSUR",
+      "sources": [
+        {
+          "file": "fonts/TengwarFormalCSUR.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "Tengwar Gothika",
+      "sources": [
+        {
+          "file": "fonts/Gothika2008-se001.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "Tengwar Racina",
+      "sources": [
+        {
+          "file": "fonts/TengwarRacina.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "Tengwar Parmaite",
+      "sources": [
+        {
+          "file": "fonts/Parmaite.TTF",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "Tengwar Annatar Bold",
+      "className": "font-tengwar-annatar-bold",
+      "css": "font-family: 'Tengwar Annatar Bold', serif; font-size: 1.6em; line-height: 2.05; letter-spacing: 0.02em;",
+      "sources": [
+        {
+          "file": "fonts/tnganb.ttf",
+          "format": "truetype"
+        }
+      ]
+    },
+    {
+      "family": "Tengwar Annatar Bold Italic",
+      "className": "font-tengwar-annatar-bold-italic",
+      "css": "font-family: 'Tengwar Annatar Bold Italic', serif; font-size: 1.65em; line-height: 2.1; letter-spacing: 0.02em;",
+      "sources": [
+        {
+          "file": "fonts/tnganbi.ttf",
+          "format": "truetype"
+        }
+      ]
+    }
+  ],
+  "annexeVisibility": "auto",
+  "defaultAnnexeHelpLevel": "all"
+}

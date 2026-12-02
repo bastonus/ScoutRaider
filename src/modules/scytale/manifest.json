@@ -1,0 +1,40 @@
+{
+  "$schema": "https://scoutraider.org/schemas/v2/module.schema.json",
+  "schema_version": "2.0",
+  "id": "scytale",
+  "name": "Scytale",
+  "version": "2.0.0",
+  "resource_type": "crypto_module",
+  "author": "ScoutRaider Core Team",
+  "license": "MIT",
+  "description": "Transposition en colonnes selon le nombre de faces du bâton (défaut 4).",
+  "data_capability": "alphabetic",
+  "supported_inputs": [
+    "raw_text"
+  ],
+  "render_type": "grid",
+  "entrypoint": "index.ts",
+  "tags": [
+    "alphabetic",
+    "scytale",
+    "transposition"
+  ],
+  "family": "polyalphabetic",
+  "keywords": [
+    "scytale",
+    "transposition",
+    "colonnes",
+    "geometrique",
+    "cle-numerique",
+    "antique",
+    "alphabetique"
+  ],
+  "label": "Scytale (bâton de Sparte)",
+  "shortDesc": "Transposition en colonnes selon le nombre de faces",
+  "category": "crypted_message",
+  "accentColor": "#92400E",
+  "supportsDecode": true,
+  "order": 11,
+  "annexeVisibility": "optional",
+  "defaultAnnexeHelpLevel": "all"
+}
