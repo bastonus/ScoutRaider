@@ -55,6 +55,7 @@ import {
 } from '../../logic/ModuleEngine';
 import type { AnnexeConfigInput, AnnexeDefinition } from '../../logic/annexeRegistry';
 import type { AnnexeHelpLevel } from '../../logic/carnetTypes';
+import { useViewport } from '../../hooks';
 
 // ── 0. Theme Observer Hook (Dark / Light reactivity across components & SVGs) ─
 
@@ -720,6 +721,7 @@ export function SrMenuShell({
   const instanceId = useRef(`sr-menu-${Math.random().toString(36).slice(2)}`);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  const { isMobile } = useViewport();
   const isOpen = Boolean(position);
   const posX = position?.x ?? 0;
   const posY = position?.y ?? 0;
@@ -855,25 +857,65 @@ export function SrMenuShell({
     (typeof window !== 'undefined' && effectiveLeft + width + 285 > window.innerWidth);
 
   return createPortal(
-    <div
-      ref={menuRef}
-      role="menu"
-      aria-label={ariaLabel}
-      className="sr-role-menu"
-      style={{
-        position: 'fixed',
-        left: `${effectiveLeft}px`,
-        top: `${effectiveTop}px`,
-        width: `${width}px`,
-        maxHeight: 'calc(100vh - 20px)',
-        zIndex: 99990,
-      }}
-      onMouseDown={preserveSelection ? (e) => e.preventDefault() : undefined}
-      onClick={(e) => e.stopPropagation()}
-      onContextMenu={(e) => e.preventDefault()}
-    >
-      {children({ openSubmenuLeft })}
-    </div>,
+    <>
+      {isMobile && (
+        <div
+          className="bottom-sheet-backdrop"
+          style={{ zIndex: 99989 }}
+          onClick={onClose}
+          aria-hidden="true"
+        />
+      )}
+      <div
+        ref={menuRef}
+        role="menu"
+        aria-label={ariaLabel}
+        className={`sr-role-menu${isMobile ? ' sr-role-menu--sheet' : ''}`}
+        style={isMobile ? {
+          position: 'fixed',
+          left: 0,
+          right: 0,
+          bottom: 0,
+          width: '100%',
+          maxHeight: '86dvh',
+          overflowY: 'auto',
+          zIndex: 99990,
+          borderRadius: '20px 20px 0 0',
+          border: 'none',
+          padding: '10px 12px calc(12px + env(safe-area-inset-bottom, 0px))',
+          boxShadow: 'var(--shadow-lg)',
+          animation: 'slideUpSheet 220ms cubic-bezier(0.16, 1, 0.3, 1)',
+        } : {
+          position: 'fixed',
+          left: `${effectiveLeft}px`,
+          top: `${effectiveTop}px`,
+          width: `${width}px`,
+          maxHeight: 'calc(100vh - 20px)',
+          zIndex: 99990,
+        }}
+        onMouseDown={preserveSelection ? (e) => e.preventDefault() : undefined}
+        onClick={(e) => e.stopPropagation()}
+        onContextMenu={(e) => e.preventDefault()}
+      >
+        {isMobile && (
+          <div className="sr-context-sheet-head">
+            <div className="bottom-sheet-handle-bar" aria-hidden="true" />
+            <div className="sr-context-sheet-title-row">
+              <span className="sr-context-sheet-title">{ariaLabel}</span>
+              <button
+                type="button"
+                className="sr-cipher-sheet-close"
+                onClick={onClose}
+                aria-label="Fermer le menu"
+              >
+                <X size={16} />
+              </button>
+            </div>
+          </div>
+        )}
+        {children({ openSubmenuLeft: isMobile ? false : openSubmenuLeft })}
+      </div>
+    </>,
     document.body,
   );
 }

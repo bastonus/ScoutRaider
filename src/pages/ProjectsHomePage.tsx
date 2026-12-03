@@ -946,18 +946,19 @@ export default function ProjectsHomePage() {
                     <div style={s.emptyPanel}>
                         <div style={s.emptyIcon}><FolderOpen size={20} aria-hidden="true" /></div>
                         <div style={s.emptyTitle}>
-                            Utiliser ScoutRaider sans compte
+                            Bienvenue sur ScoutRaider
                         </div>
                         <p style={s.emptyHint}>
-                            Vous pouvez travailler en local et enregistrer vos carnets au format <strong>.srdoc</strong> sur cet ordinateur.
-                            Un compte sert uniquement à synchroniser vos projets et à les partager. Aucune obligation.
+                            Vous pouvez commencer tout de suite, sans créer de compte.
+                            Vos carnets peuvent toujours être enregistrés dans un fichier.
+                            Un compte sert seulement à les retrouver en ligne et à les partager.
                         </p>
                         <div style={s.emptyActions}>
-                            <button type="button" className="sr-btn-primary" onClick={handleGuestLogin}>
-                                <User size={13} aria-hidden="true" /> Créer un compte / Se connecter
+                            <button type="button" className="sr-btn-primary" onClick={handleNewProject}>
+                                <Plus size={13} aria-hidden="true" /> Commencer sans compte
                             </button>
-                            <button type="button" className="sr-btn-secondary" onClick={handleNewProject}>
-                                <Plus size={13} aria-hidden="true" /> Continuer en local
+                            <button type="button" className="sr-btn-secondary" onClick={handleGuestLogin}>
+                                <User size={13} aria-hidden="true" /> Créer un compte / Se connecter
                             </button>
                         </div>
                     </div>

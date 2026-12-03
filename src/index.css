@@ -4796,3 +4796,18 @@ button {
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+
+/* Sous-menus inline dans une feuille remontante (mobile) */
+.sr-role-menu--sheet .sr-role-submenu {
+    position: static !important;
+    left: auto !important;
+    right: auto !important;
+    top: auto !important;
+    bottom: auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    max-height: 46dvh !important;
+    margin-top: 4px;
+    box-shadow: none;
+}
