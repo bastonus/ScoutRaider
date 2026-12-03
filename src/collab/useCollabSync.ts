@@ -49,6 +49,7 @@ export function useCollabSync<TState extends Record<string, any>>({
         collabClient.pushState(next);
         if (typeof window !== 'undefined') {
           (window as any).__srRemoteAppliedAt = Date.now();
+          window.dispatchEvent(new CustomEvent('scoutraider:remote-state-applied'));
         }
         // Fusion partielle : ne casse pas l'historique/undo ni les notifications.
         dispatch({ type: 'APPLY_REMOTE_STATE', state: remote });

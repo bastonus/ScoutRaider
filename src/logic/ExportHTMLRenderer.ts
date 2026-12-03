@@ -41,6 +41,8 @@ export interface ExportRenderOptions {
     mapDefaults?: MapAppearance;
     /** Fond de carte actif de l'application (fallback). */
     mapLayerId?: string;
+    /** Qualité des tuiles de carte (1=écran, 2=×2, 3=×4). */
+    mapQuality?: number;
 }
 
 function buildCSS(fontsBase64: Record<string, string>, paperSize: string = 'A4'): string {
@@ -424,6 +426,8 @@ function generateStaticMapSvg(params: {
     pointAnnotations?: any[];
     areaAnnotations?: any[];
     apiKeys?: { ign?: string; mapy?: string };
+    /** Facteur de qualité des tuiles (1 = écran, 2 = ×2, 3 = ×4 en détail). */
+    quality?: number;
 }): { svg: string; formattedScale: string } {
     const {
         latLngs, center, zoom, width, height, layerId,
@@ -434,7 +438,7 @@ function generateStaticMapSvg(params: {
         startLabel = 'Départ', endLabel = 'Arrivée', showLabels = true,
         labelColor = '#0f172a', labelBackground = '#ffffff', labelBackgroundOpacity = 0.92,
         labelFontSize = 11, labelRadius = 6,
-        pointAnnotations, areaAnnotations, apiKeys = {},
+        pointAnnotations, areaAnnotations, apiKeys = {}, quality = 1,
     } = params;
 
     const W = Math.round(width);
@@ -443,7 +447,16 @@ function generateStaticMapSvg(params: {
     // zProj : zoom fractionnaire utilisé pour toutes les projections pixel — donne l'échelle EXACTE demandée.
     // zTile : entier strict pour les URLs WMTS/OSM (l'API rejette tout non-entier).
     const zProj = Math.min(18, Math.max(8, zoom));
-    const zTile = Math.min(18, Math.max(8, Math.round(zoom)));
+
+    // Résoudre la couche AVANT de choisir le zoom des tuiles (limite maxZoom).
+    const layer = MAP_LAYERS[layerId || 'PLAN.IGN'] || MAP_LAYERS['PLAN.IGN'];
+    const maxTileZoom = Math.min(20, Math.max(8, layer.maxZoom || 19));
+
+    // Qualité PDF : on télécharge des tuiles à un zoom supérieur puis on les
+    // dessine à leur taille réelle dans le SVG. ×2 (quality 2) ou ×4 (quality 3)
+    // de détail, sans changer l'échelle géométrique de la carte.
+    const qualityBoost = Math.max(0, Math.min(2, Math.round(quality) - 1));
+    const zTile = Math.min(maxTileZoom, Math.max(8, Math.round(zoom) + qualityBoost));
     const scaleRatio = Math.pow(2, zProj - zTile);
 
     // Pixel monde du centre (projection à l'échelle fractionnaire exacte)
@@ -459,8 +472,6 @@ function generateStaticMapSvg(params: {
     const minTy = Math.floor((cPxTile.y - (H / 2) / scaleRatio) / 256);
     const maxTy = Math.floor((cPxTile.y + (H / 2) / scaleRatio) / 256);
 
-    // Résoudre l'URL de la couche via MAP_LAYERS (avec remplacement {key})
-    const layer = MAP_LAYERS[layerId || 'PLAN.IGN'] || MAP_LAYERS['PLAN.IGN'];
     let tileUrlTemplate = layer.url;
     if (layer.needsKey) {
         const key = layerId?.startsWith('MAPY_') ? apiKeys.mapy : apiKeys.ign;
@@ -679,6 +690,7 @@ function renderStep(step: CarnetStep, stepNum: number, isSolution: boolean, expo
                 pointAnnotations: exportOptions?.pointAnnotations,
                 areaAnnotations: exportOptions?.areaAnnotations,
                 apiKeys: exportOptions?.apiKeys,
+                quality: exportOptions?.mapQuality ?? 3,
             });
             const chunkLabel = layout.chunks.length > 1
                 ? `<div style="font-size: 7.5pt; font-family: monospace; color: #64748b; margin: 2px 0;">Tronçon ${chunk.index + 1}/${layout.chunks.length}</div>`

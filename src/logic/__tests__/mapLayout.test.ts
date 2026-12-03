@@ -40,7 +40,8 @@ describe('mapLayout', () => {
                 // Formule de résolution Web Mercator utilisée par Leaflet.
                 const metersPerPixel = (156543.03392 * Math.cos((lat * Math.PI) / 180)) / Math.pow(2, zoom);
                 const displayed = metersPerPixel * (96 / 0.0254);
-                expect(displayed).toBeCloseTo(denominator, 3);
+                // Tolérance relative : les constantes EPSG:3857 sont des arrondis.
+                expect(displayed / denominator).toBeCloseTo(1, 5);
             }
         }
     });

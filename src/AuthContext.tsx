@@ -142,12 +142,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const remoteVersionRef = useRef<number | null>(null);
     const remoteUpdatedAtRef = useRef<string | null>(null);
     const pollBusyRef = useRef(false);
+    const autoSaveTimerRef = useRef<NodeJS.Timeout | null>(null);
 
     const markRemoteApplied = useCallback(() => {
+        if (autoSaveTimerRef.current) {
+            clearTimeout(autoSaveTimerRef.current);
+            autoSaveTimerRef.current = null;
+        }
         if (typeof window !== 'undefined') {
             (window as any).__srRemoteAppliedAt = Date.now();
         }
     }, []);
+
+    useEffect(() => {
+        const onRemoteApplied = () => markRemoteApplied();
+        window.addEventListener('scoutraider:remote-state-applied', onRemoteApplied);
+        return () => window.removeEventListener('scoutraider:remote-state-applied', onRemoteApplied);
+    }, [markRemoteApplied]);
 
     const clearAccessDenied = useCallback(() => setAccessDenied(null), []);
 
@@ -616,7 +627,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     // ─── Debounced Auto-Save (when authenticated) ──────────────────────────────
 
-    const autoSaveTimerRef = useRef<NodeJS.Timeout | null>(null);
     const initialLoadRef = useRef(true);
 
     useEffect(() => {

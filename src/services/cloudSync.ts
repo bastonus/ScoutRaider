@@ -258,7 +258,8 @@ export class CloudSyncService {
           labelRadius: appearance.labelRadius,
           pointAnnotations: state.point_annotations,
           areaAnnotations: state.area_annotations,
-          apiKeys
+          apiKeys,
+          quality: 2,
         });
 
         // Stocker le SVG comme data URI base64

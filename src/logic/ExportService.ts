@@ -254,6 +254,7 @@ export class ExportService {
                 },
                 mapDefaults: state.map_defaults,
                 mapLayerId: state.active_ign_layer,
+                mapQuality: 3,
             };
 
             console.log(`[ExportService] Generating HTML for ${format} export (version: ${options.version})...`);
