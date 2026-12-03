@@ -4,7 +4,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../AuthContext';
 import FleurDeLysLogo from '../components/layout/FleurDeLysLogo';
 import { version } from '../../package.json';
@@ -69,7 +69,14 @@ function parseAuthError(raw: string, tab: Tab): { message: string; hint?: string
 
 export default function LoginPage() {
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
     const { isAuthenticated, isLoading, login, register, continueAsGuest } = useAuth();
+
+    // Retour vers le document demandé après connexion (ex. lien partagé).
+    const rawRedirect = searchParams.get('redirect');
+    const redirectTo = rawRedirect && rawRedirect.startsWith('/') && !rawRedirect.startsWith('//')
+        ? rawRedirect
+        : '/projects';
 
     const [tab, setTab] = useState<Tab>('login');
     const [username, setUsername] = useState('');
@@ -82,9 +89,9 @@ export default function LoginPage() {
     // Redirect if already authenticated
     useEffect(() => {
         if (!isLoading && isAuthenticated) {
-            navigate('/projects', { replace: true });
+            navigate(redirectTo, { replace: true });
         }
-    }, [isAuthenticated, isLoading, navigate]);
+    }, [isAuthenticated, isLoading, navigate, redirectTo]);
 
     /** Client-side validation before hitting the API */
     const validate = (): boolean => {
@@ -118,7 +125,7 @@ export default function LoginPage() {
             } else {
                 await register(username.trim(), password, email.trim() || undefined);
             }
-            navigate('/projects', { replace: true });
+            navigate(redirectTo, { replace: true });
         } catch (err: any) {
             const raw: string = err.message || 'Une erreur est survenue.';
             setError(parseAuthError(raw, tab));
@@ -129,7 +136,7 @@ export default function LoginPage() {
 
     const handleGuest = () => {
         continueAsGuest();
-        navigate('/projects', { replace: true });
+        navigate(redirectTo, { replace: true });
     };
 
     if (isLoading) {

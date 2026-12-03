@@ -5,6 +5,60 @@ Tous les changements notables apportés à ce projet seront documentés dans ce 
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.2] - 2026-12-03
+
+### Espace Documents — aligné sur la vue Projets
+- **Même langage visuel** que la page `Raids & Carnets` : barre supérieure, titre de page, onglets `Tous / Mes projets / Partagés`, recherche avec actualisation.
+- **Mêmes cartes document** : aperçu carnet, badges Public/Privé/Rôle, propriétaire, date relative, actions partager / copier le lien / supprimer.
+- **Mêmes états** : chargement, erreur, grille vide et action « Nouveau projet ».
+- **Lien copié canonique** : `#/d/<projectId>`, identique au lien du fichier de base.
+
+### Partage, accès et permissions
+- **Popup de partage alignée sur la page de connexion** : surfaces neutres (`#1C1C21` / `#27272A`), champs et boutons du design system, accent vert du logo, libellés de sections cohérents et indicateur discret d'actualisation.
+- **Chargement des permissions instantané** : cache mémoire avec affichage immédiat des dernières données connues, revalidation silencieuse en arrière-plan, préchargement des permissions après ouverture d'un document et squelettes de chargement à la place du texte d'attente.
+- **Page de demande d'accès** : l'ouverture d'un document sans autorisation redirige désormais vers `/access/:projectId` (au lieu d'une popup par-dessus le document), avec retour vers le document après connexion.
+- **Rôles de partage normalisés** : `read`/`edit` renvoyés par l'API sont convertis en `viewer`/`editor` ; un document partagé ne peut plus être autosauvegardé par un lecteur et n'est plus remplacé par une copie locale.
+- **Liens partagés fiables** : le document précédent est vidé pendant le chargement d'un lien, et le backend refuse d'enregistrer sous un identifiant qui n'appartient pas à l'utilisateur.
+- **Un seul lien par document** : le lien de partage utilise désormais l'identifiant du projet (`#/d/<projectId>`), exactement comme le lien du fichier de base, au lieu d'un token `doc_…` distinct. Les anciens liens restent compatibles.
+
+### Éditeur de codes — chaîne compacte et alignée à gauche
+- **Une seule colonne verticale** : la chaîne des codes empilés ne se replie plus en lignes horizontales ni en colonnes défilantes. La carte active occupe la largeur, les autres étapes se replient sur une seule ligne compacte, **alignée à gauche** (même bord que la carte active et le bouton d'ajout).
+- **Bouton « + Chaîner un code »** aligné à gauche, avec la surface et le rayon des contrôles de la chaîne (plus de pastille noire flottante), en bas du bloc ou en haut lorsque le sens de lecture est inversé. Il reste **toujours affiché, même avec un seul code** (y compris un code graphique).
+- **Languette du code actif** : la barre de contrôles n'est plus une pilule flottante au-dessus de la carte ; elle est attachée à la carte comme un onglet, avec le **6 points de préhension intégré** dedans. Le coin supérieur gauche de la carte s'aligne sur la languette.
+- **Flèches centrées** : chaque flèche entre deux codes est centrée sur la largeur du **plus petit des deux blocs** qu'elle relie (mesure réelle des cartes), au lieu du centre de la popup.
+- **Échap ferme la chaîne** : la touche `Échap` ferme d'abord le sous-menu éventuel (sélecteur de code / paramètres), puis la chaîne des codes, quel que soit l'élément qui a le focus.
+- **Fermeture au clic extérieur** : un clic ailleurs ferme la chaîne ; un **second clic sur le bloc de code actif** la ferme aussi sans la rouvrir (le clic est intercepté en phase capture).
+- **Poignée de redimensionnement** : le bloc déplié possède une poignée à glisser pour agrandir sa zone de texte — **en bas de la zone quand le bloc n'est pas aligné sur le bas de la page**, en haut quand il touche déjà le bas (pas de place pour tirer vers le bas). Ce choix ne dépend pas du sens de lecture de la chaîne. Elle **n'est pas limitée à la règle des 1/2 page** : la zone peut grandir jusqu'à la hauteur utile de l'écran, et **la popup entière s'étend avec la chaîne** pour ne pas la couper.
+- **Placement sur la portion visible** : pour un code qui dépasse l'écran ou s'étend sur plusieurs pages, la chaîne se positionne par rapport à la partie visible du bloc (et non à ses coordonnées hors écran). Le sens de lecture et le placement se retournent ainsi au même moment.
+- **Affichage du code inchangé** : quand la chaîne est active, le code affiché (y compris sur plusieurs blocs/pages) n'est plus teinté en vert ; seul un **contour vert** est ajouté.
+- **Pagination préservée pendant l'édition** : les codes longs restent découpés sur plusieurs pages même quand la chaîne est active. `collectBreakableSubItems` utilise directement les jetons `data-sr-page-subitem` de la pastille WYSIWYG active (sans reparenter le DOM géré par React) ; il ne fusionne plus un wrapper inline court qui contient un enfant plus haut qu'une page ; la pagination relance un passage si des mutations arrivent pendant un calcul.
+- **Nettoyage DOM robuste** : la sortie du mode page retire les wrappers de pagination avec `replaceWith` et vérifie leur parent, ce qui évite l'erreur `Failed to execute 'removeChild' on 'Node'` quand React a déjà détaché le nœud.
+- **Menu « Espace / ligne de décodage »** : le réglage n'utilise plus un simple `<select>` natif. Chaque option affiche un **aperçu réel sur deux lignes de code** — compact, espacement, ligne continue ou pointillée — pour choisir la mise en page sans ambiguïté.
+- **Guide de décodage sur blocs fragmentés** : pour un code plus haut qu'une page, le trait continu/pointillé est désormais porté par **chaque ligne atomique** (`.sr-cipher-line`) au lieu du parent, y compris dans la **pastille active de l'éditeur WYSIWYG quand la chaîne est affichée**. Il suit donc les sous-blocs et les sauts de page au lieu de rester continu sur tout le bloc.
+- **Style cohérent au repos / en édition** : le rendu inline de la pastille active utilise maintenant le même conteneur `inline-block` que `.cipher-inline` (largeur, alignement vertical, retour à la ligne). À la fermeture de la chaîne (Échap, clic extérieur, second clic), le bloc quitte aussi le mode édition WYSIWYG et retrouve exactement l'affichage au repos, au lieu de conserver le style d'édition.
+- **Positionnement sans saut** : le popup calcule sa position en `useLayoutEffect` avant le premier rendu peint, sans `requestAnimationFrame` intermédiaire ; il apparaît directement au bon endroit au lieu d'apparaître puis de se déplacer.
+- **État déplié conservé** : l'étape ouverte est suivie par référence, si bien qu'un ajout, une suppression, un remplacement de code ou un réordonnancement par glisser-déposer ne change pas le bloc déplié (les index repliés/dépliés sont recalculés).
+- **Sélecteur du premier code entièrement vert** (`#ABF1BA`, texte sombre) ; les autres sélecteurs restent blancs avec texte sombre, sans perdre leur fond à l'ouverture de l'édition.
+- **Barre de contrôles du mode page préservée** : le popup est repositionné sous la barre flottante (format, zoom, « Avec/Sans pages », agrandir le carnet) pour ne jamais bloquer l'accès à ces boutons, y compris le bouton maximiser.
+- **Glisser-déposer depuis la Marketplace** : un code glissé depuis la Marketplace ou le hub de ressources est ajouté au carnet, et automatiquement installé s'il ne l'est pas déjà.
+
+### Mémoire du layout & comportement responsive
+- **Layout conservé entre refresh et sessions** : mode Carte / Carnet / Partagé, dernier écran mobile, ratio de séparation, ouverture et hauteur des panneaux Calques/Étapes, largeur du panneau Marketplace.
+- **Itinéraires et calques** : l'état du document (itinéraires, ordre des calques, sélection) reste sauvegardé par l'autosave existant.
+- **Mobile** : un seul écran à la fois (Carte **ou** Carnet), jamais les deux ; le choix est mémorisé séparément du mode desktop.
+- **Fermeture automatique** : le panneau Marketplace se ferme quand la zone principale passe sous 600 px ; en vue partagée, le plus petit panneau se ferme sous 880 px de largeur disponible. Chaque panneau conserve une largeur minimale lisible.
+- **Zoom mode page** : la page est toujours ajustée à la largeur disponible ; un zoom manuel ne peut pas dépasser ce qui tient à l'écran, et les pages ne sont plus coupées à gauche/droite lors du redimensionnement.
+
+### Barre du mode page — une seule ligne, sans doublons
+- **Barre de 40 px** dédiée aux réglages de page : format, orientation, marges, en-tête/pied et affichage, avec repli automatique du groupe dans un menu **Page** dès que la partie textuelle manque de largeur.
+- **Export unique** : les boutons PDF / PNG / HTML et le menu **Exporter** de la barre de page sont supprimés ; seul le bouton **Exporter** de la barre principale subsiste.
+- **Mode « Avec pages / Sans pages » et Agrandir / Réduire intégrés à la barre des paramètres** en haut de l'éditeur, alignés à droite comme les autres commandes de la barre (sans conteneur en pilule).
+- **Mise en forme dans la barre du haut** : gras, italique, souligné, barré et code, affichés uniquement lorsque la largeur allouée au panneau texte le permet.
+- **Insertion de bloc** : le clic sur **+** fait défiler le carnet jusqu'au nouveau bloc, y compris en fin de document.
+- **Zoom et pagination dans la barre du bas** (à côté de **Solutions**) : zoom − / %, + et numéro de page éditable pour sauter directement à une page.
+- **Responsive à la largeur du panneau texte** : le repli de la barre et des libellés utilise la largeur allouée à l'éditeur (container queries), pas celle de la fenêtre.
+- **Titre du document** : retour à la ligne (`overflow-wrap: anywhere`) et hauteur recalculée à chaque changement de largeur, sans troncature.
+
 ## [0.6.1] - 2026-12-03
 
 ### Marketplace — en-tête de page sur une ligne

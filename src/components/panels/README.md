@@ -12,7 +12,6 @@ Sidebar panels and modals for route editing, layer management, exports, cloud au
 - `[CloudProjectsModal.tsx] function CloudProjectsModal()`
 - `[CsvSettingsModal.tsx] function CsvSettingsModal()`
 - `[DifficultyLibrary.tsx] function DifficultyLibrary()`
-- `[DocAccessDeniedModal.tsx] function DocAccessDeniedModal()`
 - `[ExportJobItem.tsx] function ExportJobItem()`
 - `[ExportModal.tsx] function ExportModal()`
 - `[ExportPanel.tsx] function ExportPanel()`

@@ -72,7 +72,7 @@ export function getBlockSettingsValues(block: CarnetBlock): ModuleSettingsValues
       (schemaDefaults.key !== undefined ? String(schemaDefaults.key) : undefined) ??
       DEFAULT_KEYS[block.moduleId] ??
       '';
-    const mMode = block.morseMode === 'symbols' ? 'unicode' : (block.morseMode ?? 'unicode');
+    const mMode = block.morseMode === 'symbols' ? 'custom' : (block.morseMode ?? 'custom');
     return {
       ...schemaDefaults,
       ...pluginOpts,
@@ -1190,7 +1190,7 @@ export function buildCipherBlockEncodeOpts(
     key: String(vals.key ?? ''),
     offset: block.caesarOffset ?? (schemaDefaults.offset as number | undefined),
     morseMode:
-      block.morseMode === 'symbols' ? ('unicode' as const) : (block.morseMode ?? 'unicode'),
+      block.morseMode === 'symbols' ? ('custom' as const) : (block.morseMode ?? 'custom'),
     morseSeparatorMode: block.morseSeparatorMode ?? 'slash_double',
     morseDot: block.morseDot,
     morseDash: block.morseDash,
@@ -1368,17 +1368,6 @@ export function CipherBlockEditor({
     [effectiveStack, info, block.moduleId],
   );
 
-  const downloadableSvg = useMemo(
-    () =>
-      extractCipherSvg(
-        block.moduleId,
-        block.complementModuleId || undefined,
-        block.clearText,
-        encodeOpts,
-      ),
-    [block.moduleId, block.complementModuleId, block.clearText, encodeOpts],
-  );
-
   const alignStyle = block.textAlign || 'left';
   const colorStyle = block.textColor || 'var(--text-primary)';
 
@@ -1411,7 +1400,7 @@ export function CipherBlockEditor({
           gap: '6px',
           padding: 0,
           borderRadius: '6px',
-          background: isEditing || hovered ? 'var(--surface-tint)' : 'transparent',
+          background: isEditing ? 'transparent' : hovered ? 'var(--surface-tint)' : 'transparent',
           boxShadow: isEditing
             ? '0 0 0 1.5px var(--accent-default)'
             : hovered
@@ -1653,8 +1642,18 @@ export function CipherBlockEditor({
                       clearText: block.clearText,
                       encodeOpts,
                     });
-                  } else if (downloadableSvg) {
-                    downloadSvgString(downloadableSvg, `${block.moduleId}-${block.id}.svg`);
+                  } else {
+                    // Encodage différé : l'aperçu SVG n'est produit qu'au
+                    // moment où l'utilisateur demande le téléchargement.
+                    const svg = extractCipherSvg(
+                      block.moduleId,
+                      block.complementModuleId || undefined,
+                      block.clearText,
+                      encodeOpts,
+                    );
+                    if (svg) {
+                      downloadSvgString(svg, `${block.moduleId}-${block.id}.svg`);
+                    }
                   }
                 }
               : undefined
@@ -2373,7 +2372,7 @@ export function GilwellBlockEditor({
                     <input
                       type="color"
                       title="Couleur personnalisée"
-                      value={activeElementStep.customColor || '#3B82F6'}
+                      value={activeElementStep.customColor || '#ABF1BA'}
                       onChange={(e) =>
                         updateStepById(activeElementStep.id, { customColor: e.target.value })
                       }
@@ -2568,7 +2567,7 @@ export function GilwellBlockEditor({
                     })}
                     <input
                       type="color"
-                      value={activeElementStep.customColor || '#3B82F6'}
+                      value={activeElementStep.customColor || '#ABF1BA'}
                       onChange={(e) =>
                         updateStepById(activeElementStep.id, { customColor: e.target.value })
                       }

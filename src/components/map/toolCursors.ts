@@ -49,9 +49,9 @@ const TOOL_CURSORS: Record<string, string> = {
     route: svgCursor(
         crosshair(16, 16, 8, 3) +
         `<path d="M19 27 C21 21, 25 27, 28 21" stroke="${HALO}" stroke-width="3.4" stroke-linecap="round"/>` +
-        `<path d="M19 27 C21 21, 25 27, 28 21" stroke="#3B82F6" stroke-width="1.8" stroke-linecap="round"/>` +
+        `<path d="M19 27 C21 21, 25 27, 28 21" stroke="#ABF1BA" stroke-width="1.8" stroke-linecap="round"/>` +
         `<circle cx="19" cy="27" r="2.2" fill="#FFFFFF" stroke="${HALO}" stroke-width="1.2"/>` +
-        `<circle cx="28" cy="21" r="2.2" fill="#3B82F6" stroke="${HALO}" stroke-width="1.2"/>`,
+        `<circle cx="28" cy="21" r="2.2" fill="#ABF1BA" stroke="${HALO}" stroke-width="1.2"/>`,
         16, 16, 'crosshair'
     ),
 
@@ -71,10 +71,10 @@ const TOOL_CURSORS: Record<string, string> = {
         `<path d="M16 5 V9 M16 23 V27 M5 16 H9 M23 16 H27" stroke="${HALO}" stroke-width="3" stroke-linecap="round"/>` +
         `<path d="M16 10.5 L21.5 16 L16 21.5 L10.5 16 Z" stroke="${HALO}" stroke-width="3.2" stroke-linejoin="round"/>` +
         `<path d="M16 5 V9 M16 23 V27 M5 16 H9 M23 16 H27" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round"/>` +
-        `<path d="M16 10.5 L21.5 16 L16 21.5 L10.5 16 Z" fill="#09090B" fill-opacity="0.35" stroke="#38BDF8" stroke-width="1.6" stroke-linejoin="round"/>` +
+        `<path d="M16 10.5 L21.5 16 L16 21.5 L10.5 16 Z" fill="#09090B" fill-opacity="0.35" stroke="#ABF1BA" stroke-width="1.6" stroke-linejoin="round"/>` +
         `<circle cx="16" cy="16" r="1.4" fill="#FFFFFF"/>` +
         `<path d="M25 22 V28 M22 25 H28" stroke="${HALO}" stroke-width="3" stroke-linecap="round"/>` +
-        `<path d="M25 22 V28 M22 25 H28" stroke="#38BDF8" stroke-width="1.5" stroke-linecap="round"/>`,
+        `<path d="M25 22 V28 M22 25 H28" stroke="#ABF1BA" stroke-width="1.5" stroke-linecap="round"/>`,
         16, 16, 'crosshair'
     ),
 
@@ -93,7 +93,7 @@ const TOOL_CURSORS: Record<string, string> = {
     // 6. Repère — Map pin whose sharp bottom tip lands exactly on (16, 26)
     annotate_point: svgCursor(
         `<path d="M16 26 L15 28 M16 26 L17 28" stroke="${HALO}" stroke-width="2" stroke-linecap="round"/>` +
-        `<path d="M16 5 C11.6 5 8 8.6 8 13 C8 18.6 16 26 16 26 C16 26 24 18.6 24 13 C24 8.6 20.4 5 16 5 Z" fill="#3B82F6" stroke="${HALO}" stroke-width="2.2" stroke-linejoin="round"/>` +
+        `<path d="M16 5 C11.6 5 8 8.6 8 13 C8 18.6 16 26 16 26 C16 26 24 18.6 24 13 C24 8.6 20.4 5 16 5 Z" fill="#ABF1BA" stroke="${HALO}" stroke-width="2.2" stroke-linejoin="round"/>` +
         `<path d="M16 5 C11.6 5 8 8.6 8 13 C8 18.6 16 26 16 26 C16 26 24 18.6 24 13 C24 8.6 20.4 5 16 5 Z" fill="none" stroke="#FFFFFF" stroke-width="0.9" stroke-linejoin="round"/>` +
         `<circle cx="16" cy="13" r="3" fill="#FFFFFF" stroke="${HALO}" stroke-width="1"/>`,
         16, 26, 'crosshair'
@@ -115,8 +115,8 @@ const TOOL_CURSORS: Record<string, string> = {
     // 8. Zone sur sentiers BRouter — Crosshair at (10, 10) + curved trail-routed polygon badge
     annotate_area_routed: svgCursor(
         crosshair(10, 10, 6, 2.5) +
-        `<path d="M17 20 Q21 15 25 18 Q29 21 26 27 Q21 29 17 25 Z" fill="#3B82F6" fill-opacity="0.3" stroke="${HALO}" stroke-width="3" stroke-linejoin="round"/>` +
-        `<path d="M17 20 Q21 15 25 18 Q29 21 26 27 Q21 29 17 25 Z" fill="none" stroke="#3B82F6" stroke-width="1.5" stroke-dasharray="2.5 1.5" stroke-linejoin="round"/>` +
+        `<path d="M17 20 Q21 15 25 18 Q29 21 26 27 Q21 29 17 25 Z" fill="#ABF1BA" fill-opacity="0.3" stroke="${HALO}" stroke-width="3" stroke-linejoin="round"/>` +
+        `<path d="M17 20 Q21 15 25 18 Q29 21 26 27 Q21 29 17 25 Z" fill="none" stroke="#ABF1BA" stroke-width="1.5" stroke-dasharray="2.5 1.5" stroke-linejoin="round"/>` +
         `<circle cx="17" cy="20" r="1.7" fill="#FFFFFF" stroke="${HALO}" stroke-width="0.9"/>` +
         `<circle cx="25" cy="18" r="1.7" fill="#FFFFFF" stroke="${HALO}" stroke-width="0.9"/>` +
         `<circle cx="26" cy="27" r="1.7" fill="#FFFFFF" stroke="${HALO}" stroke-width="0.9"/>`,
@@ -137,7 +137,7 @@ const TOOL_CURSORS: Record<string, string> = {
         `<path d="M16 7 V25 M12 7 H20 M12 25 H20" stroke="${HALO}" stroke-width="3.2" stroke-linecap="round"/>` +
         `<path d="M16 7 V25 M12 7 H20 M12 25 H20" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/>` +
         `<path d="M21 20 H28 M24.5 20 V28" stroke="${HALO}" stroke-width="3.2" stroke-linecap="round"/>` +
-        `<path d="M21 20 H28 M24.5 20 V28" stroke="#38BDF8" stroke-width="1.6" stroke-linecap="round"/>`,
+        `<path d="M21 20 H28 M24.5 20 V28" stroke="#ABF1BA" stroke-width="1.6" stroke-linecap="round"/>`,
         16, 16, 'text'
     ),
 };
@@ -149,11 +149,11 @@ const TOOL_CURSORS: Record<string, string> = {
 const TOOL_OBJECT_CURSORS: Record<string, string> = {
     // Route: clicking a direct segment converts it to pedestrian BRouter trail
     route: svgCursor(
-        pointerArrow('#3B82F6') +
+        pointerArrow('#ABF1BA') +
         `<path d="M18 26 C20 20, 25 26, 28 20" stroke="${HALO}" stroke-width="3.4" stroke-linecap="round"/>` +
-        `<path d="M18 26 C20 20, 25 26, 28 20" stroke="#60A5FA" stroke-width="1.8" stroke-linecap="round"/>` +
+        `<path d="M18 26 C20 20, 25 26, 28 20" stroke="#ABF1BA" stroke-width="1.8" stroke-linecap="round"/>` +
         `<circle cx="18" cy="26" r="2" fill="#FFFFFF" stroke="${HALO}" stroke-width="1"/>` +
-        `<circle cx="28" cy="20" r="2" fill="#3B82F6" stroke="${HALO}" stroke-width="1"/>`,
+        `<circle cx="28" cy="20" r="2" fill="#ABF1BA" stroke="${HALO}" stroke-width="1"/>`,
         5, 4, 'pointer'
     ),
 
@@ -169,8 +169,8 @@ const TOOL_OBJECT_CURSORS: Record<string, string> = {
 
     // Node: hovering a route segment shows a highlighted insert-node (+) target
     node: svgCursor(
-        snapRing(16, 16, 6.5, '#38BDF8') +
-        `<path d="M16 11 L21 16 L16 21 L11 16 Z" fill="#38BDF8" stroke="${HALO}" stroke-width="1.6" stroke-linejoin="round"/>` +
+        snapRing(16, 16, 6.5, '#ABF1BA') +
+        `<path d="M16 11 L21 16 L16 21 L11 16 Z" fill="#ABF1BA" stroke="${HALO}" stroke-width="1.6" stroke-linejoin="round"/>` +
         `<path d="M25 22 V28 M22 25 H28" stroke="${HALO}" stroke-width="3.2" stroke-linecap="round"/>` +
         `<path d="M25 22 V28 M22 25 H28" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/>`,
         16, 16, 'pointer'
@@ -195,9 +195,9 @@ const TOOL_OBJECT_CURSORS: Record<string, string> = {
     ),
 
     annotate_area_routed: svgCursor(
-        snapRing(10, 10, 5.5, '#3B82F6') +
+        snapRing(10, 10, 5.5, '#ABF1BA') +
         crosshair(10, 10, 5, 2) +
-        `<path d="M17 20 Q21 15 25 18 Q29 21 26 27 Q21 29 17 25 Z" fill="#3B82F6" fill-opacity="0.45" stroke="${HALO}" stroke-width="2.8" stroke-linejoin="round"/>` +
+        `<path d="M17 20 Q21 15 25 18 Q29 21 26 27 Q21 29 17 25 Z" fill="#ABF1BA" fill-opacity="0.45" stroke="${HALO}" stroke-width="2.8" stroke-linejoin="round"/>` +
         `<path d="M17 20 Q21 15 25 18 Q29 21 26 27 Q21 29 17 25 Z" fill="none" stroke="#FFFFFF" stroke-width="1.3" stroke-dasharray="2.5 1.5" stroke-linejoin="round"/>`,
         10, 10, 'pointer'
     ),
@@ -209,7 +209,7 @@ const TOOL_OBJECT_CURSORS: Record<string, string> = {
 
 /** Special snap-to-repère cursor when hovering a [data-sr-point-id] with route tools. */
 const SNAP_REPERE_ROUTE = svgCursor(
-    snapRing(16, 16, 6.5, '#3B82F6') + crosshair(16, 16, 8, 3),
+    snapRing(16, 16, 6.5, '#ABF1BA') + crosshair(16, 16, 8, 3),
     16, 16, 'crosshair'
 );
 const SNAP_REPERE_DIRECT = svgCursor(

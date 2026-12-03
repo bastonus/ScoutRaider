@@ -7,6 +7,7 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../AuthContext';
 import { CloudAuthService, type CloudProjectSummary } from '../logic/CloudAuthService';
+import { getDocumentUrl } from '../logic/documentLink';
 import ShareModal from '../components/panels/ShareModal';
 import FleurDeLysLogo from '../components/layout/FleurDeLysLogo';
 import { version } from '../../package.json';
@@ -234,13 +235,12 @@ export default function ProjectsHomePage() {
     };
 
     const handleOpen = (p: CloudProjectSummary) => {
-        const id = p.share_token || p.id;
-        navigate(`/d/${id}`);
+        // Le lien fichier et le lien de partage sont identiques : UUID du projet.
+        navigate(`/d/${p.id}`);
     };
 
     const handleCopyLink = (p: CloudProjectSummary) => {
-        const id = p.share_token || p.id;
-        const url = `${window.location.origin}${window.location.pathname}#/d/${id}`;
+        const url = getDocumentUrl(p.id);
         navigator.clipboard.writeText(url).then(() => {
             setCopiedId(p.id);
             setTimeout(() => setCopiedId(null), 2000);
@@ -667,7 +667,7 @@ function ManagedModuleCard({
     onDelete,
 }: ManagedModuleCardProps) {
     const inLib = ModuleManagementService.isInLibrary(m.id);
-    const color = m.color || '#3b82f6';
+    const color = m.color || '#ABF1BA';
 
     return (
         <div
@@ -731,7 +731,7 @@ function ManagedModuleCard({
                     {m.data_capability && (
                         <span style={{
                             fontSize: '10.5px', fontWeight: 700, padding: '2px 8px', borderRadius: '6px',
-                            background: 'rgba(255, 255, 255, 0.05)', color: '#93c5fd',
+                            background: 'rgba(255, 255, 255, 0.05)', color: '#ABF1BA',
                             border: '1px solid rgba(255, 255, 255, 0.08)'
                         }}>
                             {m.data_capability}
@@ -762,8 +762,8 @@ function ManagedModuleCard({
                             style={{
                                 display: 'flex', alignItems: 'center', gap: '4px',
                                 fontSize: '10px', fontWeight: 600, padding: '2px 7px', borderRadius: '6px',
-                                background: 'rgba(56, 189, 248, 0.1)', color: '#38bdf8',
-                                border: '1px solid rgba(56, 189, 248, 0.25)', textDecoration: 'none'
+                                background: 'rgba(171, 241, 186, 0.1)', color: '#ABF1BA',
+                                border: '1px solid rgba(171, 241, 186, 0.25)', textDecoration: 'none'
                             }}
                         >
                             <Cloud size={10} />
@@ -822,9 +822,9 @@ function ManagedModuleCard({
                             title={m.s3_url ? `Republier/Mettre à jour sur S3 Garage (${m.s3_url})` : 'Enregistrer et publier sur le bucket S3 Garage'}
                             style={{
                                 width: '30px', height: '30px', borderRadius: '7px',
-                                border: m.s3_url ? '1px solid rgba(56, 189, 248, 0.35)' : '1px solid #27272a',
-                                background: m.s3_url ? 'rgba(56, 189, 248, 0.12)' : '#18181b',
-                                color: m.s3_url ? '#38bdf8' : '#a1a1aa',
+                                border: m.s3_url ? '1px solid rgba(171, 241, 186, 0.35)' : '1px solid #27272a',
+                                background: m.s3_url ? 'rgba(171, 241, 186, 0.12)' : '#18181b',
+                                color: m.s3_url ? '#ABF1BA' : '#a1a1aa',
                                 cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center'
                             }}
                         >
@@ -1282,8 +1282,8 @@ const s: Record<string, React.CSSProperties> = {
         border: '1px solid var(--border-subtle)',
     },
     badgeRole: {
-        background: 'rgba(99,102,241,0.12)',
-        color: '#A5B4FC',
+        background: 'rgba(171, 241, 186, 0.12)',
+        color: '#ABF1BA',
     },
     badgeOwner: {
         background: 'rgba(245,158,11,0.10)',

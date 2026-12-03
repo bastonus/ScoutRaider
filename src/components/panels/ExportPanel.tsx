@@ -149,7 +149,7 @@ export default function ExportPanel() {
         fontWeight: active ? 700 : 500,
         borderRadius: '14px',
         border: active ? '1px solid var(--accent-default)' : '1px solid rgba(255,255,255,0.1)',
-        background: active ? 'rgba(59,130,246,0.15)' : 'rgba(255,255,255,0.03)',
+        background: active ? 'var(--accent-transparent)' : 'rgba(255,255,255,0.03)',
         color: active ? 'var(--accent-default)' : 'var(--text-dim)',
         cursor: 'pointer',
         transition: 'all 0.15s',
@@ -308,7 +308,7 @@ export default function ExportPanel() {
                             <div style={{
                                 width: `${globalProgress}%`,
                                 height: '100%',
-                                background: 'linear-gradient(90deg, var(--accent-default), var(--accent-hover, #4b8cff))',
+                                background: 'linear-gradient(90deg, var(--accent-default), var(--accent-hover, #ABF1BA))',
                                 borderRadius: '2px',
                                 transition: 'width 0.4s ease',
                             }} />

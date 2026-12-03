@@ -48,9 +48,9 @@ const StageMarker = React.memo(function StageMarker({
     const cursorStyle = isMovable ? 'grab' : 'pointer';
 
     const markerHtml = isHighlighted
-        ? `<div style="width:40px;height:40px;border-radius:12px;background:var(--accent-default);border:3px solid #ffffff;color:#ffffff;font-weight:900;font-size:15px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 6px rgba(59,130,246,0.45),0 6px 16px rgba(0,0,0,0.65);font-family:'Inter',sans-serif;cursor:${cursorStyle};transform:scale(1.06);">${stage.label}</div>`
+        ? `<div style="width:40px;height:40px;border-radius:12px;background:var(--accent-default);border:3px solid #ffffff;color:#141519;font-weight:900;font-size:15px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 6px rgba(171,241,186,0.45),0 6px 16px rgba(0,0,0,0.65);font-family:'Inter',sans-serif;cursor:${cursorStyle};transform:scale(1.06);">${stage.label}</div>`
         : isAnchored
-            ? `<div style="width:36px;height:36px;border-radius:10px;background:#fff;border:3px solid #2d8ceb;color:#2d8ceb;font-weight:900;font-size:14px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 4px rgba(45,140,235,0.35),0 3px 8px rgba(0,0,0,0.5);font-family:'Inter',sans-serif;cursor:${cursorStyle};">${stage.label}</div>`
+            ? `<div style="width:36px;height:36px;border-radius:10px;background:#fff;border:3px solid #2F7D4F;color:#2F7D4F;font-weight:900;font-size:14px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 4px rgba(171,241,186,0.35),0 3px 8px rgba(0,0,0,0.5);font-family:'Inter',sans-serif;cursor:${cursorStyle};">${stage.label}</div>`
             : `<div style="width:32px;height:32px;border-radius:10px;background:#fff;border:2.5px solid ${dotColor};color:${dotColor};font-weight:900;font-size:13.5px;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(0,0,0,0.5);font-family:'Inter',sans-serif;cursor:${cursorStyle};">${stage.label}</div>`;
 
     const icon = L.divIcon({

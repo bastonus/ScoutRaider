@@ -1753,6 +1753,241 @@ function SrFontSelectDropdown({
   );
 }
 
+function DecodeGuidePreview({ mode }: { mode: string }) {
+  const borderBottom =
+    mode === 'underline'
+      ? '1px solid var(--border-strong)'
+      : mode === 'dashed'
+        ? '1px dashed var(--border-strong)'
+        : 'none';
+  const gap = mode === 'space' ? 7 : 2;
+  return (
+    <span
+      aria-hidden="true"
+      style={{
+        display: 'inline-flex',
+        flexDirection: 'column',
+        gap: `${gap}px`,
+        fontFamily: 'var(--font-mono)',
+        fontSize: '10px',
+        lineHeight: 1,
+        color: 'var(--text-secondary)',
+        minWidth: '72px',
+        flexShrink: 0,
+      }}
+    >
+      <span style={{ paddingBottom: borderBottom !== 'none' ? '2px' : 0, borderBottom }}>−··− ·−</span>
+      <span style={{ paddingBottom: borderBottom !== 'none' ? '2px' : 0, borderBottom }}>·− −··</span>
+    </span>
+  );
+}
+
+interface SrDecodeGuideDropdownProps {
+  value: string | number;
+  options: Array<{ value: string | number; label: string }>;
+  compact?: boolean;
+  isInline?: boolean;
+  onSelect: (value: string | number) => void;
+}
+
+function SrDecodeGuideDropdown({
+  value,
+  options,
+  compact = false,
+  isInline = false,
+  onSelect,
+}: SrDecodeGuideDropdownProps) {
+  const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const [coords, setCoords] = useState<{
+    left: number;
+    top: number;
+    width: number;
+    maxH: number;
+  } | null>(null);
+  const activeOpt =
+    options.find((o) => String(o.value) === String(value)) ?? options[0];
+
+  useLayoutEffect(() => {
+    if (!open || typeof window === 'undefined') {
+      setCoords(null);
+      return;
+    }
+    const update = () => {
+      const btn = triggerRef.current;
+      if (!btn) return;
+      const r = btn.getBoundingClientRect();
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const width = Math.min(320, Math.max(240, r.width + 48), vw - 20);
+      const estimatedH = options.length * 56 + 12;
+      const spaceBelow = vh - r.bottom - 12;
+      const spaceAbove = r.top - 12;
+      const openAbove = spaceBelow < estimatedH && spaceAbove > spaceBelow;
+      const maxH = Math.max(160, Math.min(320, (openAbove ? spaceAbove : spaceBelow) - 12));
+      const top = openAbove
+        ? Math.max(10, r.top - Math.min(estimatedH, maxH) - 6)
+        : r.bottom + 6;
+      const left = Math.max(10, Math.min(r.right - width, vw - width - 10));
+      setCoords({ left, top, width, maxH });
+    };
+    update();
+    window.addEventListener('resize', update);
+    window.addEventListener('scroll', update, true);
+    return () => {
+      window.removeEventListener('resize', update);
+      window.removeEventListener('scroll', update, true);
+    };
+  }, [open, options.length]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onOutside = (e: MouseEvent) => {
+      const target = e.target as Node | null;
+      if (triggerRef.current?.contains(target)) return;
+      if (listRef.current?.contains(target)) return;
+      setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onOutside);
+    document.addEventListener('keydown', onKey, true);
+    return () => {
+      document.removeEventListener('mousedown', onOutside);
+      document.removeEventListener('keydown', onKey, true);
+    };
+  }, [open]);
+
+  return (
+    <>
+      <button
+        ref={triggerRef}
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={(e) => {
+          e.stopPropagation();
+          setOpen((o) => !o);
+        }}
+        onMouseDown={(e) => e.stopPropagation()}
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '8px',
+          fontSize: '11.5px',
+          padding: isInline || compact ? '3px 7px' : '5px 9px',
+          maxWidth: isInline ? '164px' : compact ? '156px' : '210px',
+          minWidth: 0,
+          borderRadius: '6px',
+          border: '1px solid var(--border-strong)',
+          background: 'var(--bg-surface)',
+          color: 'var(--text-primary)',
+          cursor: 'pointer',
+        }}
+      >
+        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          {activeOpt?.label ?? String(value)}
+        </span>
+        <ChevronDown
+          size={12}
+          style={{
+            flexShrink: 0,
+            transform: open ? 'rotate(180deg)' : undefined,
+            transition: 'transform 120ms ease',
+          }}
+        />
+      </button>
+
+      {open &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            ref={listRef}
+            role="listbox"
+            aria-label="Espace / ligne de décodage"
+            data-sr-decode-guide-menu="true"
+            data-sr-cipher-edit-portal="true"
+            onMouseDown={(e) => e.stopPropagation()}
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              position: 'fixed',
+              left: `${coords?.left ?? 16}px`,
+              top: `${coords?.top ?? 16}px`,
+              width: `${coords?.width ?? 280}px`,
+              maxHeight: `${coords?.maxH ?? 300}px`,
+              overflowY: 'auto',
+              zIndex: 99998,
+              padding: '5px',
+              background: 'var(--bg-elevated)',
+              border: '1px solid var(--border-strong)',
+              borderRadius: '10px',
+              boxShadow: '0 12px 34px rgba(0, 0, 0, 0.5)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '2px',
+            }}
+          >
+            {options.map((opt) => {
+              const isSelected = String(opt.value) === String(value);
+              return (
+                <button
+                  key={String(opt.value)}
+                  type="button"
+                  role="option"
+                  aria-selected={isSelected}
+                  onClick={() => {
+                    onSelect(opt.value);
+                    setOpen(false);
+                  }}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '10px',
+                    width: '100%',
+                    textAlign: 'left',
+                    padding: '7px 9px',
+                    borderRadius: '7px',
+                    border: 'none',
+                    cursor: 'pointer',
+                    background: isSelected ? 'var(--accent-transparent)' : 'transparent',
+                    color: isSelected ? 'var(--accent-hover)' : 'var(--text-primary)',
+                  }}
+                  onMouseEnter={(e) => {
+                    if (!isSelected) e.currentTarget.style.background = 'var(--bg-hover)';
+                  }}
+                  onMouseLeave={(e) => {
+                    if (!isSelected) e.currentTarget.style.background = 'transparent';
+                  }}
+                >
+                  <span
+                    style={{
+                      fontSize: '12px',
+                      fontWeight: isSelected ? 600 : 500,
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {opt.label}
+                  </span>
+                  <DecodeGuidePreview mode={String(opt.value)} />
+                </button>
+              );
+            })}
+          </div>,
+          document.body,
+        )}
+    </>
+  );
+}
+
 interface SrModuleSettingsFormProps {
   schema: ModuleSettingField[];
   values: ModuleSettingsValues;
@@ -1887,7 +2122,15 @@ export function SrModuleSettingsForm({
           >
             {field.label}
           </span>
-          {useFontPicker ? (
+          {field.key === 'decodeGuide' ? (
+            <SrDecodeGuideDropdown
+              value={value as string | number}
+              options={field.options}
+              compact={compact}
+              isInline={isInline}
+              onSelect={(nextVal) => onChange(field.key, nextVal)}
+            />
+          ) : useFontPicker ? (
             <SrFontSelectDropdown
               label={field.label}
               value={value as string | number}
@@ -2492,8 +2735,8 @@ export function CipherPickerSubmenu({
           minHeight: '28px',
           fontSize: '12.5px',
           background: isCurrent ? 'rgba(171, 241, 186, 0.22)' : undefined,
-          border: isCurrent ? '1px solid rgba(59, 130, 246, 0.45)' : undefined,
-          color: isCurrent ? '#60a5fa' : undefined,
+          border: isCurrent ? '1px solid rgba(171, 241, 186, 0.45)' : undefined,
+          color: isCurrent ? '#ABF1BA' : undefined,
           fontWeight: isCurrent ? 600 : 500,
           opacity: stackCheck.allowed ? 1 : 0.4,
           cursor: stackCheck.allowed ? 'pointer' : 'not-allowed',
@@ -2532,7 +2775,7 @@ export function CipherPickerSubmenu({
           }}
         >
           {capIcon}
-          {isCurrent && <Check size={12} style={{ flexShrink: 0, color: '#60a5fa' }} />}
+          {isCurrent && <Check size={12} style={{ flexShrink: 0, color: '#ABF1BA' }} />}
         </span>
       </button>
     );
@@ -3232,6 +3475,8 @@ export function SrBlockGutter({
   if (leadingControl) {
     return (
       <div
+        className="block-gutter"
+        data-gutter-visible={visible ? 'true' : 'false'}
         style={{
           width: `${SR_GUTTER_WIDTH}px`,
           flexShrink: 0,
@@ -3297,6 +3542,8 @@ export function SrBlockGutter({
 
   return (
     <div
+      className="block-gutter"
+      data-gutter-visible={visible ? 'true' : 'false'}
       style={{
         width: `${SR_GUTTER_WIDTH}px`,
         height: '25px',
@@ -3641,7 +3888,7 @@ export function SrSolutionTooltip({ state }: { state: HoverSolutionState | null 
           fontWeight: 600,
           textTransform: 'uppercase',
           letterSpacing: '0.04em',
-          color: '#60A5FA',
+          color: '#ABF1BA',
           marginBottom: '2px',
         }}
       >

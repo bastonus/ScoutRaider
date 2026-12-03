@@ -54,7 +54,7 @@ export default function ConfirmDialog({
               borderRadius: 'var(--radius-xs)',
               border: 'none',
               background: danger ? 'var(--semantic-danger)' : 'var(--accent-primary)',
-              color: '#FFFFFF',
+              color: danger ? '#FFFFFF' : 'var(--accent-primary-text)',
               fontSize: '12px',
               fontWeight: 600,
               cursor: 'pointer',

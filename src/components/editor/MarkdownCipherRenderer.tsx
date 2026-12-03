@@ -23,6 +23,31 @@ import { SrSolutionTooltip, type HoverSolutionState } from '../ui/ContextMenuLib
 
 marked.use({ gfm: true, breaks: true });
 
+/**
+ * Cache LRU des rendus Markdown + chiffrement. Le coût dominant sur les longs
+ * pavés est l'encodage des codes inline : on le réutilise dès qu'un bloc est
+ * remonté ou que l'on revient sur une même vue.
+ */
+const RENDER_CACHE_LIMIT = 16;
+const renderHtmlCache = new Map<string, string>();
+
+function readRenderCache(key: string): string | undefined {
+  const value = renderHtmlCache.get(key);
+  if (value === undefined) return undefined;
+  renderHtmlCache.delete(key);
+  renderHtmlCache.set(key, value);
+  return value;
+}
+
+function writeRenderCache(key: string, value: string): void {
+  renderHtmlCache.delete(key);
+  renderHtmlCache.set(key, value);
+  if (renderHtmlCache.size > RENDER_CACHE_LIMIT) {
+    const oldest = renderHtmlCache.keys().next().value;
+    if (oldest !== undefined) renderHtmlCache.delete(oldest);
+  }
+}
+
 interface MarkdownCipherRendererProps {
   content: string;
   viewMode: Exclude<CarnetViewMode, 'raw'>;
@@ -249,7 +274,7 @@ export function parseCipherOptions(moduleId: string, optionsStr?: string): Parse
     const m = attrs.mode.toLowerCase();
     opts.mode = m;
     if (moduleId === 'morse' && (m === 'unicode' || m === 'ascii' || m === 'custom' || m === 'font' || m === 'symbols')) {
-      opts.morseMode = m === 'symbols' ? 'unicode' : m;
+      opts.morseMode = m === 'symbols' ? 'custom' : m;
     } else if (moduleId === 'maritime' && (m === 'svg' || m === 'nato' || m === 'font')) {
       opts.maritimeMode = m;
     } else if (moduleId === 'templier' && (m === 'svg' || m === 'font')) {
@@ -734,7 +759,7 @@ export function occurrenceToSettingsValues(occ: MarkdownCipherOccurrence): Modul
       : occ.moduleId === 'vigenere'
         ? 'MOUSTACHE'
         : '');
-  const morseMode = o.morseMode === 'symbols' ? 'unicode' : (o.morseMode ?? 'unicode');
+  const morseMode = o.morseMode === 'symbols' ? 'custom' : (o.morseMode ?? 'custom');
   return {
     ...pluginDefaults,
     key: effectiveKey,
@@ -1609,6 +1634,10 @@ export default function MarkdownCipherRenderer({
   }, [tracksContainerWidth]);
 
   const html = useMemo(() => {
+    const cacheKey = `${effectiveView}\u0000${tracksContainerWidth ? (containerWidth ?? -1) : -1}\u0000${content}`;
+    const cached = readRenderCache(cacheKey);
+    if (cached !== undefined) return cached;
+
     const { protectedText, placeholders } = protectAndTransformCiphers(
       content,
       effectiveView,
@@ -1628,7 +1657,7 @@ export default function MarkdownCipherRenderer({
         parsed = parsed.replace(new RegExp(escapeRegExp(ph), 'g'), replacement);
       }
     });
-    return DOMPurify.sanitize(parsed, {
+    const sanitized = DOMPurify.sanitize(parsed, {
       ALLOWED_TAGS: [
         'h1', 'h2', 'h3', 'h4', 'p', 'br', 'strong', 'em', 'u', 'del', 'ul', 'ol', 'li',
         'blockquote', 'hr', 'pre', 'code', 'span', 'div', 'a', 'table', 'thead',
@@ -1644,6 +1673,11 @@ export default function MarkdownCipherRenderer({
         'font-weight', 'font-family', 'opacity',
       ],
     });
+    // Un rendu de plusieurs Mo n'est pas mis en cache pour préserver la mémoire.
+    if (sanitized.length < 2_000_000) {
+      writeRenderCache(cacheKey, sanitized);
+    }
+    return sanitized;
   }, [content, effectiveView, tracksContainerWidth, containerWidth]);
 
   return (

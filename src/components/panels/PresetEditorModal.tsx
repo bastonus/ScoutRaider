@@ -142,7 +142,7 @@ export default function PresetEditorModal({ onClose, activePresetId, onSelectPre
                 <button key={id} onClick={() => setSelectedId(id)} style={{
                   padding: '8px 10px', textAlign: 'left', borderRadius: '6px',
                   background: selectedId === id ? 'var(--accent-default)' : 'transparent',
-                  color: selectedId === id ? '#fff' : 'var(--text-primary)',
+                  color: selectedId === id ? 'var(--accent-primary-text)' : 'var(--text-primary)',
                   fontSize: '12px', border: 'none', cursor: 'pointer'
                 }}>
                   🔒 {data.name}
@@ -153,7 +153,7 @@ export default function PresetEditorModal({ onClose, activePresetId, onSelectPre
                 <button key={id} onClick={() => setSelectedId(id)} style={{
                   padding: '8px 10px', textAlign: 'left', borderRadius: '6px',
                   background: selectedId === id ? 'var(--accent-default)' : 'transparent',
-                  color: selectedId === id ? '#fff' : 'var(--text-primary)',
+                  color: selectedId === id ? 'var(--accent-primary-text)' : 'var(--text-primary)',
                   fontSize: '12px', border: 'none', cursor: 'pointer'
                 }}>
                   ★ {data.name}

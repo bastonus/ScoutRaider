@@ -36,7 +36,7 @@ import { computeLayerOrder, layerOrdersEqual, type LayerOrderItem } from '../../
 type OrderItem = LayerOrderItem;
 
 const DEFAULT_LAYER_COLORS: Record<OrderItem['kind'], string> = {
-    itin: '#2d8ceb',
+    itin: '#ABF1BA',
     point: '#3b82f6',
     area: '#10b981',
     draw: '#ef4444',

@@ -1,5 +1,5 @@
 # app/models/document.py - Document, Asset, and ShareLink models
-from sqlalchemy import String, Text, Integer, DateTime, ForeignKey, Index, Boolean, JSON
+from sqlalchemy import String, Text, Integer, DateTime, ForeignKey, Index, Boolean, JSON, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.types import TypeDecorator, Text as SQLText
@@ -143,3 +143,51 @@ class ShareLink(Base):
 
     def __repr__(self) -> str:
         return f"<ShareLink(token={self.token}, permissions={self.permissions})>"
+
+class DocumentShare(Base):
+    """Accès nominatif d'un collaborateur à un document (viewer/editor)."""
+
+    __tablename__ = "document_shares"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    document_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("documents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    role: Mapped[str] = mapped_column(String(20), nullable=False, default="viewer")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+    __table_args__ = (
+        UniqueConstraint("document_id", "user_id", name="uq_document_shares_doc_user"),
+    )
+
+    def __repr__(self) -> str:
+        return f"<DocumentShare(document_id={self.document_id}, user_id={self.user_id}, role={self.role})>"
+
+
+class DocumentAccessRequest(Base):
+    """Demande d'accès à un document restreint (façon Google Drive)."""
+
+    __tablename__ = "document_access_requests"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    document_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("documents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    requester_user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), nullable=True, index=True
+    )
+    requester_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    requester_email: Mapped[str] = mapped_column(String(255), nullable=True)
+    message: Mapped[str] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending", index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+    def __repr__(self) -> str:
+        return f"<DocumentAccessRequest(id={self.id}, status={self.status})>"

@@ -289,7 +289,7 @@ export default function TextualHeader({ onExport }: TextualHeaderProps = {}) {
 
     const cipherBadgeStyle: React.CSSProperties = {
         fontFamily: 'var(--font-mono)', fontSize: '11px', fontWeight: 700,
-        color: 'var(--accent-hover)', background: 'rgba(37, 99, 235, 0.1)',
+        color: 'var(--accent-hover)', background: 'rgba(171, 241, 186, 0.1)',
         border: '1px solid var(--border-subtle)', borderRadius: '4px',
         padding: '1px 5px', letterSpacing: '0.04em', marginLeft: '4px',
     };
@@ -426,7 +426,7 @@ export default function TextualHeader({ onExport }: TextualHeaderProps = {}) {
             {/* Dropdown THEME — position absolute dans ce wrapper relative */}
             {themePickerOpen && (
                 <div style={{ ...dropdownStyle, minWidth: '240px', maxHeight: '360px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 8px', background: 'rgba(171, 241, 186, 0.08)', border: '1px solid rgba(37, 99, 235, 0.2)', borderRadius: '8px', marginBottom: '6px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 8px', background: 'rgba(171, 241, 186, 0.08)', border: '1px solid rgba(171, 241, 186, 0.2)', borderRadius: '8px', marginBottom: '6px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                             <KeyRound size={12} color="var(--accent-default)" />
                             <span style={{ fontSize: '10.5px', color: 'var(--text-dim)', fontWeight: 600 }}>Clé Vigenère :</span>

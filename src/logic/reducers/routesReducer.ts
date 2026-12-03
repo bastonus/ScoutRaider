@@ -50,7 +50,7 @@ export function routesReducer(state: AppState, action: AppAction): AppState | nu
                 const newItin: Itinerary = {
                     id: newItinId,
                     name: `Itinéraire ${existingItins.length + 1}`,
-                    color: '#2d8ceb',
+                    color: '#ABF1BA',
                     visible: true,
                     stages: labeledStages,
                     routes: newRoutes,
@@ -205,7 +205,7 @@ export function routesReducer(state: AppState, action: AppAction): AppState | nu
         case 'ADD_ITINERARY': {
             pushHistory(state);
             const existing = state.itineraries || [];
-            const colors = ['#2d8ceb', '#f97316', '#10b981', '#8b5cf6', '#ec4899', '#06b6d4', '#eab308'];
+            const colors = ['#ABF1BA', '#f97316', '#10b981', '#8b5cf6', '#ec4899', '#06b6d4', '#eab308'];
 
             const usedNames = new Set(existing.map(i => i.name));
             let n = existing.length + 1;
@@ -395,7 +395,7 @@ export function routesReducer(state: AppState, action: AppAction): AppState | nu
             const source = (state.itineraries || []).find(it => it.id === action.id);
             if (!source) return state;
             const newId = `itin-${Date.now()}`;
-            const colors = ['#2d8ceb', '#f97316', '#10b981', '#8b5cf6', '#ec4899', '#06b6d4', '#eab308'];
+            const colors = ['#ABF1BA', '#f97316', '#10b981', '#8b5cf6', '#ec4899', '#06b6d4', '#eab308'];
             const color = colors[state.itineraries.length % colors.length];
             const duplicated: Itinerary = {
                 ...source,

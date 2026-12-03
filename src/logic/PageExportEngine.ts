@@ -20,7 +20,7 @@ import {
   DEFAULT_PAGE_FOOTER,
   DEFAULT_PAGE_HEADER,
 } from './carnetTypes';
-import { getAllInlineModuleFontsCss } from './moduleFontLoader';
+import { buildModuleFontCss, getAllInlineModuleFontsCss } from './moduleFontLoader';
 
 export function resolveHeaderFooterTokens(
   template: string,
@@ -95,6 +95,19 @@ export function getPageDimensions(
     contentWidthPx: Math.max(100, widthPx - marginLeftPx - marginRightPx),
     contentHeightPx: Math.max(100, heightPx - marginTopPx - marginBottomPx),
   };
+}
+
+/**
+ * Écart visuel entre deux feuilles. Un minimum non nul évite que deux pages
+ * paraissent collées lorsqu'une ancienne mise en page contient `pageGapPx: 0`
+ * ou une valeur trop faible.
+ */
+export function resolvePageGapPx(layout: CarnetPageLayout, zoom = 1): number {
+  if (layout.separatePages === false) return 0;
+  const base = Math.max(16, layout.pageGapPx ?? 24);
+  const safeZoom = zoom > 0 ? zoom : 1;
+  // Conserver un écart visuel minimal même lorsque la page est dézoomée.
+  return Math.max(base, 16 / safeZoom);
 }
 
 // ─── Font & CSS Inlining ──────────────────────────────────────────────────────
@@ -197,47 +210,81 @@ async function fetchAndInlineExternalStylesheet(href: string): Promise<string> {
   return cached;
 }
 
+export interface CollectCssOptions {
+  /**
+   * Encode les polices et images en Base64 pour un document 100 % autonome.
+   * `false` conserve les URLs d'origine : la mise en page est identique mais
+   * la collecte est quasi instantanée (aperçu écran).
+   */
+  inlineAssets?: boolean;
+}
+
 /**
- * Collecte l'ensemble des feuilles de style actives du document (CSS app, KaTeX, polices UI / Google Fonts)
- * et inline toutes les polices des modules en Base64.
+ * Collecte l'ensemble des feuilles de style actives du document (CSS app, KaTeX, polices UI / Google Fonts).
+ * L'encodage Base64 des polices/images est différé : il n'est effectué qu'au
+ * moment de l'export réel (`inlineAssets: true`).
  */
-export async function collectActiveDocumentCss(): Promise<string> {
+export async function collectActiveDocumentCss(
+  options: CollectCssOptions = {},
+): Promise<string> {
+  const inlineAssets = options.inlineAssets !== false;
   const parts: string[] = [];
+  // Les @import doivent précéder toutes les autres règles CSS.
+  const imports: string[] = [];
 
   if (typeof document !== 'undefined') {
     const sheets = Array.from(document.styleSheets);
     for (const sheet of sheets) {
       const ownerEl = sheet.ownerNode as HTMLElement | null;
+      // Les polices des modules sont ajoutées plus bas : soit encodées en
+      // Base64 (export), soit laissées en URLs (aperçu).
       if (ownerEl?.id === 'sr-module-fonts') continue;
       try {
         const rules = Array.from(sheet.cssRules || []);
         const rawCss = rules.map((r) => r.cssText).join('\n');
         if (rawCss.trim()) {
-          const inlined = await inlineCssUrls(rawCss, sheet.href || window.location.href);
-          parts.push(inlined);
+          parts.push(
+            inlineAssets
+              ? await inlineCssUrls(rawCss, sheet.href || window.location.href)
+              : rawCss,
+          );
         }
       } catch {
         // Feuille cross-origin (ex: Google Fonts JetBrains Mono / Plus Jakarta Sans) :
-        // on la récupère et on inline ses .woff2 en Base64
+        // on la récupère puis on encode ses .woff2 en Base64 uniquement à l'export.
         if (sheet.href) {
-          const extCss = await fetchAndInlineExternalStylesheet(sheet.href);
-          if (extCss) parts.push(extCss);
+          if (inlineAssets) {
+            const extCss = await fetchAndInlineExternalStylesheet(sheet.href);
+            if (extCss) parts.push(extCss);
+          } else {
+            imports.push(`@import url('${sheet.href}');`);
+          }
         }
       }
     }
   }
 
-  const moduleFontsCss = await getAllInlineModuleFontsCss();
+  let moduleFontsCss = '';
+  if (inlineAssets) {
+    moduleFontsCss = await getAllInlineModuleFontsCss();
+  } else if (typeof document !== 'undefined') {
+    // Aperçu : réutilise la feuille `#sr-module-fonts` déjà chargée par l'app
+    // (URLs directes, aucune lecture/encodage de fichier).
+    moduleFontsCss = document.getElementById('sr-module-fonts')?.textContent || '';
+  }
+  if (!moduleFontsCss && !inlineAssets) {
+    moduleFontsCss = buildModuleFontCss();
+  }
   if (moduleFontsCss) {
     parts.push(moduleFontsCss);
   }
 
-  return parts.join('\n\n');
+  return [imports.join('\n'), parts.join('\n\n')].filter(Boolean).join('\n\n');
 }
 
 // ─── DOM Cleaning & Pagination ────────────────────────────────────────────────
 
-function sanitizeClonedNode(root: HTMLElement, liveSource?: HTMLElement): void {
+export function sanitizeClonedNode(root: HTMLElement, liveSource?: HTMLElement): void {
   // Synchroniser et convertir les <textarea> (ex: CarnetDocumentTitle) en <div> statiques
   // car cloneNode(true) ne copie pas la propriété .value des champs contrôlés React
   if (liveSource) {
@@ -246,66 +293,88 @@ function sanitizeClonedNode(root: HTMLElement, liveSource?: HTMLElement): void {
     clonedTextareas.forEach((clonedTa, idx) => {
       const liveTa = liveTextareas[idx];
       const val = liveTa ? liveTa.value : clonedTa.value || clonedTa.textContent || '';
+      const liveHeight = liveTa ? liveTa.offsetHeight : clonedTa.offsetHeight;
       const div = document.createElement('div');
       div.className = clonedTa.className;
       div.style.cssText = clonedTa.style.cssText;
-      div.style.height = 'auto';
-      div.style.minHeight = '0';
+      // Conserver exactement la hauteur du champ live : le clone doit garder
+      // le même flux vertical pour que les marges de page restent correctes.
+      div.style.height = `${liveHeight}px`;
+      div.style.minHeight = `${liveHeight}px`;
+      div.style.boxSizing = 'border-box';
       div.style.whiteSpace = 'pre-wrap';
       div.style.wordBreak = 'break-word';
+      div.style.overflow = 'hidden';
       div.textContent = val;
-      if (!val.trim()) {
-        div.style.display = 'none';
-      }
       clonedTa.replaceWith(div);
     });
   }
 
-  // Réinitialiser les décalages de pagination live (car chaque page exportée est un conteneur distinct)
-  root.removeAttribute('data-sr-page-pushed');
-  root.removeAttribute('data-sr-live-page');
-  root.removeAttribute('data-sr-sub-pushed');
-  root.removeAttribute('data-sr-sub-page');
-  root.removeAttribute('data-sr-split-pages');
-  root.style.removeProperty('--sr-page-push');
-  root
-    .querySelectorAll<HTMLElement>(
-      '[data-sr-page-pushed], [data-sr-live-page], [data-sr-sub-pushed], [data-sr-sub-page], [data-sr-split-pages]',
-    )
-    .forEach((el) => {
-      el.removeAttribute('data-sr-page-pushed');
-      el.removeAttribute('data-sr-live-page');
-      el.removeAttribute('data-sr-sub-pushed');
-      el.removeAttribute('data-sr-sub-page');
-      el.removeAttribute('data-sr-split-pages');
-      el.style.removeProperty('--sr-page-push');
-    });
+  // Les décalages de pagination live (`--sr-page-push`) sont conservés :
+  // ils font partie du moteur de mise en page partagé entre édition et export.
+  // Seuls les états de sélection/survol sont neutralisés plus bas.
 
-  // Supprimer les états de sélection / survol / drag sur les blocs ([data-block-id])
-  const resetSelectionStyles = (el: HTMLElement) => {
+  // Les éléments d'interface qui participent au flux (barre d'actions du titre,
+  // saut de page, etc.) sont masqués mais conservent leur place. Ainsi le flux
+  // de l'export reste identique au flux édité, marges comprises.
+  root.querySelectorAll<HTMLElement>('[data-no-export="true"]').forEach((el) => {
+    el.style.visibility = 'hidden';
+    el.style.pointerEvents = 'none';
+  });
+
+  // Les éléments flottants/absolus peuvent être supprimés sans impacter le flux.
+  const removableSelector = [
+    '.sr-export-hover-anchor',
+    '.sr-export-hover-btn',
+    '.sr-block-edit-toolbar',
+    '.sr-multi-selection-toolbar',
+    '.sr-selection-bubble',
+    '.sr-popup-backdrop',
+    '[role="menu"]',
+    '[role="listbox"]',
+    '.carnet-stage-block',
+    '.leaflet-control-zoom',
+    '.leaflet-control-layers',
+    '.leaflet-control-fullscreen',
+    '.leaflet-control-measure',
+    '.leaflet-control-draw',
+    '.leaflet-control-edit',
+    '.leaflet-control-search',
+    '.leaflet-control-geocoder',
+    '.leaflet-control-ruler',
+    '.leaflet-control-mouseposition',
+    '.leaflet-control-coordinates',
+    '.leaflet-control-custom',
+    '.leaflet-control-minimap',
+  ].join(',');
+  root.querySelectorAll(removableSelector).forEach((el) => el.remove());
+
+  root.querySelectorAll<HTMLElement>('.block-gutter').forEach((gutter) => {
+    gutter.innerHTML = '';
+    gutter.style.opacity = '1';
+    gutter.style.visibility = 'hidden';
+    gutter.style.pointerEvents = 'none';
+  });
+
+  // Réinitialiser les états de sélection / survol / drag sur tous les blocs et lignes.
+  const resetInteractionStyles = (el: HTMLElement) => {
     el.style.background = 'transparent';
     el.style.outline = 'none';
     el.style.boxShadow = 'none';
     el.style.opacity = '1';
+    el.style.cursor = 'default';
+    el.style.pointerEvents = 'none';
+    el.style.zIndex = 'auto';
     el.removeAttribute('draggable');
-    // Masquer visuellement les boutons de gouttière (+, drag) sans casser l'alignement de colonne
-    const firstChild = el.firstElementChild as HTMLElement | null;
-    if (firstChild) {
-      firstChild.querySelectorAll('button').forEach((btn) => {
-        (btn as HTMLElement).style.visibility = 'hidden';
-        (btn as HTMLElement).style.opacity = '0';
-      });
-    }
+    el.removeAttribute('data-sr-selected');
+    el.removeAttribute('data-sr-hovered');
   };
-  if (root.hasAttribute('data-block-id')) {
-    resetSelectionStyles(root);
-  }
-  root.querySelectorAll<HTMLElement>('[data-block-id]').forEach(resetSelectionStyles);
-
-  // Supprimer les éléments marqués non-exportables (barres d'outils, menus, guides, boutons hover/suppression)
   root
-    .querySelectorAll('[data-no-export="true"], .sr-export-hover-anchor, .sr-export-hover-btn')
-    .forEach((el) => el.remove());
+    .querySelectorAll<HTMLElement>(
+      '[data-block-id], .carnet-step-row, .sr-computed-line-group, .sr-step-band, [data-sr-selected]',
+    )
+    .forEach(resetInteractionStyles);
+  if (root.hasAttribute('data-block-id')) resetInteractionStyles(root);
 
   // Supprimer contentEditable et attributs d'édition
   root.querySelectorAll('[contenteditable]').forEach((el) => {
@@ -313,11 +382,21 @@ function sanitizeClonedNode(root: HTMLElement, liveSource?: HTMLElement): void {
     el.removeAttribute('spellcheck');
   });
 
-  // Convertir les <canvas> en <img> PNG
+  // Le rendu différé `content-visibility` sert uniquement à l'éditeur : dans
+  // un export (PDF/PNG/HTML), il pourrait laisser des pages vides.
+  root.querySelectorAll<HTMLElement>('[data-block-content]').forEach((el) => {
+    el.style.removeProperty('content-visibility');
+    el.style.removeProperty('contain-intrinsic-size');
+  });
+
+  // Convertir les <canvas> en <img> PNG (en lisant le canvas live, car cloneNode
+  // ne recopie pas le bitmap).
+  const liveCanvases = liveSource ? Array.from(liveSource.querySelectorAll('canvas')) : [];
   const canvases = Array.from(root.querySelectorAll('canvas'));
-  for (const canvas of canvases) {
+  canvases.forEach((canvas, idx) => {
     try {
-      const dataUrl = canvas.toDataURL('image/png');
+      const sourceCanvas = liveCanvases[idx] ?? canvas;
+      const dataUrl = sourceCanvas.toDataURL('image/png');
       const img = document.createElement('img');
       img.src = dataUrl;
       img.style.cssText = canvas.style.cssText;
@@ -327,7 +406,13 @@ function sanitizeClonedNode(root: HTMLElement, liveSource?: HTMLElement): void {
     } catch {
       // Ignorer les canvas tainted
     }
-  }
+  });
+
+  // Neutraliser tout reste d'interaction (liens, boutons, champs).
+  root.querySelectorAll<HTMLElement>('a, button, input, select, textarea').forEach((el) => {
+    el.style.pointerEvents = 'none';
+    el.removeAttribute('tabindex');
+  });
 }
 
 async function inlineImagesInElement(root: HTMLElement): Promise<void> {
@@ -362,6 +447,212 @@ function isKeepWithNextElement(el: HTMLElement): boolean {
   return false;
 }
 
+const CODE_LINE_SELECTOR = '[data-sr-code-line="true"], .sr-code-line';
+const CIPHER_INLINE_SELECTOR = '.cipher-inline, .sr-cipher-pill-output';
+const CIPHER_TOKEN_GROUP_CLASS = 'sr-cipher-token-group';
+const CIPHER_LINE_CLASS = 'sr-cipher-line';
+
+/**
+ * Découpe un bloc de code en lignes mesurables, avec une numérotation continue.
+ * Le bloc reste un seul bloc logique : seules les lignes deviennent des unités
+ * de fragmentation.
+ */
+function ensureCodeLineElements(root: HTMLElement, maxPageH: number, scale: number): void {
+  root.querySelectorAll<HTMLElement>('pre').forEach((pre) => {
+    if (pre.querySelector(CODE_LINE_SELECTOR)) return;
+    const preHeight = pre.getBoundingClientRect().height / scale;
+    if (preHeight <= 0) return;
+    const code = pre.querySelector('code') ?? pre;
+    if (code.children.length > 0) return;
+    const text = (code.textContent ?? '').replace(/\r\n?/g, '\n');
+    if (!text) return;
+    void maxPageH;
+    const lines = text.split('\n');
+    code.textContent = '';
+    lines.forEach((line, index) => {
+      const span = document.createElement('span');
+      span.className = 'sr-code-line';
+      span.setAttribute('data-sr-code-line', 'true');
+      span.setAttribute('data-sr-line-index', String(index + 1));
+      span.textContent = line.length > 0 ? line : '\u200b';
+      code.appendChild(span);
+    });
+  });
+}
+
+/**
+ * Regroupe les jetons d'un chiffrement inline long en unités sûres :
+ *   - d'abord une lettre / un symbole complet (jamais couper `---` en `--` + `-`) ;
+ *   - puis une ligne visuelle complète (jamais couper au milieu d'une ligne).
+ *
+ * Les groupes sont des blocs, ce qui permet à la pagination de les déplacer
+ * avec une marge réelle et de les poser exactement en haut de la page suivante.
+ */
+function ensureCipherLineElements(root: HTMLElement, maxPageH: number, scale: number): void {
+  root.querySelectorAll<HTMLElement>(CIPHER_INLINE_SELECTOR).forEach((cipher) => {
+    if (cipher.getAttribute('data-sr-cipher-lines') === 'true') return;
+
+    // `.sr-cipher-pill-output` (pastille active de l'éditeur WYSIWYG) enveloppe
+    // le rendu dans un span : descendre jusqu'au conteneur qui porte réellement
+    // les jetons et le guide de décodage.
+    let container = cipher;
+    while (container.children.length === 1 && container.firstElementChild instanceof HTMLElement) {
+      const child = container.firstElementChild as HTMLElement;
+      if (child.children.length === 0) break;
+      if (child.classList.contains(CIPHER_TOKEN_GROUP_CLASS) || child.classList.contains(CIPHER_LINE_CLASS)) break;
+      container = child;
+    }
+    if (container.getAttribute('data-sr-cipher-lines') === 'true') return;
+
+    // Mesurer le plus haut des deux : un wrapper inline peut avoir une hauteur
+    // de ligne alors que son enfant inline-block porte tout le code.
+    const height =
+      Math.max(
+        cipher.getBoundingClientRect().height,
+        container.getBoundingClientRect().height,
+      ) / scale;
+    if (height <= maxPageH) return;
+
+    const childNodes = Array.from(container.childNodes);
+    // On ne transforme que les rendus composés de spans générés ; tout texte
+    // direct non trivial est laissé intact pour ne pas altérer le contenu.
+    if (childNodes.some((n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? '').trim())) {
+      return;
+    }
+    let tokenNodes = childNodes.filter(
+      (n): n is HTMLElement => n.nodeType === Node.ELEMENT_NODE && (n as HTMLElement).tagName !== 'BR',
+    );
+    if (tokenNodes.length < 4) return;
+
+    const insertBeforeSafe = (wrap: HTMLElement, reference: HTMLElement) => {
+      if (reference.parentNode === container) container.insertBefore(wrap, reference);
+      else container.appendChild(wrap);
+    };
+
+    // 1. Regrouper les symboles d'une même lettre Morse (séparateur « / »).
+    const hasMorseSeparators = tokenNodes.some((n) => (n.textContent ?? '').includes('/'));
+    if (hasMorseSeparators) {
+      const letterGroups: HTMLElement[][] = [];
+      let current: HTMLElement[] = [];
+      for (const token of tokenNodes) {
+        current.push(token);
+        if ((token.textContent ?? '').includes('/')) {
+          letterGroups.push(current);
+          current = [];
+        }
+      }
+      if (current.length > 0) letterGroups.push(current);
+      if (letterGroups.length > 1) {
+        for (const group of letterGroups) {
+          const wrap = document.createElement('span');
+          wrap.className = CIPHER_TOKEN_GROUP_CLASS;
+          wrap.style.display = 'inline-block';
+          wrap.style.whiteSpace = 'nowrap';
+          wrap.style.overflowWrap = 'normal';
+          wrap.style.wordBreak = 'normal';
+          insertBeforeSafe(wrap, group[0]);
+          for (const token of group) wrap.appendChild(token);
+        }
+        tokenNodes = Array.from(container.children).filter(
+          (n): n is HTMLElement => n instanceof HTMLElement && n.tagName !== 'BR',
+        );
+      }
+    }
+
+    // 2. Regrouper les jetons par ligne visuelle.
+    type LineGroup = { top: number; nodes: HTMLElement[] };
+    const lines: LineGroup[] = [];
+    let currentLine: LineGroup | null = null;
+    for (const token of tokenNodes) {
+      const rect = token.getBoundingClientRect();
+      const top = rect.top / scale;
+      if (!currentLine || Math.abs(top - currentLine.top) > 4) {
+        currentLine = { top, nodes: [token] };
+        lines.push(currentLine);
+      } else {
+        currentLine.nodes.push(token);
+      }
+    }
+    if (lines.length < 2) return;
+
+    for (const line of lines) {
+      const wrap = document.createElement('span');
+      wrap.className = CIPHER_LINE_CLASS;
+      wrap.setAttribute('data-sr-page-subitem', 'true');
+      wrap.style.display = 'block';
+      wrap.style.whiteSpace = 'nowrap';
+      wrap.style.overflowWrap = 'normal';
+      wrap.style.wordBreak = 'normal';
+      wrap.style.margin = '0';
+      wrap.style.padding = '0';
+      wrap.style.lineHeight = 'inherit';
+      wrap.style.fontSize = 'inherit';
+      wrap.style.letterSpacing = 'inherit';
+      insertBeforeSafe(wrap, line.nodes[0]);
+      for (const node of line.nodes) wrap.appendChild(node);
+    }
+    container.querySelectorAll<HTMLElement>(':scope > br').forEach((br) => {
+      br.style.display = 'none';
+      br.setAttribute('data-sr-hidden-br', 'true');
+    });
+    cipher.setAttribute('data-sr-cipher-lines', 'true');
+    container.setAttribute('data-sr-cipher-lines', 'true');
+    container.setAttribute('data-sr-cipher-lines', 'true');
+  });
+}
+
+
+
+
+/**
+ * Annule les transformations DOM faites uniquement pour la pagination.
+ * Indispensable pour que le mode « sans pages » retrouve le rendu flux normal.
+ */
+export function clearPageModeDomMutations(root: HTMLElement): void {
+  root.querySelectorAll<HTMLElement>(`.${CIPHER_LINE_CLASS}`).forEach((wrap) => {
+    // Le wrapper peut avoir été détaché par un rendu React entre-temps :
+    // replaceWith est sans risque et évite les removeChild hors parent.
+    if (!wrap.parentNode) return;
+    wrap.replaceWith(...Array.from(wrap.childNodes));
+  });
+  root.querySelectorAll<HTMLElement>(`.${CIPHER_TOKEN_GROUP_CLASS}`).forEach((wrap) => {
+    if (!wrap.parentNode) return;
+    wrap.replaceWith(...Array.from(wrap.childNodes));
+  });
+  root.querySelectorAll<HTMLElement>('[data-sr-cipher-lines]').forEach((el) => {
+    el.removeAttribute('data-sr-cipher-lines');
+  });
+  root.querySelectorAll<HTMLElement>('[data-sr-hidden-br]').forEach((el) => {
+    el.style.removeProperty('display');
+    el.removeAttribute('data-sr-hidden-br');
+  });
+  root.querySelectorAll<HTMLElement>('[data-sr-gutter-overflow]').forEach((el) => {
+    el.removeAttribute('data-sr-gutter-overflow');
+  });
+
+  root.querySelectorAll<HTMLElement>('pre').forEach((pre) => {
+    const container = pre.querySelector('code') ?? pre;
+    const lines = Array.from(container.querySelectorAll<HTMLElement>(':scope > .sr-code-line'));
+    if (lines.length === 0) return;
+    container.textContent = lines
+      .map((line) => (line.textContent === '\u200b' ? '' : line.textContent ?? ''))
+      .join('\n');
+  });
+
+  root
+    .querySelectorAll<HTMLElement>(
+      '[data-sr-page-pushed], [data-sr-sub-pushed], [data-sr-live-page], [data-sr-sub-page], [data-sr-split-pages]',
+    )
+    .forEach((el) => {
+      el.removeAttribute('data-sr-page-pushed');
+      el.removeAttribute('data-sr-sub-pushed');
+      el.removeAttribute('data-sr-live-page');
+      el.removeAttribute('data-sr-sub-page');
+      el.removeAttribute('data-sr-split-pages');
+      el.style.removeProperty('--sr-page-push');
+    });
+}
+
 function collectBreakableSubItems(
   root: HTMLElement,
   maxPageH: number,
@@ -371,9 +662,48 @@ function collectBreakableSubItems(
   const ATOMIC_TAGS = new Set(['P', 'LI', 'BLOCKQUOTE', 'PRE', 'TR', 'H1', 'H2', 'H3', 'H4', 'HR']);
 
   const visit = (node: HTMLElement) => {
+    if (node.tagName === 'BR' || node.tagName === 'WBR') return;
     if (node.getAttribute('data-no-export') === 'true') return;
+    // La gouttière d'édition (+, poignée 6 points) ne fait pas partie du contenu :
+    // elle ne doit jamais devenir un fragment ni être incluse dans un contour.
+    if (
+      node.matches('.block-gutter') ||
+      (node !== root &&
+        node.children.length > 0 &&
+        Array.from(node.children).every(
+          (child) =>
+            child.matches('.block-gutter') || Boolean(child.querySelector('.block-gutter')),
+        ))
+    ) {
+      return;
+    }
+
+    // Lignes de code : toujours des unités atomiques, jamais un fragment
+    // sélectionnable/déplaçable indépendamment du bloc logique.
+    if (node.matches(CODE_LINE_SELECTOR)) {
+      const lineHeight = node.getBoundingClientRect().height / scale;
+      if (lineHeight > 0) out.push(node);
+      return;
+    }
+
     const h = node.getBoundingClientRect().height / scale;
     const children = Array.from(node.children).filter((c): c is HTMLElement => c instanceof HTMLElement);
+    const childMaxH = children.reduce(
+      (max, child) => Math.max(max, child.getBoundingClientRect().height / scale),
+      0,
+    );
+
+    // Un <pre> plus haut qu'une page est fragmenté par ses lignes.
+    if (node.tagName === 'PRE' && h > maxPageH) {
+      const lineEls = Array.from(node.querySelectorAll<HTMLElement>(CODE_LINE_SELECTOR));
+      if (lineEls.length > 1) {
+        for (const line of lineEls) {
+          const lh = line.getBoundingClientRect().height / scale;
+          if (lh > 0) out.push(line);
+        }
+        return;
+      }
+    }
 
     if (
       node !== root &&
@@ -385,7 +715,16 @@ function collectBreakableSubItems(
       return;
     }
 
-    if (node !== root && h <= maxPageH * 0.45 && children.length > 0 && !node.classList.contains('scoutraider-prose')) {
+    // Ne jamais considérer un conteneur inline comme une unité atomique si un
+    // enfant déborde largement de sa boîte (ex. pastille de code active dont le
+    // wrapper inline ne mesure qu'une ligne alors que le code fait plusieurs pages).
+    if (
+      node !== root &&
+      h <= maxPageH * 0.45 &&
+      childMaxH <= maxPageH * 0.45 &&
+      children.length > 0 &&
+      !node.classList.contains('scoutraider-prose')
+    ) {
       out.push(node);
       return;
     }
@@ -401,6 +740,34 @@ function collectBreakableSubItems(
 
   visit(root);
   return out;
+}
+
+/**
+ * Évite les lignes orphelines (première ligne seule en haut d'une page) et
+ * veuves (dernière ligne seule en bas d'une page) lors d'une fragmentation.
+ */
+export function applyWidowOrphanProtection(
+  fragmentSizes: number[],
+  minLines = 2,
+): number[] {
+  if (fragmentSizes.length <= 1) return fragmentSizes.slice();
+  const sizes = fragmentSizes.slice();
+
+  // Orphelin : première ligne seule sur une page -> déplacer avec la suivante.
+  if (sizes[0] > 0 && sizes[0] < minLines && sizes.length > 1) {
+    const moved = sizes[0];
+    sizes[0] = 0;
+    sizes[1] += moved;
+  }
+
+  // Veuve : dernière ligne seule -> la remonter avec la précédente.
+  const last = sizes.length - 1;
+  if (sizes[last] > 0 && sizes[last] < minLines && last > 0) {
+    sizes[last - 1] += sizes[last];
+    sizes[last] = 0;
+  }
+
+  return sizes.filter((n) => n > 0);
 }
 
 function pushElementToPageStart(
@@ -443,8 +810,7 @@ export function computeLivePagePagination(
   splitHighlightBoxes: LiveSplitHighlightBox[];
 } {
   const dims = getPageDimensions(layout);
-  const separate = layout.separatePages !== false;
-  const gapPx = separate ? (layout.pageGapPx ?? 24) : 0;
+  const gapPx = resolvePageGapPx(layout);
   const pageStridePx = dims.heightPx + gapPx;
 
   const candidates = Array.from(
@@ -475,6 +841,27 @@ export function computeLivePagePagination(
 
   const flowRect = flowRoot.getBoundingClientRect();
   const scale = flowRoot.offsetWidth > 0 ? flowRect.width / flowRoot.offsetWidth : 1;
+
+  // Détecte les gouttières qui dépassent réellement de la feuille (marges très
+  // faibles). Dans ce cas seulement, on leur donnera un fond pour rester lisibles.
+  flowRoot.querySelectorAll<HTMLElement>('[data-sr-gutter-overflow]').forEach((el) => {
+    el.removeAttribute('data-sr-gutter-overflow');
+  });
+  for (const item of items) {
+    const gutter = item.querySelector<HTMLElement>('.block-gutter');
+    if (!gutter) continue;
+    if (gutter.getBoundingClientRect().left < flowRect.left - 0.5) {
+      item.setAttribute('data-sr-gutter-overflow', 'true');
+    }
+  }
+
+  // Un bloc de code plus haut qu'une page est découpé en lignes atomiques afin
+  // que la coupure se fasse entre deux lignes et que la numérotation reste continue.
+  ensureCodeLineElements(flowRoot, dims.contentHeightPx, scale);
+  // Les chiffrements inline longs sont découpés en lettres puis en lignes
+  // visuelles complètes : on ne coupe jamais un caractère ou un symbole Morse.
+  ensureCipherLineElements(flowRoot, dims.contentHeightPx, scale);
+
   let currentPage = 0;
   let forceBreakBeforeNext = false;
   const pushedItems: Array<{ el: HTMLElement; pushPx: number }> = [];
@@ -570,6 +957,7 @@ export function computeLivePagePagination(
           // Calculer un cadre bleu distinct par page si le bloc ou une pastille active est sélectionné
           const isBlockHighlighted =
             item.getAttribute('data-sr-selected') === 'true' ||
+            item.getAttribute('data-sr-hovered') === 'true' ||
             Boolean(item.querySelector('.sr-wysiwyg-cipher-pill.is-active, [data-sr-selected="true"]'));
           if (isBlockHighlighted) {
             for (const pIdx of sortedPages) {
@@ -788,15 +1176,15 @@ export function buildPaperThemeVarsCss(paperTheme: 'paper' | 'app'): string {
       --text-secondary: #3f3f46;
       --text-dim: #52525b;
       --text-muted: #52525b;
-      --accent-hover: #1d4ed8;
-      --accent-transparent: rgba(37, 99, 235, 0.10);
+      --accent-hover: #2F7D4F;
+      --accent-transparent: rgba(47, 125, 79, 0.10);
       --semantic-green: #15803d;
       --semantic-success: #15803d;
       --semantic-orange: #b45309;
       --semantic-warning: #b45309;
       --semantic-red: #dc2626;
       --semantic-danger: #dc2626;
-      --selection-bg: #dbeafe;
+      --selection-bg: #d7f5df;
       --selection-text: #09090b;
       --code-bg: rgba(15, 23, 42, 0.06);
       --surface-tint: rgba(15, 23, 42, 0.03);
@@ -878,68 +1266,49 @@ function buildHeaderFooterBandElement(
 }
 
 /**
- * Construit un document HTML5 autonome pixel-par-pixel à partir du DOM live du carnet.
+ * Nombre de pages réellement utilisées par la pagination live.
+ * On s'appuie sur les attributs `data-sr-live-page` / `data-sr-split-pages`
+ * lorsqu'ils existent, sinon on retombe sur la pagination par éléments.
  */
-export async function buildPixelPerfectHtmlPages(
+export function getLivePageCount(
   sourceRoot: HTMLElement,
   layout: CarnetPageLayout,
-  title: string,
-  subtitle?: string,
-): Promise<{ fullHtml: string; pageHtmlList: string[]; dims: ComputedPageDimensions }> {
-  const dims = getPageDimensions(layout);
-  const allCss = await collectActiveDocumentCss();
-  const paginatedGroups = paginateElementsIntoPages(sourceRoot, layout);
-  const totalPages = paginatedGroups.length;
-  const gutterShift = sourceRoot.getAttribute('data-gutter-shift') || '0px';
-
-  const buildSheetElement = (items: HTMLElement[], pageIndex: number): string => {
-    const sheet = document.createElement('div');
-    sheet.className = 'sr-page-sheet sr-export-clean';
-    sheet.setAttribute('data-paper-theme', layout.paperTheme || 'paper');
-    sheet.style.width = `${dims.widthMm}mm`;
-    sheet.style.height = `${dims.heightMm}mm`;
-    sheet.style.padding = `${layout.marginsMm.top}mm ${layout.marginsMm.right}mm ${layout.marginsMm.bottom}mm ${layout.marginsMm.left}mm`;
-    sheet.style.boxSizing = 'border-box';
-    sheet.style.position = 'relative';
-    sheet.style.overflow = 'hidden';
-    sheet.style.pageBreakAfter = pageIndex < totalPages - 1 ? 'always' : 'auto';
-    sheet.style.breakAfter = pageIndex < totalPages - 1 ? 'page' : 'auto';
-
-    const ctx = { title, subtitle, page: pageIndex + 1, pages: totalPages };
-    const headerEl = buildHeaderFooterBandElement('header', layout.header, layout, ctx);
-    if (headerEl) sheet.appendChild(headerEl);
-
-    const contentWrap = document.createElement('div');
-    if (gutterShift !== '0px') {
-      contentWrap.style.marginLeft = `-${gutterShift}`;
-      contentWrap.style.width = `calc(100% + ${gutterShift})`;
-    }
-
-    for (const item of items) {
-      const clone = item.cloneNode(true) as HTMLElement;
-      sanitizeClonedNode(clone, item);
-      if (!layout.showStageBadgesInExport) {
-        clone.querySelectorAll('.carnet-stage-block').forEach((el) => el.remove());
-        if (clone.classList.contains('carnet-stage-block')) continue;
+): number {
+  const candidates = Array.from(
+    sourceRoot.querySelectorAll<HTMLElement>('[data-sr-page-item="true"], [data-block-id]'),
+  );
+  let maxPage = 0;
+  for (const el of candidates) {
+    if (el.getAttribute('data-page-break') === 'true') continue;
+    const live = Number(el.getAttribute('data-sr-live-page'));
+    if (Number.isFinite(live) && live > maxPage) maxPage = live;
+    const split = el.getAttribute('data-sr-split-pages');
+    if (split) {
+      for (const part of split.split(',')) {
+        const p = Number(part.trim());
+        if (Number.isFinite(p) && p > maxPage) maxPage = p;
       }
-      contentWrap.appendChild(clone);
     }
-    sheet.appendChild(contentWrap);
+  }
+  if (maxPage > 0) return maxPage + 1;
 
-    const footerEl = buildHeaderFooterBandElement('footer', layout.footer, layout, ctx);
-    if (footerEl) sheet.appendChild(footerEl);
+  const fallback = Math.max(1, paginateElementsIntoPages(sourceRoot, layout).length);
+  const dims = getPageDimensions(layout);
+  const contentHeight = Math.max(
+    0,
+    sourceRoot.scrollHeight - dims.marginTopPx - dims.marginBottomPx,
+  );
+  const estimated = Math.max(1, Math.ceil(contentHeight / Math.max(1, dims.contentHeightPx)));
+  return Math.max(fallback, estimated);
+}
 
-    return sheet.outerHTML;
-  };
-
-  // Inline images in cloned sheets
-  const tempWrap = document.createElement('div');
-  const rawSheetsHtml = paginatedGroups.map((group, idx) => buildSheetElement(group, idx));
-  tempWrap.innerHTML = rawSheetsHtml.join('\n');
-  await inlineImagesInElement(tempWrap);
-
-  const sheetNodes = Array.from(tempWrap.children) as HTMLElement[];
-  const baseStyles = `
+/** Feuille de style commune aux exports paginés et continus. */
+function buildExportDocumentStyles(
+  allCss: string,
+  layout: CarnetPageLayout,
+  dims: ComputedPageDimensions,
+): string {
+  return `
 ${allCss}
 
 ${buildPaperThemeVarsCss(layout.paperTheme || 'paper')}
@@ -955,9 +1324,57 @@ html, body {
   background: ${layout.paperTheme === 'paper' ? '#ffffff' : 'var(--bg-base, #09090B)'};
   -webkit-print-color-adjust: exact !important;
   print-color-adjust: exact !important;
+  pointer-events: auto !important;
+  overflow-y: auto;
+}
+
+/* Les feuilles sont inertes (aucun clic, survol ou zoom), mais le document
+   lui-même reste défilable pour consulter l'aperçu. */
+.sr-export-clean,
+.sr-export-clean * {
+  pointer-events: none !important;
 }
 
 .sr-export-clean [data-no-export="true"] {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+.sr-export-clean .sr-export-hover-anchor,
+.sr-export-clean .sr-export-hover-btn,
+.sr-export-clean .sr-block-edit-toolbar,
+.sr-export-clean .sr-multi-selection-toolbar,
+.sr-export-clean .sr-selection-bubble,
+.sr-export-clean .carnet-stage-block,
+.sr-export-clean .leaflet-control-zoom,
+.sr-export-clean .leaflet-control-layers,
+.sr-export-clean .leaflet-control-fullscreen,
+.sr-export-clean .leaflet-control-measure,
+.sr-export-clean .leaflet-control-draw,
+.sr-export-clean .leaflet-control-edit,
+.sr-export-clean .leaflet-control-search,
+.sr-export-clean .leaflet-control-geocoder,
+.sr-export-clean .leaflet-control-ruler,
+.sr-export-clean .leaflet-control-mouseposition,
+.sr-export-clean .leaflet-control-coordinates,
+.sr-export-clean .leaflet-control-custom,
+.sr-export-clean .leaflet-control-minimap {
+  display: none !important;
+}
+
+/* Conserver uniquement l'échelle graphique et l'attribution sur les cartes. */
+.sr-export-clean .leaflet-control-attribution,
+.sr-export-clean .leaflet-control-scale {
+  display: block !important;
+}
+
+.sr-export-clean .block-gutter {
+  visibility: hidden !important;
+  opacity: 1 !important;
+  pointer-events: none !important;
+}
+
+.sr-export-clean .block-gutter * {
   display: none !important;
 }
 
@@ -967,20 +1384,14 @@ html, body {
 }
 
 .sr-export-clean [data-block-id],
-.sr-export-clean .sr-computed-line-body {
+.sr-export-clean .sr-computed-line-body,
+.sr-export-clean .carnet-step-row,
+.sr-export-clean .sr-computed-line-group {
   background: transparent !important;
   outline: none !important;
   box-shadow: none !important;
   opacity: 1 !important;
-}
-
-.sr-page-sheet.sr-export-clean .carnet-step-row > .block-gutter {
-  width: 52px !important;
-  min-width: 52px !important;
-}
-
-.sr-page-sheet.sr-export-clean [data-block-id] {
-  padding-right: 0 !important;
+  cursor: default !important;
 }
 
 .sr-export-clean .sr-step-band {
@@ -993,9 +1404,29 @@ html, body {
 }
 
 .sr-export-clean .carnet-stage-block button {
-  left: 10px !important;
-  box-shadow: none !important;
-  opacity: 1 !important;
+  display: none !important;
+}
+
+/* Numérotation continue des lignes de code fragmentées. */
+.sr-page-sheet pre {
+  counter-reset: sr-code-line 0;
+}
+
+.sr-page-sheet .sr-code-line {
+  display: block;
+  counter-increment: sr-code-line;
+}
+
+.sr-page-sheet .sr-code-line::before {
+  content: counter(sr-code-line);
+  display: inline-block;
+  width: 2.2em;
+  margin-right: 1em;
+  color: var(--text-dim, #52525b);
+  opacity: 0.55;
+  text-align: right;
+  user-select: none;
+  pointer-events: none;
 }
 
 .sr-page-footer {
@@ -1009,9 +1440,21 @@ html, body {
   color: var(--text-dim, #71717a);
   pointer-events: none;
 }
-`;
 
-  const wrapHtml = (bodyHtml: string) => `<!DOCTYPE html>
+/* Aperçu/export continu : une seule feuille qui grandit avec le contenu. */
+.sr-continuous-sheet {
+  width: ${dims.widthPx}px;
+  min-height: ${dims.heightPx}px;
+  margin: 0 auto;
+  box-sizing: border-box;
+  background: ${layout.paperTheme === 'paper' ? '#ffffff' : 'var(--bg-base, #09090B)'};
+  overflow: visible;
+}
+`;
+}
+
+function wrapExportHtml(title: string, baseStyles: string, bodyHtml: string): string {
+  return `<!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="UTF-8" />
@@ -1022,12 +1465,281 @@ html, body {
 ${bodyHtml}
 </body>
 </html>`;
+}
+
+/**
+ * Construit un document HTML5 autonome pixel-par-pixel à partir du DOM live du carnet.
+ *
+ * Le moteur clone la source live telle quelle dans chaque page, puis décale la
+ * source de `pageIndex × (hauteur + gap)`. Le rendu exporté est donc exactement
+ * le même flux que l'édition (mêmes marges, mêmes gouttières, mêmes sauts),
+ * avec la seule couche d'interactivité supprimée.
+ */
+export interface BuildPageOptions {
+  /**
+   * Encode les polices/images en Base64. À laisser `false` pour l'aperçu
+   * (mise en page seule) et à activer au moment de l'export autonome.
+   */
+  inlineAssets?: boolean;
+}
+
+export async function buildPixelPerfectHtmlPages(
+  sourceRoot: HTMLElement,
+  layout: CarnetPageLayout,
+  title: string,
+  subtitle?: string,
+  options: BuildPageOptions = {},
+): Promise<{ fullHtml: string; pageHtmlList: string[]; dims: ComputedPageDimensions }> {
+  const inlineAssets = options.inlineAssets !== false;
+  const dims = getPageDimensions(layout);
+  const allCss = await collectActiveDocumentCss({ inlineAssets });
+  const pageCount = getLivePageCount(sourceRoot, layout);
+  const gapPx = resolvePageGapPx(layout);
+  const pageStridePx = dims.heightPx + gapPx;
+
+  // La mise en page est déjà calculée en amont (mode page). On prépare donc un
+  // seul modèle de contenu nettoyé, puis on le clone pour chaque page. Cela
+  // évite de refaire N fois le nettoyage, la conversion des canvas et des
+  // images pendant l'export.
+  const contentTemplate = sourceRoot.cloneNode(true) as HTMLElement;
+  // Le clone est le flux de contenu, pas une feuille : il ne doit surtout pas
+  // hériter du fond/ombre/bordure de `.sr-page-sheet`.
+  contentTemplate.classList.remove('sr-page-sheet', 'sr-page-sheet-live');
+  contentTemplate.classList.add('sr-export-content');
+  sanitizeClonedNode(contentTemplate, sourceRoot);
+  if (inlineAssets) {
+    await inlineImagesInElement(contentTemplate);
+  }
+
+  const buildSheetElement = (pageIndex: number): string => {
+    const sheet = document.createElement('div');
+    sheet.className = 'sr-page-sheet sr-export-clean';
+    sheet.setAttribute('data-paper-theme', layout.paperTheme || 'paper');
+    sheet.setAttribute('data-sr-export-page', String(pageIndex + 1));
+    sheet.style.width = `${dims.widthPx}px`;
+    sheet.style.height = `${dims.heightPx}px`;
+    sheet.style.padding = '0';
+    sheet.style.boxSizing = 'border-box';
+    sheet.style.position = 'relative';
+    sheet.style.overflow = 'hidden';
+    sheet.style.pointerEvents = 'none';
+    sheet.style.pageBreakAfter = pageIndex < pageCount - 1 ? 'always' : 'auto';
+    sheet.style.breakAfter = pageIndex < pageCount - 1 ? 'page' : 'auto';
+
+    const ctx = { title, subtitle, page: pageIndex + 1, pages: pageCount };
+    const headerEl = buildHeaderFooterBandElement('header', layout.header, layout, ctx);
+    if (headerEl) {
+      headerEl.style.zIndex = '10';
+      sheet.appendChild(headerEl);
+    }
+
+    // Chaque page réutilise le flux déjà nettoyé, décalé de `pageIndex × stride`
+    // et rogné par `overflow: hidden`.
+    const clone = contentTemplate.cloneNode(true) as HTMLElement;
+    clone.style.position = 'absolute';
+    clone.style.top = `${-pageIndex * pageStridePx}px`;
+    clone.style.left = '0';
+    clone.style.width = `${dims.widthPx}px`;
+    clone.style.height = 'auto';
+    clone.style.minHeight = '0';
+    clone.style.maxWidth = 'none';
+    clone.style.margin = '0';
+    clone.style.padding = `${dims.marginTopPx}px ${dims.marginRightPx}px ${dims.marginBottomPx}px ${dims.marginLeftPx}px`;
+    clone.style.boxSizing = 'border-box';
+    clone.style.background = 'transparent';
+    clone.style.transform = 'none';
+    clone.style.pointerEvents = 'none';
+    clone.style.zIndex = '1';
+    clone.style.overflow = 'visible';
+    clone.style.flex = 'none';
+    sheet.appendChild(clone);
+
+    const footerEl = buildHeaderFooterBandElement('footer', layout.footer, layout, ctx);
+    if (footerEl) {
+      footerEl.style.zIndex = '10';
+      sheet.appendChild(footerEl);
+    }
+
+    return sheet.outerHTML;
+  };
+
+  const tempWrap = document.createElement('div');
+  tempWrap.innerHTML = Array.from({ length: pageCount }, (_, idx) => buildSheetElement(idx)).join('\n');
+  const sheetNodes = Array.from(tempWrap.children) as HTMLElement[];
+  const baseStyles = buildExportDocumentStyles(allCss, layout, dims);
+
+  const wrapHtml = (bodyHtml: string) => wrapExportHtml(title, baseStyles, bodyHtml);
 
   return {
     fullHtml: wrapHtml(sheetNodes.map((n) => n.outerHTML).join('\n')),
     pageHtmlList: sheetNodes.map((n) => wrapHtml(n.outerHTML)),
     dims,
   };
+}
+
+/**
+ * Retire les décalages et marqueurs de pagination live pour obtenir un flux
+ * naturel (les `--sr-page-push` créent sinon des blancs de la taille d'une page).
+ */
+function clearLivePaginationArtifacts(root: HTMLElement): void {
+  root
+    .querySelectorAll<HTMLElement>(
+      '[data-sr-page-pushed], [data-sr-live-page], [data-sr-split-pages], [data-sr-sub-pushed], [data-sr-sub-page], [data-sr-gutter-overflow]',
+    )
+    .forEach((el) => {
+      el.removeAttribute('data-sr-page-pushed');
+      el.removeAttribute('data-sr-live-page');
+      el.removeAttribute('data-sr-split-pages');
+      el.removeAttribute('data-sr-sub-pushed');
+      el.removeAttribute('data-sr-sub-page');
+      el.removeAttribute('data-sr-gutter-overflow');
+      el.style.removeProperty('--sr-page-push');
+    });
+  root.querySelectorAll<HTMLElement>('[style*="--sr-page-push"]').forEach((el) => {
+    el.style.removeProperty('--sr-page-push');
+  });
+}
+
+/**
+ * Construit un aperçu continu (non paginé) : une seule feuille qui grandit avec
+ * le contenu. Utilisé pour les formats PNG / HTML, pour lesquels la pagination
+ * n'apporte rien à l'écran.
+ */
+export async function buildContinuousHtmlPage(
+  sourceRoot: HTMLElement,
+  layout: CarnetPageLayout,
+  title: string,
+  subtitle?: string,
+  options: BuildPageOptions = {},
+): Promise<{ fullHtml: string; contentHeightPx: number; dims: ComputedPageDimensions }> {
+  const inlineAssets = options.inlineAssets !== false;
+  const dims = getPageDimensions(layout);
+  const allCss = await collectActiveDocumentCss({ inlineAssets });
+
+  const content = sourceRoot.cloneNode(true) as HTMLElement;
+  // On conserve `sr-page-sheet` pour hériter des variables du thème papier,
+  // mais on retire l'état « live » propre à l'éditeur.
+  content.classList.remove('sr-page-sheet-live');
+  content.classList.add('sr-page-sheet', 'sr-export-clean', 'sr-continuous-sheet');
+  content.setAttribute('data-paper-theme', layout.paperTheme || 'paper');
+  sanitizeClonedNode(content, sourceRoot);
+  clearLivePaginationArtifacts(content);
+  if (inlineAssets) {
+    await inlineImagesInElement(content);
+  }
+
+  content.style.width = `${dims.widthPx}px`;
+  content.style.minHeight = `${dims.heightPx}px`;
+  content.style.height = 'auto';
+  content.style.maxWidth = 'none';
+  content.style.margin = '0 auto';
+  content.style.paddingTop = `${dims.marginTopPx}px`;
+  content.style.paddingRight = `${dims.marginRightPx}px`;
+  content.style.paddingBottom = `${dims.marginBottomPx}px`;
+  content.style.paddingLeft = `${dims.marginLeftPx}px`;
+  content.style.boxSizing = 'border-box';
+  content.style.position = 'relative';
+  // La racine live est transparente (les feuilles sont dessinées derrière).
+  // En flux continu elle devient la feuille elle-même : on laisse le thème
+  // papier appliquer son fond.
+  content.style.removeProperty('background');
+  content.style.overflow = 'visible';
+  content.style.pointerEvents = 'none';
+
+  const baseStyles = buildExportDocumentStyles(allCss, layout, dims);
+  return {
+    fullHtml: wrapExportHtml(title, baseStyles, content.outerHTML),
+    contentHeightPx: sourceRoot.scrollHeight,
+    dims,
+  };
+}
+
+async function fetchAssetAsDataUri(url: string): Promise<string | null> {
+  if (url.startsWith('data:')) return url;
+  if (url.startsWith('blob:')) {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) return null;
+      const buf = await res.arrayBuffer();
+      const mime = res.headers.get('content-type')?.split(';')[0] || 'application/octet-stream';
+      return `data:${mime};base64,${arrayBufferToBase64(buf)}`;
+    } catch {
+      return null;
+    }
+  }
+  return fetchAsDataUri(url);
+}
+
+async function inlineHtmlImageSources(html: string): Promise<string> {
+  const imgRegex = /(<img\b[^>]*?\bsrc=)(["'])([^"']+)\2/gi;
+  const matches = Array.from(html.matchAll(imgRegex));
+  if (matches.length === 0) return html;
+
+  const replacements = new Map<string, string>();
+  await Promise.all(
+    matches.map(async (m) => {
+      const raw = m[3].trim();
+      if (!raw || raw.startsWith('data:') || replacements.has(raw)) return;
+      let abs = raw;
+      try {
+        abs = new URL(raw, window.location.href).href;
+      } catch {
+        // URL relative (fichier local) : on la garde telle quelle.
+      }
+      const dataUri = await fetchAssetAsDataUri(abs);
+      if (dataUri) replacements.set(raw, dataUri);
+    }),
+  );
+  if (replacements.size === 0) return html;
+  return html.replace(imgRegex, (full, prefix, quote, raw) => {
+    const data = replacements.get(raw.trim());
+    return data ? `${prefix}${quote}${data}${quote}` : full;
+  });
+}
+
+/**
+ * Encode à la demande toutes les ressources externes d'un HTML déjà construit
+ * (polices Base64, images, feuilles distantes). La mise en page n'est pas
+ * modifiée : seules les URLs sont remplacées.
+ */
+export async function inlinePageHtmlAssets(html: string): Promise<string> {
+  // 1. Développer les imports de feuilles distantes (aperçu non encodé).
+  const importRegex = /@import\s+url\(\s*(['"]?)([^'")]+)\1\s*\)\s*;?/gi;
+  const importMatches = Array.from(html.matchAll(importRegex));
+  if (importMatches.length > 0) {
+    const importMap = new Map<string, string>();
+    for (const m of importMatches) {
+      if (importMap.has(m[0])) continue;
+      let href = m[2];
+      try {
+        href = new URL(href, window.location.href).href;
+      } catch {
+        // import relatif : géré par inlineCssUrls ci-dessous
+      }
+      importMap.set(m[0], await fetchAndInlineExternalStylesheet(href));
+    }
+    for (const [from, to] of importMap) {
+      html = html.split(from).join(to);
+    }
+  }
+
+  // 2. Encoder les url(...) de chaque bloc <style>.
+  const styleRegex = /(<style[^>]*>)([\s\S]*?)(<\/style>)/gi;
+  const styleMatches = Array.from(html.matchAll(styleRegex));
+  if (styleMatches.length > 0) {
+    const styleMap = new Map<string, string>();
+    for (const m of styleMatches) {
+      if (styleMap.has(m[0])) continue;
+      const inlined = await inlineCssUrls(m[2]);
+      styleMap.set(m[0], `${m[1]}${inlined}${m[3]}`);
+    }
+    for (const [from, to] of styleMap) {
+      html = html.split(from).join(to);
+    }
+  }
+
+  // 3. Encoder les images.
+  return inlineHtmlImageSources(html);
 }
 
 // ─── Export Dispatchers ───────────────────────────────────────────────────────
@@ -1038,14 +1750,28 @@ export async function exportCarnetPixelPerfect(
   layout: CarnetPageLayout,
   title: string,
 ): Promise<boolean> {
-  const safeName =
-    (title || 'Carnet').trim().replace(/[/\\?%*:|"<>]/g, '_').replace(/\s+/g, '_') || 'Carnet';
-
   const { fullHtml, pageHtmlList, dims } = await buildPixelPerfectHtmlPages(
     sourceRoot,
     layout,
     title,
   );
+  return exportCarnetPixelPerfectFromHtml(fullHtml, pageHtmlList, dims, title, format);
+}
+
+/**
+ * Exporte des pages déjà construites (aperçu pixel-perfect) sans relancer la
+ * pagination ni le clonage du DOM. C'est le chemin utilisé par la modale
+ * d'export : la mise en page a déjà été calculée pour l'aperçu.
+ */
+export async function exportCarnetPixelPerfectFromHtml(
+  fullHtml: string,
+  pageHtmlList: string[],
+  dims: ComputedPageDimensions,
+  title: string,
+  format: 'pdf' | 'html' | 'png',
+): Promise<boolean> {
+  const safeName =
+    (title || 'Carnet').trim().replace(/[/\\?%*:|"<>]/g, '_').replace(/\s+/g, '_') || 'Carnet';
 
   const api = typeof window !== 'undefined' ? (window as any).electronAPI : null;
 

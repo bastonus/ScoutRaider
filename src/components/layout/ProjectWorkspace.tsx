@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import MapWorkspace from '../map/MapWorkspace';
 import TextualView from '../textual/TextualView';
 import ErrorBoundary from '../common/ErrorBoundary';
-import { useViewport } from '../../hooks';
+import { useViewport, usePersistentState } from '../../hooks';
 import { usePanelDock } from '../../hooks/usePanelDock';
 import type { ViewMode } from '../../App';
 
@@ -15,12 +15,50 @@ interface ProjectWorkspaceProps {
 }
 
 export default function ProjectWorkspace({ onExport, viewMode = 'map', onViewModeChange, onToggleSidebar, rightSidebarOpen }: ProjectWorkspaceProps) {
-    const [mapWidthRatio, setMapWidthRatio] = useState(50);
+    const [mapWidthRatio, setMapWidthRatio] = usePersistentState<number>('sr-split-ratio-v1', 50);
     const [isResizing, setIsResizing] = useState(false);
     const { isMobile } = useViewport();
     const resizing = useRef(false);
     const rafRef = useRef<number | null>(null);
+    const containerRef = useRef<HTMLDivElement>(null);
     const { leftColOpen, leftColWidth } = usePanelDock();
+
+    const MIN_PANE_PX = 360;
+    const MIN_SPLIT_WIDTH = 880;
+
+    const clampRatio = (ratio: number) => {
+        const width = containerRef.current?.clientWidth || window.innerWidth || 1200;
+        const min = Math.max(20, Math.min(50, (MIN_PANE_PX / Math.max(1, width)) * 100));
+        const max = Math.min(80, 100 - min);
+        return Math.max(min, Math.min(max, ratio));
+    };
+
+    useEffect(() => {
+        const clamped = clampRatio(mapWidthRatio);
+        if (clamped !== mapWidthRatio) setMapWidthRatio(clamped);
+    }, [mapWidthRatio, setMapWidthRatio]);
+
+    // Si la zone centrale devient trop étroite pour deux panneaux lisibles,
+    // on ferme automatiquement le plus petit des deux.
+    useEffect(() => {
+        if (viewMode !== 'split' || !onViewModeChange) return;
+        const el = containerRef.current;
+        if (!el) return;
+        const check = () => {
+            const width = el.clientWidth;
+            if (width > 0 && width < MIN_SPLIT_WIDTH) {
+                onViewModeChange(mapWidthRatio > 50 ? 'map' : 'text');
+            }
+        };
+        check();
+        if (typeof ResizeObserver === 'undefined') {
+            window.addEventListener('resize', check);
+            return () => window.removeEventListener('resize', check);
+        }
+        const ro = new ResizeObserver(check);
+        ro.observe(el);
+        return () => ro.disconnect();
+    }, [viewMode, mapWidthRatio, onViewModeChange]);
 
     // When the left column is docked and split mode is active, give the map
     // more of the total width so the column doesn't shrink the actual map zone.
@@ -40,8 +78,8 @@ export default function ProjectWorkspace({ onExport, viewMode = 'map', onViewMod
             const rawRatio = isMobile
                 ? ((e.clientY - rect.top) / rect.height) * 100
                 : ((e.clientX - rect.left) / rect.width) * 100;
-            const clamped = Math.max(20, Math.min(80, rawRatio));
-            const nextRatio = isMobile ? clamped : Math.max(20 - colBonus, Math.min(80 - colBonus, clamped - colBonus));
+            const clamped = clampRatio(rawRatio);
+            const nextRatio = isMobile ? clamped : clampRatio(clamped - colBonus);
 
             if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
             rafRef.current = requestAnimationFrame(() => {
@@ -76,6 +114,7 @@ export default function ProjectWorkspace({ onExport, viewMode = 'map', onViewMod
         <div style={{ display: 'flex', flexDirection: 'column', width: '100%', height: '100%', overflow: 'hidden' }}>
             <div 
                 id="project-workspace-container" 
+                ref={containerRef}
                 style={{ 
                     flex: 1, 
                     display: 'flex', 
@@ -123,11 +162,11 @@ export default function ProjectWorkspace({ onExport, viewMode = 'map', onViewMod
                             const inc = isMobile ? 'ArrowDown' : 'ArrowRight';
                             if (e.key === dec) {
                                 e.preventDefault();
-                                setMapWidthRatio(r => Math.max(20, r - 5));
+                                setMapWidthRatio(r => clampRatio(r - 5));
                                 window.dispatchEvent(new Event('resize'));
                             } else if (e.key === inc) {
                                 e.preventDefault();
-                                setMapWidthRatio(r => Math.min(80, r + 5));
+                                setMapWidthRatio(r => clampRatio(r + 5));
                                 window.dispatchEvent(new Event('resize'));
                             }
                         }}

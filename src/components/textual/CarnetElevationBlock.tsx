@@ -80,7 +80,7 @@ export default function CarnetElevationBlock() {
         return null;
     }
 
-    const accentColor = carnetView === 'solution' ? '#f87171' : '#60a5fa';
+    const accentColor = carnetView === 'solution' ? '#f87171' : '#ABF1BA';
 
     return (
         <div
@@ -140,6 +140,7 @@ export default function CarnetElevationBlock() {
 
                     <button
                         type="button"
+                        data-no-export="true"
                         onClick={() => dispatch({ type: 'TOGGLE_ELEVATION_PROFILE' })}
                         title="Masquer le profil altimétrique"
                         aria-label="Masquer le profil altimétrique"

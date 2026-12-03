@@ -285,20 +285,22 @@ function MapWheelController() {
     if (!showCtrlHint) return null;
 
     return (
-        <div style={{
-            position: 'absolute',
-            inset: 0,
-            background: 'rgba(15, 23, 42, 0.4)',
-            color: '#ffffff',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 400,
-            pointerEvents: 'none',
-            fontSize: '11px',
-            fontWeight: 600,
-            backdropFilter: 'blur(2px)',
-        }}>
+        <div
+            data-no-export="true"
+            style={{
+                position: 'absolute',
+                inset: 0,
+                background: 'rgba(15, 23, 42, 0.4)',
+                color: '#ffffff',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                zIndex: 400,
+                pointerEvents: 'none',
+                fontSize: '11px',
+                fontWeight: 600,
+                backdropFilter: 'blur(2px)',
+            }}>
             <span style={{
                 background: 'rgba(15, 23, 42, 0.92)',
                 padding: '6px 14px',
@@ -371,7 +373,7 @@ export default function MiniMap({ stepId, moduleId, coords, initialPersist }: Mi
     const latLngs = useMemo(() => coords.map(c => [c[1], c[0]] as [number, number]), [coords]);
     const midPoint = latLngs[Math.floor(latLngs.length / 2)] || latLngs[0];
     const defaultBounds = useMemo(() => L.latLngBounds(latLngs), [latLngs]);
-    const routeColor = MODULE_META[moduleId as keyof typeof MODULE_META]?.color || '#3b82f6';
+    const routeColor = MODULE_META[moduleId as keyof typeof MODULE_META]?.color || '#ABF1BA';
 
     // ── Échelle et Zoom par défaut : 1:25 000 ──
     const zoom25k = useMemo(() => calculateZoomForScale(25000, midPoint[0]), [midPoint]);
@@ -595,13 +597,15 @@ export default function MiniMap({ stepId, moduleId, coords, initialPersist }: Mi
         >
             {/* ── Overlay global pendant le redimensionnement par drag ── */}
             {isDragging && (
-                <div style={{
-                    position: 'fixed',
-                    inset: 0,
-                    zIndex: 99999,
-                    cursor: (isDragging === 'bottom') ? 'ns-resize' : (isDragging === 'right') ? 'ew-resize' : 'nwse-resize',
-                    userSelect: 'none',
-                }} />
+                <div
+                    data-no-export="true"
+                    style={{
+                        position: 'fixed',
+                        inset: 0,
+                        zIndex: 99999,
+                        cursor: (isDragging === 'bottom') ? 'ns-resize' : (isDragging === 'right') ? 'ew-resize' : 'nwse-resize',
+                        userSelect: 'none',
+                    }} />
             )}
 
             {/* ── CONTENEUR VISUEL RÉSERVÉ DANS LE FLUX (s'adapte à l'échelle sur petit écran) ── */}
@@ -643,25 +647,27 @@ export default function MiniMap({ stepId, moduleId, coords, initialPersist }: Mi
                 >
                     {/* ── Indicateur dimensionnel en direct ── */}
                     {isDragging && dragLiveDimensions && (
-                        <div style={{
-                            position: 'absolute',
-                            top: '50%',
-                            left: '50%',
-                            transform: 'translate(-50%, -50%)',
-                            zIndex: 600,
-                            background: 'rgba(15, 23, 42, 0.94)',
-                            color: '#ffffff',
-                            padding: '6px 14px',
-                            border: '1px solid var(--accent-default)',
-                            boxShadow: '0 4px 18px rgba(0,0,0,0.6)',
-                            fontSize: '11px',
-                            fontWeight: 700,
-                            letterSpacing: '0.04em',
-                            pointerEvents: 'none',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '6px',
-                        }}>
+                        <div
+                            data-no-export="true"
+                            style={{
+                                position: 'absolute',
+                                top: '50%',
+                                left: '50%',
+                                transform: 'translate(-50%, -50%)',
+                                zIndex: 600,
+                                background: 'rgba(15, 23, 42, 0.94)',
+                                color: '#ffffff',
+                                padding: '6px 14px',
+                                border: '1px solid var(--accent-default)',
+                                boxShadow: '0 4px 18px rgba(0,0,0,0.6)',
+                                fontSize: '11px',
+                                fontWeight: 700,
+                                letterSpacing: '0.04em',
+                                pointerEvents: 'none',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '6px',
+                            }}>
                             <span>📐</span>
                             <span>{dragLiveDimensions.widthPx} × {dragLiveDimensions.heightPx} px {scaleFactor < 1 ? `(Affichage: ${Math.round(scaleFactor * 100)}%)` : ''}</span>
                         </div>
@@ -775,47 +781,51 @@ export default function MiniMap({ stepId, moduleId, coords, initialPersist }: Mi
                                 ? '1:' + (roundedDenom / 1000).toFixed(0) + '\u202f000'
                                 : '1:' + roundedDenom;
                             return (
-                                <div style={{
-                                    position: 'absolute',
-                                    top: '6px',
-                                    right: '6px',
-                                    zIndex: 450,
-                                    background: 'rgba(15,23,42,0.88)',
-                                    color: 'rgba(255,255,255,0.80)',
-                                    fontSize: '12px',
-                                    fontFamily: 'monospace',
-                                    fontWeight: 600,
-                                    padding: '2px 7px',
-                                    borderRadius: '4px',
-                                    border: '1px solid rgba(255,255,255,0.12)',
-                                    pointerEvents: 'none',
-                                    whiteSpace: 'nowrap',
-                                    letterSpacing: '0.04em',
-                                    opacity: showControls ? 1 : 0,
-                                    transition: 'opacity 140ms ease',
-                                }}>
+                                <div
+                                    data-no-export="true"
+                                    style={{
+                                        position: 'absolute',
+                                        top: '6px',
+                                        right: '6px',
+                                        zIndex: 450,
+                                        background: 'rgba(15,23,42,0.88)',
+                                        color: 'rgba(255,255,255,0.80)',
+                                        fontSize: '12px',
+                                        fontFamily: 'monospace',
+                                        fontWeight: 600,
+                                        padding: '2px 7px',
+                                        borderRadius: '4px',
+                                        border: '1px solid rgba(255,255,255,0.12)',
+                                        pointerEvents: 'none',
+                                        whiteSpace: 'nowrap',
+                                        letterSpacing: '0.04em',
+                                        opacity: showControls ? 1 : 0,
+                                        transition: 'opacity 140ms ease',
+                                    }}>
                                     {label}
                                 </div>
                             );
                         })()}
 
                         {/* Discrets boutons Zoom + / - locaux en bas à droite (visibles au survol) */}
-                        <div style={{
-                            position: 'absolute',
-                            bottom: '8px',
-                            right: '8px',
-                            zIndex: 400,
-                            display: 'flex',
-                            flexDirection: 'column',
-                            gap: '2px',
-                            background: 'rgba(15, 23, 42, 0.85)',
-                            border: '1px solid rgba(255, 255, 255, 0.15)',
-                            borderRadius: '6px',
-                            boxShadow: '0 2px 8px rgba(0,0,0,0.3)',
-                            opacity: showControls ? 1 : 0,
-                            pointerEvents: showControls ? 'auto' : 'none',
-                            transition: 'opacity 140ms ease',
-                        }}>
+                        <div
+                            data-no-export="true"
+                            style={{
+                                position: 'absolute',
+                                bottom: '8px',
+                                right: '8px',
+                                zIndex: 400,
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: '2px',
+                                background: 'rgba(15, 23, 42, 0.85)',
+                                border: '1px solid rgba(255, 255, 255, 0.15)',
+                                borderRadius: '6px',
+                                boxShadow: '0 2px 8px rgba(0,0,0,0.3)',
+                                opacity: showControls ? 1 : 0,
+                                pointerEvents: showControls ? 'auto' : 'none',
+                                transition: 'opacity 140ms ease',
+                            }}>
                             <button
                                 onClick={() => mapBridgeRef.current?.zoomIn()}
                                 title="Zoom avant"
@@ -856,6 +866,7 @@ export default function MiniMap({ stepId, moduleId, coords, initialPersist }: Mi
                     
                     {/* 1. Coin Haut-Gauche */}
                     <div
+                        data-no-export="true"
                         onMouseDown={(e) => handleStartDrag('corner-br', e)}
                         title="Redimensionner la carte"
                         style={{
@@ -868,6 +879,7 @@ export default function MiniMap({ stepId, moduleId, coords, initialPersist }: Mi
 
                     {/* 2. Coin Haut-Droit */}
                     <div
+                        data-no-export="true"
                         onMouseDown={(e) => handleStartDrag('corner-tr', e)}
                         title="Redimensionner la carte"
                         style={{
@@ -880,6 +892,7 @@ export default function MiniMap({ stepId, moduleId, coords, initialPersist }: Mi
 
                     {/* 3. Coin Bas-Gauche */}
                     <div
+                        data-no-export="true"
                         onMouseDown={(e) => handleStartDrag('corner-bl', e)}
                         title="Redimensionner la carte"
                         style={{
@@ -892,6 +905,7 @@ export default function MiniMap({ stepId, moduleId, coords, initialPersist }: Mi
 
                     {/* 4. Coin Bas-Droit (Poignée principale largeur + hauteur) */}
                     <div
+                        data-no-export="true"
                         onMouseDown={(e) => handleStartDrag('corner-br', e)}
                         title="Glisser pour redimensionner largeur et hauteur"
                         style={{
@@ -905,6 +919,7 @@ export default function MiniMap({ stepId, moduleId, coords, initialPersist }: Mi
 
                     {/* Poignée Médiane Bas (Hauteur) */}
                     <div
+                        data-no-export="true"
                         onMouseDown={(e) => handleStartDrag('bottom', e)}
                         title="Glisser verticalement pour ajuster la hauteur"
                         style={{
@@ -926,6 +941,7 @@ export default function MiniMap({ stepId, moduleId, coords, initialPersist }: Mi
 
                     {/* Poignée Médiane Droite (Largeur) */}
                     <div
+                        data-no-export="true"
                         onMouseDown={(e) => handleStartDrag('right', e)}
                         title="Glisser horizontalement pour ajuster la largeur"
                         style={{

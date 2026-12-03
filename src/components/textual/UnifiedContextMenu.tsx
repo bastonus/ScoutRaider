@@ -574,8 +574,8 @@ export default function UnifiedContextMenu({
                                         gap: '8px',
                                         padding: '7px 10px',
                                         borderRadius: '7px',
-                                        border: '1px solid rgba(59, 130, 246, 0.22)',
-                                        background: 'rgba(59, 130, 246, 0.08)',
+                                        border: '1px solid rgba(171, 241, 186, 0.22)',
+                                        background: 'rgba(171, 241, 186, 0.08)',
                                         color: 'var(--accent-hover)',
                                         fontSize: '12px',
                                         fontWeight: 600,
@@ -640,7 +640,7 @@ export default function UnifiedContextMenu({
 
                         {/* Pour texte libre : Chiffrer / Convertir en code (tous les codes) */}
                         {blockType === 'html' && onConvertToCode && (
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', padding: '4px', borderRadius: '8px', background: 'rgba(59, 130, 246, 0.06)', border: '1px solid rgba(59, 130, 246, 0.16)' }}>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', padding: '4px', borderRadius: '8px', background: 'rgba(171, 241, 186, 0.06)', border: '1px solid rgba(171, 241, 186, 0.16)' }}>
                                 <div style={{ ...sectionLabelStyle, color: 'var(--accent-hover)' }}>Chiffrer avec un code</div>
                                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '3px' }}>
                                     {dynamicCiphers.map(c => (

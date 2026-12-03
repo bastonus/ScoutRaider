@@ -9,11 +9,77 @@ import secrets
 from typing import Any, Dict, List, Optional
 
 from app.database import get_db
-from app.models.document import Document, ShareLink
+from app.models.document import Document, ShareLink, DocumentShare, DocumentAccessRequest
 from app.models.user import User
-from app.api.auth import get_current_user_dependency
+from app.api.auth import get_current_user_dependency, get_current_user_optional
 
 router = APIRouter(prefix="/projects", tags=["projects"])
+
+
+def _normalize_role(raw: Optional[str]) -> str:
+    """Normalise les rôles historiques (`read`/`edit`) vers viewer/editor/owner."""
+    value = (raw or "").lower()
+    if value == "owner":
+        return "owner"
+    if value in ("editor", "edit", "write"):
+        return "editor"
+    return "viewer"
+
+
+def _active_share_link(document: Document) -> Optional[ShareLink]:
+    return next((sl for sl in document.share_links if not sl.is_revoked), None)
+
+
+async def _collaborator_role(db: AsyncSession, document_id: uuid.UUID, user_id: Optional[uuid.UUID]) -> Optional[str]:
+    if not user_id:
+        return None
+    result = await db.execute(
+        select(DocumentShare.role).where(
+            DocumentShare.document_id == document_id,
+            DocumentShare.user_id == user_id,
+        )
+    )
+    role = result.scalar_one_or_none()
+    return _normalize_role(role) if role else None
+
+
+async def _access_role(db: AsyncSession, document: Document, user: Optional[User]) -> Optional[str]:
+    """Rôle d'un utilisateur sur un document, ou None s'il n'a aucun accès."""
+    if user and document.owner_id == user.id:
+        return "owner"
+    collaborator_role = await _collaborator_role(db, document.id, user.id if user else None)
+    if collaborator_role:
+        return collaborator_role
+    link = _active_share_link(document)
+    if link:
+        return _normalize_role(link.permissions)
+    return None
+
+
+async def _find_user_by_email(db: AsyncSession, email: Optional[str]) -> Optional[User]:
+    if not email:
+        return None
+    result = await db.execute(select(User).where(User.email == email))
+    return result.scalar_one_or_none()
+
+
+async def _upsert_collaborator(db: AsyncSession, document_id: uuid.UUID, user_id: uuid.UUID, role: str) -> DocumentShare:
+    role = _normalize_role(role)
+    if role == "owner":
+        role = "editor"
+    result = await db.execute(
+        select(DocumentShare).where(
+            DocumentShare.document_id == document_id,
+            DocumentShare.user_id == user_id,
+        )
+    )
+    share = result.scalar_one_or_none()
+    if share:
+        share.role = role
+    else:
+        share = DocumentShare(document_id=document_id, user_id=user_id, role=role)
+        db.add(share)
+    return share
 
 
 def _to_uuid(val: Any) -> uuid.UUID:
@@ -60,6 +126,15 @@ async def list_projects(
     )
     documents = result.scalars().all()
 
+    shared_result = await db.execute(
+        select(Document, DocumentShare.role)
+        .join(DocumentShare, DocumentShare.document_id == Document.id)
+        .options(selectinload(Document.share_links), selectinload(Document.owner))
+        .where(DocumentShare.user_id == current_user.id, Document.is_deleted == False)
+        .order_by(Document.updated_at.desc())
+    )
+    shared_rows = shared_result.all()
+
     projects = []
     has_deletes = False
     for doc in documents:
@@ -88,6 +163,31 @@ async def list_projects(
             "created_at": doc.created_at.isoformat() if doc.created_at else "",
             "updated_at": doc.updated_at.isoformat() if doc.updated_at else ""
         })
+
+    shared_ids = {str(doc.id) for doc in documents}
+    for doc, role in shared_rows:
+        if str(doc.id) in shared_ids or doc.owner_id == current_user.id:
+            continue
+        share_token = None
+        for sl in doc.share_links:
+            if not sl.is_revoked:
+                share_token = sl.token
+                break
+        projects.append({
+            "id": str(doc.id),
+            "title": doc.title,
+            "share_token": share_token,
+            "is_public": bool(share_token),
+            "public_role": "viewer",
+            "owner_id": str(doc.owner_id),
+            "owner_username": doc.owner.username if doc.owner else "Propriétaire",
+            "role": _normalize_role(role),
+            "is_owner": False,
+            "created_at": doc.created_at.isoformat() if doc.created_at else "",
+            "updated_at": doc.updated_at.isoformat() if doc.updated_at else ""
+        })
+
+    projects.sort(key=lambda p: p.get("updated_at") or "", reverse=True)
 
     if has_deletes:
         await db.commit()
@@ -119,17 +219,36 @@ async def save_project(
         result = await db.execute(
             select(Document)
             .options(selectinload(Document.share_links))
-            .where(Document.id == doc_uuid, Document.owner_id == current_user.id, Document.is_deleted == False)
+            .where(Document.id == doc_uuid, Document.is_deleted == False)
         )
         document = result.scalar_one_or_none()
+        if document and document.owner_id != current_user.id:
+            # Un collaborateur « éditeur » (ou un lien public d'édition) peut
+            # enregistrer ; un lecteur non.
+            role = await _collaborator_role(db, document.id, current_user.id)
+            link = _active_share_link(document)
+            public_editor = bool(link and _normalize_role(link.permissions) == "editor")
+            if role != "editor" and not public_editor:
+                raise HTTPException(
+                    status_code=403,
+                    detail="Vous n'avez pas les droits d'édition sur ce document."
+                )
 
     if document:
         document.title = title
         document.json_data = state
         document.version += 1
         document.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
+    elif raw_id:
+        # Un identifiant a été fourni mais le document n'existe pas (ou plus) :
+        # refuser plutôt que de créer une copie locale qui remplacerait
+        # silencieusement le document partagé.
+        raise HTTPException(
+            status_code=403,
+            detail="Document introuvable ou non modifiable : impossible de l'enregistrer sous cet identifiant."
+        )
     else:
-        new_id = _to_uuid(raw_id) if raw_id else uuid.uuid4()
+        new_id = uuid.uuid4()
         document = Document(
             id=new_id,
             owner_id=current_user.id,
@@ -166,16 +285,20 @@ async def save_project(
 async def access_shared_project(
     identifier: str,
     db: AsyncSession = Depends(get_db),
-    authorization: Optional[str] = Header(None)
+    current_user: Optional[User] = Depends(get_current_user_optional)
 ):
-    """Accède à un projet partagé via son token (alias pour /documents/shared/{token})."""
+    """Accède à un projet partagé via son token, son UUID, ou une invitation nominative."""
     result = await db.execute(
-        select(ShareLink).options(selectinload(ShareLink.document))
+        select(ShareLink)
+        .options(selectinload(ShareLink.document).selectinload(Document.owner))
         .where(ShareLink.token == identifier, ShareLink.is_revoked == False)
     )
     link = result.scalar_one_or_none()
 
     document: Optional[Document] = None
+    is_owner = False
+    effective_role: Optional[str] = None
+
     if link:
         # Vérifier expiration
         if link.expires_at and datetime.now(timezone.utc).replace(tzinfo=None) > link.expires_at:
@@ -186,41 +309,41 @@ async def access_shared_project(
         await db.commit()
 
         document = link.document
+        is_owner = bool(current_user and document.owner_id == current_user.id)
+        effective_role = "owner" if is_owner else _normalize_role(link.permissions)
     else:
         # Try finding if identifier is a project UUID
         try:
             doc_uuid = _to_uuid(identifier)
             res_doc = await db.execute(
-                select(Document).options(selectinload(Document.share_links))
+                select(Document)
+                .options(selectinload(Document.share_links), selectinload(Document.owner))
                 .where(Document.id == doc_uuid, Document.is_deleted == False)
             )
             document = res_doc.scalar_one_or_none()
-            if document:
-                link = next((sl for sl in document.share_links if not sl.is_revoked), None)
         except Exception:
-            pass
+            document = None
+
+        if document:
+            effective_role = await _access_role(db, document, current_user)
+            is_owner = effective_role == "owner"
+            link = _active_share_link(document)
 
     if not document:
         raise HTTPException(status_code=404, detail="Lien de partage invalide ou révoqué")
 
-    # Vérifier si l'utilisateur est le propriétaire (via token JWT optionnel)
-    is_owner = False
-    if authorization and authorization.startswith("Bearer "):
-        try:
-            from app.services.auth import decode_token
-            jwt_token = authorization.split(" ")[1]
-            jwt_payload = decode_token(jwt_token)
-            if jwt_payload and jwt_payload.type == "access":
-                token_uid = uuid.UUID(jwt_payload.sub)
-                if token_uid == document.owner_id:
-                    is_owner = True
-        except Exception:
-            pass
-
-    if not link and not is_owner:
-        raise HTTPException(status_code=403, detail="Accès non autorisé à ce document")
-
-    effective_role = link.permissions if link else ("owner" if is_owner else "read")
+    if not effective_role:
+        raise HTTPException(
+            status_code=403,
+            detail={
+                "error": "access_denied",
+                "project_id": str(document.id),
+                "project_title": document.title,
+                "owner_username": document.owner.username if document.owner else "le propriétaire",
+                "requires_auth": current_user is None,
+                "message": "Vous n'avez pas l'autorisation d'ouvrir ce document."
+            }
+        )
 
     return {
         "id": str(document.id),
@@ -242,7 +365,7 @@ async def get_project(
     doc_uuid = _to_uuid(project_id)
     result = await db.execute(
         select(Document)
-        .options(selectinload(Document.share_links))
+        .options(selectinload(Document.share_links), selectinload(Document.owner))
         .where(Document.id == doc_uuid, Document.is_deleted == False)
     )
     document = result.scalar_one_or_none()
@@ -251,11 +374,19 @@ async def get_project(
         raise HTTPException(status_code=404, detail="Projet introuvable")
 
     is_owner = (document.owner_id == current_user.id)
-    if not is_owner:
-        # Vérifier si l'utilisateur a un lien de partage
-        has_share = any(not sl.is_revoked for sl in document.share_links)
-        if not has_share:
-            raise HTTPException(status_code=403, detail="Accès non autorisé à ce projet")
+    role = await _access_role(db, document, current_user)
+    if not role:
+        raise HTTPException(
+            status_code=403,
+            detail={
+                "error": "access_denied",
+                "project_id": str(document.id),
+                "project_title": document.title,
+                "owner_username": document.owner.username if document.owner else "le propriétaire",
+                "requires_auth": False,
+                "message": "Vous n'avez pas l'autorisation d'ouvrir ce projet."
+            }
+        )
 
     share_token = None
     for sl in document.share_links:
@@ -267,9 +398,10 @@ async def get_project(
         "id": str(document.id),
         "title": document.title,
         "state": document.json_data,
-        "role": "owner" if is_owner else "viewer",
+        "role": role,
         "is_owner": is_owner,
         "owner_id": str(document.owner_id),
+        "owner_username": document.owner.username if document.owner else "",
         "share_token": share_token,
         "created_at": document.created_at.isoformat() if document.created_at else "",
         "updated_at": document.updated_at.isoformat() if document.updated_at else ""
@@ -308,29 +440,76 @@ async def get_project_sharing(
     """Détails de partage d'un projet."""
     doc_uuid = _to_uuid(project_id)
     result = await db.execute(
-        select(Document).options(selectinload(Document.share_links))
-        .where(Document.id == doc_uuid, Document.owner_id == current_user.id, Document.is_deleted == False)
+        select(Document)
+        .options(selectinload(Document.share_links), selectinload(Document.owner))
+        .where(Document.id == doc_uuid, Document.is_deleted == False)
     )
     document = result.scalar_one_or_none()
 
     if not document:
         raise HTTPException(status_code=404, detail="Projet introuvable")
 
-    active_link = next((sl for sl in document.share_links if not sl.is_revoked), None)
+    is_owner = document.owner_id == current_user.id
+    if not is_owner and not await _access_role(db, document, current_user):
+        raise HTTPException(status_code=403, detail="Accès non autorisé aux autorisations de ce projet")
+
+    active_link = _active_share_link(document)
+
+    collaborators_result = await db.execute(
+        select(DocumentShare, User)
+        .join(User, User.id == DocumentShare.user_id)
+        .where(DocumentShare.document_id == document.id)
+        .order_by(DocumentShare.created_at.asc())
+    )
+    collaborators = [
+        {
+            "share_id": str(share.id),
+            "user_id": str(user.id),
+            "username": user.username,
+            "email": user.email,
+            "role": _normalize_role(share.role),
+            "created_at": share.created_at.isoformat() if share.created_at else "",
+        }
+        for share, user in collaborators_result.all()
+    ]
+
+    access_requests = []
+    if is_owner:
+        requests_result = await db.execute(
+            select(DocumentAccessRequest)
+            .where(
+                DocumentAccessRequest.document_id == document.id,
+                DocumentAccessRequest.status == "pending",
+            )
+            .order_by(DocumentAccessRequest.created_at.desc())
+        )
+        access_requests = [
+            {
+                "id": str(req.id),
+                "project_id": str(req.document_id),
+                "requester_user_id": str(req.requester_user_id) if req.requester_user_id else None,
+                "requester_name": req.requester_name,
+                "requester_email": req.requester_email,
+                "message": req.message,
+                "status": req.status,
+                "created_at": req.created_at.isoformat() if req.created_at else "",
+            }
+            for req in requests_result.scalars().all()
+        ]
 
     return {
         "project_id": str(document.id),
         "title": document.title,
         "share_token": active_link.token if active_link else "",
         "is_public": active_link is not None,
-        "public_role": "editor" if (active_link and active_link.permissions in ("editor", "edit")) else "viewer",
-        "is_owner": True,
+        "public_role": _normalize_role(active_link.permissions) if active_link else "viewer",
+        "is_owner": is_owner,
         "owner": {
-            "id": str(current_user.id),
-            "username": current_user.username
+            "id": str(document.owner_id),
+            "username": document.owner.username if document.owner else current_user.username,
         },
-        "collaborators": [],
-        "access_requests": []
+        "collaborators": collaborators,
+        "access_requests": access_requests,
     }
 
 
@@ -426,15 +605,7 @@ async def invite_collaborator(
     if target_user.id == current_user.id:
         raise HTTPException(status_code=400, detail="Vous êtes déjà propriétaire de ce projet")
 
-    token = f"doc_{secrets.token_urlsafe(16)}"
-    share_link = ShareLink(
-        document_id=document.id,
-        creator_id=current_user.id,
-        token=token,
-        permissions=role,
-        is_revoked=False
-    )
-    db.add(share_link)
+    await _upsert_collaborator(db, document.id, target_user.id, role)
     await db.commit()
 
     return {
@@ -463,4 +634,121 @@ async def remove_collaborator(
     if document.owner_id != current_user.id:
         raise HTTPException(status_code=403, detail="Seul le propriétaire peut retirer des collaborateurs")
 
+    from sqlalchemy import delete
+    await db.execute(
+        delete(DocumentShare).where(
+            DocumentShare.document_id == document.id,
+            DocumentShare.user_id == _to_uuid(target_user_id),
+        )
+    )
+    await db.commit()
+
     return {"success": True}
+
+
+@router.post("/{project_id}/request-access")
+async def request_project_access(
+    project_id: str,
+    payload: Dict[str, Any] = Body(...),
+    db: AsyncSession = Depends(get_db),
+    current_user: Optional[User] = Depends(get_current_user_optional),
+):
+    """Demander l'accès à un document restreint (fonctionne aussi en invité)."""
+    doc_uuid = _to_uuid(project_id)
+    result = await db.execute(
+        select(Document).where(Document.id == doc_uuid, Document.is_deleted == False)
+    )
+    document = result.scalar_one_or_none()
+    if not document:
+        raise HTTPException(status_code=404, detail="Document introuvable")
+
+    # Déjà autorisé : inutile de créer une demande.
+    if await _access_role(db, document, current_user):
+        return {"success": True, "message": "Vous avez déjà accès à ce document.", "already_has_access": True}
+
+    requester_name = (payload.get("requester_name") or (current_user.username if current_user else "") or "Utilisateur anonyme").strip()
+    requester_email = (payload.get("requester_email") or (current_user.email if current_user else "") or "").strip() or None
+    message = (payload.get("message") or "").strip() or None
+
+    # Réutilise une demande en attente identique plutôt que d'en empiler.
+    existing_result = await db.execute(
+        select(DocumentAccessRequest).where(
+            DocumentAccessRequest.document_id == document.id,
+            DocumentAccessRequest.status == "pending",
+        )
+    )
+    existing = None
+    for req in existing_result.scalars().all():
+        same_user = bool(current_user and req.requester_user_id == current_user.id)
+        same_email = bool(requester_email and (req.requester_email or "").lower() == requester_email.lower())
+        if same_user or same_email:
+            existing = req
+            break
+
+    if existing:
+        existing.requester_name = requester_name
+        existing.requester_email = requester_email or existing.requester_email
+        existing.message = message or existing.message
+    else:
+        db.add(DocumentAccessRequest(
+            document_id=document.id,
+            requester_user_id=current_user.id if current_user else None,
+            requester_name=requester_name,
+            requester_email=requester_email,
+            message=message,
+            status="pending",
+        ))
+
+    await db.commit()
+    return {"success": True, "message": "Demande d'accès envoyée au propriétaire."}
+
+
+@router.post("/{project_id}/access-requests/{request_id}/respond")
+async def respond_project_access_request(
+    project_id: str,
+    request_id: str,
+    payload: Dict[str, Any] = Body(...),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user_dependency),
+):
+    """Accepter ou refuser une demande d'accès (propriétaire uniquement)."""
+    doc_uuid = _to_uuid(project_id)
+    result = await db.execute(
+        select(Document).where(Document.id == doc_uuid, Document.is_deleted == False)
+    )
+    document = result.scalar_one_or_none()
+    if not document:
+        raise HTTPException(status_code=404, detail="Document introuvable")
+    if document.owner_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Seul le propriétaire peut répondre aux demandes d'accès")
+
+    request_result = await db.execute(
+        select(DocumentAccessRequest).where(
+            DocumentAccessRequest.id == _to_uuid(request_id),
+            DocumentAccessRequest.document_id == document.id,
+        )
+    )
+    access_request = request_result.scalar_one_or_none()
+    if not access_request:
+        raise HTTPException(status_code=404, detail="Demande d'accès introuvable")
+
+    action = (payload.get("action") or "").lower()
+    if action not in ("approve", "reject"):
+        raise HTTPException(status_code=400, detail="Action invalide (approve ou reject)")
+
+    if action == "approve":
+        role = _normalize_role(payload.get("role", "viewer"))
+        target_user: Optional[User] = None
+        if access_request.requester_user_id:
+            target_result = await db.execute(select(User).where(User.id == access_request.requester_user_id))
+            target_user = target_result.scalar_one_or_none()
+        if not target_user:
+            target_user = await _find_user_by_email(db, access_request.requester_email)
+        if target_user:
+            await _upsert_collaborator(db, document.id, target_user.id, role)
+        access_request.status = "approved"
+    else:
+        access_request.status = "rejected"
+
+    await db.commit()
+    return {"id": str(access_request.id), "status": access_request.status}

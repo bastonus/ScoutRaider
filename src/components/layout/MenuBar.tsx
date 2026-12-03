@@ -29,9 +29,14 @@ import {
     ChevronRight,
     Download,
     FileText,
-    Boxes
+    Boxes,
+    Sparkles,
+    Pencil,
+    Undo2,
+    Redo2,
+    ArrowLeft
 } from 'lucide-react';
-import FleurDeLysLogo from './FleurDeLysLogo';
+import MarketplaceLogoIcon from '../marketplace/MarketplaceLogoIcon';
 import AICopilotModal from '../panels/AICopilotModal';
 import { useApp } from '../../AppContext';
 import { useAuth } from '../../AuthContext';
@@ -80,11 +85,19 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
     const [updateInfo, setUpdateInfo] = useState<any>(null);
     const menuRef = useRef<HTMLDivElement>(null);
     const measureSpanRef = useRef<HTMLSpanElement>(null);
+    const titleInputRef = useRef<HTMLInputElement>(null);
 
     const [titleInput, setTitleInput] = useState(state.document_title || 'Document sans titre');
     const [titleWidth, setTitleWidth] = useState(180);
+    const [titleMenuOpen, setTitleMenuOpen] = useState(false);
+    const [readOnlyHover, setReadOnlyHover] = useState(false);
+    const [compactMenuOpen, setCompactMenuOpen] = useState(false);
 
-    const { isMobile, isTablet } = useViewport();
+    const { isMobile, isTablet, width } = useViewport();
+    const compactSearch = width < 1100;
+    const compactMenus = width < 980;
+    const showShareLabel = width >= 900;
+    const showExportLabel = width >= 900;
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [expandedMobileMenu, setExpandedMobileMenu] = useState<string | null>(null);
     const [aiModalOpen, setAiModalOpen] = useState(false);
@@ -114,6 +127,8 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
             if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
                 setOpenMenu(null);
                 setShowNotifHistory(false);
+                setTitleMenuOpen(false);
+                setCompactMenuOpen(false);
             }
             if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
                 setUserMenuOpen(false);
@@ -410,16 +425,33 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
         (window as any).electronAPI?.windowControl(action);
     };
 
+    const syncLabel = isGuest
+        ? 'Mode invité — non synchronisé'
+        : cloudSyncStatus === 'saving'
+            ? 'Enregistrement en cours…'
+            : cloudSyncStatus === 'error'
+                ? 'Erreur de synchronisation'
+                : 'Synchronisé avec le cloud';
+
+    const focusTitle = () => {
+        setTitleMenuOpen(false);
+        titleInputRef.current?.focus();
+        titleInputRef.current?.select();
+    };
+
+    const desktopMenuEntries = Object.entries(menus).filter(([name]) => name !== 'Marketplace');
+
     return (
         <header className="menu-bar" style={{
-            height: isMobile ? 'auto' : '54px',
+            height: isMobile ? 'auto' : '48px',
             userSelect: 'none',
             background: 'var(--bg-dark)',
             borderBottom: '1px solid var(--glass-border)',
             display: 'flex',
             flexDirection: isMobile ? 'column' : 'row',
             alignItems: isMobile ? 'stretch' : 'center',
-            padding: isMobile ? '0' : '0 16px',
+            padding: isMobile ? '0' : '0 12px',
+            gap: isMobile ? 0 : '10px',
             justifyContent: isMobile ? 'flex-start' : 'space-between',
             zIndex: 2000,
         } as React.CSSProperties & { WebkitAppRegion: string }}>
@@ -433,24 +465,24 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                         alignItems: 'center',
                         justifyContent: 'space-between',
                         width: '100%',
-                        height: '42px',
+                        height: '48px',
                         padding: '0 10px',
                         boxSizing: 'border-box',
                         WebkitAppRegion: 'no-drag'
                     } as any}>
                         {/* Gauche: Logo + Titre + Cloud */}
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1, marginRight: '8px' }}>
-                            <div
-                                title="Retour à l'accueil"
+                            <button
+                                type="button"
                                 onClick={() => navigate('/projects')}
-                                style={{
-                                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                    cursor: 'pointer', userSelect: 'none', flexShrink: 0,
-                                    borderRadius: '6px', padding: '2px',
-                                }}
+                                title="Retour aux projets"
+                                aria-label="Retour aux projets"
+                                className="sr-header-action"
+                                style={{ width: 'auto', padding: '0 5px', gap: '3px' }}
                             >
-                                <FleurDeLysLogo size={24} style={{ filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.4))', borderRadius: '6px' }} />
-                            </div>
+                                <ArrowLeft size={15} strokeWidth={2} aria-hidden="true" />
+                                <MarketplaceLogoIcon size={24} />
+                            </button>
 
                             <div style={{ display: 'flex', alignItems: 'center', gap: '4px', minWidth: 0, flex: 1 }}>
                                 <input
@@ -463,14 +495,14 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                                         if (e.key === 'Enter') e.currentTarget.blur();
                                         else if (e.key === 'Escape') { setTitleInput(state.document_title || 'Document sans titre'); e.currentTarget.blur(); }
                                     }}
-                                    title="Renommer le document"
+                                    title={`Renommer le document · ${syncLabel}`}
                                     placeholder="Document sans titre"
                                     style={{
-                                        flex: 1, minWidth: 0, height: '24px',
+                                        flex: 1, minWidth: 0, height: '26px',
                                         background: 'transparent', border: '1px solid transparent',
-                                        borderRadius: '4px', color: '#ffffff', fontSize: '13.5px',
-                                        fontWeight: 600, lineHeight: '20px', padding: '1px 4px',
-                                        outline: 'none', cursor: 'pointer',
+                                        borderRadius: '6px', color: '#ffffff', fontSize: '14.5px',
+                                        fontWeight: 600, lineHeight: '22px', padding: '1px 5px',
+                                        outline: 'none', cursor: 'text',
                                         transition: 'all 0.15s ease', textOverflow: 'ellipsis',
                                     }}
                                     onMouseEnter={(e) => { if (document.activeElement !== e.currentTarget) { e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.22)'; e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.05)'; } }}
@@ -478,61 +510,49 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                                     onFocusCapture={(e) => { e.currentTarget.style.borderColor = 'var(--accent-default)'; e.currentTarget.style.backgroundColor = 'rgba(0, 0, 0, 0.35)'; e.currentTarget.style.boxShadow = '0 0 0 2px rgba(171, 241, 186, 0.28)'; e.currentTarget.style.cursor = 'text'; }}
                                     onBlurCapture={(e) => { e.currentTarget.style.borderColor = 'transparent'; e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.boxShadow = 'none'; e.currentTarget.style.cursor = 'pointer'; }}
                                 />
-                                <div
+                                <button
+                                    type="button"
+                                    className="sr-header-action"
                                     onClick={() => { if (isGuest) setAuthModalOpen(true); else setProjectsModalOpen(true); }}
-                                    title={isGuest ? "Mode Invité" : cloudSyncStatus === 'saving' ? "Enregistrement..." : cloudSyncStatus === 'error' ? "Erreur sync" : "Synchronisé"}
-                                    style={{
-                                        display: 'flex', alignItems: 'center', flexShrink: 0,
-                                        color: isGuest ? 'rgba(255,255,255,0.35)' : cloudSyncStatus === 'error' ? '#ef4444' : cloudSyncStatus === 'saving' ? 'var(--accent-hover)' : 'var(--accent-default)',
-                                        opacity: 0.85, padding: '2px', borderRadius: '4px', cursor: 'pointer'
-                                    }}
+                                    title={`Connexion cloud : ${syncLabel}`}
+                                    aria-label={`État de connexion cloud : ${syncLabel}`}
+                                    style={{ width: '26px', height: '26px', borderRadius: '6px', flexShrink: 0 }}
                                 >
-                                    {isGuest ? <CloudOff size={13} /> : cloudSyncStatus === 'saving' ? <Loader2 size={13} style={{ animation: 'spin 1s linear infinite' }} /> : cloudSyncStatus === 'error' ? <CloudOff size={13} /> : <Cloud size={13} />}
-                                </div>
+                                    {isGuest ? (
+                                        <CloudOff size={15} color="#FCD34D" aria-hidden="true" />
+                                    ) : cloudSyncStatus === 'saving' ? (
+                                        <Loader2 size={15} color="var(--accent-hover)" style={{ animation: 'spin 1s linear infinite' }} aria-hidden="true" />
+                                    ) : cloudSyncStatus === 'error' ? (
+                                        <CloudOff size={15} color="var(--semantic-danger)" aria-hidden="true" />
+                                    ) : (
+                                        <Cloud size={15} color="var(--accent-default)" aria-hidden="true" />
+                                    )}
+                                </button>
                                 {currentProjectRole === 'viewer' && (
-                                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', flexShrink: 0, marginLeft: '2px' }}>
+                                    <div style={{ display: 'inline-flex', alignItems: 'center', flexShrink: 0 }}>
                                         <div
-                                            title="Ce projet est partagé en lecture seule"
+                                            title={`${syncLabel} · Toucher pour créer une copie modifiable`}
+                                            onClick={() => makeEditableCopy()}
                                             style={{
                                                 display: 'inline-flex',
                                                 alignItems: 'center',
                                                 gap: '4px',
-                                                height: '20px',
-                                                padding: '0 6px',
+                                                height: '22px',
+                                                padding: '0 8px',
                                                 borderRadius: 'var(--radius-pill)',
                                                 background: 'rgba(245, 158, 11, 0.12)',
-                                                border: '1px solid rgba(245, 158, 11, 0.28)',
+                                                border: 'none',
                                                 color: '#FCD34D',
                                                 fontSize: '10.5px',
                                                 fontWeight: 600,
-                                                userSelect: 'none'
-                                            }}
-                                        >
-                                            <Eye size={11} strokeWidth={2.2} />
-                                            {!isMobile && <span>Lecture seule</span>}
-                                        </div>
-                                        <button
-                                            onClick={makeEditableCopy}
-                                            title="Créer une copie modifiable"
-                                            style={{
-                                                display: 'inline-flex',
-                                                alignItems: 'center',
-                                                gap: '4px',
-                                                height: '20px',
-                                                padding: '0 7px',
-                                                borderRadius: 'var(--radius-pill)',
-                                                background: 'linear-gradient(135deg, rgba(34, 197, 94, 0.22) 0%, rgba(21, 128, 61, 0.32) 100%)',
-                                                border: '1px solid rgba(74, 222, 128, 0.4)',
-                                                color: '#bbf7d0',
-                                                fontSize: '10.5px',
-                                                fontWeight: 600,
+                                                userSelect: 'none',
                                                 cursor: 'pointer',
                                                 whiteSpace: 'nowrap'
                                             }}
                                         >
-                                            <Copy size={11} strokeWidth={2.2} />
-                                            <span>Copie</span>
-                                        </button>
+                                            <Eye size={11} strokeWidth={2.2} />
+                                            <span>Lecture seule</span>
+                                        </div>
                                     </div>
                                 )}
                             </div>
@@ -543,26 +563,15 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                             <button
                                 onClick={() => { if (isGuest) setAuthModalOpen(true); else setShareModalOpen(true); }}
                                 title="Partager ce document"
-                                style={{
-                                    width: '30px', height: '30px', borderRadius: '50%',
-                                    background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)',
-                                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                    cursor: 'pointer', color: 'var(--text-primary)',
-                                    transition: 'all 100ms ease', flexShrink: 0, padding: 0
-                                }}
+                                className="sr-header-action"
                             >
-                                <Share2 size={14} color="var(--text-dim)" />
+                                <Share2 size={15} aria-hidden="true" />
                             </button>
                             <button
                                 onClick={() => setMobileMenuOpen(true)}
                                 title={!isGuest && user ? `Menu & Profil : ${user.username}` : "Menu & Connexion"}
-                                style={{
-                                    width: '30px', height: '30px', borderRadius: '50%',
-                                    background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)',
-                                    cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                    position: 'relative', padding: 0, color: 'var(--text-primary)',
-                                    transition: 'all 100ms ease', flexShrink: 0
-                                }}
+                                className="sr-header-action is-avatar"
+                                style={{ position: 'relative' }}
                             >
                                 {!isGuest && user?.username ? (
                                     <span style={{ fontSize: '11.5px', fontWeight: 600, textTransform: 'uppercase' }}>{user.username.charAt(0)}</span>
@@ -570,9 +579,9 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                                     <User size={14} />
                                 )}
                                 <span style={{
-                                    position: 'absolute', bottom: '-1px', right: '-1px',
-                                    width: '7px', height: '7px', borderRadius: '50%',
-                                    background: isGuest ? 'var(--semantic-warning)' : cloudSyncStatus === 'saving' ? '#60A5FA' : cloudSyncStatus === 'error' ? 'var(--semantic-danger)' : 'var(--semantic-success)',
+                                    position: 'absolute', top: '4px', right: '4px',
+                                    width: '5px', height: '5px', borderRadius: '50%',
+                                    background: 'var(--accent-default)',
                                     border: '1.5px solid var(--bg-dark)'
                                 }} />
                             </button>
@@ -597,7 +606,7 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                                     flex: '1 1 0', minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
                                     gap: '5px', height: '30px', borderRadius: '9px', border: 'none',
                                     background: viewMode === 'map' && !rightSidebarOpen ? 'var(--accent-default)' : 'transparent',
-                                    color: viewMode === 'map' && !rightSidebarOpen ? '#ffffff' : 'var(--text-dim)',
+                                    color: viewMode === 'map' && !rightSidebarOpen ? 'var(--accent-primary-text)' : 'var(--text-dim)',
                                     fontSize: '11.5px', fontWeight: viewMode === 'map' && !rightSidebarOpen ? 700 : 500,
                                     cursor: 'pointer', transition: 'all 120ms ease',
                                     boxShadow: viewMode === 'map' && !rightSidebarOpen ? '0 2px 8px var(--accent-glow)' : 'none'
@@ -612,7 +621,7 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                                     flex: '1 1 0', minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
                                     gap: '5px', height: '30px', borderRadius: '9px', border: 'none',
                                     background: viewMode === 'text' && !rightSidebarOpen ? 'var(--accent-default)' : 'transparent',
-                                    color: viewMode === 'text' && !rightSidebarOpen ? '#ffffff' : 'var(--text-dim)',
+                                    color: viewMode === 'text' && !rightSidebarOpen ? 'var(--accent-primary-text)' : 'var(--text-dim)',
                                     fontSize: '11.5px', fontWeight: viewMode === 'text' && !rightSidebarOpen ? 700 : 500,
                                     cursor: 'pointer', transition: 'all 120ms ease',
                                     boxShadow: viewMode === 'text' && !rightSidebarOpen ? '0 2px 8px var(--accent-glow)' : 'none'
@@ -631,7 +640,7 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                                     flex: '1 1 0', minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
                                     gap: '5px', height: '30px', borderRadius: '9px', border: 'none',
                                     background: rightSidebarOpen ? 'var(--accent-default)' : 'transparent',
-                                    color: rightSidebarOpen ? '#ffffff' : 'var(--text-dim)',
+                                    color: rightSidebarOpen ? 'var(--accent-primary-text)' : 'var(--text-dim)',
                                     fontSize: '11.5px', fontWeight: rightSidebarOpen ? 700 : 500,
                                     cursor: 'pointer', transition: 'all 120ms ease',
                                     boxShadow: rightSidebarOpen ? '0 2px 8px var(--accent-glow)' : 'none'
@@ -646,118 +655,177 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
             ) : (
                 <>
             {/* ═══ DESKTOP LEFT: Logo + Title + Menus ═══ */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: isTablet ? '8px' : '12px', flexShrink: 0, WebkitAppRegion: 'no-drag' } as any} ref={menuRef}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: isTablet ? '8px' : '10px', flexShrink: 0, minWidth: 0, WebkitAppRegion: 'no-drag' } as any} ref={menuRef}>
                 <button
                     type="button"
-                    title="Retour à l'accueil"
-                    aria-label="Retour à l'accueil"
                     onClick={() => navigate('/projects')}
-                    style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', userSelect: 'none', flexShrink: 0, borderRadius: '8px', padding: '2px', background: 'transparent', border: 'none' }}
+                    title="Retour aux projets"
+                    aria-label="Retour aux projets"
+                    className="sr-header-action"
+                    style={{ width: 'auto', padding: '0 6px', gap: '4px' }}
                 >
-                    <FleurDeLysLogo size={28} color="var(--accent-primary)" />
+                    <ArrowLeft size={15} strokeWidth={2} aria-hidden="true" />
+                    <MarketplaceLogoIcon size={28} />
                 </button>
-                <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '1px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span ref={measureSpanRef} style={{ position: 'absolute', visibility: 'hidden', height: 0, overflow: 'hidden', whiteSpace: 'pre', fontSize: '15px', fontWeight: 600, fontFamily: 'inherit', pointerEvents: 'none' }}>
-                            {titleInput || 'Document sans titre'}
-                        </span>
-                        <input
-                            type="text" value={titleInput}
-                            onChange={(e) => setTitleInput(e.target.value)}
-                            onBlur={handleCommitTitle}
-                            onFocus={(e) => e.target.select()}
-                            onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); else if (e.key === 'Escape') { setTitleInput(state.document_title || 'Document sans titre'); e.currentTarget.blur(); } }}
-                            title="Renommer le document" placeholder="Document sans titre"
-                            style={{ width: `${titleWidth}px`, maxWidth: '320px', height: '22px', background: 'transparent', border: '1px solid transparent', borderRadius: '4px', color: '#ffffff', fontSize: '15px', fontWeight: 600, lineHeight: '20px', padding: '1px 4px', outline: 'none', cursor: 'pointer', transition: 'all 0.15s ease', textOverflow: 'ellipsis' }}
-                            onMouseEnter={(e) => { if (document.activeElement !== e.currentTarget) { e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.22)'; e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.05)'; } }}
-                            onMouseLeave={(e) => { if (document.activeElement !== e.currentTarget) { e.currentTarget.style.borderColor = 'transparent'; e.currentTarget.style.backgroundColor = 'transparent'; } }}
-                            onFocusCapture={(e) => { e.currentTarget.style.borderColor = 'var(--accent-default)'; e.currentTarget.style.backgroundColor = 'rgba(0, 0, 0, 0.35)'; e.currentTarget.style.boxShadow = '0 0 0 2px rgba(171, 241, 186, 0.28)'; e.currentTarget.style.cursor = 'text'; }}
-                            onBlurCapture={(e) => { e.currentTarget.style.borderColor = 'transparent'; e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.boxShadow = 'none'; e.currentTarget.style.cursor = 'pointer'; }}
-                        />
+
+                <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: '4px', minWidth: 0, flexShrink: 1 }}>
+                    <span ref={measureSpanRef} style={{ position: 'absolute', visibility: 'hidden', height: 0, overflow: 'hidden', whiteSpace: 'pre', fontSize: '15px', fontWeight: 600, fontFamily: 'inherit', pointerEvents: 'none' }}>
+                        {titleInput || 'Document sans titre'}
+                    </span>
+                    <input
+                        ref={titleInputRef}
+                        type="text" value={titleInput}
+                        onChange={(e) => setTitleInput(e.target.value)}
+                        onBlur={handleCommitTitle}
+                        onFocus={(e) => e.target.select()}
+                        onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); else if (e.key === 'Escape') { setTitleInput(state.document_title || 'Document sans titre'); e.currentTarget.blur(); } }}
+                        title={`Renommer le document · ${syncLabel}`}
+                        placeholder="Document sans titre"
+                        style={{ width: `${titleWidth}px`, maxWidth: compactMenus ? '170px' : width < 1280 ? '220px' : '320px', height: '26px', background: 'transparent', border: '1px solid transparent', borderRadius: '6px', color: '#ffffff', fontSize: '15px', fontWeight: 600, lineHeight: '22px', padding: '1px 6px', outline: 'none', cursor: 'text', transition: 'background-color 100ms ease, border-color 100ms ease, box-shadow 100ms ease', textOverflow: 'ellipsis' }}
+                        onMouseEnter={(e) => { if (document.activeElement !== e.currentTarget) { e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.05)'; } }}
+                        onMouseLeave={(e) => { if (document.activeElement !== e.currentTarget) { e.currentTarget.style.backgroundColor = 'transparent'; } }}
+                        onFocusCapture={(e) => { e.currentTarget.style.borderColor = 'var(--accent-default)'; e.currentTarget.style.backgroundColor = 'rgba(0, 0, 0, 0.35)'; e.currentTarget.style.boxShadow = '0 0 0 2px rgba(171, 241, 186, 0.28)'; }}
+                        onBlurCapture={(e) => { e.currentTarget.style.borderColor = 'transparent'; e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.boxShadow = 'none'; }}
+                    />
+                    <button
+                        type="button"
+                        className="sr-header-action"
+                        aria-label="Actions du fichier"
+                        aria-haspopup="menu"
+                        aria-expanded={titleMenuOpen}
+                        title="Actions du fichier"
+                        onClick={() => setTitleMenuOpen(prev => !prev)}
+                        style={{ width: '22px', height: '26px', borderRadius: '6px', flexShrink: 0 }}
+                    >
+                        <ChevronDown size={14} strokeWidth={2} aria-hidden="true" />
+                    </button>
+                    <button
+                        type="button"
+                        className="sr-header-action"
+                        onClick={() => { if (isGuest) setAuthModalOpen(true); else setProjectsModalOpen(true); }}
+                        title={`Connexion cloud : ${syncLabel}`}
+                        aria-label={`État de connexion cloud : ${syncLabel}`}
+                        style={{ width: '24px', height: '26px', borderRadius: '6px', flexShrink: 0 }}
+                    >
+                        {isGuest ? (
+                            <CloudOff size={15} color="#FCD34D" aria-hidden="true" />
+                        ) : cloudSyncStatus === 'saving' ? (
+                            <Loader2 size={15} color="var(--accent-hover)" style={{ animation: 'spin 1s linear infinite' }} aria-hidden="true" />
+                        ) : cloudSyncStatus === 'error' ? (
+                            <CloudOff size={15} color="var(--semantic-danger)" aria-hidden="true" />
+                        ) : (
+                            <Cloud size={15} color="var(--accent-default)" aria-hidden="true" />
+                        )}
+                    </button>
+
+                    {currentProjectRole === 'viewer' && (
                         <div
-                            onClick={() => { if (isGuest) setAuthModalOpen(true); else setProjectsModalOpen(true); }}
-                            title={isGuest ? "Mode Invité" : cloudSyncStatus === 'saving' ? "Enregistrement..." : cloudSyncStatus === 'error' ? "Erreur sync" : "Synchronisé cloud PostgreSQL"}
-                            style={{ display: 'flex', alignItems: 'center', gap: '3px', color: isGuest ? 'rgba(255,255,255,0.35)' : cloudSyncStatus === 'error' ? '#ef4444' : cloudSyncStatus === 'saving' ? 'var(--accent-hover)' : 'var(--accent-default)', opacity: 0.85, padding: '2px 4px', borderRadius: '4px', cursor: 'pointer' }}
+                            style={{ position: 'relative', flexShrink: 0 }}
+                            onMouseEnter={() => setReadOnlyHover(true)}
+                            onMouseLeave={() => setReadOnlyHover(false)}
                         >
-                            {isGuest ? <CloudOff size={13} /> : cloudSyncStatus === 'saving' ? <Loader2 size={13} style={{ animation: 'spin 1s linear infinite' }} /> : cloudSyncStatus === 'error' ? <CloudOff size={13} /> : <Cloud size={13} />}
-                        </div>
-                        {currentProjectRole === 'viewer' && (
-                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', marginLeft: '2px' }}>
-                                <div
-                                    title="Ce projet est actuellement ouvert en lecture seule"
-                                    style={{
-                                        display: 'inline-flex',
-                                        alignItems: 'center',
-                                        gap: '5px',
-                                        height: '22px',
-                                        padding: '0 8px',
-                                        borderRadius: 'var(--radius-pill)',
-                                        background: 'rgba(245, 158, 11, 0.12)',
-                                        border: '1px solid rgba(245, 158, 11, 0.3)',
-                                        color: '#FCD34D',
-                                        fontSize: '11px',
-                                        fontWeight: 600,
-                                        letterSpacing: '0.01em',
-                                        userSelect: 'none',
-                                        boxShadow: '0 1px 2px rgba(0, 0, 0, 0.25)',
-                                        backdropFilter: 'blur(4px)'
-                                    }}
-                                >
-                                    <Eye size={12} strokeWidth={2.2} style={{ opacity: 0.95 }} />
-                                    <span>Lecture seule</span>
+                            <div
+                                title={`${syncLabel} · Lecture seule`}
+                                onClick={() => makeEditableCopy()}
+                                style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '5px',
+                                    height: '22px',
+                                    padding: '0 9px',
+                                    borderRadius: 'var(--radius-pill)',
+                                    background: 'rgba(245, 158, 11, 0.12)',
+                                    border: 'none',
+                                    color: '#FCD34D',
+                                    fontSize: '11px',
+                                    fontWeight: 600,
+                                    letterSpacing: '0.01em',
+                                    userSelect: 'none',
+                                    cursor: 'pointer',
+                                    whiteSpace: 'nowrap'
+                                }}
+                            >
+                                <Eye size={12} strokeWidth={2.2} style={{ opacity: 0.95 }} />
+                                <span>Lecture seule</span>
+                            </div>
+                            {readOnlyHover && (
+                                <div className="sr-header-menu" style={{ top: 'calc(100% + 6px)', left: 0, minWidth: '220px' }}>
+                                    <button type="button" className="sr-header-menu-item" onClick={() => { setReadOnlyHover(false); makeEditableCopy(); }}>
+                                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                                            <Copy size={13} aria-hidden="true" />
+                                            Créer une copie modifiable
+                                        </span>
+                                    </button>
                                 </div>
-                                <button
-                                    onClick={makeEditableCopy}
-                                    title="Créer une copie modifiable dans vos documents"
-                                    style={{
-                                        display: 'inline-flex',
-                                        alignItems: 'center',
-                                        gap: '5px',
-                                        height: '22px',
-                                        padding: '0 10px',
-                                        borderRadius: 'var(--radius-pill)',
-                                        background: 'linear-gradient(135deg, rgba(34, 197, 94, 0.22) 0%, rgba(21, 128, 61, 0.35) 100%)',
-                                        border: '1px solid rgba(74, 222, 128, 0.45)',
-                                        color: '#bbf7d0',
-                                        fontSize: '11px',
-                                        fontWeight: 600,
-                                        cursor: 'pointer',
-                                        transition: 'all 0.15s cubic-bezier(0.16, 1, 0.3, 1)',
-                                        boxShadow: '0 1px 3px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.15)',
-                                        outline: 'none',
-                                        userSelect: 'none',
-                                        whiteSpace: 'nowrap'
-                                    }}
-                                    onMouseEnter={(e) => {
-                                        e.currentTarget.style.background = 'linear-gradient(135deg, rgba(34, 197, 94, 0.38) 0%, rgba(21, 128, 61, 0.5) 100%)';
-                                        e.currentTarget.style.borderColor = 'rgba(134, 239, 172, 0.7)';
-                                        e.currentTarget.style.color = '#ffffff';
-                                        e.currentTarget.style.boxShadow = '0 2px 8px rgba(34, 197, 94, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.3)';
-                                        e.currentTarget.style.transform = 'translateY(-0.5px)';
-                                    }}
-                                    onMouseLeave={(e) => {
-                                        e.currentTarget.style.background = 'linear-gradient(135deg, rgba(34, 197, 94, 0.22) 0%, rgba(21, 128, 61, 0.35) 100%)';
-                                        e.currentTarget.style.borderColor = 'rgba(74, 222, 128, 0.45)';
-                                        e.currentTarget.style.color = '#bbf7d0';
-                                        e.currentTarget.style.boxShadow = '0 1px 3px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.15)';
-                                        e.currentTarget.style.transform = 'translateY(0)';
-                                    }}
-                                    onMouseDown={(e) => {
-                                        e.currentTarget.style.transform = 'translateY(0.5px)';
-                                        e.currentTarget.style.boxShadow = 'inset 0 1px 2px rgba(0, 0, 0, 0.4)';
-                                    }}
-                                    onMouseUp={(e) => {
-                                        e.currentTarget.style.transform = 'translateY(-0.5px)';
-                                    }}
-                                >
-                                    <Copy size={11} strokeWidth={2.2} />
-                                    <span>Créer une copie</span>
-                                </button>
+                            )}
+                        </div>
+                    )}
+
+                    {titleMenuOpen && (
+                        <div className="sr-header-menu" role="menu" aria-label="Actions du fichier">
+                            <button type="button" role="menuitem" className="sr-header-menu-item" onClick={focusTitle}>
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}><Pencil size={13} aria-hidden="true" /> Renommer</span>
+                            </button>
+                            <button type="button" role="menuitem" className="sr-header-menu-item" onClick={() => { setTitleMenuOpen(false); makeEditableCopy(); }}>
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}><Copy size={13} aria-hidden="true" /> Dupliquer</span>
+                            </button>
+                            <div className="sr-header-menu-divider" />
+                            <div className="sr-header-menu-label">Historique</div>
+                            <button type="button" role="menuitem" className="sr-header-menu-item" onClick={() => { setTitleMenuOpen(false); dispatch({ type: 'UNDO' }); }}>
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}><Undo2 size={13} aria-hidden="true" /> Annuler</span>
+                                <span style={{ color: 'var(--text-dim)', fontSize: '10px', fontFamily: 'var(--font-mono)' }}>Ctrl Z</span>
+                            </button>
+                            <button type="button" role="menuitem" className="sr-header-menu-item" onClick={() => { setTitleMenuOpen(false); dispatch({ type: 'REDO' }); }}>
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}><Redo2 size={13} aria-hidden="true" /> Rétablir</span>
+                                <span style={{ color: 'var(--text-dim)', fontSize: '10px', fontFamily: 'var(--font-mono)' }}>Ctrl Y</span>
+                            </button>
+                        </div>
+                    )}
+                </div>
+
+                {compactMenus ? (
+                    <div style={{ position: 'relative', flexShrink: 0 }}>
+                        <button
+                            type="button"
+                            className="sr-header-action"
+                            title="Menu principal"
+                            aria-label="Menu principal"
+                            aria-haspopup="menu"
+                            aria-expanded={compactMenuOpen}
+                            onClick={() => setCompactMenuOpen(prev => !prev)}
+                        >
+                            <Menu size={16} strokeWidth={2} aria-hidden="true" />
+                        </button>
+                        {compactMenuOpen && (
+                            <div className="sr-header-menu" role="menu" aria-label="Menu principal" style={{ minWidth: '250px' }}>
+                                {desktopMenuEntries.map(([name, items], groupIdx) => (
+                                    <React.Fragment key={name}>
+                                        {groupIdx > 0 && <div className="sr-header-menu-divider" />}
+                                        <div className="sr-header-menu-label">{name}</div>
+                                        {items.map((item, idx) =>
+                                            (item as any).divider ? (
+                                                <div key={idx} className="sr-header-menu-divider" />
+                                            ) : (
+                                                <button
+                                                    key={idx}
+                                                    type="button"
+                                                    role="menuitem"
+                                                    className="sr-header-menu-item"
+                                                    onClick={() => { handleAction((item as any).action as () => void); setCompactMenuOpen(false); }}
+                                                >
+                                                    <span>{(item as any).label}</span>
+                                                    {(item as any).shortcut && <span style={{ color: 'var(--text-dim)', fontSize: '10px', fontFamily: 'var(--font-mono)' }}>{(item as any).shortcut}</span>}
+                                                </button>
+                                            )
+                                        )}
+                                    </React.Fragment>
+                                ))}
                             </div>
                         )}
                     </div>
-                    <nav aria-label="Menu principal" style={{ display: 'flex', gap: '2px', marginLeft: '-4px' }}>
-                        {Object.entries(menus).map(([name, items]) => (
+                ) : (
+                    <nav aria-label="Menu principal" style={{ display: 'flex', alignItems: 'center', gap: '4px', marginLeft: '2px' }}>
+                        {desktopMenuEntries.map(([name, items]) => (
                             <div key={name} style={{ position: 'relative' }}>
                                 <button
                                     type="button"
@@ -767,13 +835,14 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                                     onClick={() => toggleMenu(name)}
                                     onMouseEnter={() => openMenu && setOpenMenu(name)}
                                 >
-                                    {name}
+                                    {name === 'IA & MCP' && <Sparkles size={12} color="var(--accent-default)" aria-hidden="true" />}
+                                    <span>{name}</span>
                                 </button>
                                 {openMenu === name && (
                                     <div
                                         role="menu"
                                         aria-label={name}
-                                        style={{ position: 'absolute', top: '100%', left: 0, marginTop: '4px', background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-xs)', boxShadow: 'var(--shadow-lg)', minWidth: '220px', padding: '4px 0', zIndex: 3000, overscrollBehavior: 'contain' }}
+                                        style={{ position: 'absolute', top: '100%', left: 0, marginTop: '4px', background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: '8px', boxShadow: 'var(--shadow-lg)', minWidth: '220px', padding: '4px 0', zIndex: 3000, overscrollBehavior: 'contain' }}
                                     >
                                         {items.map((item, idx) =>
                                             (item as any).divider ? (
@@ -796,69 +865,55 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                             </div>
                         ))}
                     </nav>
-                </div>
+                )}
             </div>
 
-            {/* ═══ DESKTOP CENTER: Command Palette ═══ */}
-            <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', WebkitAppRegion: 'drag' } as any}>
-                {!isTablet && onOpenCommandPalette && (
+            {/* ═══ DESKTOP CENTER: Recherche ═══ */}
+            <div style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 8px', WebkitAppRegion: 'drag' } as any}>
+                {onOpenCommandPalette && (
                     <button
                         type="button"
+                        className={`sr-header-search${compactSearch ? ' is-compact' : ''}`}
                         onClick={onOpenCommandPalette}
                         aria-label="Ouvrir la palette de commandes (Ctrl+K)"
-                        style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', padding: '0 12px', height: '28px', background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: '8px', color: 'var(--text-dim)', fontSize: '11.5px', fontWeight: 400, cursor: 'pointer', transition: 'all 100ms ease', WebkitAppRegion: 'no-drag', maxWidth: '260px', width: '100%' } as any}
-                        title="Ouvrir la palette de commandes (Ctrl+K)">
-                        <Search size={12} color="var(--text-dim)" aria-hidden="true" />
-                        <span style={{ flex: 1, textAlign: 'left' }}>Commandes…</span>
-                        <kbd style={{ fontSize: '9px', padding: '0 4px', height: '16px', borderRadius: '4px' }}>Ctrl K</kbd>
+                        title="Rechercher — Ctrl K"
+                        style={{ WebkitAppRegion: 'no-drag' } as any}
+                    >
+                        <Search size={14} aria-hidden="true" />
+                        {!compactSearch && (
+                            <>
+                                <span style={{ flex: 1, textAlign: 'left' }}>Rechercher…</span>
+                                <kbd>Ctrl K</kbd>
+                            </>
+                        )}
                     </button>
                 )}
             </div>
 
             {/* ═══ DESKTOP RIGHT: Controls ═══ */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: isTablet ? '4px' : '8px', WebkitAppRegion: 'no-drag' } as any}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', WebkitAppRegion: 'no-drag', flexShrink: 0 } as any}>
                 <button
                     type="button"
-                    className="sr-btn-secondary"
-                    onClick={() => onToggleSidebar?.('right')}
-                    title="Marketplace & Ressources (Ctrl+])"
-                    aria-label="Marketplace et Ressources"
-                    aria-pressed={rightSidebarOpen}
-                    style={{
-                        padding: isTablet ? '0 8px' : '0 11px',
-                        background: rightSidebarOpen ? 'var(--accent-transparent)' : undefined,
-                        borderColor: rightSidebarOpen ? 'var(--accent-default)' : undefined,
-                        color: rightSidebarOpen ? 'var(--accent-hover)' : undefined,
-                    }}
-                >
-                    <Boxes size={13} color={rightSidebarOpen ? 'var(--accent-hover)' : 'var(--text-dim)'} aria-hidden="true" />
-                    {!isTablet && <span>Marketplace</span>}
-                </button>
-
-                <div style={{ width: '1px', height: '18px', background: 'var(--border-subtle)', margin: '0 2px' }} />
-
-                <button
-                    type="button"
-                    className="sr-btn-secondary"
+                    className="sr-btn-secondary sr-header-btn"
                     onClick={() => { if (isGuest) setAuthModalOpen(true); else setShareModalOpen(true); }}
                     title="Partager ce document"
                     aria-label="Partager ce document"
-                    style={{ padding: isTablet ? '0 8px' : '0 12px' }}
+                    style={{ padding: showShareLabel ? '0 12px' : '0', width: showShareLabel ? undefined : '32px', background: 'transparent' }}
                 >
-                    <Share2 size={13} color="var(--text-dim)" aria-hidden="true" />
-                    {!isTablet && <span>Partager</span>}
+                    <Share2 size={14} color="var(--text-dim)" aria-hidden="true" />
+                    {showShareLabel && <span>Partager</span>}
                 </button>
                 {onExport && (
                     <button
                         type="button"
-                        className="sr-btn-primary"
+                        className="sr-btn-primary sr-header-btn"
                         onClick={onExport}
                         title="Exporter le carnet de raid (Ctrl+E)"
                         aria-label="Exporter le carnet de raid"
-                        style={{ padding: isTablet ? '0 8px' : '0 12px' }}
+                        style={{ padding: showExportLabel ? '0 14px' : '0', width: showExportLabel ? undefined : '32px' }}
                     >
-                        <Download size={13} aria-hidden="true" />
-                        {!isTablet && <span>Exporter</span>}
+                        <Download size={14} aria-hidden="true" />
+                        {showExportLabel && <span>Exporter</span>}
                     </button>
                 )}
                 {updateStatus !== 'idle' && (
@@ -886,10 +941,10 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                 )}
                 <div style={{ width: '1px', height: '18px', background: 'var(--border-subtle)', margin: '0 2px' }} />
                 <div style={{ display: 'flex', alignItems: 'center', gap: '2px', position: 'relative' }}>
-                    <button type="button" className="btn-icon btn-sm" title="Préférences (Ctrl+,)" aria-label="Préférences" onClick={onPreferencesOpen}><Settings size={17} strokeWidth={2.2} aria-hidden="true" /></button>
-                    <button type="button" className="btn-icon btn-sm" title="Historique des notifications" aria-label="Historique des notifications" aria-expanded={showNotifHistory} onClick={() => { setShowNotifHistory(!showNotifHistory); setOpenMenu(null); }} style={{ position: 'relative' }}>
+                    <button type="button" className="sr-header-action" title="Préférences (Ctrl+,)" aria-label="Préférences" onClick={onPreferencesOpen}><Settings size={17} strokeWidth={2.2} aria-hidden="true" /></button>
+                    <button type="button" className="sr-header-action" title="Historique des notifications" aria-label="Historique des notifications" aria-expanded={showNotifHistory} onClick={() => { setShowNotifHistory(!showNotifHistory); setOpenMenu(null); }} style={{ position: 'relative' }}>
                         <Bell size={17} strokeWidth={2.2} aria-hidden="true" />
-                        {state.notifications.length > 0 && <span aria-hidden="true" style={{ position: 'absolute', top: '4px', right: '4px', width: '6px', height: '6px', background: 'var(--semantic-red)', borderRadius: '50%' }} />}
+                        {state.notifications.length > 0 && <span aria-hidden="true" style={{ position: 'absolute', top: '4px', right: '4px', width: '5px', height: '5px', background: 'var(--accent-default)', borderRadius: '50%', border: '1.5px solid var(--bg-dark)' }} />}
                     </button>
                     {showNotifHistory && (
                         <div style={{ position: 'absolute', top: '100%', right: 0, marginTop: '8px', width: '320px', maxHeight: '400px', overflowY: 'auto', overscrollBehavior: 'contain', background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', boxShadow: 'var(--shadow-lg)', zIndex: 3000, display: 'flex', flexDirection: 'column' }}>
@@ -911,16 +966,16 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                 </div>
                 <div style={{ position: 'relative', marginLeft: '2px' }} ref={userMenuRef}>
                     {!isGuest && user ? (
-                        <button type="button" onClick={() => setUserMenuOpen(prev => !prev)} title={`Connecté : ${user.username} (PostgreSQL synchronisé)`} aria-label={`Menu utilisateur (${user.username})`} aria-expanded={userMenuOpen}
-                            style={{ width: '28px', height: '28px', borderRadius: '50%', background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', padding: 0, color: 'var(--text-primary)', transition: 'all 100ms ease' }}>
+                        <button type="button" onClick={() => setUserMenuOpen(prev => !prev)} title={`Connecté : ${user.username} (${syncLabel})`} aria-label={`Menu utilisateur (${user.username})`} aria-expanded={userMenuOpen}
+                            className="sr-header-action is-avatar" style={{ position: 'relative' }}>
                             <span style={{ fontSize: '11px', fontWeight: 600, textTransform: 'uppercase' }}>{user.username ? user.username.charAt(0) : <User size={13} aria-hidden="true" />}</span>
-                            <span aria-hidden="true" style={{ position: 'absolute', bottom: '-1px', right: '-1px', width: '7px', height: '7px', borderRadius: '50%', background: cloudSyncStatus === 'saving' ? '#60A5FA' : cloudSyncStatus === 'error' ? 'var(--semantic-danger)' : 'var(--semantic-success)', border: '1.5px solid var(--bg-dark)' }} />
+                            <span aria-hidden="true" style={{ position: 'absolute', top: '4px', right: '4px', width: '5px', height: '5px', borderRadius: '50%', background: 'var(--accent-default)', border: '1.5px solid var(--bg-dark)' }} />
                         </button>
                     ) : (
                         <button type="button" onClick={() => setAuthModalOpen(true)} title="Connexion au compte (Actuellement en mode Invité)" aria-label="Connexion au compte"
-                            style={{ width: '28px', height: '28px', borderRadius: '50%', background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', padding: 0, color: 'var(--text-dim)', transition: 'all 100ms ease' }}>
-                            <User size={13} aria-hidden="true" />
-                            <span aria-hidden="true" style={{ position: 'absolute', bottom: '-1px', right: '-1px', width: '7px', height: '7px', borderRadius: '50%', background: 'var(--semantic-warning)', border: '1.5px solid var(--bg-dark)' }} />
+                            className="sr-header-action is-avatar" style={{ position: 'relative' }}>
+                            <User size={15} aria-hidden="true" />
+                            <span aria-hidden="true" style={{ position: 'absolute', top: '4px', right: '4px', width: '5px', height: '5px', borderRadius: '50%', background: 'var(--accent-default)', border: '1.5px solid var(--bg-dark)' }} />
                         </button>
                     )}
                     {userMenuOpen && !isGuest && user && (
@@ -937,9 +992,9 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                     <>
                         <div style={{ width: '1px', height: '16px', background: 'var(--bg-border)', margin: '0 4px' }}></div>
                         <div style={{ display: 'flex', alignItems: 'center' }}>
-                            <button onClick={() => handleWindowControl('minimize')} className="btn-icon btn-sm win-control" style={{ color: 'var(--text-primary)' }}><Minus size={16} /></button>
-                            <button onClick={() => handleWindowControl('maximize')} className="btn-icon btn-sm win-control" style={{ color: 'var(--text-primary)' }}><Maximize2 size={13} /></button>
-                            <button onClick={() => handleWindowControl('close')} className="btn-icon btn-sm win-control hover-red" style={{ color: 'var(--text-primary)' }}><X size={16} /></button>
+                            <button onClick={() => handleWindowControl('minimize')} className="sr-header-action win-control" style={{ color: 'var(--text-primary)' }}><Minus size={16} /></button>
+                            <button onClick={() => handleWindowControl('maximize')} className="sr-header-action win-control" style={{ color: 'var(--text-primary)' }}><Maximize2 size={13} /></button>
+                            <button onClick={() => handleWindowControl('close')} className="sr-header-action win-control hover-red" style={{ color: 'var(--text-primary)' }}><X size={16} /></button>
                         </div>
                     </>
                 )}
@@ -1014,7 +1069,7 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                                                     width: '6px',
                                                     height: '6px',
                                                     borderRadius: '50%',
-                                                    background: isGuest ? 'var(--semantic-warning)' : cloudSyncStatus === 'saving' ? '#60A5FA' : cloudSyncStatus === 'error' ? 'var(--semantic-danger)' : 'var(--semantic-success)'
+                                                    background: isGuest ? 'var(--semantic-warning)' : cloudSyncStatus === 'saving' ? '#ABF1BA' : cloudSyncStatus === 'error' ? 'var(--semantic-danger)' : 'var(--semantic-success)'
                                                 }} />
                                                 <span>{isGuest ? 'Non synchronisé au cloud' : cloudSyncStatus === 'saving' ? 'Enregistrement...' : 'Synchronisé PostgreSQL'}</span>
                                             </div>
@@ -1031,7 +1086,7 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                                                 borderRadius: '6px',
                                                 background: 'var(--accent-default)',
                                                 border: 'none',
-                                                color: '#ffffff',
+                                                color: 'var(--accent-primary-text)',
                                                 fontSize: '11.5px',
                                                 fontWeight: 600,
                                                 cursor: 'pointer'
@@ -1132,7 +1187,7 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                                         borderRadius: 'var(--radius-sm)',
                                         background: 'var(--accent-default)',
                                         border: 'none',
-                                        color: '#ffffff',
+                                        color: 'var(--accent-primary-text)',
                                         fontSize: '12.5px',
                                         fontWeight: 700,
                                         cursor: 'pointer',
@@ -1170,7 +1225,7 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                                         borderRadius: '10px',
                                         border: 'none',
                                         background: viewMode === 'map' ? 'var(--accent-default)' : 'transparent',
-                                        color: viewMode === 'map' ? '#ffffff' : 'var(--text-dim)',
+                                        color: viewMode === 'map' ? 'var(--accent-primary-text)' : 'var(--text-dim)',
                                         fontSize: '11.5px',
                                         fontWeight: 600,
                                         cursor: 'pointer',
@@ -1195,7 +1250,7 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                                         borderRadius: '10px',
                                         border: 'none',
                                         background: viewMode === 'text' ? 'var(--accent-default)' : 'transparent',
-                                        color: viewMode === 'text' ? '#ffffff' : 'var(--text-dim)',
+                                        color: viewMode === 'text' ? 'var(--accent-primary-text)' : 'var(--text-dim)',
                                         fontSize: '11.5px',
                                         fontWeight: 600,
                                         cursor: 'pointer',
@@ -1220,7 +1275,7 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                                         borderRadius: '10px',
                                         border: 'none',
                                         background: viewMode === 'split' ? 'var(--accent-default)' : 'transparent',
-                                        color: viewMode === 'split' ? '#ffffff' : 'var(--text-dim)',
+                                        color: viewMode === 'split' ? 'var(--accent-primary-text)' : 'var(--text-dim)',
                                         fontSize: '11.5px',
                                         fontWeight: 600,
                                         cursor: 'pointer',
@@ -1341,7 +1396,7 @@ function getViewBtnStyle(active: boolean, isCompact = false): React.CSSPropertie
         borderRadius: 'var(--radius-pill)',
         border: `1px solid ${active ? 'var(--accent-default)' : 'transparent'}`,
         background: active ? 'var(--accent-default)' : 'transparent',
-        color: active ? '#ffffff' : 'var(--text-dim)',
+        color: active ? 'var(--accent-primary-text)' : 'var(--text-dim)',
         fontSize: '11px',
         fontWeight: active ? 600 : 500,
         cursor: 'pointer',

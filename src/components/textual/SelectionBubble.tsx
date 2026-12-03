@@ -224,11 +224,11 @@ export default function SelectionBubble({
                     onClick={() => setActiveSubmenu(s => (s === 'crypto' ? null : 'crypto'))}
                     style={{
                         ...rowBtnStyle,
-                        background: activeSubmenu === 'crypto' ? 'var(--bg-hover)' : 'rgba(59, 130, 246, 0.1)',
+                        background: activeSubmenu === 'crypto' ? 'var(--bg-hover)' : 'rgba(171, 241, 186, 0.1)',
                         color: 'var(--accent-hover)',
                     }}
-                    onMouseEnter={e => (e.currentTarget.style.background = 'rgba(59, 130, 246, 0.18)')}
-                    onMouseLeave={e => (e.currentTarget.style.background = activeSubmenu === 'crypto' ? 'var(--bg-hover)' : 'rgba(59, 130, 246, 0.1)')}
+                    onMouseEnter={e => (e.currentTarget.style.background = 'rgba(171, 241, 186, 0.18)')}
+                    onMouseLeave={e => (e.currentTarget.style.background = activeSubmenu === 'crypto' ? 'var(--bg-hover)' : 'rgba(171, 241, 186, 0.1)')}
                 >
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
                         <Lock size={14} />
@@ -467,12 +467,12 @@ export default function SelectionBubble({
                                                 style={{
                                                     display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                                                     width: '100%', padding: '6px 8px', border: 'none', borderRadius: '6px',
-                                                    background: isCurrent ? 'rgba(59, 130, 246, 0.12)' : 'transparent',
+                                                    background: isCurrent ? 'rgba(171, 241, 186, 0.12)' : 'transparent',
                                                     color: isCurrent ? 'var(--accent-hover)' : 'var(--text-primary)',
                                                     fontSize: '12.5px', textAlign: 'left', cursor: 'pointer',
                                                 }}
                                                 onMouseEnter={e => (e.currentTarget.style.background = 'var(--bg-hover)')}
-                                                onMouseLeave={e => (e.currentTarget.style.background = isCurrent ? 'rgba(59, 130, 246, 0.12)' : 'transparent')}
+                                                onMouseLeave={e => (e.currentTarget.style.background = isCurrent ? 'rgba(171, 241, 186, 0.12)' : 'transparent')}
                                             >
                                                 <span>{al.label}</span>
                                                 {isCurrent && <Check size={13} />}
@@ -520,12 +520,12 @@ export default function SelectionBubble({
                                                 style={{
                                                     display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                                                     width: '100%', padding: '6px 8px', border: 'none', borderRadius: '6px',
-                                                    background: isCurrent ? 'rgba(59, 130, 246, 0.12)' : 'transparent',
+                                                    background: isCurrent ? 'rgba(171, 241, 186, 0.12)' : 'transparent',
                                                     color: isCurrent ? 'var(--accent-hover)' : 'var(--text-primary)',
                                                     fontSize: '12.5px', textAlign: 'left', cursor: 'pointer',
                                                 }}
                                                 onMouseEnter={e => (e.currentTarget.style.background = 'var(--bg-hover)')}
-                                                onMouseLeave={e => (e.currentTarget.style.background = isCurrent ? 'rgba(59, 130, 246, 0.12)' : 'transparent')}
+                                                onMouseLeave={e => (e.currentTarget.style.background = isCurrent ? 'rgba(171, 241, 186, 0.12)' : 'transparent')}
                                             >
                                                 <span>{opt.label}</span>
                                                 {isCurrent && <Check size={13} />}
@@ -573,12 +573,12 @@ export default function SelectionBubble({
                                                 style={{
                                                     display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                                                     width: '100%', padding: '6px 8px', border: 'none', borderRadius: '6px',
-                                                    background: isCurrent ? 'rgba(59, 130, 246, 0.12)' : 'transparent',
+                                                    background: isCurrent ? 'rgba(171, 241, 186, 0.12)' : 'transparent',
                                                     color: isCurrent ? 'var(--accent-hover)' : 'var(--text-primary)',
                                                     fontSize: '12.5px', textAlign: 'left', cursor: 'pointer',
                                                 }}
                                                 onMouseEnter={e => (e.currentTarget.style.background = 'var(--bg-hover)')}
-                                                onMouseLeave={e => (e.currentTarget.style.background = isCurrent ? 'rgba(59, 130, 246, 0.12)' : 'transparent')}
+                                                onMouseLeave={e => (e.currentTarget.style.background = isCurrent ? 'rgba(171, 241, 186, 0.12)' : 'transparent')}
                                             >
                                                 <span>{tId}</span>
                                                 {isCurrent && <Check size={13} />}

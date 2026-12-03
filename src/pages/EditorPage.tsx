@@ -3,8 +3,8 @@
  * Route: /d/:identifier  (identifier = 'new' | share_token | project_id)
  *
  * - /d/new          → éditeur vierge, URL mise à jour vers /d/<id> après le premier save
- * - /d/<share_token> → ouvre un doc partagé/public (token commence par doc_)
- * - /d/<project_id>  → ouvre un projet cloud de l'utilisateur
+ * - /d/<project_id>  → lien canonique unique : fichier de base ET lien de partage
+ * - /d/<share_token> → anciens liens (token commençant par doc_), conservés pour compatibilité
  */
 
 import React, { useEffect, useRef } from 'react';
@@ -23,7 +23,8 @@ export default function EditorPage() {
         isAuthenticated,
         isGuest,
         cloudProjectId,
-        shareToken,
+        currentProjectRole,
+        accessDenied,
         loadSharedDoc,
         loadFromCloud,
         newProject,
@@ -32,6 +33,7 @@ export default function EditorPage() {
     // Track which identifier has already been loaded to avoid double-loads
     const loadedIdentifier = useRef<string | null>(null);
     const syncInitialized = useRef<string | null>(null);
+    const accessDeniedAtMount = useRef(accessDenied);
     const stateRef = useRef(state);
     stateRef.current = state;
 
@@ -63,8 +65,29 @@ export default function EditorPage() {
         }
     }, [isLoading, identifier, isAuthenticated, isGuest, loadSharedDoc, loadFromCloud, newProject]);
 
+    // ── Accès refusé : redirection vers la page de demande d'accès ──────────
+    useEffect(() => {
+        if (!accessDenied) return;
+        // Ignore un refus hérité d'une navigation précédente : seul un refus
+        // survenu après l'ouverture de cette page déclenche la redirection.
+        if (accessDenied === accessDeniedAtMount.current) return;
+        const params = new URLSearchParams({
+            title: accessDenied.projectTitle || 'Document protégé',
+            owner: accessDenied.ownerUsername || '',
+            auth: accessDenied.requiresAuth ? '1' : '0',
+        });
+        navigate(`/access/${encodeURIComponent(accessDenied.projectId)}?${params.toString()}`, {
+            replace: true,
+            state: accessDenied,
+        });
+    }, [accessDenied, navigate]);
+
     // ── Initialize Cloud Sync when document loads ───────────────────────────
     useEffect(() => {
+        // Ne jamais synchroniser un document partagé en lecture seule : cela
+        // pouvait réécrire le document cloud avec l'état local.
+        if (currentProjectRole !== 'owner' && currentProjectRole !== 'editor') return;
+
         const docId = state.cloud_project_id || state.current_filepath || identifier;
         if (docId && docId !== 'new' && syncInitialized.current !== docId) {
             syncInitialized.current = docId;
@@ -76,18 +99,18 @@ export default function EditorPage() {
             });
             console.log('[EditorPage] CloudSync initialisé pour:', docId);
         }
-    }, [state.cloud_project_id, state.current_filepath, identifier, dispatch]);
+    }, [state.cloud_project_id, state.current_filepath, identifier, dispatch, currentProjectRole]);
 
     // ── After first save on /d/new: redirect to /d/<projectId> ───────────────
     useEffect(() => {
         if (!cloudProjectId) return;
         if (identifier === 'new') {
-            // Replace /d/new with the real project URL (use share_token if available)
-            const targetId = shareToken || cloudProjectId;
-            loadedIdentifier.current = targetId;
-            navigate(`/d/${targetId}`, { replace: true });
+            // Le lien canonique est l'identifiant du projet, jamais le token de
+            // partage : fichier de base et lien de partage restent identiques.
+            loadedIdentifier.current = cloudProjectId;
+            navigate(`/d/${cloudProjectId}`, { replace: true });
         }
-    }, [cloudProjectId, shareToken, identifier, navigate]);
+    }, [cloudProjectId, identifier, navigate]);
 
     return <App />;
 }

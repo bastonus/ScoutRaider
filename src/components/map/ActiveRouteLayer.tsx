@@ -81,14 +81,14 @@ const AzimutHandle = React.memo(({ idx, position, azimut, onDrag, onDragEnd }: {
             zIndexOffset={2000}
             icon={L.divIcon({
                 className: 'azi-handle',
-                html: '<div style="width:28px;height:28px;display:flex;align-items:center;justify-content:center;cursor:move;pointer-events:all;"><div style="width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid #2d8ceb;box-shadow:0 1px 6px rgba(0,0,0,0.5);"></div></div>',
+                html: '<div style="width:28px;height:28px;display:flex;align-items:center;justify-content:center;cursor:move;pointer-events:all;"><div style="width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid #ABF1BA;box-shadow:0 1px 6px rgba(0,0,0,0.5);"></div></div>',
                 iconSize: [28, 28], iconAnchor: [14, 14]
             })}
             eventHandlers={{
                 dragstart: (e) => {
                     const handle = e.target;
                     if (handle.dragging) handle.dragging.enable();
-                    handle.bindTooltip(`<span style="font-weight:bold;color:#2d8ceb">${azimut || 0}°</span>`, { permanent: true, direction: 'top', offset: [0, -12] }).openTooltip();
+                    handle.bindTooltip(`<span style="font-weight:bold;color:#ABF1BA">${azimut || 0}°</span>`, { permanent: true, direction: 'top', offset: [0, -12] }).openTooltip();
                 },
                 drag: (e) => onDrag(e, idx),
                 dragend: (e) => {
@@ -285,7 +285,7 @@ export default function ActiveRouteLayer() {
                 const startPt = currentLatLngs[0];
                 const newAzimut = Math.round(getBearing(startPt.lat, startPt.lng, latlng.lat, latlng.lng));
                 if (handle.getTooltip()) {
-                    handle.getTooltip().setContent(`<span style="font-weight:bold;color:#2d8ceb">${newAzimut}°</span>`);
+                    handle.getTooltip().setContent(`<span style="font-weight:bold;color:#ABF1BA">${newAzimut}°</span>`);
                 }
             }
         }
@@ -419,7 +419,7 @@ export default function ActiveRouteLayer() {
                                             (window as any).__isHoveringCompatible = true;
                                             setMapHoverHint({
                                                 action: 'Clic : convertir en tracé BRouter',
-                                                accent: '#3B82F6',
+                                                accent: '#ABF1BA',
                                             });
                                         }
                                     },
@@ -523,7 +523,7 @@ export default function ActiveRouteLayer() {
                                     if (isNodeTool) {
                                         setMapHoverHint({
                                             action: 'Clic : ajouter un nœud',
-                                            accent: '#38BDF8',
+                                            accent: '#ABF1BA',
                                         });
                                     } else if (activeTool === 'route_direct') {
                                         const legIdx = state.routes.findIndex(r => r && r.id === (seg as any).leg_key);
@@ -540,7 +540,7 @@ export default function ActiveRouteLayer() {
                                         if (r?.profile === 'direct') {
                                             setMapHoverHint({
                                                 action: 'Clic : recalculer sur sentiers',
-                                                accent: '#3B82F6',
+                                                accent: '#ABF1BA',
                                             });
                                         }
                                     }
@@ -574,7 +574,7 @@ export default function ActiveRouteLayer() {
                                         <Polyline 
                                             positions={[startPt, destPt]} 
                                             pane={itinPane}
-                                            color="#2d8ceb" 
+                                            color="#ABF1BA" 
                                             weight={3} 
                                             dashArray="5, 8"
                                             opacity={1}
@@ -595,7 +595,7 @@ export default function ActiveRouteLayer() {
                                         <Polyline 
                                             positions={[startPt, destPt]} 
                                             pane={itinPane}
-                                            color="#2d8ceb" 
+                                            color="#ABF1BA" 
                                             weight={2} 
                                             dashArray="5, 8" 
                                             opacity={0.8} 
@@ -605,7 +605,7 @@ export default function ActiveRouteLayer() {
                                             interactive={false}
                                             icon={L.divIcon({
                                                 className: 'azi-label',
-                                                html: `<span style="color:#2d8ceb;font-weight:700;font-size:12px;text-shadow:1px 1px 2px rgba(255,255,255,0.8)">${azimut}°</span>`,
+                                                html: `<span style="color:#ABF1BA;font-weight:700;font-size:12px;text-shadow:1px 1px 2px rgba(255,255,255,0.8)">${azimut}°</span>`,
                                                 iconAnchor: [-6, 12]
                                             })}
                                         />
@@ -638,7 +638,7 @@ export default function ActiveRouteLayer() {
                                     if (isNodeTool) {
                                         setMapHoverHint({
                                             action: 'Glisser : déplacer · Clic droit / Alt+Clic : supprimer',
-                                            accent: '#38BDF8',
+                                            accent: '#ABF1BA',
                                         });
                                     }
                                 },

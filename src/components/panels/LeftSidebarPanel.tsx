@@ -43,7 +43,7 @@ export default function LeftSidebarPanel() {
     const selectedDraw = draws.find((d: any) => d.id === selectedId);
     
     // Si aucun POI/Zone/Dessin spécifique n'est ciblé, afficher par défaut l'itinéraire actif ou le premier itinéraire
-    const activeItin = itineraries.find(i => i.id === activeItineraryId) || itineraries[0] || { id: 'default', name: 'Itinéraire principal', color: '#2d8ceb' };
+    const activeItin = itineraries.find(i => i.id === activeItineraryId) || itineraries[0] || { id: 'default', name: 'Itinéraire principal', color: '#ABF1BA' };
     const selectedItin = (!selectedArea && !selectedPoint && !selectedDraw)
         ? (itineraries.find(i => i.id === selectedId) || activeItin)
         : itineraries.find(i => i.id === selectedId);
@@ -57,7 +57,7 @@ export default function LeftSidebarPanel() {
     if (selectedItin) {
         title = selectedItin.name;
         typeName = 'Itinéraire';
-        color = selectedItin.color || '#2d8ceb';
+        color = selectedItin.color || '#ABF1BA';
         Icon = <Route size={14} />;
     } else if (selectedArea) {
         title = selectedArea.title;

@@ -198,7 +198,7 @@ export default function CsvSettingsModal({
                 {/* Footer */}
                 <div style={{ padding: '16px 20px', borderTop: '1px solid var(--glass-border)', display: 'flex', justifyContent: 'flex-end', gap: '10px', background: 'rgba(0,0,0,0.1)', borderBottomLeftRadius: '12px', borderBottomRightRadius: '12px' }}>
                     <button onClick={onClose} className="btn" style={{ padding: '8px 16px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '6px', color: '#fff', cursor: 'pointer' }}>Annuler</button>
-                    <button onClick={() => { onAddJob(); onClose(); }} className="btn btn-primary" style={{ padding: '8px 16px', background: 'var(--accent-default)', border: 'none', borderRadius: '6px', color: '#fff', cursor: 'pointer', fontWeight: 600 }}>Ajouter à la file d'export</button>
+                    <button onClick={() => { onAddJob(); onClose(); }} className="btn btn-primary" style={{ padding: '8px 16px', background: 'var(--accent-default)', border: 'none', borderRadius: '6px', color: 'var(--accent-primary-text)', cursor: 'pointer', fontWeight: 600 }}>Ajouter à la file d'export</button>
                 </div>
             </div>
         </div>

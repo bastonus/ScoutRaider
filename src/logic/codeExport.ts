@@ -178,7 +178,20 @@ function wrapPlainWords(text: string, maxChars: number): string[] {
   return out.length > 0 ? out : ['(Bloc vide)'];
 }
 
+// Le rendu SVG d'un bloc texte est pur : on le mémorise pour éviter de le
+// reconstruire à chaque survol/sélection d'un long pavé.
+const markdownSvgCache = new Map<string, string>();
+const MARKDOWN_SVG_CACHE_LIMIT = 12;
+
 export function renderMarkdownExportSvg(content: string, title?: string): string {
+  const cacheKey = `${title ?? ''}\u0000${content}`;
+  const cached = markdownSvgCache.get(cacheKey);
+  if (cached !== undefined) {
+    markdownSvgCache.delete(cacheKey);
+    markdownSvgCache.set(cacheKey, cached);
+    return cached;
+  }
+
   const cleaned = content
     .replace(/```[^\n`]*\n([\s\S]*?)```/g, '$1')
     .replace(/\[([a-z0-9_]+)(?:\s+[^\]]*)?\]([\s\S]*?)\[\/\1\]/gi, '$2')
@@ -233,7 +246,13 @@ export function renderMarkdownExportSvg(content: string, title?: string): string
   }
 
   const height = Math.max(64, y + 10);
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${nodes.join('')}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${nodes.join('')}</svg>`;
+  markdownSvgCache.set(cacheKey, svg);
+  if (markdownSvgCache.size > MARKDOWN_SVG_CACHE_LIMIT) {
+    const oldest = markdownSvgCache.keys().next().value;
+    if (oldest !== undefined) markdownSvgCache.delete(oldest);
+  }
+  return svg;
 }
 
 export function renderPlannedStubExportSvg(
@@ -428,8 +447,8 @@ function resolveCssColorsAndFonts(svgFragment: string, fgColor: string, bgColor:
     .replace(/var\(--bg-dark(?:\s*,\s*[^)]+)?\)/gi, safeBg)
     .replace(/var\(--border-subtle(?:\s*,\s*[^)]+)?\)/gi, fgColor)
     .replace(/var\(--border-strong(?:\s*,\s*[^)]+)?\)/gi, fgColor)
-    .replace(/var\(--accent-hover(?:\s*,\s*([^)]+))?\)/gi, (_m, fb) => fb?.trim() || '#2563EB')
-    .replace(/var\(--accent-primary(?:\s*,\s*([^)]+))?\)/gi, (_m, fb) => fb?.trim() || '#2563EB')
+    .replace(/var\(--accent-hover(?:\s*,\s*([^)]+))?\)/gi, (_m, fb) => fb?.trim() || '#2F7D4F')
+    .replace(/var\(--accent-primary(?:\s*,\s*([^)]+))?\)/gi, (_m, fb) => fb?.trim() || '#2F7D4F')
     .replace(/var\(--font-mono(?:\s*,\s*[^)]+)?\)/gi, "'JetBrains Mono', ui-monospace, monospace")
     .replace(/var\(--font-ui(?:\s*,\s*[^)]+)?\)/gi, "'Plus Jakarta Sans', system-ui, sans-serif")
     .replace(/var\(--font-serif(?:\s*,\s*[^)]+)?\)/gi, "'Source Serif 4', Georgia, serif");

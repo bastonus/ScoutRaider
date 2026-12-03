@@ -12,11 +12,10 @@ import UnifiedResourceHub from './components/panels/UnifiedResourceHub';
 import AuthModal from './components/panels/AuthModal';
 import ProjectsDashboardModal from './components/panels/ProjectsDashboardModal';
 import ShareModal from './components/panels/ShareModal';
-import DocAccessDeniedModal from './components/panels/DocAccessDeniedModal';
 import CommandPalette from './components/layout/CommandPalette';
 import { useApp } from './AppContext';
 import { useAuth } from './AuthContext';
-import { useViewport } from './hooks';
+import { useViewport, usePersistentState } from './hooks';
 
 export type ViewMode = 'map' | 'text' | 'split';
 
@@ -24,11 +23,13 @@ export type SectionId = 'layers' | 'orchestration' | 'themes' | 'modules' | 'map
 
 function App() {
   const navigate = useNavigate();
-  const { isTablet: isMobileOrTablet } = useViewport();
+  const { isMobile, isTablet: isMobileOrTablet } = useViewport();
 
-  const [rightSidebarOpen, setRightSidebarOpen] = useState(false);
+  const [rightSidebarOpen, setRightSidebarOpen] = usePersistentState<boolean>('sr-right-sidebar-open-v1', false);
   const [, setActiveRightSection] = useState<SectionId>('layers');
-  const [viewMode, setViewMode] = useState<ViewMode>('split');
+  const [viewMode, setViewMode] = usePersistentState<ViewMode>('sr-view-mode-v1', 'split');
+  const [mobilePane, setMobilePane] = usePersistentState<'map' | 'text'>('sr-mobile-pane-v1', 'map');
+  const [lastSingleView, setLastSingleView] = usePersistentState<'map' | 'text'>('sr-last-single-view-v1', 'text');
   const [exportModalOpen, setExportModalOpen] = useState(false);
   const [preferencesModalOpen, setPreferencesModalOpen] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
@@ -45,21 +46,43 @@ function App() {
     projectsModalOpen, 
     setProjectsModalOpen,
     shareModalOpen,
-    setShareModalOpen,
-    accessDenied,
-    clearAccessDenied
+    setShareModalOpen
   } = useAuth();
 
-  const [rightWidth, setRightWidth] = useState(460);
+  const [rightWidth, setRightWidth] = usePersistentState<number>('sr-right-width-v1', 460);
   const rightResizing = useRef(false);
 
-  const prevMobileRef = useRef(isMobileOrTablet);
-  useEffect(() => {
-    if (!prevMobileRef.current && isMobileOrTablet) {
-      setRightSidebarOpen(false);
+  // Toujours un seul écran sur mobile : la carte et le carnet ne s'affichent jamais ensemble.
+  const effectiveViewMode: ViewMode = isMobile ? mobilePane : viewMode;
+
+  const handleViewModeChange = useCallback((mode: ViewMode) => {
+    if (isMobile) {
+      if (mode === 'split') {
+        setMobilePane(lastSingleView);
+      } else {
+        setMobilePane(mode);
+        setLastSingleView(mode);
+      }
+      return;
     }
-    prevMobileRef.current = isMobileOrTablet;
-  }, [isMobileOrTablet]);
+    if (mode !== 'split') setLastSingleView(mode);
+    setViewMode(mode);
+  }, [isMobile, lastSingleView, setLastSingleView, setMobilePane, setViewMode]);
+
+  // Ferme automatiquement le panneau Marketplace desktop quand la zone
+  // principale devient trop étroite. Sur mobile/tablette, le panneau est une
+  // bottom-sheet : il reste piloté par l'utilisateur.
+  useEffect(() => {
+    if (!rightSidebarOpen || isMobileOrTablet) return;
+    const closeIfTooNarrow = () => {
+      if (window.innerWidth - rightWidth < 600) {
+        setRightSidebarOpen(false);
+      }
+    };
+    closeIfTooNarrow();
+    window.addEventListener('resize', closeIfTooNarrow);
+    return () => window.removeEventListener('resize', closeIfTooNarrow);
+  }, [rightSidebarOpen, isMobileOrTablet, rightWidth, setRightSidebarOpen]);
 
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
@@ -138,7 +161,8 @@ function App() {
       });
     };
     const handleInsertCarnet = () => {
-      setViewMode((curr) => (curr === 'map' ? 'split' : curr));
+      if (isMobile) handleViewModeChange('text');
+      else setViewMode((curr) => (curr === 'map' ? 'split' : curr));
     };
     window.addEventListener('scoutraider:open-catalog', handleOpenCatalog);
     window.addEventListener('scoutraider:insert-carnet-block', handleInsertCarnet);
@@ -146,7 +170,7 @@ function App() {
       window.removeEventListener('scoutraider:open-catalog', handleOpenCatalog);
       window.removeEventListener('scoutraider:insert-carnet-block', handleInsertCarnet);
     };
-  }, []);
+  }, [isMobile, handleViewModeChange]);
 
   const handleExportRequest = useCallback(() => {
     setExportModalOpen(true);
@@ -216,17 +240,17 @@ function App() {
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey) {
         if (e.key === '1' || e.code === 'Digit1') {
           e.preventDefault();
-          setViewMode('map');
+          handleViewModeChange('map');
           return;
         }
         if (e.key === '2' || e.code === 'Digit2') {
           e.preventDefault();
-          setViewMode('text');
+          handleViewModeChange('text');
           return;
         }
         if (e.key === '3' || e.code === 'Digit3') {
           e.preventDefault();
-          setViewMode('split');
+          handleViewModeChange('split');
           return;
         }
       }
@@ -273,7 +297,7 @@ function App() {
     };
     window.addEventListener('keydown', h);
     return () => window.removeEventListener('keydown', h);
-  }, [dispatch, state.carnet_view]);
+  }, [dispatch, state.carnet_view, handleViewModeChange]);
 
   return (
     <div className="app-shell" style={{ 
@@ -287,8 +311,8 @@ function App() {
       <MenuBar 
         onToggleSidebar={toggleSidebar} 
         rightSidebarOpen={rightSidebarOpen}
-        viewMode={viewMode} 
-        onViewModeChange={setViewMode} 
+        viewMode={effectiveViewMode} 
+        onViewModeChange={handleViewModeChange} 
         onExport={handleExportRequest} 
         onPreferencesOpen={() => setPreferencesModalOpen(true)}
         onSetRightSection={setActiveRightSection}
@@ -302,8 +326,8 @@ function App() {
         <main style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, overflow: 'hidden', position: 'relative' }}>
           <ProjectWorkspace 
             onExport={handleExportRequest} 
-            viewMode={viewMode} 
-            onViewModeChange={setViewMode}
+            viewMode={effectiveViewMode} 
+            onViewModeChange={handleViewModeChange}
             onToggleSidebar={toggleSidebar} 
             rightSidebarOpen={rightSidebarOpen} 
           />
@@ -417,7 +441,7 @@ function App() {
       <CommandPalette
         isOpen={commandPaletteOpen}
         onClose={() => setCommandPaletteOpen(false)}
-        onViewModeChange={setViewMode}
+        onViewModeChange={handleViewModeChange}
         onExport={handleExportRequest}
         onPreferencesOpen={() => setPreferencesModalOpen(true)}
       />
@@ -426,15 +450,6 @@ function App() {
       {authModalOpen && <AuthModal onClose={() => setAuthModalOpen(false)} />}
       {projectsModalOpen && <ProjectsDashboardModal onClose={() => setProjectsModalOpen(false)} />}
       {shareModalOpen && <ShareModal onClose={() => setShareModalOpen(false)} />}
-      {accessDenied && (
-        <DocAccessDeniedModal
-          projectId={accessDenied.projectId}
-          projectTitle={accessDenied.projectTitle}
-          ownerUsername={accessDenied.ownerUsername}
-          requiresAuth={accessDenied.requiresAuth}
-          onClose={clearAccessDenied}
-        />
-      )}
     </div>
   );
 }

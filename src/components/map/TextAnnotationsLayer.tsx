@@ -340,17 +340,17 @@ export default function TextAnnotationsLayer() {
                                     padding: '2px 8px',
                                     background: hasBg ? item.backgroundColor : 'transparent',
                                     border: isSelected
-                                        ? `2px solid #2d8ceb`
+                                        ? `2px solid #ABF1BA`
                                         : isGroupSelected
-                                        ? `1.5px dashed rgba(45, 140, 235, 0.6)`
+                                        ? `1.5px dashed rgba(171, 241, 186, 0.6)`
                                         : isEditing
-                                        ? `1px dashed rgba(45, 140, 235, 0.8)`
+                                        ? `1px dashed rgba(171, 241, 186, 0.8)`
                                         : hasBg
                                         ? `1px solid rgba(255, 255, 255, 0.18)`
                                         : 'none',
                                     borderRadius: hasBg ? '5px' : '2px',
                                     boxShadow: isSelected
-                                        ? '0 0 14px rgba(45, 140, 235, 0.5)'
+                                        ? '0 0 14px rgba(171, 241, 186, 0.5)'
                                         : hasBg
                                         ? '0 2px 8px rgba(0,0,0,0.5)'
                                         : 'none',

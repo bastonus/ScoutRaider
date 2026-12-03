@@ -10,15 +10,12 @@
  * - Entre deux cartes : flèche visible qui se transforme au survol en bouton "+ Chaîner un code".
  * - Code unique non-graphique : bouton permanent "+ Chaîner avec un autre code" sous la carte.
  */
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   ArrowDown,
-  ArrowLeft,
-  ArrowRight,
   ArrowUp,
   ChevronDown,
-  GripHorizontal,
   GripVertical,
   Lock,
   Maximize2,
@@ -43,6 +40,7 @@ import {
 import type { CarnetViewMode } from '../../logic/carnetTypes';
 import { CipherPickerSubmenu, SrModuleSettingsForm } from '../ui/ContextMenuLibrary';
 import { BlockDropIndicator } from '../textual/BlockGutter';
+import { ensureModuleInstalled, isCodeDrag, readDraggedCode } from '../../logic/codeDrag';
 
 export interface CipherEditPopupAction {
   label: string;
@@ -100,373 +98,6 @@ function buildStepValues(
   return out;
 }
 
-function HorizontalScrollRow({ children }: { children: React.ReactNode }) {
-  const scrollerRef = useRef<HTMLDivElement>(null);
-  const autoScrollTimerRef = useRef<number | null>(null);
-  const [canLeft, setCanLeft] = useState(false);
-  const [canRight, setCanRight] = useState(false);
-
-  const stopAutoScroll = () => {
-    if (autoScrollTimerRef.current !== null) {
-      window.clearInterval(autoScrollTimerRef.current);
-      autoScrollTimerRef.current = null;
-    }
-  };
-
-  const updateScrollEdges = () => {
-    const el = scrollerRef.current;
-    if (!el) return;
-    setCanLeft(el.scrollLeft > 2);
-    setCanRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
-  };
-
-  useEffect(() => {
-    updateScrollEdges();
-    const raf = requestAnimationFrame(updateScrollEdges);
-    const el = scrollerRef.current;
-    const ro = typeof ResizeObserver !== 'undefined' && el ? new ResizeObserver(updateScrollEdges) : null;
-    if (el && ro) ro.observe(el);
-    window.addEventListener('resize', updateScrollEdges);
-    window.addEventListener('dragend', stopAutoScroll);
-    return () => {
-      cancelAnimationFrame(raf);
-      stopAutoScroll();
-      ro?.disconnect();
-      window.removeEventListener('resize', updateScrollEdges);
-      window.removeEventListener('dragend', stopAutoScroll);
-    };
-  }, [children]);
-
-  return (
-    <div
-      onDragOver={(e) => {
-        const el = scrollerRef.current;
-        if (!el) return;
-        e.preventDefault();
-        const r = el.getBoundingClientRect();
-        const edgeZone = 44;
-        const dir =
-          e.clientX < r.left + edgeZone ? -1 : e.clientX > r.right - edgeZone ? 1 : 0;
-        if (dir === 0) {
-          stopAutoScroll();
-          return;
-        }
-        if (autoScrollTimerRef.current === null) {
-          el.scrollLeft += dir * 10;
-          autoScrollTimerRef.current = window.setInterval(() => {
-            if (scrollerRef.current) scrollerRef.current.scrollLeft += dir * 10;
-          }, 24);
-        }
-      }}
-      onDragLeave={stopAutoScroll}
-      onDrop={stopAutoScroll}
-      style={{
-        position: 'relative',
-        borderRadius: '11px',
-        overflow: 'hidden',
-      }}
-    >
-      <div
-        ref={scrollerRef}
-        onScroll={updateScrollEdges}
-        className="sr-no-scrollbar"
-        style={{
-          display: 'flex',
-          flexDirection: 'row',
-          alignItems: 'stretch',
-          gap: 0,
-          overflowX: 'auto',
-          overflowY: 'hidden',
-          flexWrap: 'nowrap',
-          scrollbarWidth: 'none',
-        }}
-      >
-        {children}
-      </div>
-      {canLeft && (
-        <>
-          <div
-            aria-hidden="true"
-            style={{
-              position: 'absolute',
-              left: 0,
-              top: 0,
-              bottom: 0,
-              width: '36px',
-              background: 'linear-gradient(to right, rgba(0, 0, 0, 0.62), transparent)',
-              pointerEvents: 'none',
-              zIndex: 8,
-            }}
-          />
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              scrollerRef.current?.scrollBy({ left: -180, behavior: 'smooth' });
-            }}
-            title="Faire défiler vers la gauche"
-            aria-label="Faire défiler vers la gauche"
-            style={{
-              position: 'absolute',
-              left: '6px',
-              top: '50%',
-              transform: 'translateY(-50%)',
-              width: '22px',
-              height: '22px',
-              borderRadius: '9999px',
-              border: 'none',
-              background: 'var(--bg-elevated)',
-              color: 'var(--text-primary)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              cursor: 'pointer',
-              zIndex: 10,
-              boxShadow: '0 2px 6px rgba(0, 0, 0, 0.35)',
-            }}
-          >
-            <ArrowLeft size={12} />
-          </button>
-        </>
-      )}
-      {canRight && (
-        <>
-          <div
-            aria-hidden="true"
-            style={{
-              position: 'absolute',
-              right: 0,
-              top: 0,
-              bottom: 0,
-              width: '36px',
-              background: 'linear-gradient(to left, rgba(0, 0, 0, 0.62), transparent)',
-              pointerEvents: 'none',
-              zIndex: 8,
-            }}
-          />
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              scrollerRef.current?.scrollBy({ left: 180, behavior: 'smooth' });
-            }}
-            title="Faire défiler vers la droite"
-            aria-label="Faire défiler vers la droite"
-            style={{
-              position: 'absolute',
-              right: '6px',
-              top: '50%',
-              transform: 'translateY(-50%)',
-              width: '22px',
-              height: '22px',
-              borderRadius: '9999px',
-              border: 'none',
-              background: 'var(--bg-elevated)',
-              color: 'var(--text-primary)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              cursor: 'pointer',
-              zIndex: 10,
-              boxShadow: '0 2px 6px rgba(0, 0, 0, 0.35)',
-            }}
-          >
-            <ArrowRight size={12} />
-          </button>
-        </>
-      )}
-    </div>
-  );
-}
-
-function VerticalScrollColumn({
-  children,
-  maxHeight,
-  fillHeight = false,
-}: {
-  children: React.ReactNode;
-  maxHeight: number;
-  fillHeight?: boolean;
-}) {
-  const scrollerRef = useRef<HTMLDivElement>(null);
-  const autoScrollTimerRef = useRef<number | null>(null);
-  const [canUp, setCanUp] = useState(false);
-  const [canDown, setCanDown] = useState(false);
-
-  const stopAutoScroll = () => {
-    if (autoScrollTimerRef.current !== null) {
-      window.clearInterval(autoScrollTimerRef.current);
-      autoScrollTimerRef.current = null;
-    }
-  };
-
-  const updateScrollEdges = () => {
-    const el = scrollerRef.current;
-    if (!el) return;
-    setCanUp(el.scrollTop > 2);
-    setCanDown(el.scrollTop + el.clientHeight < el.scrollHeight - 2);
-  };
-
-  useEffect(() => {
-    updateScrollEdges();
-    const raf = requestAnimationFrame(updateScrollEdges);
-    const el = scrollerRef.current;
-    const ro = typeof ResizeObserver !== 'undefined' && el ? new ResizeObserver(updateScrollEdges) : null;
-    if (el && ro) ro.observe(el);
-    window.addEventListener('resize', updateScrollEdges);
-    window.addEventListener('dragend', stopAutoScroll);
-    return () => {
-      cancelAnimationFrame(raf);
-      stopAutoScroll();
-      ro?.disconnect();
-      window.removeEventListener('resize', updateScrollEdges);
-      window.removeEventListener('dragend', stopAutoScroll);
-    };
-  }, [children]);
-
-  return (
-    <div
-      onDragOver={(e) => {
-        const el = scrollerRef.current;
-        if (!el) return;
-        e.preventDefault();
-        const r = el.getBoundingClientRect();
-        const edgeZone = 36;
-        const dir =
-          e.clientY < r.top + edgeZone ? -1 : e.clientY > r.bottom - edgeZone ? 1 : 0;
-        if (dir === 0) {
-          stopAutoScroll();
-          return;
-        }
-        if (autoScrollTimerRef.current === null) {
-          el.scrollTop += dir * 8;
-          autoScrollTimerRef.current = window.setInterval(() => {
-            if (scrollerRef.current) scrollerRef.current.scrollTop += dir * 8;
-          }, 24);
-        }
-      }}
-      onDragLeave={stopAutoScroll}
-      onDrop={stopAutoScroll}
-      style={{
-        position: 'relative',
-        borderRadius: '11px',
-        overflow: 'hidden',
-        maxHeight: `${maxHeight}px`,
-        ...(fillHeight ? { height: '100%' } : {}),
-        display: 'flex',
-        flexDirection: 'column',
-      }}
-    >
-      <div
-        ref={scrollerRef}
-        onScroll={updateScrollEdges}
-        className="sr-no-scrollbar"
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          overflowY: 'auto',
-          overflowX: 'hidden',
-          scrollbarWidth: 'none',
-        }}
-      >
-        {children}
-      </div>
-      {canUp && (
-        <>
-          <div
-            aria-hidden="true"
-            style={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              right: 0,
-              height: '32px',
-              background: 'linear-gradient(to bottom, rgba(0, 0, 0, 0.62), transparent)',
-              pointerEvents: 'none',
-              zIndex: 8,
-            }}
-          />
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              scrollerRef.current?.scrollBy({ top: -120, behavior: 'smooth' });
-            }}
-            title="Faire défiler vers le haut"
-            aria-label="Faire défiler vers le haut"
-            style={{
-              position: 'absolute',
-              top: '6px',
-              left: '50%',
-              transform: 'translateX(-50%)',
-              width: '22px',
-              height: '22px',
-              borderRadius: '9999px',
-              border: 'none',
-              background: 'var(--bg-elevated)',
-              color: 'var(--text-primary)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              cursor: 'pointer',
-              zIndex: 10,
-              boxShadow: '0 2px 6px rgba(0, 0, 0, 0.35)',
-            }}
-          >
-            <ArrowUp size={12} />
-          </button>
-        </>
-      )}
-      {canDown && (
-        <>
-          <div
-            aria-hidden="true"
-            style={{
-              position: 'absolute',
-              bottom: 0,
-              left: 0,
-              right: 0,
-              height: '32px',
-              background: 'linear-gradient(to top, rgba(0, 0, 0, 0.62), transparent)',
-              pointerEvents: 'none',
-              zIndex: 8,
-            }}
-          />
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              scrollerRef.current?.scrollBy({ top: 120, behavior: 'smooth' });
-            }}
-            title="Faire défiler vers le bas"
-            aria-label="Faire défiler vers le bas"
-            style={{
-              position: 'absolute',
-              bottom: '6px',
-              left: '50%',
-              transform: 'translateX(-50%)',
-              width: '22px',
-              height: '22px',
-              borderRadius: '9999px',
-              border: 'none',
-              background: 'var(--bg-elevated)',
-              color: 'var(--text-primary)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              cursor: 'pointer',
-              zIndex: 10,
-              boxShadow: '0 2px 6px rgba(0, 0, 0, 0.35)',
-            }}
-          >
-            <ArrowDown size={12} />
-          </button>
-        </>
-      )}
-    </div>
-  );
-}
-
 export default function CipherEditPopup({
   isOpen,
   anchorEl,
@@ -493,10 +124,18 @@ export default function CipherEditPopup({
   onClose,
 }: CipherEditPopupProps) {
   const stackWrapRef = useRef<HTMLDivElement>(null);
+  const scrollListRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const undoTimerRef = useRef<number | null>(null);
+  // Mémorise l'étape réellement dépliée pour la conserver après un ajout,
+  // une suppression ou un réordonnancement de la chaîne.
+  const expandedStepRef = useRef<CipherStackStepInput | null>(null);
 
+  const [cardWidths, setCardWidths] = useState<number[]>([]);
   const [expandedCardIdx, setExpandedCardIdx] = useState<number>(0);
+  const [hasPositioned, setHasPositioned] = useState(false);
+  const [userActiveTextHeight, setUserActiveTextHeight] = useState<number | null>(null);
+  const resizeDragRef = useRef<{ startY: number; startHeight: number } | null>(null);
   const [hoveredDeleteIdx, setHoveredDeleteIdx] = useState<number | null>(null);
   const [hoveredLockedIdx, setHoveredLockedIdx] = useState<number | null>(null);
   const [hoveredConnector, setHoveredConnector] = useState<{ idx: number; offsetX: number } | null>(null);
@@ -531,12 +170,14 @@ export default function CipherEditPopup({
     width: number;
     maxHeight: number;
     isPlacedBelow: boolean;
+    handleAtTop: boolean;
   }>({
     left: 24,
     top: 110,
     width: 660,
     maxHeight: 620,
     isPlacedBelow: true,
+    handleAtTop: false,
   });
 
   const normalizedStack = useMemo<CipherStackStepInput[]>(() => {
@@ -547,9 +188,24 @@ export default function CipherEditPopup({
   }, [cipherStack, moduleId, encodeOpts]);
 
   const isStacked = normalizedStack.length > 1;
-  const lastStep = normalizedStack[normalizedStack.length - 1];
-  const isLastGraphic =
-    getCipherNature(lastStep.moduleId, lastStep.options) === 'graphic';
+
+  // L'index déplié est dérivé de l'étape mémorisée : si la chaîne est réordonnée,
+  // complétée ou amputée, la même carte reste dépliée (et non une autre par erreur).
+  const resolvedExpandedIdx = (() => {
+    if (expandedCardIdx === -1) return -1;
+    const tracked = expandedStepRef.current;
+    if (tracked) {
+      const found = normalizedStack.indexOf(tracked);
+      if (found >= 0) return found;
+    }
+    return Math.max(0, Math.min(expandedCardIdx, normalizedStack.length - 1));
+  })();
+
+  const expandCard = (idx: number) => {
+    expandedStepRef.current = idx >= 0 ? normalizedStack[idx] ?? null : null;
+    setExpandedCardIdx(idx);
+    setUserActiveTextHeight(null);
+  };
 
   const intermediateOutputs = useMemo(() => {
     if (!isStacked) return [];
@@ -566,10 +222,10 @@ export default function CipherEditPopup({
   }, [isStacked, normalizedStack, clearText]);
 
   const activeRawText =
-    expandedCardIdx === 0
+    resolvedExpandedIdx === 0
       ? clearText
-      : expandedCardIdx > 0
-        ? (intermediateOutputs[expandedCardIdx - 1] ?? '')
+      : resolvedExpandedIdx > 0
+        ? (intermediateOutputs[resolvedExpandedIdx - 1] ?? '')
         : '';
   const estimatedActiveLines = Math.max(
     1,
@@ -577,28 +233,20 @@ export default function CipherEditPopup({
     Math.ceil(activeRawText.length / 68),
   );
   const estimatedActiveCardH = Math.max(48, estimatedActiveLines * 22 + 28);
-  // Empiler les autres cartes horizontalement avant d'introduire un scroll interne si le texte actif est grand
-  const verticalCardsNeeded =
-    estimatedActiveCardH + (normalizedStack.length - 1) * 80 + (normalizedStack.length - 1) * 14 + 80;
-  const useHorizontalIntermediates =
-    normalizedStack.length >= 3 && pos.maxHeight < verticalCardsNeeded;
-  const condensedRowCount = isStacked
-    ? useHorizontalIntermediates
-      ? 1
-      : normalizedStack.length - 1
-    : 0;
-  const connectorOverhead = isStacked
-    ? (useHorizontalIntermediates ? 1 : normalizedStack.length - 1) * 14
-    : 0;
-  const pillOverhead = 40 + (!isLastGraphic && onAddStackStep ? 36 : 0);
+  const condensedRowCount = isStacked ? normalizedStack.length - 1 : 0;
+  const connectorOverhead = isStacked ? (normalizedStack.length - 1) * 14 : 0;
+  const pillOverhead = 40 + (onAddStackStep ? 40 : 0);
+  // Réserve la place des cartes repliées compactes pour qu'elles restent visibles
+  // sous (ou au-dessus) la carte active.
   const activeCardMaxHeight = Math.max(
-    84,
+    96,
     pos.maxHeight -
-      condensedRowCount * (useHorizontalIntermediates ? 104 : 80) -
+      condensedRowCount * 52 -
       connectorOverhead -
       pillOverhead -
-      16,
+      20,
   );
+  const effectiveActiveTextHeight = userActiveTextHeight ?? activeCardMaxHeight;
 
   useEffect(() => {
     return () => {
@@ -608,18 +256,63 @@ export default function CipherEditPopup({
 
   useEffect(() => {
     if (!isOpen) {
+      expandedStepRef.current = null;
       setExpandedCardIdx(0);
+      setHasPositioned(false);
+      setUserActiveTextHeight(null);
     }
   }, [isOpen]);
 
   useEffect(() => {
-    if (!isOpen || renderClearEditor || expandedCardIdx !== 0) return;
+    setUserActiveTextHeight(null);
+  }, [resolvedExpandedIdx]);
+
+  // Resynchronise la référence et l'index dès que la chaîne change (ajout, retrait, tri).
+  useEffect(() => {
+    if (!isOpen) return;
+    expandedStepRef.current =
+      resolvedExpandedIdx >= 0 ? normalizedStack[resolvedExpandedIdx] ?? null : null;
+    if (resolvedExpandedIdx !== expandedCardIdx) {
+      setExpandedCardIdx(resolvedExpandedIdx);
+    }
+  }, [isOpen, resolvedExpandedIdx, normalizedStack, expandedCardIdx]);
+
+  // Mesure la largeur réelle de chaque carte pour centrer les flèches
+  // sur le plus petit des deux blocs qu'elles relient.
+  useLayoutEffect(() => {
+    if (!isOpen) return;
+    const list = scrollListRef.current;
+    if (!list) return;
+    const measure = () => {
+      const widths = Array.from(
+        list.querySelectorAll<HTMLElement>('[data-cipher-card="true"]'),
+      ).map((el) => el.getBoundingClientRect().width);
+      setCardWidths((prev) =>
+        prev.length === widths.length && prev.every((w, i) => Math.abs(w - widths[i]) < 0.5)
+          ? prev
+          : widths,
+      );
+    };
+    measure();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    list
+      .querySelectorAll<HTMLElement>('[data-cipher-card="true"]')
+      .forEach((el) => ro?.observe(el));
+    window.addEventListener('resize', measure);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [isOpen, normalizedStack, resolvedExpandedIdx, pos.width, pos.isPlacedBelow]);
+
+  useEffect(() => {
+    if (!isOpen || renderClearEditor || resolvedExpandedIdx !== 0) return;
     const ta = textareaRef.current;
     if (!ta) return;
     ta.focus();
     const len = ta.value.length;
     ta.setSelectionRange(len, len);
-  }, [isOpen, renderClearEditor, expandedCardIdx]);
+  }, [isOpen, renderClearEditor, resolvedExpandedIdx]);
 
   useEffect(() => {
     if (!isOpen || renderClearEditor) return;
@@ -627,9 +320,9 @@ export default function CipherEditPopup({
     if (!ta) return;
     ta.style.height = 'auto';
     ta.style.height = `${ta.scrollHeight}px`;
-  }, [isOpen, clearText, renderClearEditor, expandedCardIdx]);
+  }, [isOpen, clearText, renderClearEditor, resolvedExpandedIdx]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!isOpen || typeof window === 'undefined') return;
     const recompute = () => {
       const r = anchorEl?.getBoundingClientRect();
@@ -650,13 +343,36 @@ export default function CipherEditPopup({
           ? scrollEl.getBoundingClientRect()
           : document.querySelector<HTMLElement>('[data-textual-pane="true"]')?.getBoundingClientRect();
 
-  const minTop = Math.max(72, Math.round((paneRect?.top ?? 60) + 12));
+      // La barre de contrôles du mode page (format, zoom, « Sans pages »,
+      // agrandir le carnet) flotte en haut du panneau : le popup doit rester
+      // sous elle pour ne jamais bloquer ces boutons.
+      const paneEl =
+        document.querySelector<HTMLElement>('[data-textual-pane="true"]') ??
+        (scrollEl && scrollEl !== document.body ? scrollEl : null);
+      const toolbarBottom = paneEl
+        ? Array.from(paneEl.querySelectorAll<HTMLElement>('.sr-editor-pill')).reduce(
+            (maxBottom, el) => Math.max(maxBottom, el.getBoundingClientRect().bottom),
+            0,
+          )
+        : 0;
+      const minTop = Math.max(
+        72,
+        Math.round((paneRect?.top ?? 60) + 12),
+        toolbarBottom > 0 ? Math.round(toolbarBottom + 8) : 0,
+      );
       const safeBottom = Math.min(vh - 20, Math.round((paneRect?.bottom ?? vh) - 12));
       const maxViewportH = Math.max(220, safeBottom - minTop);
       const max50H = Math.round(maxViewportH * 0.5);
 
-      const spaceBelow = r ? safeBottom - r.bottom - 8 : maxViewportH * 0.5;
-      const spaceAbove = r ? r.top - minTop - 8 : maxViewportH * 0.5;
+      // Un code long peut dépasser l'écran : on se base sur sa portion visible
+      // pour éviter que la chaîne se place au milieu du bloc.
+      const anchorTop = r ? Math.max(minTop, Math.min(r.top, safeBottom)) : minTop;
+      const anchorBottom = r ? Math.max(minTop, Math.min(r.bottom, safeBottom)) : safeBottom;
+      const spaceBelow = r ? safeBottom - anchorBottom - 8 : maxViewportH * 0.5;
+      const spaceAbove = r ? anchorTop - minTop - 8 : maxViewportH * 0.5;
+      // La poignée se place en bas sauf si le bloc touche déjà le bas de la page
+      // (pas de place pour tirer vers le bas). Ce n'est pas lié au sens de lecture.
+      const handleAtTop = spaceBelow < 120;
       const hasRoomBelow = spaceBelow >= 160;
       const hasRoomAbove = spaceAbove >= 160;
       const estimatedPopupH =
@@ -665,46 +381,45 @@ export default function CipherEditPopup({
         84;
       const activeNeedsHalfScreen = estimatedPopupH > Math.max(spaceBelow, spaceAbove);
 
-      if (hasRoomBelow && (spaceBelow >= spaceAbove || spaceBelow >= 220)) {
+      if (hasRoomBelow && spaceBelow >= spaceAbove) {
         const neededH = activeNeedsHalfScreen
           ? max50H
           : Math.min(max50H, Math.max(spaceBelow, isStacked ? 320 : 220));
         const maxHeight = Math.min(max50H, Math.max(160, neededH));
-        const idealTop = (r?.bottom ?? minTop) + 8;
+        const idealTop = anchorBottom + 8;
         const clampedTop = Math.max(minTop, Math.min(idealTop, safeBottom - maxHeight));
-        setPos({ left, top: clampedTop, width, maxHeight, isPlacedBelow: true });
+        setPos({ left, top: clampedTop, width, maxHeight, isPlacedBelow: true, handleAtTop });
       } else if (hasRoomAbove) {
         const neededH = activeNeedsHalfScreen
           ? max50H
           : Math.min(max50H, Math.max(spaceAbove, isStacked ? 320 : 220));
         const maxHeight = Math.min(max50H, Math.max(160, neededH));
-        const idealBottom = vh - (r?.top ?? 240) + 8;
+        const idealBottom = vh - anchorTop + 8;
         const minBottom = Math.max(20, vh - safeBottom);
         const maxBottom = Math.max(minBottom, vh - minTop - maxHeight);
         const clampedBottom = Math.max(minBottom, Math.min(idealBottom, maxBottom));
-        setPos({ left, bottom: clampedBottom, width, maxHeight, isPlacedBelow: false });
+        setPos({ left, bottom: clampedBottom, width, maxHeight, isPlacedBelow: false, handleAtTop });
       } else {
         // Bloc très grand : prendre au max la moitié (50%), aligné en haut s'il y a plus de place au-dessus de la moitié, sinon en bas
         const maxHeight = Math.max(180, max50H);
-        const preferTop = spaceAbove >= spaceBelow || (r ? r.top - minTop > maxViewportH * 0.5 : true);
+        const preferTop = spaceAbove >= spaceBelow || (r ? anchorTop - minTop > maxViewportH * 0.5 : true);
         if (preferTop) {
-          setPos({ left, top: minTop, width, maxHeight, isPlacedBelow: false });
+          setPos({ left, top: minTop, width, maxHeight, isPlacedBelow: false, handleAtTop });
         } else {
           const minBottom = Math.max(20, vh - safeBottom);
-          setPos({ left, bottom: minBottom, width, maxHeight, isPlacedBelow: false });
+          setPos({ left, bottom: minBottom, width, maxHeight, isPlacedBelow: true, handleAtTop });
         }
       }
     };
     recompute();
-    const raf = requestAnimationFrame(recompute);
+    setHasPositioned(true);
     window.addEventListener('resize', recompute);
     window.addEventListener('scroll', recompute, true);
     return () => {
-      cancelAnimationFrame(raf);
       window.removeEventListener('resize', recompute);
       window.removeEventListener('scroll', recompute, true);
     };
-  }, [isOpen, anchorEl, clearText, normalizedStack.length, expandedCardIdx, estimatedActiveCardH]);
+  }, [isOpen, anchorEl, clearText, normalizedStack.length, resolvedExpandedIdx, estimatedActiveCardH]);
 
   useEffect(() => {
     if (!pickerState && !paramsPopupState) return;
@@ -726,7 +441,9 @@ export default function CipherEditPopup({
 
   useEffect(() => {
     if (!isOpen) return;
-    const onOutside = (e: MouseEvent) => {
+    // Fermeture au clic (phase capture) : on intercepte avant le handler du
+    // bloc de code pour qu'un deuxième clic sur le code ne rouvre pas la chaîne.
+    const onOutsideClick = (e: MouseEvent) => {
       const target = e.target as HTMLElement | null;
       if (
         target?.closest(
@@ -735,22 +452,133 @@ export default function CipherEditPopup({
       ) {
         return;
       }
-      if (
-        (anchorEl && anchorEl.contains(target as Node)) ||
-        (stackWrapRef.current && stackWrapRef.current.contains(target as Node))
-      ) {
+      if (stackWrapRef.current && stackWrapRef.current.contains(target as Node)) {
+        return;
+      }
+      const targetInAnchor = Boolean(anchorEl && target && anchorEl.contains(target));
+      if (targetInAnchor) {
+        // Empêche le clic de relancer l'édition du même bloc juste après la fermeture.
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      onClose();
+    };
+    document.addEventListener('click', onOutsideClick, true);
+    return () => document.removeEventListener('click', onOutsideClick, true);
+  }, [isOpen, anchorEl, onClose]);
+
+  // Échap ferme d'abord le sous-menu éventuel (sélecteur de code / paramètres),
+  // puis la chaîne des codes elle-même.
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (pickerState || paramsPopupState) {
+        setPickerState(null);
+        setParamsPopupState(null);
         return;
       }
       onClose();
     };
-    document.addEventListener('mousedown', onOutside);
-    return () => document.removeEventListener('mousedown', onOutside);
-  }, [isOpen, anchorEl, onClose]);
+    document.addEventListener('keydown', onKeyDown, true);
+    return () => document.removeEventListener('keydown', onKeyDown, true);
+  }, [isOpen, pickerState, paramsPopupState, onClose]);
 
   if (!isOpen || typeof document === 'undefined') return null;
 
   const isPlacedBelow = pos.isPlacedBelow;
+  const handleAtTop = pos.handleAtTop;
   const marginGutterPx = 30;
+
+  // Quand la poignée agrandit la zone de texte au-delà de la demi-page, la
+  // popup entière doit grandir avec la chaîne pour ne pas la couper.
+  const viewportH = typeof window !== 'undefined' ? window.innerHeight : 900;
+  const popupMaxHeight =
+    userActiveTextHeight !== null
+      ? Math.max(
+          pos.maxHeight,
+          Math.min(viewportH - 138, userActiveTextHeight + 200),
+        )
+      : pos.maxHeight;
+  const effectiveTop =
+    pos.top !== undefined
+      ? Math.max(118, Math.min(pos.top, viewportH - 20 - popupMaxHeight))
+      : undefined;
+  const effectiveBottom =
+    pos.bottom !== undefined
+      ? Math.max(20, Math.min(pos.bottom, viewportH - 118 - popupMaxHeight))
+      : undefined;
+
+  const startTextResize = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const zone = e.currentTarget.parentElement as HTMLElement | null;
+    const measured = zone?.getBoundingClientRect().height;
+    resizeDragRef.current = {
+      startY: e.clientY,
+      // Mesure réelle pour éviter un saut si le contenu est plus court que la limite.
+      startHeight: measured && measured > 0 ? measured : userActiveTextHeight ?? activeCardMaxHeight,
+    };
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+  };
+
+  const moveTextResize = (e: React.PointerEvent<HTMLDivElement>) => {
+    const drag = resizeDragRef.current;
+    if (!drag) return;
+    const delta = e.clientY - drag.startY;
+    // Languette en haut (bloc au bas de la page) : tirer vers le haut agrandit.
+    // Languette en bas (bloc non aligné au bas) : tirer vers le bas agrandit.
+    const next = handleAtTop ? drag.startHeight - delta : drag.startHeight + delta;
+    // La poignée n'est pas limitée par la règle des 1/2 page : on autorise
+    // la zone de texte à grandir jusqu'à la hauteur utile de l'écran.
+    const maxAllowed = Math.max(320, window.innerHeight - 80);
+    setUserActiveTextHeight(Math.max(96, Math.min(next, maxAllowed)));
+  };
+
+  const endTextResize = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!resizeDragRef.current) return;
+    resizeDragRef.current = null;
+    if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+  };
+
+  const renderTextResizeHandle = () => (
+    <div
+      data-sr-card-controls="true"
+      role="separator"
+      aria-orientation="horizontal"
+      aria-label="Redimensionner la zone de texte"
+      title="Glisser pour agrandir la zone de texte"
+      onMouseDown={(e) => e.stopPropagation()}
+      onPointerDown={startTextResize}
+      onPointerMove={moveTextResize}
+      onPointerUp={endTextResize}
+      onPointerCancel={endTextResize}
+      style={{
+        flexShrink: 0,
+        height: '12px',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        cursor: 'ns-resize',
+        touchAction: 'none',
+        userSelect: 'none',
+      }}
+    >
+      <div
+        style={{
+          width: '44px',
+          height: '4px',
+          borderRadius: '9999px',
+          background: 'var(--border-strong)',
+          opacity: 0.95,
+        }}
+      />
+    </div>
+  );
 
   const openPickerFromRect = (
     mode: 'change' | 'stack',
@@ -792,13 +620,16 @@ export default function CipherEditPopup({
     setParamsPopupState(null);
     if (isStacked && onRemoveStackStep) {
       onRemoveStackStep(idx);
-      setExpandedCardIdx((curr) => {
-        if (curr === -1) return -1;
+      if (resolvedExpandedIdx !== -1) {
         const nextLen = Math.max(1, normalizedStack.length - 1);
-        if (curr === idx) return Math.min(idx, nextLen - 1);
-        if (curr > idx) return curr - 1;
-        return curr;
-      });
+        const nextIdx =
+          resolvedExpandedIdx === idx
+            ? Math.min(idx, nextLen - 1)
+            : resolvedExpandedIdx > idx
+              ? resolvedExpandedIdx - 1
+              : resolvedExpandedIdx;
+        setExpandedCardIdx(nextIdx);
+      }
       if (undoTimerRef.current) window.clearTimeout(undoTimerRef.current);
       setUndoToast({ prevStack: snapshot, label: stepLabel });
       undoTimerRef.current = window.setTimeout(() => setUndoToast(null), 5000);
@@ -825,13 +656,7 @@ export default function CipherEditPopup({
     const [moved] = next.splice(fromIdx, 1);
     next.splice(insertIdx, 0, moved);
     onReorderStack(normalizeCipherStackOrdering(next));
-    setExpandedCardIdx((curr) => {
-      if (curr < 0) return curr;
-      if (curr === fromIdx) return insertIdx;
-      if (fromIdx < curr && insertIdx >= curr) return curr - 1;
-      if (fromIdx > curr && insertIdx <= curr) return curr + 1;
-      return curr;
-    });
+    // L'étape dépliée est suivie par référence : son index est recalculé automatiquement.
   };
 
   const cardStyle: React.CSSProperties = {
@@ -850,42 +675,49 @@ export default function CipherEditPopup({
     idx: number,
     stLabel: string,
     fullWidth = false,
-  ) => (
-    <button
-      type="button"
-      onClick={(e) => {
-        const r = e.currentTarget.getBoundingClientRect();
-        if (onChangeStepModule) {
-          openPickerFromRect('change', idx, r, true);
-        } else {
-          onOpenMenu?.({ x: r.left, y: r.bottom + 4 });
-        }
-      }}
-      title="Changer de code"
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: fullWidth ? 'space-between' : 'center',
-        gap: '4px',
-        height: '24px',
-        padding: '0 10px',
-        borderRadius: '9999px',
-        background: idx === 0 ? '#2563eb' : '#ffffff',
-        border: 'none',
-        color: idx === 0 ? '#ffffff' : '#111827',
-        fontSize: '11.5px',
-        fontWeight: 600,
-        cursor: 'pointer',
-        whiteSpace: 'nowrap',
-        ...(fullWidth ? { flex: 1, minWidth: 0 } : {}),
-      }}
-    >
-      <span style={fullWidth ? { overflow: 'hidden', textOverflow: 'ellipsis' } : undefined}>
-        {stLabel}
-      </span>
-      <ChevronDown size={12} style={{ flexShrink: 0 }} />
-    </button>
-  );
+  ) => {
+    const isActiveCode = resolvedExpandedIdx === idx;
+    return (
+      <button
+        type="button"
+        onClick={(e) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          if (onChangeStepModule) {
+            openPickerFromRect('change', idx, r, true);
+          } else {
+            onOpenMenu?.({ x: r.left, y: r.bottom + 4 });
+          }
+        }}
+        title="Changer de code"
+        aria-current={isActiveCode ? 'true' : undefined}
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: fullWidth ? 'space-between' : 'center',
+          gap: '4px',
+          height: '24px',
+          padding: '0 10px',
+          borderRadius: '8px',
+          boxSizing: 'border-box',
+          // Le premier code (celui appliqué au texte en clair) reste entièrement vert.
+          background: idx === 0 ? 'var(--accent-default)' : '#ffffff',
+          border: idx === 0 ? '1px solid var(--accent-default)' : '1px solid rgba(255, 255, 255, 0.10)',
+          color: idx === 0 ? 'var(--accent-primary-text)' : '#111827',
+          boxShadow: 'none',
+          fontSize: '11.5px',
+          fontWeight: 600,
+          cursor: 'pointer',
+          whiteSpace: 'nowrap',
+          ...(fullWidth ? { flex: 1, minWidth: 0 } : {}),
+        }}
+      >
+        <span style={fullWidth ? { overflow: 'hidden', textOverflow: 'ellipsis' } : undefined}>
+          {stLabel}
+        </span>
+        <ChevronDown size={12} style={{ flexShrink: 0 }} />
+      </button>
+    );
+  };
 
   const renderParamsButton = (
     idx: number,
@@ -972,7 +804,7 @@ export default function CipherEditPopup({
   const renderExpandButton = (idx: number) => (
     <button
       type="button"
-      onClick={() => setExpandedCardIdx(idx)}
+      onClick={() => expandCard(idx)}
       title="Déplier ce bloc"
       aria-label="Déplier ce bloc"
       style={{
@@ -982,7 +814,7 @@ export default function CipherEditPopup({
         width: '24px',
         height: '24px',
         padding: 0,
-        borderRadius: '9999px',
+        borderRadius: '8px',
         border: 'none',
         background: '#ffffff',
         color: '#111827',
@@ -994,10 +826,43 @@ export default function CipherEditPopup({
     </button>
   );
 
+  const renderGrip = (idx: number, canDragStep: boolean) => (
+    <div
+      draggable={canDragStep}
+      onDragStart={(e) => {
+        if (!canDragStep) return;
+        setDragIdx(idx);
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', String(idx));
+      }}
+      onDragEnd={() => {
+        setDragIdx(null);
+        setDragOverInfo(null);
+      }}
+      title={canDragStep ? 'Glisser pour réordonner' : 'Étape'}
+      style={{
+        width: '22px',
+        height: '24px',
+        borderRadius: '6px',
+        background: 'var(--bg-surface)',
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        color: 'var(--text-dim)',
+        cursor: canDragStep ? 'grab' : 'default',
+        flexShrink: 0,
+      }}
+    >
+      <GripVertical size={12} />
+    </div>
+  );
+
   const renderActivePillControls = (
     idx: number,
     stLabel: string,
     schema: ReturnType<typeof getModuleSettingsSchema>,
+    canDragStep: boolean,
+    isStepGraphic: boolean,
   ) => (
     <div
       data-sr-card-controls="true"
@@ -1006,7 +871,7 @@ export default function CipherEditPopup({
       style={{
         display: 'flex',
         justifyContent: 'flex-start',
-        marginBottom: '6px',
+        marginBottom: 0,
       }}
     >
       <div
@@ -1016,19 +881,24 @@ export default function CipherEditPopup({
           alignItems: 'center',
           gap: '4px',
           minHeight: '30px',
-          padding: '3px 4px',
-          borderRadius: '9999px',
+          padding: '4px 5px 6px',
+          borderRadius: '10px 10px 0 0',
           border: '1px solid var(--border-strong)',
+          borderBottom: 'none',
           background: 'var(--bg-elevated)',
+          marginBottom: '-1px',
+          position: 'relative',
+          zIndex: 1,
         }}
       >
+        {!isStepGraphic && renderGrip(idx, canDragStep)}
         {renderCodeButton(idx, stLabel, false)}
         {renderParamsButton(idx, schema)}
         {renderDeleteButton(idx, stLabel)}
         {isStacked && (
           <button
             type="button"
-            onClick={() => setExpandedCardIdx(-1)}
+            onClick={() => expandCard(-1)}
             title="Replier ce bloc"
             aria-label="Replier ce bloc"
             style={{
@@ -1038,7 +908,7 @@ export default function CipherEditPopup({
               width: '24px',
               height: '24px',
               padding: 0,
-              borderRadius: '9999px',
+              borderRadius: '8px',
               border: 'none',
               background: '#ffffff',
               color: '#111827',
@@ -1058,76 +928,6 @@ export default function CipherEditPopup({
     schema: ReturnType<typeof getModuleSettingsSchema>,
     canDragStep: boolean,
     isStepGraphic: boolean,
-    compactVertical = false,
-  ) => (
-    <div
-      data-sr-card-controls="true"
-      onMouseDown={(e) => e.stopPropagation()}
-      onClick={(e) => e.stopPropagation()}
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '5px',
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-        {!isStepGraphic && (
-          <div
-            draggable={canDragStep}
-            onDragStart={(e) => {
-              if (!canDragStep) return;
-              setDragIdx(idx);
-              e.dataTransfer.effectAllowed = 'move';
-              e.dataTransfer.setData('text/plain', String(idx));
-            }}
-            onDragEnd={() => {
-              setDragIdx(null);
-              setDragOverInfo(null);
-            }}
-            title={canDragStep ? 'Glisser pour réordonner' : 'Étape'}
-            style={{
-              width: '22px',
-              height: '24px',
-              borderRadius: '9999px',
-              background: 'var(--bg-surface)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: 'var(--text-dim)',
-              cursor: canDragStep ? 'grab' : 'default',
-              flexShrink: 0,
-            }}
-          >
-            {compactVertical ? <GripVertical size={12} /> : <GripHorizontal size={12} />}
-          </div>
-        )}
-        {renderCodeButton(idx, stLabel, true)}
-        {renderExpandButton(idx)}
-      </div>
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '4px',
-        }}
-      >
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-          {renderParamsButton(idx, schema)}
-        </div>
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-          {renderDeleteButton(idx, stLabel)}
-        </div>
-      </div>
-    </div>
-  );
-
-  const renderRightControls = (
-    idx: number,
-    stLabel: string,
-    schema: ReturnType<typeof getModuleSettingsSchema>,
-    canDragStep: boolean,
-    isStepGraphic: boolean,
   ) => (
     <div
       data-sr-card-controls="true"
@@ -1137,43 +937,92 @@ export default function CipherEditPopup({
         display: 'inline-flex',
         flexWrap: 'wrap',
         alignItems: 'center',
-        gap: '5px',
+        justifyContent: 'flex-start',
+        gap: '4px',
       }}
     >
-      {!isStepGraphic && (
-        <div
-          draggable={canDragStep}
-          onDragStart={(e) => {
-            if (!canDragStep) return;
-            setDragIdx(idx);
-            e.dataTransfer.effectAllowed = 'move';
-            e.dataTransfer.setData('text/plain', String(idx));
-          }}
-          onDragEnd={() => {
-            setDragIdx(null);
-            setDragOverInfo(null);
-          }}
-          title={canDragStep ? 'Glisser pour réordonner' : 'Étape'}
-          style={{
-            width: '22px',
-            height: '24px',
-            borderRadius: '9999px',
-            background: 'var(--bg-surface)',
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: 'var(--text-dim)',
-            cursor: canDragStep ? 'grab' : 'default',
-            flexShrink: 0,
-          }}
-        >
-          <GripHorizontal size={12} />
-        </div>
-      )}
+      {!isStepGraphic && renderGrip(idx, canDragStep)}
       {renderCodeButton(idx, stLabel, false)}
       {renderParamsButton(idx, schema)}
       {renderDeleteButton(idx, stLabel)}
       {isStacked && renderExpandButton(idx)}
+    </div>
+  );
+
+  const handleStackCodeDragOver = (e: React.DragEvent<HTMLElement>) => {
+    if (!isCodeDrag(e.dataTransfer) || !onAddStackStep) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.dataTransfer.dropEffect = 'copy';
+  };
+
+  const handleStackCodeDrop = (e: React.DragEvent<HTMLElement>, insertAfterIdx?: number) => {
+    if (!isCodeDrag(e.dataTransfer) || !onAddStackStep) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const payload = readDraggedCode(e.dataTransfer);
+    if (!payload) return;
+    ensureModuleInstalled(payload.moduleId);
+    onAddStackStep(payload.moduleId, insertAfterIdx);
+  };
+
+  // Bouton « + Chaîner un code » : même surface et même rayon que les
+  // contrôles de la chaîne, en bas du bloc ou en haut selon le sens de lecture.
+  const renderAddStackButton = () => (
+    <div
+      onDragOver={handleStackCodeDragOver}
+      onDrop={(e) => handleStackCodeDrop(e, normalizedStack.length - 1)}
+      style={{
+        flexShrink: 0,
+        display: 'flex',
+        justifyContent: 'flex-start',
+        padding: isPlacedBelow
+          ? `0 0 8px ${marginGutterPx}px`
+          : `8px 0 0 ${marginGutterPx}px`,
+      }}
+    >
+      <button
+        type="button"
+        onClick={(e) =>
+          openPickerFromRect(
+            'stack',
+            normalizedStack.length - 1,
+            e.currentTarget.getBoundingClientRect(),
+            false,
+          )
+        }
+        title="Chaîner un code à la fin de la chaîne"
+        onDragOver={handleStackCodeDragOver}
+        onDrop={(e) => handleStackCodeDrop(e, normalizedStack.length - 1)}
+        onMouseEnter={(e) => {
+          e.currentTarget.style.background = 'var(--bg-hover)';
+          e.currentTarget.style.color = 'var(--text-primary)';
+        }}
+        onMouseLeave={(e) => {
+          e.currentTarget.style.background = 'var(--bg-elevated)';
+          e.currentTarget.style.color = 'var(--text-secondary)';
+        }}
+        style={{
+          height: '30px',
+          padding: '0 12px',
+          borderRadius: '8px',
+          border: '1px solid var(--border-strong)',
+          background: 'var(--bg-elevated)',
+          color: 'var(--text-secondary)',
+          fontSize: '12px',
+          fontWeight: 500,
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '6px',
+          cursor: 'pointer',
+          boxShadow: 'none',
+          transition: 'background 120ms ease, color 120ms ease',
+        }}
+      >
+        <Plus size={13} />
+        <span>Chaîner un code</span>
+      </button>
     </div>
   );
 
@@ -1193,122 +1042,131 @@ export default function CipherEditPopup({
         }}
         style={{
           position: 'fixed',
+          visibility: hasPositioned ? 'visible' : 'hidden',
           left: `${pos.left - marginGutterPx}px`,
-          ...(pos.top !== undefined ? { top: `${pos.top}px` } : {}),
-          ...(pos.bottom !== undefined ? { bottom: `${pos.bottom}px` } : {}),
+          ...(effectiveTop !== undefined ? { top: `${effectiveTop}px` } : {}),
+          ...(effectiveBottom !== undefined ? { bottom: `${effectiveBottom}px` } : {}),
           width: `${pos.width + marginGutterPx}px`,
-          maxHeight: `${pos.maxHeight}px`,
+          maxHeight: `${popupMaxHeight}px`,
           zIndex: 4500,
           display: 'flex',
           flexDirection: 'column',
           gap: 0,
-          padding: `2px 2px 2px ${marginGutterPx}px`,
+          padding: '2px',
           boxSizing: 'border-box',
           animation: 'islandPopoverIn 110ms cubic-bezier(0.16, 1, 0.3, 1)',
         }}
       >
+        {isPlacedBelow && onAddStackStep && renderAddStackButton()}
+
         <div
+          ref={scrollListRef}
           style={{
+            flex: '1 1 auto',
+            minHeight: 0,
             display: 'flex',
             flexDirection: isPlacedBelow ? 'column-reverse' : 'column',
             gap: 0,
-            overflow: 'visible',
+            overflowY: 'auto',
+            overflowX: 'hidden',
+            scrollbarWidth: 'none',
+            padding: `0 2px 0 ${marginGutterPx}px`,
+            boxSizing: 'border-box',
           }}
         >
         {(() => {
-          const renderConnector = (idx: number, horizontal = false, leftPct = 50) => (
-            <div
-              onMouseEnter={(e) => {
-                if (horizontal) {
-                  setHoveredConnector({ idx, offsetX: 0 });
-                  return;
-                }
-                const r = e.currentTarget.getBoundingClientRect();
-                const anchorX = r.left + (r.width * leftPct) / 100;
-                const minOff = -(r.width * leftPct) / 100 + 64;
-                const maxOff = (r.width * (100 - leftPct)) / 100 - 64;
-                const offsetX = Math.max(minOff, Math.min(maxOff, e.clientX - anchorX));
-                setHoveredConnector({ idx, offsetX });
-              }}
-              onMouseMove={(e) => {
-                if (horizontal) return;
-                const r = e.currentTarget.getBoundingClientRect();
-                const anchorX = r.left + (r.width * leftPct) / 100;
-                const minOff = -(r.width * leftPct) / 100 + 64;
-                const maxOff = (r.width * (100 - leftPct)) / 100 - 64;
-                const offsetX = Math.max(minOff, Math.min(maxOff, e.clientX - anchorX));
-                setHoveredConnector({ idx, offsetX });
-              }}
-              onMouseLeave={() => setHoveredConnector((c) => (c?.idx === idx ? null : c))}
-              onClick={(e) => {
-                if (!onAddStackStep) return;
-                openPickerFromRect('stack', idx, e.currentTarget.getBoundingClientRect(), false);
-              }}
-              title={onAddStackStep ? 'Chaîner un autre code ici' : undefined}
-              style={{
-                ...(horizontal ? { width: '16px', flexShrink: 0 } : { height: '14px' }),
-                position: 'relative',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: onAddStackStep ? 'pointer' : 'default',
-                zIndex: hoveredConnector?.idx === idx ? 20 : 5,
-              }}
-            >
-              {(() => {
-                const isConnHover = hoveredConnector?.idx === idx && Boolean(onAddStackStep);
-                const tx = isConnHover && !horizontal ? hoveredConnector!.offsetX : 0;
-                return (
-                  <span
-                    style={{
-                      position: 'absolute',
-                      left: horizontal ? '50%' : `${leftPct}%`,
-                      top: '50%',
-                      transform: `translate(calc(-50% + ${tx}px), -50%)`,
-                      height: '22px',
-                      minWidth: '22px',
-                      padding: isConnHover ? '0 10px' : '0',
-                      borderRadius: '9999px',
-                      background: isConnHover ? 'var(--accent-default)' : 'var(--bg-elevated)',
-                      border: isConnHover ? '1px solid var(--accent-default)' : '1px solid var(--border-strong)',
-                      color: isConnHover ? '#ffffff' : 'var(--text-secondary)',
-                      fontSize: '11.5px',
-                      fontWeight: 600,
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: isConnHover ? '5px' : '0px',
-                      whiteSpace: 'nowrap',
-                      pointerEvents: 'none',
-                      transition:
-                        'transform 160ms cubic-bezier(0.16, 1, 0.3, 1), padding 160ms ease, background 140ms ease, border-color 140ms ease, color 140ms ease',
-                    }}
-                  >
-                    {isConnHover ? (
-                      <>
-                        <Plus size={13} />
-                        <span>{horizontal ? 'Chaîner' : 'Chaîner un code'}</span>
-                      </>
-                    ) : horizontal ? (
-                      <ArrowRight size={13} />
-                    ) : isPlacedBelow ? (
-                      <ArrowUp size={13} />
-                    ) : (
-                      <ArrowDown size={13} />
-                    )}
-                  </span>
-                );
-              })()}
-            </div>
-          );
+          const renderConnector = (idx: number) => {
+            const leftWidth = cardWidths[idx] ?? 0;
+            const rightWidth = cardWidths[idx + 1] ?? 0;
+            const knownWidths = leftWidth > 0 && rightWidth > 0;
+            // Centre la flèche sur la largeur du plus petit des deux blocs reliés.
+            const centerPx = knownWidths ? Math.min(leftWidth, rightWidth) / 2 : null;
+            const centerLeft = centerPx === null ? '50%' : `${centerPx}px`;
+            const getOffset = (r: DOMRect, clientX: number) => {
+              const anchorX = centerPx === null ? r.left + r.width / 2 : r.left + centerPx;
+              const minOff = centerPx === null ? -(r.width / 2) + 64 : -centerPx + 64;
+              const maxOff = centerPx === null ? r.width / 2 - 64 : r.width - centerPx - 64;
+              return Math.max(minOff, Math.min(maxOff, clientX - anchorX));
+            };
+            return (
+              <div
+                onMouseEnter={(e) => {
+                  setHoveredConnector({
+                    idx,
+                    offsetX: getOffset(e.currentTarget.getBoundingClientRect(), e.clientX),
+                  });
+                }}
+                onMouseMove={(e) => {
+                  setHoveredConnector({
+                    idx,
+                    offsetX: getOffset(e.currentTarget.getBoundingClientRect(), e.clientX),
+                  });
+                }}
+                onMouseLeave={() => setHoveredConnector((c) => (c?.idx === idx ? null : c))}
+                onDragOver={handleStackCodeDragOver}
+                onDrop={(e) => handleStackCodeDrop(e, idx)}
+                onClick={(e) => {
+                  if (!onAddStackStep) return;
+                  openPickerFromRect('stack', idx, e.currentTarget.getBoundingClientRect(), false);
+                }}
+                title={onAddStackStep ? 'Chaîner un autre code ici' : undefined}
+                style={{
+                  height: '14px',
+                  position: 'relative',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: onAddStackStep ? 'pointer' : 'default',
+                  zIndex: hoveredConnector?.idx === idx ? 20 : 5,
+                }}
+              >
+                {(() => {
+                  const isConnHover = hoveredConnector?.idx === idx && Boolean(onAddStackStep);
+                  const tx = isConnHover ? hoveredConnector!.offsetX : 0;
+                  return (
+                    <span
+                      style={{
+                        position: 'absolute',
+                        left: centerLeft,
+                        top: '50%',
+                        transform: `translate(calc(-50% + ${tx}px), -50%)`,
+                        height: '22px',
+                        minWidth: '22px',
+                        padding: isConnHover ? '0 10px' : '0',
+                        borderRadius: '9999px',
+                        background: isConnHover ? 'var(--accent-default)' : 'var(--bg-elevated)',
+                        border: isConnHover ? '1px solid var(--accent-default)' : '1px solid var(--border-strong)',
+                        color: isConnHover ? 'var(--accent-primary-text)' : 'var(--text-secondary)',
+                        fontSize: '11.5px',
+                        fontWeight: 600,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: isConnHover ? '5px' : '0px',
+                        whiteSpace: 'nowrap',
+                        pointerEvents: 'none',
+                        transition:
+                          'transform 160ms cubic-bezier(0.16, 1, 0.3, 1), padding 160ms ease, background 140ms ease, border-color 140ms ease, color 140ms ease',
+                      }}
+                    >
+                      {isConnHover ? (
+                        <>
+                          <Plus size={13} />
+                          <span>Chaîner un code</span>
+                        </>
+                      ) : isPlacedBelow ? (
+                        <ArrowUp size={13} />
+                      ) : (
+                        <ArrowDown size={13} />
+                      )}
+                    </span>
+                  );
+                })()}
+              </div>
+            );
+          };
 
-          const renderStepCard = (
-            step: CipherStackStepInput,
-            idx: number,
-            compactCard = false,
-            omitExternalPill = false,
-            compactVertical = false,
-          ) => {
+          const renderStepCard = (step: CipherStackStepInput, idx: number) => {
             const isFirst = idx === 0;
             const stInfo = MODULE_INFO_MAP[step.moduleId];
             const stLabel = (stInfo?.label || step.moduleId).split(' (')[0];
@@ -1317,201 +1175,138 @@ export default function CipherEditPopup({
             const canDragStep = isStacked && !isStepGraphic && Boolean(onReorderStack);
             const showDropBefore = dragOverInfo?.idx === idx && dragOverInfo.pos === 'before' && !isStepGraphic;
             const showDropAfter = dragOverInfo?.idx === idx && dragOverInfo.pos === 'after' && !isStepGraphic;
-            const isCondensed = isStacked && expandedCardIdx !== idx;
-            const isActiveExpanded = !isCondensed && !compactCard;
+            const isCondensed = isStacked && resolvedExpandedIdx !== idx;
+            const isActiveExpanded = !isCondensed;
 
             const cardElement = (
               <div
+                data-cipher-card="true"
                 onClick={(e) => {
                   if (!isStacked || !isCondensed) return;
                   const target = e.target as HTMLElement | null;
                   if (target?.closest('textarea, input, [contenteditable="true"], [data-sr-card-controls="true"]')) {
                     return;
                   }
-                  setExpandedCardIdx(idx);
+                  expandCard(idx);
                 }}
                 style={{
                   ...cardStyle,
-                  ...(compactCard
-                    ? compactVertical
-                      ? { width: '100%', flexShrink: 0, boxSizing: 'border-box' }
-                      : { flex: '1 0 165px', minWidth: '165px', minHeight: '44px' }
-                    : isCondensed
-                      ? { width: 'fit-content', maxWidth: '100%', margin: '0 auto' }
-                      : { flex: 1 }),
+                  ...(isCondensed
+                    ? {
+                        width: 'fit-content',
+                        maxWidth: '100%',
+                        margin: 0,
+                        alignSelf: 'flex-start',
+                        flexShrink: 0,
+                        padding: '5px 8px',
+                        gap: 0,
+                      }
+                    : {
+                        width: '100%',
+                        flexShrink: 0,
+                        boxSizing: 'border-box',
+                        borderTopLeftRadius: 0,
+                      }),
                   opacity: dragIdx === idx ? 0.55 : 1,
                   cursor: isStacked && isCondensed ? 'pointer' : undefined,
                 }}
                 onDragOver={(e) => {
+                  if (isCodeDrag(e.dataTransfer)) {
+                    handleStackCodeDragOver(e);
+                    return;
+                  }
                   if (!canDragStep || dragIdx === null || dragIdx === idx) return;
                   e.preventDefault();
                   const r = e.currentTarget.getBoundingClientRect();
-                  const isBefore =
-                    compactCard && !compactVertical
-                      ? e.clientX < r.left + r.width / 2
-                      : e.clientY < r.top + r.height / 2;
+                  const isBefore = e.clientY < r.top + r.height / 2;
                   setDragOverInfo({ idx, pos: isBefore ? 'before' : 'after' });
                 }}
                 onDragLeave={() => {
                   if (dragOverInfo?.idx === idx) setDragOverInfo(null);
                 }}
                 onDrop={(e) => {
+                  if (isCodeDrag(e.dataTransfer)) {
+                    handleStackCodeDrop(e, idx);
+                    return;
+                  }
                   e.preventDefault();
                   if (dragIdx !== null && canDragStep && dragOverInfo?.idx === idx) {
-                    const logicalPos =
-                      (!compactCard || compactVertical) && isPlacedBelow
-                        ? dragOverInfo.pos === 'before'
-                          ? 'after'
-                          : 'before'
-                        : dragOverInfo.pos;
+                    const logicalPos = isPlacedBelow
+                      ? dragOverInfo.pos === 'before'
+                        ? 'after'
+                        : 'before'
+                      : dragOverInfo.pos;
                     handleCardDrop(dragIdx, idx, logicalPos);
                   }
                   setDragIdx(null);
                   setDragOverInfo(null);
                 }}
               >
-                {showDropBefore &&
-                  (compactCard && !compactVertical ? (
-                    <div
-                      aria-hidden="true"
-                      style={{
-                        position: 'absolute',
-                        left: '-2px',
-                        top: '4px',
-                        bottom: '4px',
-                        width: '3px',
-                        borderRadius: '9999px',
-                        background: 'var(--accent-default, #ABF1BA)',
-                        pointerEvents: 'none',
-                        zIndex: 20,
-                      }}
-                    />
-                  ) : (
-                    <BlockDropIndicator position="before" leftPx={0} />
-                  ))}
-                {showDropAfter &&
-                  (compactCard && !compactVertical ? (
-                    <div
-                      aria-hidden="true"
-                      style={{
-                        position: 'absolute',
-                        right: '-2px',
-                        top: '4px',
-                        bottom: '4px',
-                        width: '3px',
-                        borderRadius: '9999px',
-                        background: 'var(--accent-default, #ABF1BA)',
-                        pointerEvents: 'none',
-                        zIndex: 20,
-                      }}
-                    />
-                  ) : (
-                    <BlockDropIndicator position="after" leftPx={0} />
-                  ))}
+                {showDropBefore && <BlockDropIndicator position="before" leftPx={0} />}
+                {showDropAfter && <BlockDropIndicator position="after" leftPx={0} />}
 
-                {!isStepGraphic && !compactCard && !isCondensed && (
-                  <div
-                    draggable={canDragStep}
-                    onDragStart={(e) => {
-                      if (!canDragStep) return;
-                      setDragIdx(idx);
-                      e.dataTransfer.effectAllowed = 'move';
-                      e.dataTransfer.setData('text/plain', String(idx));
-                    }}
-                    onDragEnd={() => {
-                      setDragIdx(null);
-                      setDragOverInfo(null);
-                    }}
-                    title={canDragStep ? 'Glisser pour réordonner' : 'Étape'}
-                    style={{
-                      position: 'absolute',
-                      left: '-28px',
-                      top: '8px',
-                      width: '22px',
-                      height: '22px',
-                      borderRadius: '6px',
-                      background: 'var(--bg-elevated)',
-                      border: '1px solid var(--border-strong)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: 'var(--text-dim)',
-                      cursor: canDragStep ? 'grab' : 'default',
-                    }}
-                  >
-                    <GripVertical size={13} />
+                {isCondensed ? (
+                  <div style={{ position: 'relative' }}>
+                    {renderCompactControls(idx, stLabel, schema, canDragStep, isStepGraphic)}
                   </div>
-                )}
-
-                {isFirst ? (
-                  compactCard ? (
-                    <div style={{ position: 'relative' }}>
-                      {renderCompactControls(idx, stLabel, schema, canDragStep, isStepGraphic, compactVertical)}
-                    </div>
-                  ) : isCondensed ? (
-                    <div style={{ position: 'relative' }}>
-                      {renderRightControls(idx, stLabel, schema, canDragStep, isStepGraphic)}
-                    </div>
-                  ) : (
+                ) : isFirst ? (
                   <div
                     style={{
                       position: 'relative',
-                      maxHeight: `${activeCardMaxHeight}px`,
-                      overflowY: 'auto',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      maxHeight: `${effectiveActiveTextHeight}px`,
+                      ...(userActiveTextHeight !== null ? { height: `${effectiveActiveTextHeight}px` } : {}),
+                      overflow: 'hidden',
                     }}
                   >
-                    {renderClearEditor ? (
-                      <div style={{ width: '100%' }}>{renderClearEditor()}</div>
-                    ) : (
-                      <textarea
-                        ref={textareaRef}
-                        rows={1}
-                        value={clearText}
-                        placeholder="Texte en clair…"
-                        onChange={(e) => {
-                          e.target.style.height = 'auto';
-                          e.target.style.height = `${e.target.scrollHeight}px`;
-                          onChangeClearText?.(e.target.value);
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Escape') {
-                            e.preventDefault();
-                            onClose();
-                          } else if (
-                            e.key === 'Delete' &&
-                            onDelete &&
-                            (e.ctrlKey || e.metaKey || clearText.length === 0)
-                          ) {
-                            e.preventDefault();
-                            onDelete();
-                          }
-                        }}
-                        className="sr-notion-textarea"
-                        style={{
-                          width: '100%',
-                          minHeight: '24px',
-                          fontSize: '14.5px',
-                          lineHeight: 1.5,
-                          textAlign,
-                          color: 'var(--text-primary)',
-                          background: 'transparent',
-                          border: 'none',
-                          borderRadius: 0,
-                          padding: 0,
-                          boxSizing: 'border-box',
-                          outline: 'none',
-                        }}
-                      />
-                    )}
-                  </div>
-                  )
-                ) : compactCard ? (
-                  <div style={{ position: 'relative' }}>
-                    {renderCompactControls(idx, stLabel, schema, canDragStep, isStepGraphic, compactVertical)}
-                  </div>
-                ) : isCondensed ? (
-                  <div style={{ position: 'relative' }}>
-                    {renderRightControls(idx, stLabel, schema, canDragStep, isStepGraphic)}
+                    {handleAtTop && renderTextResizeHandle()}
+                    <div style={{ overflowY: 'auto', minHeight: 0, flex: '1 1 auto' }}>
+                      {renderClearEditor ? (
+                        <div style={{ width: '100%' }}>{renderClearEditor()}</div>
+                      ) : (
+                        <textarea
+                          ref={textareaRef}
+                          rows={1}
+                          value={clearText}
+                          placeholder="Texte en clair…"
+                          onChange={(e) => {
+                            e.target.style.height = 'auto';
+                            e.target.style.height = `${e.target.scrollHeight}px`;
+                            onChangeClearText?.(e.target.value);
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Escape') {
+                              e.preventDefault();
+                              onClose();
+                            } else if (
+                              e.key === 'Delete' &&
+                              onDelete &&
+                              (e.ctrlKey || e.metaKey || clearText.length === 0)
+                            ) {
+                              e.preventDefault();
+                              onDelete();
+                            }
+                          }}
+                          className="sr-notion-textarea"
+                          style={{
+                            width: '100%',
+                            minHeight: '24px',
+                            fontSize: '14.5px',
+                            lineHeight: 1.5,
+                            textAlign,
+                            color: 'var(--text-primary)',
+                            background: 'transparent',
+                            border: 'none',
+                            borderRadius: 0,
+                            padding: 0,
+                            boxSizing: 'border-box',
+                            outline: 'none',
+                          }}
+                        />
+                      )}
+                    </div>
+                    {!handleAtTop && renderTextResizeHandle()}
                   </div>
                 ) : (
                   <div
@@ -1519,65 +1314,72 @@ export default function CipherEditPopup({
                     onMouseLeave={() => setHoveredLockedIdx((c) => (c === idx ? null : c))}
                     style={{
                       position: 'relative',
-                      maxHeight: `${activeCardMaxHeight}px`,
-                      overflowY: 'auto',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      maxHeight: `${effectiveActiveTextHeight}px`,
+                      ...(userActiveTextHeight !== null ? { height: `${effectiveActiveTextHeight}px` } : {}),
+                      overflow: 'hidden',
                     }}
                   >
-                    <div
-                      style={{
-                        fontFamily: 'var(--font-ui)',
-                        fontSize: '13.5px',
-                        lineHeight: 1.5,
-                        color: 'var(--text-dim)',
-                        opacity: 0.78,
-                        wordBreak: 'break-word',
-                        userSelect: 'text',
-                        minHeight: '22px',
-                      }}
-                    >
-                      <Lock
-                        size={13}
-                        style={{
-                          display: 'inline-block',
-                          verticalAlign: '-2px',
-                          marginRight: '6px',
-                          color: 'var(--text-dim)',
-                          opacity: 0.85,
-                        }}
-                      />
-                      <span>{intermediateOutputs[idx - 1] || '…'}</span>
-                    </div>
-                    {hoveredLockedIdx === idx && (
+                    {handleAtTop && renderTextResizeHandle()}
+                    <div style={{ overflowY: 'auto', minHeight: 0, flex: '1 1 auto' }}>
                       <div
                         style={{
-                          position: 'sticky',
-                          bottom: '2px',
-                          marginTop: '6px',
-                          display: 'flex',
-                          justifyContent: 'center',
-                          pointerEvents: 'none',
+                          fontFamily: 'var(--font-ui)',
+                          fontSize: '13.5px',
+                          lineHeight: 1.5,
+                          color: 'var(--text-dim)',
+                          opacity: 0.78,
+                          wordBreak: 'break-word',
+                          userSelect: 'text',
+                          minHeight: '22px',
                         }}
                       >
+                        <Lock
+                          size={13}
+                          style={{
+                            display: 'inline-block',
+                            verticalAlign: '-2px',
+                            marginRight: '6px',
+                            color: 'var(--text-dim)',
+                            opacity: 0.85,
+                          }}
+                        />
+                        <span>{intermediateOutputs[idx - 1] || '…'}</span>
+                      </div>
+                      {hoveredLockedIdx === idx && (
                         <div
                           style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '5px',
-                            padding: '4px 12px',
-                            borderRadius: '9999px',
-                            background: 'rgba(171, 241, 186, 0.92)',
-                            color: 'var(--accent-primary-text)',
-                            fontSize: '11px',
-                            fontWeight: 500,
-                            textAlign: 'center',
-                            boxShadow: '0 2px 8px rgba(0, 0, 0, 0.28)',
+                            position: 'sticky',
+                            bottom: '2px',
+                            marginTop: '6px',
+                            display: 'flex',
+                            justifyContent: 'center',
+                            pointerEvents: 'none',
                           }}
                         >
-                          <Lock size={11} />
-                          <span>Sortie calculée automatiquement — modifiez l'étape précédente</span>
+                          <div
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '5px',
+                              padding: '4px 12px',
+                              borderRadius: '9999px',
+                              background: 'rgba(171, 241, 186, 0.92)',
+                              color: 'var(--accent-primary-text)',
+                              fontSize: '11px',
+                              fontWeight: 500,
+                              textAlign: 'center',
+                              boxShadow: '0 2px 8px rgba(0, 0, 0, 0.28)',
+                            }}
+                          >
+                            <Lock size={11} />
+                            <span>Sortie calculée automatiquement — modifiez l'étape précédente</span>
+                          </div>
                         </div>
-                      </div>
-                    )}
+                      )}
+                    </div>
+                    {!handleAtTop && renderTextResizeHandle()}
                   </div>
                 )}
 
@@ -1585,10 +1387,10 @@ export default function CipherEditPopup({
               </div>
             );
 
-            if (isActiveExpanded && !omitExternalPill) {
+            if (isActiveExpanded) {
               return (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
-                  {renderActivePillControls(idx, stLabel, schema)}
+                  {renderActivePillControls(idx, stLabel, schema, canDragStep, isStepGraphic)}
                   {cardElement}
                 </div>
               );
@@ -1596,184 +1398,17 @@ export default function CipherEditPopup({
             return cardElement;
           };
 
-          if (useHorizontalIntermediates || expandedCardIdx === -1) {
-            if (expandedCardIdx === -1) {
-              const firstStep = normalizedStack[0];
-              const restSteps = normalizedStack.slice(1);
-              return (
-                <>
-                  {renderStepCard(firstStep, 0, false)}
-                  {restSteps.length > 0 && (
-                    <>
-                      {renderConnector(0, false)}
-                      <HorizontalScrollRow>
-                        {restSteps.map((st, sIdx) => {
-                          const realIdx = sIdx + 1;
-                          return (
-                            <React.Fragment key={`${st.moduleId}-${realIdx}`}>
-                              {renderStepCard(st, realIdx, true)}
-                              {sIdx < restSteps.length - 1 && renderConnector(realIdx, true)}
-                            </React.Fragment>
-                          );
-                        })}
-                      </HorizontalScrollRow>
-                    </>
-                  )}
-                </>
-              );
-            }
-            const safeActiveIdx = Math.max(0, Math.min(expandedCardIdx, normalizedStack.length - 1));
-            const beforeSteps = normalizedStack.slice(0, safeActiveIdx);
-            const activeStep = normalizedStack[safeActiveIdx];
-            const afterSteps = normalizedStack.slice(safeActiveIdx + 1);
-
-            const renderHorizontalRow = (stepsSlice: CipherStackStepInput[], startIdx: number) => (
-              <HorizontalScrollRow>
-                {stepsSlice.map((st, sIdx) => {
-                  const realIdx = startIdx + sIdx;
-                  return (
-                    <React.Fragment key={`${st.moduleId}-${realIdx}`}>
-                      {renderStepCard(st, realIdx, true)}
-                      {sIdx < stepsSlice.length - 1 && renderConnector(realIdx, true)}
-                    </React.Fragment>
-                  );
-                })}
-              </HorizontalScrollRow>
-            );
-
-            if (safeActiveIdx === 0) {
-              const firstBlockCenterPct =
-                afterSteps.length >= 2 ? Math.round(100 / (2 * Math.min(afterSteps.length, 3))) : 50;
-              return (
-                <>
-                  {renderStepCard(activeStep, 0, false)}
-                  {renderConnector(0, false, firstBlockCenterPct)}
-                  {renderHorizontalRow(afterSteps, 1)}
-                </>
-              );
-            }
-
-            const beforeCipherSteps = beforeSteps.slice(1);
-            const activeLabel = (MODULE_INFO_MAP[activeStep.moduleId]?.label || activeStep.moduleId).split(' (')[0];
-            const activeSchema = getModuleSettingsSchema(activeStep.moduleId);
-            return (
-              <>
-                {renderStepCard(beforeSteps[0], 0, false)}
-                {beforeCipherSteps.length > 0 && (
-                  <>
-                    {renderConnector(0, false)}
-                    {beforeCipherSteps.length === 1
-                      ? renderStepCard(beforeCipherSteps[0], 1, false)
-                      : renderHorizontalRow(beforeCipherSteps, 1)}
-                  </>
-                )}
-                {renderConnector(safeActiveIdx - 1, false)}
-                {afterSteps.length > 0 && renderActivePillControls(safeActiveIdx, activeLabel, activeSchema)}
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: afterSteps.length >= 3 ? 'stretch' : 'flex-end',
-                    gap: 0,
-                  }}
-                >
-                  <div style={{ flex: '1 1 0', minWidth: 0, display: 'flex' }}>
-                    {renderStepCard(activeStep, safeActiveIdx, false, afterSteps.length > 0)}
-                  </div>
-                  {afterSteps.length > 0 && (
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: afterSteps.length === 1 ? 'center' : 'flex-start',
-                        alignSelf: afterSteps.length >= 3 ? 'stretch' : undefined,
-                        flexShrink: 0,
-                      }}
-                    >
-                      <div style={{ marginTop: afterSteps.length >= 2 ? '24px' : 0 }}>
-                        {renderConnector(safeActiveIdx, true)}
-                      </div>
-                      <div
-                        style={{
-                          width: '170px',
-                          flexShrink: 0,
-                          ...(afterSteps.length >= 3
-                            ? { position: 'relative', alignSelf: 'stretch' }
-                            : {}),
-                        }}
-                      >
-                        <VerticalScrollColumn
-                          maxHeight={activeCardMaxHeight}
-                          fillHeight={afterSteps.length >= 3}
-                        >
-                          {afterSteps.map((st, sIdx) => {
-                            const realIdx = safeActiveIdx + 1 + sIdx;
-                            return (
-                              <React.Fragment key={`${st.moduleId}-${realIdx}`}>
-                                {renderStepCard(st, realIdx, true, false, true)}
-                                {sIdx < afterSteps.length - 1 && renderConnector(realIdx, false)}
-                              </React.Fragment>
-                            );
-                          })}
-                        </VerticalScrollColumn>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </>
-            );
-          }
-
           return normalizedStack.map((step, idx) => (
             <React.Fragment key={`${step.moduleId}-${idx}`}>
-              {renderStepCard(step, idx, false)}
-              {isStacked && idx < normalizedStack.length - 1 && renderConnector(idx, false)}
+              {renderStepCard(step, idx)}
+              {isStacked && idx < normalizedStack.length - 1 && renderConnector(idx)}
             </React.Fragment>
           ));
         })()}
 
         </div>
 
-        {/* Bouton "+" permanent aligné à gauche toujours affiché en bas */}
-        {!isLastGraphic && onAddStackStep && (
-          <div
-            style={{
-              flexShrink: 0,
-              display: 'flex',
-              justifyContent: 'flex-start',
-              marginTop: '8px',
-              marginBottom: '0px',
-            }}
-          >
-            <button
-              type="button"
-              onClick={(e) =>
-                openPickerFromRect(
-                  'stack',
-                  normalizedStack.length - 1,
-                  e.currentTarget.getBoundingClientRect(),
-                  false,
-                )
-              }
-              style={{
-                height: '28px',
-                padding: '0 12px',
-                borderRadius: '9999px',
-                border: '1px solid var(--border-strong)',
-                background: 'var(--bg-elevated)',
-                color: 'var(--text-primary)',
-                fontSize: '12px',
-                fontWeight: 500,
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '6px',
-                cursor: 'pointer',
-              }}
-            >
-              <Plus size={13} />
-              <span>Chaîner un code</span>
-            </button>
-          </div>
-        )}
+        {!isPlacedBelow && onAddStackStep && renderAddStackButton()}
       </div>
 
       {paramsPopupState &&
@@ -1880,7 +1515,6 @@ export default function CipherEditPopup({
                 setPickerState(null);
                 if (mode === 'stack') {
                   onAddStackStep?.(nextModId, idx);
-                  setExpandedCardIdx((curr) => (curr >= 0 && idx < curr ? curr + 1 : curr));
                 } else {
                   onChangeStepModule?.(idx, nextModId);
                 }

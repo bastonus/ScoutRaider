@@ -479,11 +479,11 @@ export class MapPagination {
 
             svg += `<g class="sheet-node">
                 <rect x="${x1.toFixed(1)}" y="${y1.toFixed(1)}" width="${sw.toFixed(1)}" height="${sh.toFixed(1)}"
-                      fill="rgba(14, 116, 144, 0.08)" stroke="#0284c7" stroke-width="2" rx="4" />
+                      fill="rgba(47, 125, 79, 0.08)" stroke="#2F7D4F" stroke-width="2" rx="4" />
                 <rect x="${(x1 + 4).toFixed(1)}" y="${(y1 + 4).toFixed(1)}" width="${Math.min(48, Math.max(28, sw - 8)).toFixed(1)}" height="20"
-                      fill="#0284c7" rx="3" />
+                      fill="#2F7D4F" rx="3" />
                 <text x="${(x1 + 8).toFixed(1)}" y="${(y1 + 18).toFixed(1)}" font-size="11" font-weight="bold" fill="#ffffff">F${page.n}</text>
-                <text x="${(x1 + sw / 2).toFixed(1)}" y="${(y1 + sh / 2).toFixed(1)}" font-size="15" font-weight="700" fill="#0369a1" text-anchor="middle" opacity="0.45">Feuille ${page.n}</text>
+                <text x="${(x1 + sw / 2).toFixed(1)}" y="${(y1 + sh / 2).toFixed(1)}" font-size="15" font-weight="700" fill="#2F7D4F" text-anchor="middle" opacity="0.45">Feuille ${page.n}</text>
                 <text x="${(x1 + sw - 6).toFixed(1)}" y="${(y1 + sh - 6).toFixed(1)}" font-size="9" fill="#64748b" text-anchor="end">${page.orient === 'landscape' ? 'Paysage' : 'Portrait'}</text>
             </g>`;
         });

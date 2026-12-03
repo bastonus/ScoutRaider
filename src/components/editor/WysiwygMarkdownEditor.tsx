@@ -824,18 +824,6 @@ function CipherChipIsland({
     [chip.occIndex, chip.kind, chip.tag, chip.moduleId, chip.optionsStr, chip.clear, parsedOpts],
   );
 
-  const terminalStep = chipStack[chipStack.length - 1];
-  const downloadableSvg = useMemo(
-    () =>
-      extractCipherSvg(
-        terminalStep?.moduleId ?? chip.moduleId,
-        parsedOpts.complementModuleId,
-        chip.clear,
-        encodeOpts,
-      ),
-    [terminalStep?.moduleId, chip.moduleId, parsedOpts.complementModuleId, chip.clear, encodeOpts],
-  );
-
   const activatedAtRef = useRef<number>(0);
 
   useEffect(() => {
@@ -1026,7 +1014,7 @@ function CipherChipIsland({
           onOpenMenu={(p) => onOpenMenu(p.x, p.y)}
           onConvertToPlain={onUnwrapToPlain}
           onDownloadSvg={
-            chip.clear.trim() && (onRequestExport || downloadableSvg)
+            chip.clear.trim()
               ? () => {
                   if (onRequestExport) {
                     onRequestExport({
@@ -1038,8 +1026,17 @@ function CipherChipIsland({
                       clearText: chip.clear,
                       encodeOpts,
                     });
-                  } else if (downloadableSvg) {
-                    downloadSvgString(downloadableSvg, `${chip.moduleId}-${chip.occIndex + 1}.svg`);
+                  } else {
+                    // Encodage différé : uniquement au téléchargement.
+                    const svg = extractCipherSvg(
+                      chipStack[chipStack.length - 1]?.moduleId ?? chip.moduleId,
+                      parsedOpts.complementModuleId,
+                      chip.clear,
+                      encodeOpts,
+                    );
+                    if (svg) {
+                      downloadSvgString(svg, `${chip.moduleId}-${chip.occIndex + 1}.svg`);
+                    }
                   }
                 }
               : undefined
@@ -3627,6 +3624,9 @@ const WysiwygMarkdownEditor = forwardRef<WysiwygMarkdownEditorHandle, WysiwygMar
                     if (!chip.el.isConnected) return;
                     setCaretAfterNode(chip.el);
                     editorRef.current?.focus();
+                    // Fermer la chaîne fait aussi sortir du mode édition du bloc :
+                    // le code retrouve ainsi l'affichage « au repos » identique.
+                    onStopEdit();
                   }}
                   onExitBefore={() => {
                     if (chip.el.isConnected) {

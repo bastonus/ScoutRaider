@@ -58,7 +58,7 @@ export default function CodeBlockPicker({
 
     const theme = useMemo(() => themeManager.getTheme(themeId), [themeId]);
     const meta = MODULE_META[selectedModule];
-    const accentColor = meta?.color || '#3b82f6';
+    const accentColor = meta?.color || '#ABF1BA';
     const font = MODULE_FONT[selectedModule] || MODULE_FONT.default;
     const fontSize = MODULE_FONT_SIZE[selectedModule] || MODULE_FONT_SIZE.default;
 

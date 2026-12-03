@@ -72,7 +72,7 @@ export default function ElevationProfileBar() {
             if (!scrubMarkerRef.current) {
                 scrubMarkerRef.current = L.circleMarker([hoverPoint.lat, hoverPoint.lon], {
                     radius: 7,
-                    fillColor: '#06b6d4',
+                    fillColor: '#ABF1BA',
                     fillOpacity: 1,
                     color: '#ffffff',
                     weight: 2.5,
@@ -100,7 +100,7 @@ export default function ElevationProfileBar() {
         return null;
     }
 
-    const accentCyan = '#06b6d4';
+    const accentCyan = '#ABF1BA';
     const accentGreen = '#5cbd6e';
 
     // Interactive SVG mouse move
@@ -203,13 +203,13 @@ export default function ElevationProfileBar() {
                             <b>+{profile.ascend_m} m</b>
                         </span>
                         <span style={{ display: 'flex', alignItems: 'center', gap: '3px' }}>
-                            <ArrowDownRight size={13} color="#38bdf8" />
+                            <ArrowDownRight size={13} color="#6EC97E" />
                             <b>-{profile.descend_m} m</b>
                         </span>
                         <span style={{ color: 'var(--text-dim)' }}>
                             Alt: <b>{profile.min_alt_m}m</b> – <b>{profile.max_alt_m}m</b>
                         </span>
-                        <span style={{ display: 'flex', alignItems: 'center', gap: '4px', color: '#c084fc' }}>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: '4px', color: '#ABF1BA' }}>
                             <Clock size={12} />
                             <span>{Math.floor(profile.estimated_duration_min / 60)}h{String(profile.estimated_duration_min % 60).padStart(2, '0')}</span>
                         </span>

@@ -385,7 +385,7 @@ export default function CarnetStepBlock({
             style={{
                 width: '100%',
                 position: 'relative',
-                background: 'rgba(96, 165, 250, 0.085)',
+                background: 'rgba(171, 241, 186, 0.085)',
                 borderRadius: 0,
             }}
         >
@@ -1779,8 +1779,8 @@ function ComputedStepLine({
                 } : undefined}
                 style={{
                     flex: 1, minWidth: 0, position: 'relative',
-                    background: isSelected ? 'rgba(171, 241, 186, 0.08)' : 'transparent',
-                    outline: isSelected ? '1px solid var(--accent-default)' : 'none',
+                    background: 'transparent',
+                    outline: isSelected && !isEditing ? '1px solid var(--accent-default)' : 'none',
                     borderRadius: '6px', padding: '2px 0', boxSizing: 'border-box',
                     transition: 'background-color 120ms ease',
                     display: 'flex', flexDirection: 'column', gap: '4px',
@@ -1803,7 +1803,6 @@ function ComputedStepLine({
                                     wordBreak: 'break-word',
                                     lineHeight: 1.65,
                                     boxShadow: '0 0 0 1.5px var(--accent-default)',
-                                    background: 'rgba(171, 241, 186, 0.08)',
                                     borderRadius: '4px',
                                 }}>
                                     {isGraphicCipher ? (
@@ -2197,7 +2196,7 @@ function AzimutToken({ children, navLanguage, onNavLanguageChange }: {
                                 style={{
                                     display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                                     padding: '6px 8px', borderRadius: '6px', border: 'none',
-                                    background: isCurrent ? 'rgba(59, 130, 246, 0.12)' : 'transparent',
+                                    background: isCurrent ? 'rgba(171, 241, 186, 0.12)' : 'transparent',
                                     cursor: onNavLanguageChange ? 'pointer' : 'default',
                                     width: '100%', textAlign: 'left', gap: '8px',
                                     transition: 'background 80ms ease',
@@ -2211,7 +2210,7 @@ function AzimutToken({ children, navLanguage, onNavLanguageChange }: {
                                 </div>
                                 <span style={{
                                     background: 'var(--bg-surface)',
-                                    border: `1px solid ${isCurrent ? 'rgba(59, 130, 246, 0.35)' : 'var(--border-subtle)'}`,
+                                    border: `1px solid ${isCurrent ? 'rgba(171, 241, 186, 0.35)' : 'var(--border-subtle)'}`,
                                     borderRadius: '5px', padding: '2px 7px',
                                     fontSize: '11.5px',
                                     color: isCurrent ? 'var(--accent-hover)' : 'var(--text-secondary)',
@@ -2365,7 +2364,7 @@ function PoiToken({ pois, encodedLabel, onPoiToggle }: { pois: Array<{ id: strin
                             style={{
                                 display: 'flex', alignItems: 'center', gap: '8px',
                                 padding: '6px 8px', borderRadius: '6px', border: 'none',
-                                background: poi.selected ? 'rgba(59, 130, 246, 0.12)' : 'transparent',
+                                background: poi.selected ? 'rgba(171, 241, 186, 0.12)' : 'transparent',
                                 color: poi.selected ? 'var(--accent-hover)' : 'var(--text-primary)',
                                 fontSize: '13px', fontWeight: poi.selected ? 600 : 400,
                                 cursor: 'pointer', textAlign: 'left', width: '100%',

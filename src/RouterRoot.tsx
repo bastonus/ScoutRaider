@@ -9,6 +9,7 @@ import { useAuth } from './AuthContext';
 import LoginPage from './pages/LoginPage';
 import ProjectsHomePage from './pages/ProjectsHomePage';
 import EditorPage from './pages/EditorPage';
+import AccessRequestPage from './pages/AccessRequestPage';
 import MarketplacePage from './pages/MarketplacePage';
 
 export default function RouterRoot() {
@@ -65,6 +66,10 @@ export default function RouterRoot() {
 
             {/* Document editor — unique URL per document */}
             <Route path="/d/:identifier" element={<EditorPage />} />
+
+            {/* Accès refusé — demande d'autorisation au propriétaire */}
+            <Route path="/access/:projectId" element={<AccessRequestPage />} />
+            <Route path="/acces/:projectId" element={<AccessRequestPage />} />
 
             {/* Fallback: redirect unknown routes */}
             <Route path="*" element={<Navigate to="/" replace />} />

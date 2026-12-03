@@ -1,6 +1,9 @@
-import React, { useState, useEffect } from 'react';
-import { X, UserPlus, Link, Copy, Check, Users, Shield, Globe, Lock, Trash2, ShieldCheck, Eye, Edit3, Inbox } from 'lucide-react';
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+    X, UserPlus, Link, Check, Shield, Globe, Lock, Trash2, Inbox, RefreshCw,
+} from 'lucide-react';
 import { CloudAuthService, type ProjectSharingDetails } from '../../logic/CloudAuthService';
+import { getDocumentUrl } from '../../logic/documentLink';
 import { useAuth } from '../../AuthContext';
 import { useUI } from '../../hooks';
 
@@ -10,15 +13,199 @@ interface ShareModalProps {
     onClose: () => void;
 }
 
+const FONT = "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif";
+
+const css = `
+@keyframes sr-share-spin { to { transform: rotate(360deg); } }
+@keyframes sr-share-pulse { 0%, 100% { opacity: .45; } 50% { opacity: .85; } }
+.sr-share-overlay { animation: sr-share-fade .14s ease-out; }
+@keyframes sr-share-fade { from { opacity: 0; } to { opacity: 1; } }
+.sr-share-close:hover { color: #FAFAFA !important; background: #27272A !important; }
+.sr-share-input:focus-within { border-color: var(--accent-primary) !important; box-shadow: 0 0 0 2px rgba(171,241,186,.14); }
+.sr-share-input input::placeholder, .sr-share-textarea::placeholder { color: #52525B; }
+.sr-share-select:focus { border-color: var(--accent-primary) !important; outline: none; }
+.sr-share-primary { transition: background 120ms ease, opacity 120ms ease; }
+.sr-share-primary:hover:not(:disabled) { background: var(--accent-primary-hover) !important; }
+.sr-share-secondary { transition: border-color 120ms ease, color 120ms ease, background 120ms ease; }
+.sr-share-secondary:hover:not(:disabled) { border-color: #3F3F46 !important; color: #FAFAFA !important; background: #1C1C21 !important; }
+.sr-share-row { transition: border-color 120ms ease, background 120ms ease; }
+.sr-share-row:hover { border-color: #3F3F46 !important; }
+.sr-share-danger:hover { background: rgba(239,68,68,.16) !important; color: #FCA5A5 !important; }
+.sr-share-ghost:hover { background: #27272A !important; color: #FAFAFA !important; }
+.sr-share-skeleton { background: #27272A; border-radius: 8px; animation: sr-share-pulse 1.2s ease-in-out infinite; }
+.sr-share-scroll { scrollbar-width: thin; scrollbar-color: #3F3F46 transparent; }
+.sr-share-scroll::-webkit-scrollbar { width: 7px; }
+.sr-share-scroll::-webkit-scrollbar-thumb { background: #3F3F46; border-radius: 999px; }
+`;
+
+const s = {
+    overlay: {
+        position: 'fixed', inset: 0, zIndex: 10000,
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        padding: '20px', background: 'rgba(9, 9, 11, 0.82)',
+        backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
+        fontFamily: FONT,
+    } as React.CSSProperties,
+    card: {
+        width: '100%', maxWidth: '560px', maxHeight: '90vh',
+        display: 'flex', flexDirection: 'column', overflow: 'hidden',
+        background: '#1C1C21', border: '1px solid #27272A', borderRadius: '18px',
+        boxShadow: '0 24px 70px rgba(0,0,0,0.75)', color: '#FAFAFA',
+    } as React.CSSProperties,
+    header: {
+        display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between',
+        gap: '16px', padding: '22px 24px 18px', borderBottom: '1px solid #27272A',
+    } as React.CSSProperties,
+    headerLeft: { display: 'flex', alignItems: 'flex-start', gap: '12px', minWidth: 0 } as React.CSSProperties,
+    iconCircle: {
+        width: '38px', height: '38px', flexShrink: 0, borderRadius: '11px',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        background: 'rgba(171, 241, 186, 0.12)', border: '1px solid rgba(171, 241, 186, 0.22)',
+        color: 'var(--accent-primary)',
+    } as React.CSSProperties,
+    title: {
+        margin: 0, fontSize: '17px', lineHeight: 1.35, fontWeight: 700,
+        color: '#FAFAFA', letterSpacing: '-0.2px', overflow: 'hidden',
+        textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '100%',
+    } as React.CSSProperties,
+    subtitle: { margin: '3px 0 0', fontSize: '12px', color: '#9CA3AF', lineHeight: 1.45 } as React.CSSProperties,
+    closeBtn: {
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        width: '32px', height: '32px', flexShrink: 0, padding: 0,
+        background: 'transparent', border: 'none', borderRadius: '9px',
+        color: '#9CA3AF', cursor: 'pointer', transition: 'all 120ms ease',
+    } as React.CSSProperties,
+    body: {
+        display: 'flex', flexDirection: 'column', gap: '20px',
+        padding: '20px 24px', overflowY: 'auto', overscrollBehavior: 'contain',
+    } as React.CSSProperties,
+    error: {
+        padding: '10px 12px', borderRadius: '10px', fontSize: '13px',
+        background: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.25)',
+        color: '#FCA5A5',
+    } as React.CSSProperties,
+    sectionLabel: {
+        margin: '0 0 10px', fontSize: '12px', fontWeight: 600, color: '#A1A1AA',
+        textTransform: 'uppercase', letterSpacing: '0.05em',
+    } as React.CSSProperties,
+    inviteRow: { display: 'flex', alignItems: 'stretch', gap: '8px', flexWrap: 'wrap' } as React.CSSProperties,
+    inputWrap: {
+        flex: '1 1 230px', display: 'flex', alignItems: 'center', gap: '8px',
+        padding: '0 12px', minHeight: '42px',
+        background: '#121215', border: '1px solid #27272A',
+        borderRadius: '10px', transition: 'border-color 120ms ease, box-shadow 120ms ease',
+    } as React.CSSProperties,
+    input: {
+        flex: 1, minWidth: 0, padding: '10px 0', background: 'transparent',
+        border: 'none', outline: 'none', color: '#FAFAFA', fontSize: '13px',
+        fontFamily: FONT,
+    } as React.CSSProperties,
+    select: {
+        background: '#18181B', color: '#E4E4E7', border: '1px solid #27272A',
+        borderRadius: '8px', fontSize: '12px', padding: '8px 10px',
+        cursor: 'pointer', colorScheme: 'dark', fontFamily: FONT,
+    } as React.CSSProperties,
+    primaryBtn: {
+        display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px',
+        background: 'var(--accent-primary)', color: 'var(--accent-primary-text)',
+        border: 'none', borderRadius: '10px', padding: '10px 16px',
+        fontSize: '13px', fontWeight: 700, cursor: 'pointer', fontFamily: FONT,
+    } as React.CSSProperties,
+    secondaryBtn: {
+        display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '7px',
+        background: 'transparent', color: '#D4D4D8', border: '1px solid #27272A',
+        borderRadius: '10px', padding: '9px 14px', fontSize: '13px',
+        fontWeight: 600, cursor: 'pointer', fontFamily: FONT,
+    } as React.CSSProperties,
+    ghostBtn: {
+        display: 'inline-flex', alignItems: 'center', gap: '5px',
+        background: 'transparent', color: '#A1A1AA', border: 'none',
+        borderRadius: '8px', padding: '7px 9px', fontSize: '12px',
+        fontWeight: 500, cursor: 'pointer', fontFamily: FONT,
+    } as React.CSSProperties,
+    peopleList: { display: 'flex', flexDirection: 'column', gap: '8px' } as React.CSSProperties,
+    personRow: {
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        gap: '12px', padding: '10px 12px', background: '#18181B',
+        border: '1px solid #27272A', borderRadius: '10px', minHeight: '54px',
+    } as React.CSSProperties,
+    avatar: {
+        width: '34px', height: '34px', flexShrink: 0, borderRadius: '50%',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        fontSize: '13px', fontWeight: 700, color: '#141519',
+        background: 'var(--accent-primary)',
+    } as React.CSSProperties,
+    personMeta: { display: 'flex', flexDirection: 'column', minWidth: 0, flex: 1 } as React.CSSProperties,
+    personName: {
+        fontSize: '13px', fontWeight: 600, color: '#FAFAFA',
+        overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+    } as React.CSSProperties,
+    personSub: {
+        fontSize: '11px', color: '#71717A', overflow: 'hidden',
+        textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+    } as React.CSSProperties,
+    rowActions: { display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 } as React.CSSProperties,
+    iconBtn: {
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        width: '30px', height: '30px', padding: 0, background: 'transparent',
+        border: 'none', borderRadius: '8px', color: '#71717A',
+        cursor: 'pointer', transition: 'all 120ms ease',
+    } as React.CSSProperties,
+    cardBox: {
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        gap: '12px', padding: '12px 14px', background: '#18181B',
+        border: '1px solid #27272A', borderRadius: '12px', flexWrap: 'wrap',
+    } as React.CSSProperties,
+    accessIcon: {
+        width: '38px', height: '38px', flexShrink: 0, borderRadius: '50%',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+    } as React.CSSProperties,
+    divider: { height: '1px', background: '#27272A' } as React.CSSProperties,
+    footer: {
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        gap: '12px', flexWrap: 'wrap', padding: '16px 24px',
+        background: '#18181B', borderTop: '1px solid #27272A',
+    } as React.CSSProperties,
+    requestCard: {
+        display: 'flex', flexDirection: 'column', gap: '8px',
+        padding: '12px', background: 'rgba(245, 158, 11, 0.06)',
+        border: '1px solid rgba(245, 158, 11, 0.24)', borderRadius: '12px',
+    } as React.CSSProperties,
+    requestPill: {
+        display: 'inline-flex', alignItems: 'center', gap: '5px',
+        padding: '5px 9px', borderRadius: '7px', fontSize: '11px',
+        fontWeight: 700, cursor: 'pointer', fontFamily: FONT,
+        background: 'rgba(171, 241, 186, 0.10)', border: '1px solid rgba(171, 241, 186, 0.28)',
+        color: '#ABF1BA',
+    } as React.CSSProperties,
+    requestPillDanger: {
+        display: 'inline-flex', alignItems: 'center', gap: '5px',
+        padding: '5px 9px', borderRadius: '7px', fontSize: '11px',
+        fontWeight: 700, cursor: 'pointer', fontFamily: FONT,
+        background: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.24)',
+        color: '#FCA5A5',
+    } as React.CSSProperties,
+    empty: {
+        display: 'flex', flexDirection: 'column', alignItems: 'center',
+        gap: '14px', padding: '28px 16px', textAlign: 'center',
+    } as React.CSSProperties,
+};
+
+function initials(name: string): string {
+    return (name || '?').trim().charAt(0).toUpperCase() || '?';
+}
+
 export default function ShareModal({ projectId: propProjectId, projectTitle: propProjectTitle, onClose }: ShareModalProps) {
-    const { cloudProjectId, user, saveToCloudNow } = useAuth();
+    const { cloudProjectId, saveToCloudNow } = useAuth();
     const { documentTitle: uiDocumentTitle, dispatch } = useUI();
 
     const activeProjectId = propProjectId || cloudProjectId;
     const documentTitle = propProjectTitle || uiDocumentTitle || 'Document sans titre';
 
-    const [loading, setLoading] = useState(true);
-    const [sharingDetails, setSharingDetails] = useState<ProjectSharingDetails | null>(null);
+    const cached = activeProjectId ? CloudAuthService.peekSharingDetails(activeProjectId) : null;
+    const [loading, setLoading] = useState(!cached);
+    const [refreshing, setRefreshing] = useState(!!cached);
+    const [sharingDetails, setSharingDetails] = useState<ProjectSharingDetails | null>(cached);
     const [inviteInput, setInviteInput] = useState('');
     const [inviteRole, setInviteRole] = useState<'viewer' | 'editor'>('viewer');
     const [submittingInvite, setSubmittingInvite] = useState(false);
@@ -27,33 +214,47 @@ export default function ShareModal({ projectId: propProjectId, projectTitle: pro
     const [respondingRequestId, setRespondingRequestId] = useState<string | null>(null);
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-    const loadDetails = async () => {
+    const notify = (message: string, notifType: 'info' | 'success' | 'warning' | 'error' = 'info') =>
+        dispatch({ type: 'ADD_NOTIFICATION', message, notifType });
+
+    const loadDetails = useCallback(async (silent = false) => {
         if (!activeProjectId) {
             setLoading(false);
+            setRefreshing(false);
             return;
         }
-        setLoading(true);
+        if (silent) setRefreshing(true);
+        else setLoading(true);
         setErrorMsg(null);
         try {
-            const details = await CloudAuthService.getSharingDetails(activeProjectId);
+            const details = await CloudAuthService.getSharingDetails(activeProjectId, { force: true });
             setSharingDetails(details);
         } catch (err: any) {
-            setErrorMsg(err.message || 'Impossible de charger les partages.');
+            setErrorMsg(err.message || 'Impossible de charger les permissions.');
         } finally {
             setLoading(false);
+            setRefreshing(false);
         }
-    };
-
-    useEffect(() => {
-        loadDetails();
     }, [activeProjectId]);
 
+    useEffect(() => {
+        const known = activeProjectId ? CloudAuthService.peekSharingDetails(activeProjectId) : null;
+        setSharingDetails(known);
+        setLoading(!!activeProjectId && !known);
+        setRefreshing(!!activeProjectId && !!known);
+        setErrorMsg(null);
+        if (!activeProjectId) {
+            setLoading(false);
+            setRefreshing(false);
+            return;
+        }
+        // Stale-while-revalidate : l'UI s'affiche immédiatement si un cache existe.
+        loadDetails(!!known);
+    }, [activeProjectId, loadDetails]);
+
     const getShareUrl = () => {
-        if (!sharingDetails?.share_token) return '';
-        const base = typeof window !== 'undefined' && window.location.origin && !window.location.origin.startsWith('file:')
-            ? window.location.origin
-            : 'https://scoutraider.silverhorse.fr';
-        return `${base}/#/d/${sharingDetails.share_token}`;
+        // Même lien que celui du fichier ouvert : l'UUID du projet, pas le token.
+        return activeProjectId ? getDocumentUrl(activeProjectId) : '';
     };
 
     const handleCopyLink = async () => {
@@ -63,9 +264,9 @@ export default function ShareModal({ projectId: propProjectId, projectTitle: pro
             await navigator.clipboard.writeText(url);
             setCopied(true);
             setTimeout(() => setCopied(false), 2500);
-            dispatch({ type: 'ADD_NOTIFICATION', message: 'Lien du document copié dans le presse-papier !', notifType: 'info' });
+            notify('Lien du document copié dans le presse-papier.', 'success');
         } catch {
-            dispatch({ type: 'ADD_NOTIFICATION', message: 'Erreur lors de la copie du lien.', notifType: 'error' });
+            notify('Erreur lors de la copie du lien.', 'error');
         }
     };
 
@@ -77,10 +278,10 @@ export default function ShareModal({ projectId: propProjectId, projectTitle: pro
         try {
             await CloudAuthService.inviteCollaborator(activeProjectId, inviteInput.trim(), inviteRole);
             setInviteInput('');
-            await loadDetails();
-            dispatch({ type: 'ADD_NOTIFICATION', message: `Invitation envoyée avec succès (${inviteRole === 'editor' ? 'Éditeur' : 'Lecteur'}).`, notifType: 'info' });
+            notify(`Invitation envoyée (${inviteRole === 'editor' ? 'Éditeur' : 'Lecteur'}).`, 'success');
+            void loadDetails(true);
         } catch (err: any) {
-            setErrorMsg(err.message || 'Impossible d\'ajouter ce collaborateur.');
+            setErrorMsg(err.message || "Impossible d'ajouter ce collaborateur.");
         } finally {
             setSubmittingInvite(false);
         }
@@ -89,12 +290,16 @@ export default function ShareModal({ projectId: propProjectId, projectTitle: pro
     const handleRemoveCollaborator = async (collaboratorUserId: string, username: string) => {
         if (!activeProjectId) return;
         if (!confirm(`Retirer l'accès de ${username} ?`)) return;
+        setSharingDetails((prev) => prev
+            ? { ...prev, collaborators: prev.collaborators.filter((c) => c.user_id !== collaboratorUserId) }
+            : prev);
         try {
             await CloudAuthService.removeCollaborator(activeProjectId, collaboratorUserId);
-            await loadDetails();
-            dispatch({ type: 'ADD_NOTIFICATION', message: `Accès retiré pour ${username}.`, notifType: 'info' });
+            notify(`Accès retiré pour ${username}.`, 'success');
+            void loadDetails(true);
         } catch (err: any) {
-            setErrorMsg(err.message || 'Erreur lors du retrait de l\'accès.');
+            setErrorMsg(err.message || "Erreur lors du retrait de l'accès.");
+            void loadDetails(true);
         }
     };
 
@@ -102,12 +307,14 @@ export default function ShareModal({ projectId: propProjectId, projectTitle: pro
         if (!activeProjectId) return;
         setUpdatingGeneralAccess(true);
         setErrorMsg(null);
+        setSharingDetails((prev) => prev ? { ...prev, is_public: isPublic, public_role: publicRole } : prev);
         try {
             await CloudAuthService.updatePublicAccess(activeProjectId, isPublic, publicRole);
-            await loadDetails();
-            dispatch({ type: 'ADD_NOTIFICATION', message: 'Accès général mis à jour.', notifType: 'info' });
+            notify('Accès général mis à jour.', 'success');
+            void loadDetails(true);
         } catch (err: any) {
             setErrorMsg(err.message || 'Erreur lors de la mise à jour.');
+            void loadDetails(true);
         } finally {
             setUpdatingGeneralAccess(false);
         }
@@ -116,178 +323,117 @@ export default function ShareModal({ projectId: propProjectId, projectTitle: pro
     const handleRespondRequest = async (requestId: string, action: 'approve' | 'reject', role: 'viewer' | 'editor' = 'viewer') => {
         if (!activeProjectId) return;
         setRespondingRequestId(requestId);
+        setSharingDetails((prev) => prev
+            ? { ...prev, access_requests: (prev.access_requests || []).filter((r) => r.id !== requestId) }
+            : prev);
         try {
             await CloudAuthService.respondAccessRequest(activeProjectId, requestId, action, role);
-            await loadDetails();
-            dispatch({
-                type: 'ADD_NOTIFICATION',
-                message: action === 'approve'
-                    ? `Demande approuvée (rôle : ${role === 'editor' ? 'Éditeur' : 'Lecteur'}).`
-                    : 'Demande d\'accès refusée.',
-                notifType: 'info'
-            });
+            notify(
+                action === 'approve'
+                    ? `Demande approuvée (${role === 'editor' ? 'Éditeur' : 'Lecteur'}).`
+                    : "Demande d'accès refusée.",
+                'success'
+            );
+            void loadDetails(true);
         } catch (err: any) {
-            setErrorMsg(err.message || 'Impossible de traiter la demande d\'accès.');
+            setErrorMsg(err.message || "Impossible de traiter la demande d'accès.");
+            void loadDetails(true);
         } finally {
             setRespondingRequestId(null);
         }
     };
 
+    const pendingRequests = (sharingDetails?.access_requests || []).filter((r) => r.status === 'pending');
+    const showSkeleton = loading && !sharingDetails;
+
     return (
-        <div style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            background: 'rgba(0, 0, 0, 0.72)',
-            backdropFilter: 'blur(5px)',
-            zIndex: 10000,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '20px'
-        }}>
-            <div style={{
-                background: '#141E18',
-                border: '1px solid #2A3F32',
-                borderRadius: '16px',
-                width: '100%',
-                maxWidth: '560px',
-                boxShadow: '0 24px 50px rgba(0,0,0,0.6)',
-                overflow: 'hidden',
-                display: 'flex',
-                flexDirection: 'column',
-                color: '#E0E8E3',
-                fontFamily: 'system-ui, -apple-system, sans-serif'
-            }}>
-                {/* Header Google Docs style */}
-                <div style={{
-                    padding: '20px 24px 16px',
-                    borderBottom: '1px solid #1F2E25',
-                    display: 'flex',
-                    alignItems: 'flex-start',
-                    justifyContent: 'space-between'
-                }}>
-                    <div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <Shield size={20} color="#6EC97E" />
-                            <h2 style={{ fontSize: '18px', fontWeight: 600, margin: 0, color: '#F0F6F2' }}>
+        <div style={s.overlay} className="sr-share-overlay" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+            <style>{css}</style>
+            <div style={s.card} role="dialog" aria-modal="true" aria-labelledby="share-modal-title">
+                {/* Header */}
+                <div style={s.header}>
+                    <div style={s.headerLeft}>
+                        <div style={s.iconCircle}><Shield size={19} /></div>
+                        <div style={{ minWidth: 0 }}>
+                            <h2 id="share-modal-title" style={s.title} title={documentTitle}>
                                 Partager « {documentTitle} »
                             </h2>
+                            <p style={s.subtitle}>Collaborateurs et autorisations de consultation ou d'édition</p>
                         </div>
-                        <p style={{ margin: '4px 0 0', fontSize: '12px', color: '#8BA594' }}>
-                            Gérez les collaborateurs et les autorisations de consultation ou d'édition
-                        </p>
                     </div>
-                    <button
-                        onClick={onClose}
-                        style={{
-                            background: 'none',
-                            border: 'none',
-                            color: '#8BA594',
-                            cursor: 'pointer',
-                            padding: '4px',
-                            borderRadius: '6px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center'
-                        }}
-                        onMouseEnter={(e) => e.currentTarget.style.color = '#FFF'}
-                        onMouseLeave={(e) => e.currentTarget.style.color = '#8BA594'}
-                    >
-                        <X size={20} />
-                    </button>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                        {refreshing && (
+                            <span
+                                aria-label="Actualisation des permissions"
+                                style={{ display: 'flex', color: '#71717A', padding: '4px' }}
+                            >
+                                <RefreshCw size={14} style={{ animation: 'sr-share-spin 900ms linear infinite' }} />
+                            </span>
+                        )}
+                        <button type="button" className="sr-share-close" style={s.closeBtn} onClick={onClose} aria-label="Fermer">
+                            <X size={18} />
+                        </button>
+                    </div>
                 </div>
 
-                {/* Content */}
-                <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: '20px', maxHeight: '70vh', overflowY: 'auto' }}>
-                    
-                    {errorMsg && (
-                        <div style={{
-                            padding: '10px 14px',
-                            background: 'rgba(239, 68, 68, 0.15)',
-                            border: '1px solid rgba(239, 68, 68, 0.3)',
-                            borderRadius: '8px',
-                            color: '#FCA5A5',
-                            fontSize: '13px'
-                        }}>
-                            {errorMsg}
-                        </div>
-                    )}
+                {/* Body */}
+                <div style={s.body} className="sr-share-scroll">
+                    {errorMsg && <div role="alert" style={s.error}>{errorMsg}</div>}
 
                     {!activeProjectId ? (
-                        <div style={{ textAlign: 'center', padding: '24px 12px' }}>
-                            <p style={{ color: '#8BA594', fontSize: '14px', marginBottom: '16px' }}>
-                                Ce document n'est pas encore enregistré dans le cloud. Enregistrez-le pour le partager.
-                            </p>
+                        <div style={s.empty}>
+                            <div style={{ ...s.iconCircle, width: '48px', height: '48px' }}>
+                                <Lock size={22} />
+                            </div>
+                            <div>
+                                <div style={{ fontSize: '14px', fontWeight: 600, color: '#FAFAFA', marginBottom: '6px' }}>
+                                    Document non enregistré
+                                </div>
+                                <p style={{ margin: 0, fontSize: '13px', color: '#9CA3AF', lineHeight: 1.5 }}>
+                                    Enregistrez ce document dans le cloud pour le partager avec d'autres personnes.
+                                </p>
+                            </div>
                             <button
+                                type="button"
+                                className="sr-share-primary"
+                                style={s.primaryBtn}
                                 onClick={async () => {
                                     setLoading(true);
                                     await saveToCloudNow();
-                                    await loadDetails();
-                                }}
-                                style={{
-                                    background: '#238636',
-                                    color: '#FFF',
-                                    border: 'none',
-                                    padding: '8px 18px',
-                                    borderRadius: '8px',
-                                    fontWeight: 600,
-                                    cursor: 'pointer'
+                                    await loadDetails(false);
                                 }}
                             >
-                                Enregistrer dans le Cloud maintenant
+                                Enregistrer dans le Cloud
                             </button>
                         </div>
-                    ) : loading ? (
-                        <div style={{ textAlign: 'center', padding: '32px', color: '#8BA594' }}>
-                            Chargement des permissions...
+                    ) : showSkeleton ? (
+                        <div aria-busy="true" aria-label="Chargement des permissions" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                            <div className="sr-share-skeleton" style={{ height: '42px', width: '100%' }} />
+                            <div className="sr-share-skeleton" style={{ height: '14px', width: '34%', marginTop: '4px' }} />
+                            <div className="sr-share-skeleton" style={{ height: '54px', width: '100%' }} />
+                            <div className="sr-share-skeleton" style={{ height: '54px', width: '100%' }} />
+                            <div className="sr-share-skeleton" style={{ height: '64px', width: '100%', marginTop: '6px' }} />
                         </div>
                     ) : (
                         <>
-                            {/* Invite Section */}
-                            <form onSubmit={handleInvite} style={{ display: 'flex', gap: '8px' }}>
-                                <div style={{
-                                    flex: 1,
-                                    position: 'relative',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    background: '#0E1611',
-                                    border: '1px solid #2A3F32',
-                                    borderRadius: '8px',
-                                    padding: '0 12px'
-                                }}>
-                                    <UserPlus size={16} color="#6EC97E" style={{ marginRight: '8px' }} />
+                            {/* Invite */}
+                            <form onSubmit={handleInvite} style={s.inviteRow}>
+                                <div style={s.inputWrap} className="sr-share-input">
+                                    <UserPlus size={15} color="var(--accent-primary)" aria-hidden="true" />
                                     <input
                                         type="text"
-                                        placeholder="Ajouter des personnes (pseudo ou email)..."
+                                        placeholder="Ajouter une personne (pseudo ou e-mail)…"
                                         value={inviteInput}
                                         onChange={(e) => setInviteInput(e.target.value)}
-                                        style={{
-                                            flex: 1,
-                                            background: 'transparent',
-                                            border: 'none',
-                                            outline: 'none',
-                                            color: '#E0E8E3',
-                                            fontSize: '13px',
-                                            padding: '10px 0'
-                                        }}
+                                        style={s.input}
+                                        aria-label="Personne à inviter"
                                     />
                                     <select
                                         value={inviteRole}
-                                        onChange={(e) => setInviteRole(e.target.value as any)}
-                                        style={{
-                                            background: '#1A2920',
-                                            color: '#6EC97E',
-                                            border: '1px solid #2A3F32',
-                                            borderRadius: '6px',
-                                            fontSize: '12px',
-                                            padding: '4px 8px',
-                                            cursor: 'pointer',
-                                            outline: 'none',
-                                            marginLeft: '8px'
-                                        }}
+                                        onChange={(e) => setInviteRole(e.target.value as 'viewer' | 'editor')}
+                                        style={{ ...s.select, padding: '4px 6px', border: 'none', background: 'transparent' }}
+                                        className="sr-share-select"
+                                        aria-label="Rôle de la personne invitée"
                                     >
                                         <option value="viewer">Lecteur</option>
                                         <option value="editor">Éditeur</option>
@@ -295,318 +441,171 @@ export default function ShareModal({ projectId: propProjectId, projectTitle: pro
                                 </div>
                                 <button
                                     type="submit"
+                                    className="sr-share-primary"
                                     disabled={!inviteInput.trim() || submittingInvite}
-                                    style={{
-                                        background: inviteInput.trim() ? '#2E7D47' : '#1C2E23',
-                                        color: inviteInput.trim() ? '#FFF' : '#6A8072',
-                                        border: 'none',
-                                        borderRadius: '8px',
-                                        padding: '0 16px',
-                                        fontSize: '13px',
-                                        fontWeight: 600,
-                                        cursor: inviteInput.trim() ? 'pointer' : 'default',
-                                        transition: 'all 0.15s ease'
-                                    }}
+                                    style={{ ...s.primaryBtn, opacity: !inviteInput.trim() || submittingInvite ? 0.5 : 1, cursor: !inviteInput.trim() || submittingInvite ? 'default' : 'pointer' }}
                                 >
-                                    {submittingInvite ? 'Ajout...' : 'Envoyer'}
+                                    {submittingInvite ? 'Ajout…' : 'Envoyer'}
                                 </button>
                             </form>
 
-                            {/* Pending Access Requests (Owner only) */}
-                            {sharingDetails?.is_owner && sharingDetails.access_requests && sharingDetails.access_requests.filter(r => r.status === 'pending').length > 0 && (
-                                <div style={{
-                                    background: 'rgba(234, 179, 8, 0.08)',
-                                    border: '1px solid rgba(234, 179, 8, 0.25)',
-                                    borderRadius: '10px',
-                                    padding: '12px 14px'
-                                }}>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#FACC15', fontSize: '13px', fontWeight: 600, marginBottom: '10px' }}>
-                                        <Inbox size={16} />
-                                        <span>Demandes d'accès en attente ({sharingDetails.access_requests.filter(r => r.status === 'pending').length})</span>
-                                    </div>
-
-                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                                        {sharingDetails.access_requests.filter(r => r.status === 'pending').map(req => (
-                                            <div key={req.id} style={{
-                                                background: '#0E1611',
-                                                border: '1px solid #1F2E25',
-                                                borderRadius: '8px',
-                                                padding: '10px 12px',
-                                                display: 'flex',
-                                                flexDirection: 'column',
-                                                gap: '8px'
-                                            }}>
-                                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
-                                                    <div>
-                                                        <div style={{ fontSize: '13px', fontWeight: 600, color: '#F0F6F2' }}>
-                                                            {req.requester_name}
-                                                        </div>
-                                                        {req.requester_email && (
-                                                            <div style={{ fontSize: '11px', color: '#8BA594' }}>
-                                                                {req.requester_email}
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                                        <button
-                                                            type="button"
-                                                            disabled={respondingRequestId === req.id}
-                                                            onClick={() => handleRespondRequest(req.id, 'approve', 'viewer')}
-                                                            style={{
-                                                                background: 'rgba(34, 197, 94, 0.15)',
-                                                                color: '#4ADE80',
-                                                                border: '1px solid rgba(34, 197, 94, 0.3)',
-                                                                borderRadius: '6px',
-                                                                padding: '4px 8px',
-                                                                fontSize: '11px',
-                                                                fontWeight: 600,
-                                                                cursor: 'pointer'
-                                                            }}
-                                                        >
-                                                            Accepter (Lecteur)
-                                                        </button>
-                                                        <button
-                                                            type="button"
-                                                            disabled={respondingRequestId === req.id}
-                                                            onClick={() => handleRespondRequest(req.id, 'approve', 'editor')}
-                                                            style={{
-                                                                background: 'rgba(59, 130, 246, 0.15)',
-                                                                color: '#60A5FA',
-                                                                border: '1px solid rgba(59, 130, 246, 0.3)',
-                                                                borderRadius: '6px',
-                                                                padding: '4px 8px',
-                                                                fontSize: '11px',
-                                                                fontWeight: 600,
-                                                                cursor: 'pointer'
-                                                            }}
-                                                        >
-                                                            Accepter (Éditeur)
-                                                        </button>
-                                                        <button
-                                                            type="button"
-                                                            disabled={respondingRequestId === req.id}
-                                                            onClick={() => handleRespondRequest(req.id, 'reject')}
-                                                            style={{
-                                                                background: 'rgba(239, 68, 68, 0.12)',
-                                                                color: '#F87171',
-                                                                border: '1px solid rgba(239, 68, 68, 0.25)',
-                                                                borderRadius: '6px',
-                                                                padding: '4px 8px',
-                                                                fontSize: '11px',
-                                                                fontWeight: 600,
-                                                                cursor: 'pointer'
-                                                            }}
-                                                        >
-                                                            Refuser
-                                                        </button>
-                                                    </div>
+                            {/* Pending access requests */}
+                            {sharingDetails?.is_owner && pendingRequests.length > 0 && (
+                                <section style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                                    <h3 style={s.sectionLabel}>
+                                        Demandes d'accès ({pendingRequests.length})
+                                    </h3>
+                                    {pendingRequests.map((req) => (
+                                        <div key={req.id} style={s.requestCard}>
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '9px', minWidth: 0 }}>
+                                                <div style={{ ...s.accessIcon, width: '30px', height: '30px', background: 'rgba(245,158,11,.12)', color: '#FBBF24' }}>
+                                                    <Inbox size={15} />
                                                 </div>
-
-                                                {req.message && (
-                                                    <div style={{
-                                                        fontSize: '12px',
-                                                        color: '#C5D6CC',
-                                                        background: '#16221A',
-                                                        padding: '6px 10px',
-                                                        borderRadius: '6px',
-                                                        fontStyle: 'italic',
-                                                        borderLeft: '3px solid #6EC97E'
-                                                    }}>
-                                                        « {req.message} »
-                                                    </div>
-                                                )}
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
-
-                            {/* Collaborators List */}
-                            <div>
-                                <h3 style={{ fontSize: '13px', fontWeight: 600, color: '#8BA594', margin: '0 0 10px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                                    Personnes ayant accès
-                                </h3>
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                                    {/* Owner Row */}
-                                    <div style={{
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'space-between',
-                                        padding: '8px 12px',
-                                        background: '#0E1611',
-                                        borderRadius: '8px',
-                                        border: '1px solid #1F2E25'
-                                    }}>
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                            <div style={{
-                                                width: '32px',
-                                                height: '32px',
-                                                borderRadius: '50%',
-                                                background: '#2E7D47',
-                                                color: '#FFF',
-                                                display: 'flex',
-                                                alignItems: 'center',
-                                                justifyContent: 'center',
-                                                fontSize: '13px',
-                                                fontWeight: 600
-                                            }}>
-                                                {(sharingDetails?.owner.username || 'P')[0].toUpperCase()}
-                                            </div>
-                                            <div>
-                                                <div style={{ fontSize: '13px', fontWeight: 500, color: '#F0F6F2' }}>
-                                                    {sharingDetails?.owner.username} {sharingDetails?.is_owner && '(vous)'}
+                                                <div style={{ minWidth: 0, flex: 1 }}>
+                                                    <div style={{ fontSize: '13px', fontWeight: 600, color: '#FAFAFA' }}>{req.requester_name}</div>
+                                                    {req.requester_email && <div style={{ fontSize: '11px', color: '#9CA3AF', overflow: 'hidden', textOverflow: 'ellipsis' }}>{req.requester_email}</div>}
                                                 </div>
-                                                <div style={{ fontSize: '11px', color: '#6A8072' }}>Propriétaire</div>
+                                            </div>
+                                            {req.message && (
+                                                <div style={{ fontSize: '12px', color: '#D4D4D8', fontStyle: 'italic', paddingLeft: '11px', borderLeft: '2px solid rgba(245,158,11,.5)' }}>
+                                                    « {req.message} »
+                                                </div>
+                                            )}
+                                            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                                                <button type="button" disabled={respondingRequestId === req.id} style={s.requestPill} onClick={() => handleRespondRequest(req.id, 'approve', 'viewer')}>
+                                                    Accepter · Lecteur
+                                                </button>
+                                                <button type="button" disabled={respondingRequestId === req.id} style={s.requestPill} onClick={() => handleRespondRequest(req.id, 'approve', 'editor')}>
+                                                    Accepter · Éditeur
+                                                </button>
+                                                <button type="button" disabled={respondingRequestId === req.id} style={s.requestPillDanger} onClick={() => handleRespondRequest(req.id, 'reject')}>
+                                                    Refuser
+                                                </button>
                                             </div>
                                         </div>
-                                        <span style={{ fontSize: '12px', color: '#6EC97E', fontWeight: 500 }}>
+                                    ))}
+                                </section>
+                            )}
+
+                            {/* People with access */}
+                            <section>
+                                <h3 style={s.sectionLabel}>Personnes ayant accès</h3>
+                                <div style={s.peopleList}>
+                                    <div style={s.personRow} className="sr-share-row">
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                                            <div style={{ ...s.avatar, background: '#3F3F46', color: '#FAFAFA' }}>
+                                                {initials(sharingDetails?.owner.username || 'P')}
+                                            </div>
+                                            <div style={s.personMeta}>
+                                                <span style={s.personName}>
+                                                    {sharingDetails?.owner.username || 'Propriétaire'}{sharingDetails?.is_owner ? ' (vous)' : ''}
+                                                </span>
+                                                <span style={s.personSub}>Propriétaire</span>
+                                            </div>
+                                        </div>
+                                        <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--accent-primary)', padding: '4px 8px', borderRadius: '6px', background: 'rgba(171,241,186,.10)' }}>
                                             Propriétaire
                                         </span>
                                     </div>
 
-                                    {/* Invited Collaborators */}
-                                    {sharingDetails?.collaborators.map((collab) => (
-                                        <div key={collab.share_id} style={{
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'space-between',
-                                            padding: '8px 12px',
-                                            background: '#0E1611',
-                                            borderRadius: '8px',
-                                            border: '1px solid #1F2E25'
-                                        }}>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                                <div style={{
-                                                    width: '32px',
-                                                    height: '32px',
-                                                    borderRadius: '50%',
-                                                    background: collab.role === 'editor' ? '#2563EB' : '#4B5563',
-                                                    color: '#FFF',
-                                                    display: 'flex',
-                                                    alignItems: 'center',
-                                                    justifyContent: 'center',
-                                                    fontSize: '13px',
-                                                    fontWeight: 600
-                                                }}>
-                                                    {collab.username[0].toUpperCase()}
+                                    {(sharingDetails?.collaborators || []).map((collab) => (
+                                        <div key={collab.share_id} style={s.personRow} className="sr-share-row">
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                                                <div style={{ ...s.avatar, background: collab.role === 'editor' ? 'var(--accent-primary)' : '#3F3F46', color: collab.role === 'editor' ? '#141519' : '#FAFAFA' }}>
+                                                    {initials(collab.username)}
                                                 </div>
-                                                <div>
-                                                    <div style={{ fontSize: '13px', fontWeight: 500, color: '#F0F6F2' }}>
-                                                        {collab.username}
-                                                    </div>
-                                                    {collab.email && (
-                                                        <div style={{ fontSize: '11px', color: '#6A8072' }}>{collab.email}</div>
-                                                    )}
+                                                <div style={s.personMeta}>
+                                                    <span style={s.personName}>{collab.username}</span>
+                                                    <span style={s.personSub}>{collab.email || (collab.role === 'editor' ? 'Éditeur' : 'Lecteur')}</span>
                                                 </div>
                                             </div>
 
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                                {sharingDetails.is_owner ? (
+                                            <div style={s.rowActions}>
+                                                {sharingDetails?.is_owner ? (
                                                     <>
                                                         <select
                                                             value={collab.role}
                                                             onChange={async (e) => {
                                                                 const newRole = e.target.value as 'viewer' | 'editor';
-                                                                await CloudAuthService.inviteCollaborator(activeProjectId, collab.username, newRole);
-                                                                await loadDetails();
+                                                                if (!activeProjectId) return;
+                                                                try {
+                                                                    await CloudAuthService.inviteCollaborator(activeProjectId, collab.username, newRole);
+                                                                    notify('Rôle mis à jour.', 'success');
+                                                                    void loadDetails(true);
+                                                                } catch (err: any) {
+                                                                    setErrorMsg(err.message || 'Erreur lors du changement de rôle.');
+                                                                }
                                                             }}
-                                                            style={{
-                                                                background: '#1A2920',
-                                                                color: '#E0E8E3',
-                                                                border: '1px solid #2A3F32',
-                                                                borderRadius: '6px',
-                                                                fontSize: '12px',
-                                                                padding: '4px 8px',
-                                                                cursor: 'pointer'
-                                                            }}
+                                                            style={{ ...s.select, padding: '6px 8px' }}
+                                                            className="sr-share-select"
+                                                            aria-label={`Rôle de ${collab.username}`}
                                                         >
                                                             <option value="viewer">Lecteur</option>
                                                             <option value="editor">Éditeur</option>
                                                         </select>
                                                         <button
+                                                            type="button"
                                                             onClick={() => handleRemoveCollaborator(collab.user_id, collab.username)}
-                                                            title="Supprimer l'accès"
-                                                            style={{
-                                                                background: 'none',
-                                                                border: 'none',
-                                                                color: '#EF4444',
-                                                                cursor: 'pointer',
-                                                                padding: '4px',
-                                                                borderRadius: '4px'
-                                                            }}
+                                                            title={`Retirer l'accès de ${collab.username}`}
+                                                            aria-label={`Retirer l'accès de ${collab.username}`}
+                                                            style={s.iconBtn}
+                                                            className="sr-share-danger"
                                                         >
                                                             <Trash2 size={15} />
                                                         </button>
                                                     </>
                                                 ) : (
-                                                    <span style={{ fontSize: '12px', color: '#8BA594' }}>
+                                                    <span style={{ fontSize: '12px', color: '#9CA3AF' }}>
                                                         {collab.role === 'editor' ? 'Éditeur' : 'Lecteur'}
                                                     </span>
                                                 )}
                                             </div>
                                         </div>
                                     ))}
-                                </div>
-                            </div>
 
-                            {/* General Access Section */}
-                            <div style={{ borderTop: '1px solid #1F2E25', paddingTop: '16px' }}>
-                                <h3 style={{ fontSize: '13px', fontWeight: 600, color: '#8BA594', margin: '0 0 10px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                                    Accès général
-                                </h3>
-
-                                <div style={{
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'space-between',
-                                    background: '#0E1611',
-                                    padding: '12px',
-                                    borderRadius: '8px',
-                                    border: '1px solid #1F2E25'
-                                }}>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                                        <div style={{
-                                            width: '36px',
-                                            height: '36px',
-                                            borderRadius: '50%',
-                                            background: sharingDetails?.is_public ? 'rgba(59, 130, 246, 0.15)' : 'rgba(107, 114, 128, 0.15)',
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                            color: sharingDetails?.is_public ? '#60A5FA' : '#9CA3AF'
-                                        }}>
-                                            {sharingDetails?.is_public ? <Globe size={20} /> : <Lock size={20} />}
+                                    {(sharingDetails?.collaborators || []).length === 0 && (
+                                        <div style={{ fontSize: '12px', color: '#71717A', padding: '2px 2px 4px' }}>
+                                            Personne d'autre n'a encore accès à ce document.
                                         </div>
-                                        <div>
-                                            <div style={{ fontSize: '13px', fontWeight: 500, color: '#F0F6F2' }}>
-                                                {sharingDetails?.is_public ? 'Tous les utilisateurs disposant du lien' : 'Limité'}
+                                    )}
+                                </div>
+                            </section>
+
+                            <div style={s.divider} />
+
+                            {/* General access */}
+                            <section>
+                                <h3 style={s.sectionLabel}>Accès général</h3>
+                                <div style={s.cardBox}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '11px', minWidth: 0 }}>
+                                        <div style={{
+                                            ...s.accessIcon,
+                                            background: sharingDetails?.is_public ? 'rgba(171,241,186,.12)' : 'rgba(255,255,255,.05)',
+                                            color: sharingDetails?.is_public ? 'var(--accent-primary)' : '#9CA3AF',
+                                        }}>
+                                            {sharingDetails?.is_public ? <Globe size={18} /> : <Lock size={18} />}
+                                        </div>
+                                        <div style={{ minWidth: 0 }}>
+                                            <div style={{ fontSize: '13px', fontWeight: 600, color: '#FAFAFA' }}>
+                                                {sharingDetails?.is_public ? 'Tous les utilisateurs disposant du lien' : 'Accès limité'}
                                             </div>
-                                            <div style={{ fontSize: '11px', color: '#6A8072' }}>
+                                            <div style={{ fontSize: '11px', color: '#71717A', marginTop: '2px', lineHeight: 1.4 }}>
                                                 {sharingDetails?.is_public
-                                                    ? 'Toute personne sur Internet avec ce lien peut accéder au document'
-                                                    : 'Seules les personnes disposant d\'un accès peuvent ouvrir ce lien'}
+                                                    ? 'Toute personne avec le lien peut consulter ce document.'
+                                                    : "Seules les personnes invitées peuvent ouvrir ce document."}
                                             </div>
                                         </div>
                                     </div>
 
                                     {sharingDetails?.is_owner && (
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '7px', flexWrap: 'wrap' }}>
                                             <select
                                                 disabled={updatingGeneralAccess}
                                                 value={sharingDetails?.is_public ? 'public' : 'restricted'}
-                                                onChange={(e) => {
-                                                    const isPub = e.target.value === 'public';
-                                                    handleGeneralAccessChange(isPub, sharingDetails?.public_role || 'viewer');
-                                                }}
-                                                style={{
-                                                    background: '#1A2920',
-                                                    color: '#E0E8E3',
-                                                    border: '1px solid #2A3F32',
-                                                    borderRadius: '6px',
-                                                    fontSize: '12px',
-                                                    padding: '5px 8px',
-                                                    cursor: 'pointer'
-                                                }}
+                                                onChange={(e) => handleGeneralAccessChange(e.target.value === 'public', sharingDetails?.public_role || 'viewer')}
+                                                style={s.select}
+                                                className="sr-share-select"
+                                                aria-label="Portée de l'accès général"
                                             >
                                                 <option value="restricted">Limité</option>
                                                 <option value="public">Tous avec le lien</option>
@@ -616,19 +615,10 @@ export default function ShareModal({ projectId: propProjectId, projectTitle: pro
                                                 <select
                                                     disabled={updatingGeneralAccess}
                                                     value={sharingDetails?.public_role || 'viewer'}
-                                                    onChange={(e) => {
-                                                        const pRole = e.target.value as 'viewer' | 'editor';
-                                                        handleGeneralAccessChange(true, pRole);
-                                                    }}
-                                                    style={{
-                                                        background: '#1A2920',
-                                                        color: '#6EC97E',
-                                                        border: '1px solid #2A3F32',
-                                                        borderRadius: '6px',
-                                                        fontSize: '12px',
-                                                        padding: '5px 8px',
-                                                        cursor: 'pointer'
-                                                    }}
+                                                    onChange={(e) => handleGeneralAccessChange(true, e.target.value as 'viewer' | 'editor')}
+                                                    style={s.select}
+                                                    className="sr-share-select"
+                                                    aria-label="Rôle par défaut pour les personnes avec le lien"
                                                 >
                                                     <option value="viewer">Lecteur</option>
                                                     <option value="editor">Éditeur</option>
@@ -637,55 +627,38 @@ export default function ShareModal({ projectId: propProjectId, projectTitle: pro
                                         </div>
                                     )}
                                 </div>
-                            </div>
+                            </section>
+
+                            {sharingDetails && !sharingDetails.is_owner && (
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '9px', padding: '10px 12px', borderRadius: '10px', background: 'rgba(255,255,255,.03)', border: '1px solid #27272A', fontSize: '12px', color: '#9CA3AF' }}>
+                                    <Shield size={14} style={{ color: 'var(--accent-primary)', flexShrink: 0 }} />
+                                    Seul le propriétaire peut modifier les autorisations de ce document.
+                                </div>
+                            )}
                         </>
                     )}
                 </div>
 
-                {/* Footer with Copier le lien and Terminé */}
-                <div style={{
-                    padding: '16px 24px',
-                    borderTop: '1px solid #1F2E25',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    background: '#101813'
-                }}>
+                {/* Footer */}
+                <div style={s.footer}>
                     <button
+                        type="button"
                         onClick={handleCopyLink}
-                        disabled={!sharingDetails?.share_token}
+                        disabled={!activeProjectId}
+                        className="sr-share-secondary"
                         style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '8px',
-                            background: copied ? 'rgba(110, 201, 126, 0.15)' : '#1A2920',
-                            color: copied ? '#6EC97E' : '#E0E8E3',
-                            border: `1px solid ${copied ? '#2E7D47' : '#2A3F32'}`,
-                            borderRadius: '8px',
-                            padding: '8px 16px',
-                            fontSize: '13px',
-                            fontWeight: 500,
-                            cursor: 'pointer',
-                            transition: 'all 0.15s ease'
+                            ...s.secondaryBtn,
+                            opacity: activeProjectId ? 1 : 0.45,
+                            cursor: activeProjectId ? 'pointer' : 'default',
+                            color: copied ? 'var(--accent-primary)' : '#D4D4D8',
+                            borderColor: copied ? 'rgba(171,241,186,.45)' : '#27272A',
                         }}
                     >
-                        {copied ? <Check size={16} /> : <Link size={16} />}
-                        {copied ? 'Lien copié !' : 'Copier le lien'}
+                        {copied ? <Check size={15} /> : <Link size={15} />}
+                        {copied ? 'Lien copié' : 'Copier le lien'}
                     </button>
 
-                    <button
-                        onClick={onClose}
-                        style={{
-                            background: '#238636',
-                            color: '#FFF',
-                            border: 'none',
-                            borderRadius: '8px',
-                            padding: '8px 20px',
-                            fontSize: '13px',
-                            fontWeight: 600,
-                            cursor: 'pointer'
-                        }}
-                    >
+                    <button type="button" onClick={onClose} className="sr-share-primary" style={s.primaryBtn}>
                         Terminé
                     </button>
                 </div>

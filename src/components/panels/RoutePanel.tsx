@@ -1795,12 +1795,12 @@ export default function RoutePanel({
                     0% {
                         opacity: 0.4;
                         transform: translateY(-8px);
-                        background: rgba(59, 130, 246, 0.22);
+                        background: rgba(171, 241, 186, 0.22);
                     }
                     35% {
                         opacity: 1;
                         transform: translateY(0);
-                        background: rgba(59, 130, 246, 0.16);
+                        background: rgba(171, 241, 186, 0.16);
                     }
                     100% {
                         opacity: 1;

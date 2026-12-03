@@ -1,18 +1,28 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import {
-  FileText,
-  Image as ImageIcon,
-  Globe,
-  ZoomIn,
-  ZoomOut,
-  RotateCw,
   Sun,
   Moon,
-  ScrollText,
   SlidersHorizontal,
   PanelTop,
   SplitSquareVertical,
+  ChevronDown,
+  Check,
+  Settings2,
+  Eye,
+  RectangleVertical,
+  RectangleHorizontal,
+  BookOpen,
+  ScrollText,
+  Maximize2,
+  Minimize2,
+  Bold,
+  Italic,
+  Underline,
+  Strikethrough,
+  Code,
+  Boxes,
 } from 'lucide-react';
+import type { ViewMode } from '../../App';
 import {
   DEFAULT_PAGE_FOOTER,
   DEFAULT_PAGE_HEADER,
@@ -20,14 +30,16 @@ import {
   type PageFormatId,
   type PageHeaderFooterConfig,
 } from '../../logic/carnetTypes';
-import { PAGE_FORMAT_DIMENSIONS_MM } from '../../logic/PageExportEngine';
+import { PAGE_FORMAT_DIMENSIONS_MM, resolvePageGapPx } from '../../logic/PageExportEngine';
 
 interface PageModeToolbarProps {
   layout: CarnetPageLayout;
-  effectiveZoom: number;
-  pageCount: number;
   onChangeLayout: (next: CarnetPageLayout) => void;
-  onExport: (format: 'pdf' | 'png' | 'html') => Promise<void>;
+  viewMode?: ViewMode;
+  onViewModeChange?: (mode: ViewMode) => void;
+  showExpand?: boolean;
+  onToggleSidebar?: (side: 'left' | 'right') => void;
+  rightSidebarOpen?: boolean;
 }
 
 const TOKENS = [
@@ -37,43 +49,71 @@ const TOKENS = [
   { label: 'Date', token: '{{date}}' },
 ];
 
+type PopoverId = 'margins' | 'headerFooter' | 'display' | 'pageSettings' | null;
+
+const MENU_ITEM: React.CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: '8px',
+  width: '100%',
+  padding: '7px 8px',
+  borderRadius: '7px',
+  border: 'none',
+  background: 'transparent',
+  color: 'var(--text-primary)',
+  fontSize: '12px',
+  fontWeight: 500,
+  cursor: 'pointer',
+  textAlign: 'left',
+  whiteSpace: 'nowrap',
+};
+
 export default function PageModeToolbar({
   layout,
-  effectiveZoom,
-  pageCount,
   onChangeLayout,
-  onExport,
+  viewMode = 'split',
+  onViewModeChange,
+  showExpand = false,
+  onToggleSidebar,
+  rightSidebarOpen = false,
 }: PageModeToolbarProps) {
-  const [busyFormat, setBusyFormat] = useState<'pdf' | 'png' | 'html' | null>(null);
-  const [openPopover, setOpenPopover] = useState<'margins' | 'headerFooter' | null>(null);
+  const [openPopover, setOpenPopover] = useState<PopoverId>(null);
   const [hfTab, setHfTab] = useState<'header' | 'footer'>('header');
-  const popoverRef = useRef<HTMLDivElement>(null);
+  const [compact, setCompact] = useState(false);
+  const toolbarRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const el = toolbarRef.current;
+    if (!el) return;
+    const measure = () => setCompact(el.clientWidth > 0 && el.clientWidth < 720);
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   useEffect(() => {
     if (!openPopover) return;
     const onDown = (e: MouseEvent) => {
-      if (popoverRef.current && !popoverRef.current.contains(e.target as Node)) {
+      if (toolbarRef.current && !toolbarRef.current.contains(e.target as Node)) {
         setOpenPopover(null);
       }
     };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenPopover(null);
+    };
     document.addEventListener('mousedown', onDown);
-    return () => document.removeEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
   }, [openPopover]);
 
-  const handleExport = async (fmt: 'pdf' | 'png' | 'html') => {
-    if (busyFormat) return;
-    setBusyFormat(fmt);
-    try {
-      await onExport(fmt);
-    } catch (err: any) {
-      console.error(`[PageModeToolbar] Export ${fmt} error:`, err);
-      alert(`Erreur export ${fmt.toUpperCase()} : ${err?.message || err}`);
-    } finally {
-      setBusyFormat(null);
-    }
-  };
-
   const separate = layout.separatePages !== false;
+  const paper = layout.paperTheme === 'paper';
+  const portrait = layout.orientation === 'portrait';
   const headerCfg: PageHeaderFooterConfig = layout.header ?? DEFAULT_PAGE_HEADER;
   const footerCfg: PageHeaderFooterConfig = layout.footer ?? {
     ...DEFAULT_PAGE_FOOTER,
@@ -101,319 +141,268 @@ export default function PageModeToolbar({
     });
   };
 
-  const btnBase: React.CSSProperties = {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '4px',
-    height: '26px',
-    padding: '0 8px',
-    borderRadius: '6px',
-    border: '1px solid var(--border-subtle)',
-    background: 'var(--bg-surface)',
-    color: 'var(--text-primary)',
-    fontSize: '11.5px',
-    cursor: 'pointer',
+  const toggleOrientation = () => {
+    onChangeLayout({ ...layout, orientation: portrait ? 'landscape' : 'portrait' });
+  };
+
+  const togglePaper = () => {
+    onChangeLayout({ ...layout, paperTheme: paper ? 'app' : 'paper' });
+  };
+
+  const toggleSeparate = () => {
+    onChangeLayout({ ...layout, separatePages: !separate });
+  };
+
+  const formatLabel = (fmt: PageFormatId) => (fmt === 'letter' ? 'Letter' : fmt);
+
+  const applyInlineFormat = (action: 'bold' | 'italic' | 'underline' | 'strikeThrough' | 'code') => {
+    window.dispatchEvent(new CustomEvent('scoutraider:inline-format', { detail: { action } }));
   };
 
   return (
     <div
-      ref={popoverRef}
+      ref={toolbarRef}
       data-no-export="true"
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        flexWrap: 'wrap',
-        gap: '6px',
-        padding: '6px 12px',
-        background: 'var(--bg-elevated)',
-        borderBottom: '1px solid var(--border-subtle)',
-        fontSize: '12px',
-        color: 'var(--text-primary)',
-        flexShrink: 0,
-        position: 'relative',
-        zIndex: 60,
-      }}
+      className="sr-page-toolbar"
+      aria-label="Mise en page du carnet"
     >
-      {/* Format papier */}
-      <select
-        aria-label="Format de page"
-        value={layout.format}
-        onChange={(e) =>
-          onChangeLayout({ ...layout, format: e.target.value as PageFormatId })
-        }
-        style={{
-          height: '26px',
-          padding: '0 8px',
-          borderRadius: '6px',
-          border: '1px solid var(--border-subtle)',
-          background: 'var(--bg-surface)',
-          color: 'var(--text-primary)',
-          fontSize: '11.5px',
-          cursor: 'pointer',
-        }}
-      >
-        {(Object.keys(PAGE_FORMAT_DIMENSIONS_MM) as PageFormatId[]).map((fmt) => (
-          <option key={fmt} value={fmt}>
-            {PAGE_FORMAT_DIMENSIONS_MM[fmt].label}
-          </option>
-        ))}
-      </select>
+      {/* ── Groupe gauche : page ─────────────────────────────────────────── */}
+      {layout.mode === 'page' && (
+      <div className="sr-page-group sr-page-group-page">
+        {compact ? (
+          <button
+            type="button"
+            className={`sr-page-btn-labeled sr-page-compact-btn${openPopover === 'pageSettings' ? ' is-open' : ''}`}
+            aria-haspopup="menu"
+            aria-expanded={openPopover === 'pageSettings'}
+            onClick={() => setOpenPopover((p) => (p === 'pageSettings' ? null : 'pageSettings'))}
+            title="Réglages de page (format, orientation, marges, en-tête)"
+          >
+            <Settings2 size={14} aria-hidden="true" />
+            <span>Page</span>
+            <ChevronDown size={12} aria-hidden="true" />
+          </button>
+        ) : (
+          <>
+            <select
+              aria-label="Format de page"
+              value={layout.format}
+              title={PAGE_FORMAT_DIMENSIONS_MM[layout.format]?.label ?? 'Format de page'}
+              onChange={(e) =>
+                onChangeLayout({ ...layout, format: e.target.value as PageFormatId })
+              }
+              className="sr-page-select"
+            >
+              {(Object.keys(PAGE_FORMAT_DIMENSIONS_MM) as PageFormatId[]).map((fmt) => (
+                <option key={fmt} value={fmt}>
+                  {formatLabel(fmt)}
+                </option>
+              ))}
+            </select>
 
-      {/* Orientation */}
-      <button
-        type="button"
-        title={layout.orientation === 'portrait' ? 'Passer en paysage' : 'Passer en portrait'}
-        onClick={() =>
-          onChangeLayout({
-            ...layout,
-            orientation: layout.orientation === 'portrait' ? 'landscape' : 'portrait',
-          })
-        }
-        style={btnBase}
-      >
-        <RotateCw size={12} />
-        <span>{layout.orientation === 'portrait' ? 'Portrait' : 'Paysage'}</span>
-      </button>
+            <button
+              type="button"
+              className="sr-page-icon-btn"
+              title={`Orientation : ${portrait ? 'Portrait' : 'Paysage'} — cliquer pour basculer`}
+              aria-label={`Orientation : ${portrait ? 'Portrait' : 'Paysage'}`}
+              onClick={toggleOrientation}
+            >
+              {portrait ? (
+                <RectangleVertical size={14} aria-hidden="true" />
+              ) : (
+                <RectangleHorizontal size={14} aria-hidden="true" />
+              )}
+            </button>
 
-      {/* Thème feuille */}
-      <button
-        type="button"
-        title={layout.paperTheme === 'paper' ? 'Thème papier blanc' : 'Thème de l’application'}
-        onClick={() =>
-          onChangeLayout({
-            ...layout,
-            paperTheme: layout.paperTheme === 'paper' ? 'app' : 'paper',
-          })
-        }
-        style={btnBase}
-      >
-        {layout.paperTheme === 'paper' ? <Sun size={12} /> : <Moon size={12} />}
-        <span>{layout.paperTheme === 'paper' ? 'Papier' : 'Thème'}</span>
-      </button>
+            <button
+              type="button"
+              className={`sr-page-icon-btn${openPopover === 'margins' ? ' is-open' : ''}`}
+              title="Marges de page (mm)"
+              aria-label="Marges de page"
+              aria-haspopup="dialog"
+              aria-expanded={openPopover === 'margins'}
+              onClick={() => setOpenPopover((p) => (p === 'margins' ? null : 'margins'))}
+            >
+              <SlidersHorizontal size={14} aria-hidden="true" />
+            </button>
 
-      {/* Séparation des pages */}
-      <button
-        type="button"
-        title={separate ? 'Pages séparées (cliquer pour coller)' : 'Pages collées (cliquer pour séparer)'}
-        onClick={() => onChangeLayout({ ...layout, separatePages: !separate })}
-        style={{
-          ...btnBase,
-          border: separate ? '1px solid rgba(171, 241, 186, 0.45)' : '1px solid var(--border-subtle)',
-          background: separate ? 'rgba(171, 241, 186, 0.14)' : 'var(--bg-surface)',
-          color: separate ? 'var(--accent-hover)' : 'var(--text-primary)',
-        }}
-      >
-        <SplitSquareVertical size={12} />
-        <span>Séparées</span>
-      </button>
+            <button
+              type="button"
+              className={`sr-page-icon-btn${openPopover === 'headerFooter' ? ' is-open' : ''}`}
+              title="En-tête et pied de page"
+              aria-label="En-tête et pied de page"
+              aria-haspopup="dialog"
+              aria-expanded={openPopover === 'headerFooter'}
+              onClick={() => setOpenPopover((p) => (p === 'headerFooter' ? null : 'headerFooter'))}
+            >
+              <PanelTop size={14} aria-hidden="true" />
+            </button>
 
-      {/* Marges */}
-      <button
-        type="button"
-        title="Configurer les marges (mm)"
-        onClick={() => setOpenPopover((p) => (p === 'margins' ? null : 'margins'))}
-        style={{
-          ...btnBase,
-          border: openPopover === 'margins' ? '1px solid var(--accent-default)' : '1px solid var(--border-subtle)',
-        }}
-      >
-        <SlidersHorizontal size={12} />
-        <span>Marges</span>
-      </button>
+            <button
+              type="button"
+              className={`sr-page-icon-btn${openPopover === 'display' ? ' is-open' : ''}`}
+              title="Options d’affichage : papier, pages séparées"
+              aria-label="Options d’affichage"
+              aria-haspopup="menu"
+              aria-expanded={openPopover === 'display'}
+              onClick={() => setOpenPopover((p) => (p === 'display' ? null : 'display'))}
+            >
+              <Eye size={14} aria-hidden="true" />
+            </button>
+          </>
+        )}
+      </div>
+      )}
 
-      {/* En-tête & Pied de page */}
-      <button
-        type="button"
-        title="Personnaliser en-tête et pied de page"
-        onClick={() => setOpenPopover((p) => (p === 'headerFooter' ? null : 'headerFooter'))}
-        style={{
-          ...btnBase,
-          border: openPopover === 'headerFooter' ? '1px solid var(--accent-default)' : '1px solid var(--border-subtle)',
-        }}
-      >
-        <PanelTop size={12} />
-        <span>En-tête / Pied</span>
-      </button>
-
-      {/* Zoom */}
-      <div
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '2px',
-          border: '1px solid var(--border-subtle)',
-          borderRadius: '6px',
-          background: 'var(--bg-surface)',
-          padding: '0 3px',
-          height: '26px',
-        }}
-      >
-        <button
-          type="button"
-          title="Zoom arrière"
-          onClick={() =>
-            onChangeLayout({
-              ...layout,
-              zoom: Math.max(0.4, Number(((layout.zoom ?? effectiveZoom) - 0.1).toFixed(2))),
-            })
-          }
-          style={{
-            background: 'transparent',
-            border: 'none',
-            color: 'var(--text-secondary)',
-            cursor: 'pointer',
-            padding: '2px 4px',
-            display: 'flex',
-            alignItems: 'center',
-          }}
-        >
-          <ZoomOut size={12} />
+      {/* ── Groupe mise en forme : visible seulement si la largeur le permet ── */}
+      <div className="sr-page-group sr-page-group-format" role="group" aria-label="Mise en forme du texte">
+        <button type="button" className="sr-page-icon-btn" title="Gras (Ctrl+B)" aria-label="Gras" onClick={() => applyInlineFormat('bold')}>
+          <Bold size={14} aria-hidden="true" />
         </button>
-        <button
-          type="button"
-          title="Réinitialiser le zoom (auto)"
-          onClick={() => onChangeLayout({ ...layout, zoom: undefined })}
-          style={{
-            background: 'transparent',
-            border: 'none',
-            color: 'var(--text-primary)',
-            fontSize: '11px',
-            fontFamily: 'var(--font-mono)',
-            cursor: 'pointer',
-            padding: '0 4px',
-          }}
-        >
-          {Math.round(effectiveZoom * 100)}%
+        <button type="button" className="sr-page-icon-btn" title="Italique (Ctrl+I)" aria-label="Italique" onClick={() => applyInlineFormat('italic')}>
+          <Italic size={14} aria-hidden="true" />
         </button>
-        <button
-          type="button"
-          title="Zoom avant"
-          onClick={() =>
-            onChangeLayout({
-              ...layout,
-              zoom: Math.min(1.6, Number(((layout.zoom ?? effectiveZoom) + 0.1).toFixed(2))),
-            })
-          }
-          style={{
-            background: 'transparent',
-            border: 'none',
-            color: 'var(--text-secondary)',
-            cursor: 'pointer',
-            padding: '2px 4px',
-            display: 'flex',
-            alignItems: 'center',
-          }}
-        >
-          <ZoomIn size={12} />
+        <button type="button" className="sr-page-icon-btn" title="Souligné (Ctrl+U)" aria-label="Souligné" onClick={() => applyInlineFormat('underline')}>
+          <Underline size={14} aria-hidden="true" />
+        </button>
+        <button type="button" className="sr-page-icon-btn" title="Barré" aria-label="Barré" onClick={() => applyInlineFormat('strikeThrough')}>
+          <Strikethrough size={14} aria-hidden="true" />
+        </button>
+        <button type="button" className="sr-page-icon-btn" title="Code" aria-label="Code" onClick={() => applyInlineFormat('code')}>
+          <Code size={14} aria-hidden="true" />
         </button>
       </div>
 
-      {/* Compteur de pages */}
-      <span
-        style={{
-          fontSize: '11px',
-          color: 'var(--text-dim)',
-          fontFamily: 'var(--font-mono)',
-          marginLeft: '2px',
-        }}
-      >
-        {pageCount} p.
-      </span>
-
-      <div style={{ flex: 1 }} />
-
-      {/* Exports pixel-par-pixel */}
-      <button
-        type="button"
-        disabled={busyFormat !== null}
-        onClick={() => handleExport('pdf')}
-        title="Exporter en PDF pixel-par-pixel (Chromium)"
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '4px',
-          height: '26px',
-          padding: '0 9px',
-          borderRadius: '6px',
-          border: '1px solid rgba(171, 241, 186, 0.45)',
-          background: 'rgba(171, 241, 186, 0.18)',
-          color: 'var(--accent-hover)',
-          fontSize: '11.5px',
-          fontWeight: 600,
-          cursor: busyFormat ? 'wait' : 'pointer',
-        }}
-      >
-        <FileText size={12} />
-        <span>{busyFormat === 'pdf' ? 'PDF…' : 'PDF'}</span>
-      </button>
-
-      <button
-        type="button"
-        disabled={busyFormat !== null}
-        onClick={() => handleExport('png')}
-        title="Exporter en images PNG pixel-par-pixel"
-        style={{
-          ...btnBase,
-          fontWeight: 500,
-          cursor: busyFormat ? 'wait' : 'pointer',
-        }}
-      >
-        <ImageIcon size={12} />
-        <span>{busyFormat === 'png' ? 'PNG…' : 'PNG'}</span>
-      </button>
-
-      <button
-        type="button"
-        disabled={busyFormat !== null}
-        onClick={() => handleExport('html')}
-        title="Exporter en HTML autonome avec polices embarquées"
-        style={{
-          ...btnBase,
-          fontWeight: 500,
-          cursor: busyFormat ? 'wait' : 'pointer',
-        }}
-      >
-        <Globe size={12} />
-        <span>{busyFormat === 'html' ? 'HTML…' : 'HTML'}</span>
-      </button>
-
-      {/* Retour mode flux */}
-      <button
-        type="button"
-        onClick={() => onChangeLayout({ ...layout, mode: 'scroll' })}
-        title="Revenir au mode flux continu"
-        style={{
-          ...btnBase,
-          background: 'transparent',
-          color: 'var(--text-secondary)',
-        }}
-      >
-        <ScrollText size={12} />
-        <span>Flux</span>
-      </button>
-
-      {/* Popover Marges */}
-      {openPopover === 'margins' && (
-        <div
-          style={{
-            position: 'absolute',
-            top: 'calc(100% + 6px)',
-            left: '12px',
-            width: '280px',
-            padding: '12px',
-            borderRadius: '10px',
-            background: 'var(--bg-elevated)',
-            border: '1px solid var(--border-strong)',
-            boxShadow: 'var(--shadow-menu)',
-            zIndex: 1200,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '10px',
-          }}
+      {/* ── Groupe droite : mode d'affichage + agrandir ─────────────────── */}
+      <div className="sr-page-group sr-page-group-view sr-editor-pill">
+        <button
+          type="button"
+          aria-pressed={layout.mode === 'page'}
+          onClick={() => onChangeLayout({ ...layout, mode: layout.mode === 'page' ? 'scroll' : 'page' })}
+          title={layout.mode === 'page' ? 'Afficher sans pages (flux continu)' : 'Afficher avec des pages (A4)'}
+          aria-label={layout.mode === 'page' ? 'Passer en affichage sans pages' : 'Passer en affichage avec pages'}
+          className="sr-page-mode-btn"
         >
-          <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-dim)' }}>
-            Marges de page (mm)
+          {layout.mode === 'page' ? (
+            <BookOpen size={15} strokeWidth={2.2} aria-hidden="true" />
+          ) : (
+            <ScrollText size={15} strokeWidth={2.2} aria-hidden="true" />
+          )}
+          <span className="sr-page-mode-label">
+            {layout.mode === 'page' ? 'Avec pages' : 'Sans pages'}
+          </span>
+        </button>
+        {onToggleSidebar && (
+          <>
+            <button
+              type="button"
+              aria-pressed={rightSidebarOpen}
+              onClick={() => onToggleSidebar('right')}
+              title="Marketplace — Codes & ressources à insérer"
+              aria-label="Marketplace — Codes et ressources à insérer"
+              className="sr-page-mode-btn sr-page-marketplace-btn"
+            >
+              <Boxes size={15} strokeWidth={2.2} aria-hidden="true" />
+              <span className="sr-page-mode-label">Marketplace</span>
+            </button>
+          </>
+        )}
+        {showExpand && onViewModeChange && (
+          <>
+            <button
+              type="button"
+              aria-pressed={viewMode === 'text'}
+              onClick={() => onViewModeChange(viewMode === 'text' ? 'split' : 'text')}
+              title={viewMode === 'text' ? 'Réduire le carnet (Mode partagé)' : 'Agrandir le carnet (Plein écran)'}
+              aria-label={viewMode === 'text' ? 'Réduire le carnet' : 'Agrandir le carnet'}
+              className="sr-page-expand-btn"
+            >
+              {viewMode === 'text' ? (
+                <Minimize2 size={15} strokeWidth={2.2} aria-hidden="true" />
+              ) : (
+                <Maximize2 size={15} strokeWidth={2.2} aria-hidden="true" />
+              )}
+            </button>
+          </>
+        )}
+      </div>
+
+      {/* ── Menu affichage ───────────────────────────────────────────────── */}
+      {openPopover === 'display' && (
+        <div className="sr-page-menu" role="menu" aria-label="Options d’affichage">
+          <div className="sr-page-menu-title">Affichage</div>
+          <button type="button" role="menuitemcheckbox" aria-checked={paper} className="sr-page-menu-item" onClick={togglePaper}>
+            {paper ? <Sun size={14} aria-hidden="true" /> : <Moon size={14} aria-hidden="true" />}
+            <span className="sr-page-menu-label">Papier blanc</span>
+            {paper && <Check size={14} className="sr-page-menu-check" aria-hidden="true" />}
+          </button>
+          <button type="button" role="menuitemcheckbox" aria-checked={separate} className="sr-page-menu-item" onClick={toggleSeparate}>
+            <SplitSquareVertical size={14} aria-hidden="true" />
+            <span className="sr-page-menu-label">Pages séparées</span>
+            {separate && <Check size={14} className="sr-page-menu-check" aria-hidden="true" />}
+          </button>
+        </div>
+      )}
+
+      {/* ── Popover compact : réglages de page ───────────────────────────── */}
+      {openPopover === 'pageSettings' && (
+        <div className="sr-page-popover sr-page-popover-left" role="dialog" aria-label="Réglages de page">
+          <div className="sr-page-popover-title">Réglages de page</div>
+
+          <label className="sr-page-field">
+            <span>Format</span>
+            <select
+              aria-label="Format de page"
+              value={layout.format}
+              onChange={(e) => onChangeLayout({ ...layout, format: e.target.value as PageFormatId })}
+              className="sr-page-select sr-page-select-wide"
+            >
+              {(Object.keys(PAGE_FORMAT_DIMENSIONS_MM) as PageFormatId[]).map((fmt) => (
+                <option key={fmt} value={fmt}>
+                  {PAGE_FORMAT_DIMENSIONS_MM[fmt].label}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <div className="sr-page-field">
+            <span>Orientation</span>
+            <div className="sr-page-segmented">
+              <button type="button" aria-pressed={portrait} onClick={() => onChangeLayout({ ...layout, orientation: 'portrait' })}>
+                <RectangleVertical size={13} aria-hidden="true" /> Portrait
+              </button>
+              <button type="button" aria-pressed={!portrait} onClick={() => onChangeLayout({ ...layout, orientation: 'landscape' })}>
+                <RectangleHorizontal size={13} aria-hidden="true" /> Paysage
+              </button>
+            </div>
           </div>
+
+          <div className="sr-page-popover-row">
+            <button type="button" className="sr-page-btn-labeled" onClick={() => setOpenPopover('margins')}>
+              <SlidersHorizontal size={14} aria-hidden="true" /> Marges
+            </button>
+            <button type="button" className="sr-page-btn-labeled" onClick={() => setOpenPopover('headerFooter')}>
+              <PanelTop size={14} aria-hidden="true" /> En-tête / Pied
+            </button>
+          </div>
+
+          <button type="button" role="menuitemcheckbox" aria-checked={paper} className="sr-page-menu-item" onClick={togglePaper}>
+            {paper ? <Sun size={14} aria-hidden="true" /> : <Moon size={14} aria-hidden="true" />}
+            <span className="sr-page-menu-label">Papier blanc</span>
+            {paper && <Check size={14} className="sr-page-menu-check" aria-hidden="true" />}
+          </button>
+          <button type="button" role="menuitemcheckbox" aria-checked={separate} className="sr-page-menu-item" onClick={toggleSeparate}>
+            <SplitSquareVertical size={14} aria-hidden="true" />
+            <span className="sr-page-menu-label">Pages séparées</span>
+            {separate && <Check size={14} className="sr-page-menu-check" aria-hidden="true" />}
+          </button>
+        </div>
+      )}
+
+      {/* ── Popover Marges ───────────────────────────────────────────────── */}
+      {openPopover === 'margins' && (
+        <div className="sr-page-popover sr-page-popover-left sr-page-popover-margins" role="dialog" aria-label="Marges de page">
+          <div className="sr-page-popover-title">Marges de page (mm)</div>
           <div style={{ display: 'flex', gap: '6px' }}>
             {[
               { label: 'Étroites (10)', mm: 10 },
@@ -424,16 +413,7 @@ export default function PageModeToolbar({
                 key={p.mm}
                 type="button"
                 onClick={() => setUniformMargin(p.mm)}
-                style={{
-                  flex: 1,
-                  padding: '4px 6px',
-                  fontSize: '11px',
-                  borderRadius: '6px',
-                  border: '1px solid var(--border-subtle)',
-                  background: 'var(--bg-surface)',
-                  color: 'var(--text-primary)',
-                  cursor: 'pointer',
-                }}
+                className="sr-page-chip"
               >
                 {p.label}
               </button>
@@ -457,15 +437,7 @@ export default function PageModeToolbar({
                         marginsMm: { ...layout.marginsMm, [side]: val },
                       });
                     }}
-                    style={{
-                      height: '28px',
-                      padding: '0 8px',
-                      borderRadius: '6px',
-                      border: '1px solid var(--border-subtle)',
-                      background: 'var(--bg-surface)',
-                      color: 'var(--text-primary)',
-                      fontSize: '12px',
-                    }}
+                    className="sr-page-input"
                   />
                 </label>
               );
@@ -475,66 +447,33 @@ export default function PageModeToolbar({
             <span>Écart visuel entre pages (px)</span>
             <input
               type="number"
-              min={8}
+              min={16}
               max={64}
-              value={layout.pageGapPx ?? 24}
+              value={resolvePageGapPx(layout)}
               onChange={(e) =>
                 onChangeLayout({
                   ...layout,
-                  pageGapPx: Math.max(8, Math.min(64, Number(e.target.value) || 24)),
+                  pageGapPx: Math.max(16, Math.min(64, Number(e.target.value) || 24)),
                 })
               }
-              style={{
-                height: '28px',
-                padding: '0 8px',
-                borderRadius: '6px',
-                border: '1px solid var(--border-subtle)',
-                background: 'var(--bg-surface)',
-                color: 'var(--text-primary)',
-                fontSize: '12px',
-              }}
+              className="sr-page-input"
             />
           </label>
         </div>
       )}
 
-      {/* Popover En-tête & Pied de page */}
+      {/* ── Popover En-tête & Pied de page ───────────────────────────────── */}
       {openPopover === 'headerFooter' && (
-        <div
-          style={{
-            position: 'absolute',
-            top: 'calc(100% + 6px)',
-            left: '12px',
-            width: '340px',
-            maxWidth: 'calc(100vw - 24px)',
-            padding: '12px',
-            borderRadius: '10px',
-            background: 'var(--bg-elevated)',
-            border: '1px solid var(--border-strong)',
-            boxShadow: 'var(--shadow-menu)',
-            zIndex: 1200,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '10px',
-          }}
-        >
+        <div className="sr-page-popover sr-page-popover-left sr-page-popover-hf" role="dialog" aria-label="En-tête et pied de page">
+          <div className="sr-page-popover-title">En-tête &amp; pied de page</div>
           <div style={{ display: 'flex', gap: '6px' }}>
             {(['header', 'footer'] as const).map((tab) => (
               <button
                 key={tab}
                 type="button"
                 onClick={() => setHfTab(tab)}
-                style={{
-                  flex: 1,
-                  height: '28px',
-                  borderRadius: '6px',
-                  border: '1px solid var(--border-subtle)',
-                  background: hfTab === tab ? 'var(--accent-transparent)' : 'var(--bg-surface)',
-                  color: hfTab === tab ? 'var(--accent-hover)' : 'var(--text-secondary)',
-                  fontSize: '11.5px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
+                className={`sr-page-chip${hfTab === tab ? ' is-active' : ''}`}
+                style={{ flex: 1 }}
               >
                 {tab === 'header' ? 'En-tête (haut)' : 'Pied de page (bas)'}
               </button>
@@ -564,15 +503,7 @@ export default function PageModeToolbar({
                         value={activeHfCfg[slot]}
                         placeholder="Texte ou {{title}}, {{page}}/{{pages}}, {{date}}"
                         onChange={(e) => updateHf({ [slot]: e.target.value })}
-                        style={{
-                          height: '28px',
-                          padding: '0 8px',
-                          borderRadius: '6px',
-                          border: '1px solid var(--border-subtle)',
-                          background: 'var(--bg-surface)',
-                          color: 'var(--text-primary)',
-                          fontSize: '12px',
-                        }}
+                        className="sr-page-input"
                       />
                     </label>
                   );
@@ -586,16 +517,7 @@ export default function PageModeToolbar({
                     key={t.token}
                     type="button"
                     onClick={() => updateHf({ center: activeHfCfg.center ? `${activeHfCfg.center} ${t.token}` : t.token })}
-                    style={{
-                      padding: '2px 6px',
-                      borderRadius: '4px',
-                      border: '1px solid var(--border-subtle)',
-                      background: 'var(--bg-surface)',
-                      color: 'var(--text-secondary)',
-                      fontSize: '10.5px',
-                      fontFamily: 'var(--font-mono)',
-                      cursor: 'pointer',
-                    }}
+                    className="sr-page-token"
                   >
                     {t.label}
                   </button>
@@ -612,15 +534,7 @@ export default function PageModeToolbar({
                     step={0.5}
                     value={activeHfCfg.fontSizePt ?? 8.5}
                     onChange={(e) => updateHf({ fontSizePt: Math.max(6, Math.min(18, Number(e.target.value) || 8.5)) })}
-                    style={{
-                      height: '26px',
-                      padding: '0 6px',
-                      borderRadius: '6px',
-                      border: '1px solid var(--border-subtle)',
-                      background: 'var(--bg-surface)',
-                      color: 'var(--text-primary)',
-                      fontSize: '11.5px',
-                    }}
+                    className="sr-page-input"
                   />
                 </label>
 

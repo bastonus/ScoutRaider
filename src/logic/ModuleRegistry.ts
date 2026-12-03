@@ -104,7 +104,7 @@ export class ModuleRegistry {
         if (info) {
             return {
                 label: info.label,
-                color: info.accentColor || '#2563EB',
+                color: info.accentColor || '#ABF1BA',
                 defaultAnnexes: info.defaultAnnexeId ? [info.defaultAnnexeId] : [],
                 description: info.shortDesc,
             };

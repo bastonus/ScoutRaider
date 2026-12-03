@@ -174,7 +174,7 @@ export class ExportService {
                         const stages = (state.stages || []).map(s => ({ label: s.label, coords: s.coords }));
                         const prof = await ElevationService.computeProfile(allCoords, 'lonlat', stages);
                         if (prof) {
-                            elevationSvg = ElevationService.generateSvg(prof, { width: 720, height: 160, accentColor: '#0e7490', isDarkTheme: false });
+                            elevationSvg = ElevationService.generateSvg(prof, { width: 720, height: 160, accentColor: '#2F7D4F', isDarkTheme: false });
                             elevationStats = {
                                 ascend_m: prof.ascend_m,
                                 descend_m: prof.descend_m,

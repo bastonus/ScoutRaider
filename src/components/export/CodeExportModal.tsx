@@ -921,7 +921,7 @@ export function CodeExportModal({ target, onClose }: CodeExportModalProps) {
                       border: '1px solid var(--border-subtle)',
                       borderRadius: '6px',
                       background: isActive ? 'var(--accent-primary)' : 'var(--bg-surface)',
-                      color: isActive ? '#FFFFFF' : 'var(--text-secondary)',
+                      color: isActive ? 'var(--accent-primary-text)' : 'var(--text-secondary)',
                       cursor: 'pointer',
                     }}
                   >

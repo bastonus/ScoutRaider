@@ -32,10 +32,11 @@ import {
 } from '../../logic/carnetTypes';
 import {
     MM_TO_PX,
+    clearPageModeDomMutations,
     computeLivePagePagination,
     getPageDimensions,
-    exportCarnetPixelPerfect,
     resolveHeaderFooterTokens,
+    resolvePageGapPx,
     type LiveSplitHighlightBox,
 } from '../../logic/PageExportEngine';
 import PageModeToolbar from './PageModeToolbar';
@@ -48,11 +49,10 @@ import {
     AlertTriangle,
     LayoutGrid, KeyRound, Shield,
     CheckSquare, X, ChevronDown, Globe, Code2,
-    Maximize2, Minimize2,
+    ZoomIn, ZoomOut,
     Lightbulb, ArrowRight,
-    Smile, Image as ImageIcon, Mountain, Lock, FileText, MoreHorizontal, Sparkles, BookOpen,
+    Smile, Image as ImageIcon, Mountain, Lock, FileText, MoreHorizontal, Sparkles,
 } from 'lucide-react';
-
 function createBlankCarnetDocument(title = ''): CarnetDocument {
     return {
         title,
@@ -336,14 +336,60 @@ function TextualStatusBar({
     isSolution,
     onToggleSolution,
     errorItems,
-    hasErrors
+    hasErrors,
+    isPageMode,
+    effectiveZoom,
+    pageCount,
+    currentPage,
+    onZoomIn,
+    onZoomOut,
+    onZoomReset,
+    onGoToPage,
+    canZoomIn = true,
+    canZoomOut = true,
 }: {
     isSolution: boolean;
     onToggleSolution: () => void;
     errorItems: Array<{ stepId: string; stepLabel: string; message: string; severity: 'error' | 'warning' }>;
     hasErrors: boolean;
+    isPageMode: boolean;
+    effectiveZoom: number;
+    pageCount: number;
+    currentPage: number;
+    onZoomIn: () => void;
+    onZoomOut: () => void;
+    onZoomReset: () => void;
+    onGoToPage: (page: number) => void;
+    canZoomIn?: boolean;
+    canZoomOut?: boolean;
 }) {
     const errorCount = errorItems.length;
+    const [pageDraft, setPageDraft] = useState(String(currentPage));
+
+    useEffect(() => {
+        setPageDraft(String(currentPage));
+    }, [currentPage]);
+
+    const commitPage = () => {
+        const parsed = Number.parseInt(pageDraft, 10);
+        if (Number.isFinite(parsed)) onGoToPage(parsed);
+        else setPageDraft(String(currentPage));
+    };
+
+    const iconBtn: React.CSSProperties = {
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        width: '22px',
+        height: '22px',
+        padding: 0,
+        border: 'none',
+        borderRadius: '5px',
+        background: 'transparent',
+        color: 'var(--text-dim)',
+        cursor: 'pointer',
+        transition: 'background 100ms ease, color 100ms ease',
+    };
 
     return (
         <div
@@ -354,6 +400,7 @@ function TextualStatusBar({
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
+                gap: '8px',
                 padding: '0 14px',
                 borderTop: '1px solid var(--border-subtle)',
                 background: 'var(--bg-base)',
@@ -365,7 +412,7 @@ function TextualStatusBar({
             }}
         >
             {/* Gauche : erreurs / anomalies détectées dans le carnet */}
-            <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+            <div style={{ position: 'relative', display: 'flex', alignItems: 'center', minWidth: 0 }}>
                 {errorCount > 0 && (
                     <>
                         <button
@@ -384,6 +431,7 @@ function TextualStatusBar({
                                 fontSize: '11.5px',
                                 fontWeight: 600,
                                 cursor: 'pointer',
+                                whiteSpace: 'nowrap',
                             }}
                         >
                             <AlertTriangle size={12} />
@@ -393,6 +441,105 @@ function TextualStatusBar({
                     </>
                 )}
             </div>
+
+            {/* Centre : zoom + pagination (mode page uniquement) */}
+            {isPageMode && (
+                <div
+                    role="group"
+                    aria-label="Zoom et pagination"
+                    style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '2px',
+                        flexShrink: 0,
+                        marginLeft: 'auto',
+                    }}
+                >
+                    <button
+                        type="button"
+                        style={{ ...iconBtn, opacity: canZoomOut ? 1 : 0.4, cursor: canZoomOut ? 'pointer' : 'default' }}
+                        title="Zoom arrière"
+                        aria-label="Zoom arrière"
+                        disabled={!canZoomOut}
+                        onClick={onZoomOut}
+                        onMouseEnter={(e) => { if (canZoomOut) { e.currentTarget.style.background = 'var(--bg-hover)'; e.currentTarget.style.color = 'var(--text-primary)'; } }}
+                        onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--text-dim)'; }}
+                    >
+                        <ZoomOut size={13} />
+                    </button>
+                    <button
+                        type="button"
+                        title="Réinitialiser le zoom (ajusté à la largeur)"
+                        onClick={onZoomReset}
+                        style={{
+                            minWidth: '44px',
+                            height: '22px',
+                            padding: '0 4px',
+                            border: 'none',
+                            borderRadius: '5px',
+                            background: 'transparent',
+                            color: 'var(--text-secondary)',
+                            fontFamily: 'inherit',
+                            fontSize: '11.5px',
+                            fontWeight: 600,
+                            fontVariantNumeric: 'tabular-nums',
+                            cursor: 'pointer',
+                        }}
+                        onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-hover)'; }}
+                        onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
+                    >
+                        {Math.round(effectiveZoom * 100)}%
+                    </button>
+                    <button
+                        type="button"
+                        style={{ ...iconBtn, opacity: canZoomIn ? 1 : 0.4, cursor: canZoomIn ? 'pointer' : 'default' }}
+                        title={canZoomIn ? 'Zoom avant' : 'Zoom maximum : la page est ajustée à la largeur'}
+                        aria-label="Zoom avant"
+                        disabled={!canZoomIn}
+                        onClick={onZoomIn}
+                        onMouseEnter={(e) => { if (canZoomIn) { e.currentTarget.style.background = 'var(--bg-hover)'; e.currentTarget.style.color = 'var(--text-primary)'; } }}
+                        onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--text-dim)'; }}
+                    >
+                        <ZoomIn size={13} />
+                    </button>
+
+                    <span aria-hidden="true" style={{ width: '1px', height: '14px', background: 'var(--border-subtle)', margin: '0 6px' }} />
+
+                    <input
+                        type="text"
+                        inputMode="numeric"
+                        aria-label="Page courante"
+                        value={pageDraft}
+                        onChange={(e) => setPageDraft(e.target.value.replace(/[^0-9]/g, ''))}
+                        onBlur={commitPage}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); }
+                            else if (e.key === 'Escape') { setPageDraft(String(currentPage)); e.currentTarget.blur(); }
+                        }}
+                        style={{
+                            width: '30px',
+                            height: '22px',
+                            padding: '0 4px',
+                            boxSizing: 'border-box',
+                            border: '1px solid transparent',
+                            borderRadius: '5px',
+                            background: 'transparent',
+                            color: 'var(--text-primary)',
+                            fontFamily: 'inherit',
+                            fontSize: '11.5px',
+                            fontWeight: 600,
+                            fontVariantNumeric: 'tabular-nums',
+                            textAlign: 'center',
+                            outline: 'none',
+                        }}
+                        onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--accent-default)'; e.currentTarget.style.background = 'var(--bg-surface)'; }}
+                        onBlurCapture={(e) => { e.currentTarget.style.borderColor = 'transparent'; e.currentTarget.style.background = 'transparent'; }}
+                    />
+                    <span style={{ fontSize: '11.5px', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+                        / {Math.max(pageCount, 1)}
+                    </span>
+                </div>
+            )}
 
             {/* Droite : toggle Solutions discret */}
             <button
@@ -414,13 +561,15 @@ function TextualStatusBar({
                     fontWeight: isSolution ? 600 : 400,
                     cursor: 'pointer',
                     transition: 'background 100ms ease, color 100ms ease',
+                    flexShrink: 0,
+                    marginLeft: isPageMode ? '8px' : 'auto',
                 }}
                 onMouseEnter={e => { if (!isSolution) e.currentTarget.style.background = 'var(--bg-hover)'; }}
                 onMouseLeave={e => { if (!isSolution) e.currentTarget.style.background = 'transparent'; }}
             >
                 <Lightbulb size={12} />
-                <span>Solutions</span>
-                <span style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', opacity: 0.65 }}>Alt+S</span>
+                <span className="sr-status-solutions-label">Solutions</span>
+                <span className="sr-status-solutions-label" style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', opacity: 0.65 }}>Alt+S</span>
             </button>
         </div>
     );
@@ -534,6 +683,23 @@ function CarnetDocumentTitle({ onEnterToBody }: { onEnterToBody?: () => void }) 
     useEffect(() => {
         adjustHeight();
     }, [title]);
+
+    // Recalcule la hauteur quand la largeur change (zoom, format, mode page).
+    useEffect(() => {
+        const el = textareaRef.current;
+        const parent = el?.parentElement;
+        if (!el || !parent) return;
+        const ro = typeof ResizeObserver !== 'undefined'
+            ? new ResizeObserver(() => adjustHeight())
+            : null;
+        ro?.observe(parent);
+        window.addEventListener('resize', adjustHeight);
+        document.fonts?.ready.then(() => adjustHeight()).catch(() => undefined);
+        return () => {
+            ro?.disconnect();
+            window.removeEventListener('resize', adjustHeight);
+        };
+    }, []);
 
     const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
         const val = e.target.value.replace(/[\r\n]+/g, ' ');
@@ -731,7 +897,7 @@ interface DocHistoryState {
     future: CarnetDocument[];
 }
 
-export default function TextualView({ viewMode = 'split', onViewModeChange }: TextualViewProps) {
+export default function TextualView({ viewMode = 'split', onViewModeChange, onToggleSidebar, rightSidebarOpen }: TextualViewProps) {
     const { state, dispatch } = useApp();
     const steps = state.carnet_steps || [];
     const computedSteps = useMemo(() => steps.filter(s => !s.isManual), [steps]);
@@ -1258,6 +1424,7 @@ export default function TextualView({ viewMode = 'split', onViewModeChange }: Te
 
     const [autoZoom, setAutoZoom] = useState(1);
     const [pageCount, setPageCount] = useState(1);
+    const [paginationNudge, setPaginationNudge] = useState(0);
     const [splitHighlightBoxes, setSplitHighlightBoxes] = useState<LiveSplitHighlightBox[]>([]);
 
     const handleChangePageLayout = useCallback(
@@ -1276,16 +1443,83 @@ export default function TextualView({ viewMode = 'split', onViewModeChange }: Te
         return () => window.removeEventListener('scoutraider:update-page-layout', onUpdateLayout);
     }, [doc, commitDocUpdate]);
 
-    const effectiveZoom = pageLayout.zoom ?? autoZoom;
+    // Pont avec la barre principale : mode « Avec pages / Sans pages ».
+    useEffect(() => {
+        const onSetMode = (e: Event) => {
+            const mode = (e as CustomEvent<{ mode?: string }>).detail?.mode;
+            if (mode !== 'page' && mode !== 'scroll') return;
+            if (pageLayout.mode === mode) return;
+            handleChangePageLayout({ ...pageLayout, mode });
+        };
+        window.addEventListener('scoutraider:set-page-mode', onSetMode);
+        return () => window.removeEventListener('scoutraider:set-page-mode', onSetMode);
+    }, [pageLayout, handleChangePageLayout]);
+
+    const effectiveZoom = pageLayout.zoom != null
+        ? Math.min(pageLayout.zoom, autoZoom)
+        : autoZoom;
+
+    // L'écart de page est calculé dans les coordonnées non zoomées du document.
+    // On le compense pour garder un espace visuel constant même à faible zoom.
+    const paginationLayout = useMemo(
+        () => ({ ...pageLayout, pageGapPx: resolvePageGapPx(pageLayout, effectiveZoom) }),
+        [pageLayout, effectiveZoom],
+    );
+
+    // ── Pagination : page courante, navigation et zoom ──────────────────────
+    const [currentPage, setCurrentPage] = useState(1);
+
+    const pageStepPx = pageDims.heightPx + resolvePageGapPx(pageLayout, effectiveZoom);
+
+    const handleScrollPage = useCallback(() => {
+        if (!isPageMode) return;
+        const el = scrollContainerRef.current;
+        if (!el) return;
+        const raw = (el.scrollTop - 24) / Math.max(1, pageStepPx * effectiveZoom);
+        const next = Math.max(1, Math.min(pageCount, Math.floor(raw + 0.5) + 1));
+        setCurrentPage((prev) => (prev === next ? prev : next));
+    }, [isPageMode, pageStepPx, effectiveZoom, pageCount]);
+
+    useEffect(() => {
+        const el = scrollContainerRef.current;
+        if (!el || !isPageMode) return;
+        el.addEventListener('scroll', handleScrollPage, { passive: true });
+        return () => el.removeEventListener('scroll', handleScrollPage);
+    }, [isPageMode, handleScrollPage]);
+
+    useEffect(() => {
+        if (currentPage > pageCount) setCurrentPage(pageCount);
+    }, [pageCount, currentPage]);
+
+    const goToPage = useCallback((page: number) => {
+        const el = scrollContainerRef.current;
+        if (!el) return;
+        const target = Math.max(1, Math.min(pageCount, Math.trunc(page) || 1));
+        const top = 24 + (target - 1) * pageStepPx * effectiveZoom;
+        el.scrollTo({ top, behavior: 'smooth' });
+        setCurrentPage(target);
+    }, [pageCount, pageStepPx, effectiveZoom]);
+
+    const changeZoom = useCallback((delta: number) => {
+        const base = pageLayout.zoom ?? effectiveZoom;
+        const next = Math.max(0.1, Math.min(autoZoom, Number((base + delta).toFixed(2))));
+        handleChangePageLayout({ ...pageLayout, zoom: next });
+    }, [pageLayout, effectiveZoom, autoZoom, handleChangePageLayout]);
+
+    const resetZoom = useCallback(() => {
+        handleChangePageLayout({ ...pageLayout, zoom: undefined });
+    }, [pageLayout, handleChangePageLayout]);
 
     useEffect(() => {
         if (!isPageMode) return;
         const container = scrollContainerRef.current;
         if (!container) return;
         const recomputeZoom = () => {
-            const avail = Math.max(240, container.clientWidth - 48);
+            // Ajuste toujours la page à la largeur réellement disponible :
+            // le zoom manuel ne peut jamais dépasser ce qui tient à l'écran.
+            const avail = Math.max(120, container.clientWidth - (isMobile ? 24 : 48));
             const fit = Math.min(1, avail / pageDims.widthPx);
-            setAutoZoom(Number(fit.toFixed(3)));
+            setAutoZoom(Math.max(0.1, Number(fit.toFixed(3))));
         };
         recomputeZoom();
         const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(recomputeZoom) : null;
@@ -1295,7 +1529,7 @@ export default function TextualView({ viewMode = 'split', onViewModeChange }: Te
             ro?.disconnect();
             window.removeEventListener('resize', recomputeZoom);
         };
-    }, [isPageMode, pageDims.widthPx]);
+    }, [isPageMode, pageDims.widthPx, isMobile]);
 
     useEffect(() => {
         const root = pageContentRef.current;
@@ -1311,25 +1545,45 @@ export default function TextualView({ viewMode = 'split', onViewModeChange }: Te
     }, [pageLayout]);
 
     useEffect(() => {
+        if (!isPageMode) return;
+        // Relance la pagination après le montage : le premier rendu peut arriver
+        // avant que la feuille et son contenu soient mesurables.
+        const t = window.setTimeout(() => setPaginationNudge((n) => n + 1), 300);
+        return () => window.clearTimeout(t);
+    }, [isPageMode]);
+
+    useEffect(() => {
         const root = pageContentRef.current;
         if (!root) return;
         if (!isPageMode) {
-            root.querySelectorAll<HTMLElement>('[data-sr-page-pushed]').forEach((el) => {
-                el.removeAttribute('data-sr-page-pushed');
-                el.style.removeProperty('--sr-page-push');
-            });
+            // Le mode « sans pages » doit retrouver exactement le flux normal :
+            // aucune fragmentation, aucun décalage de pagination, aucun wrapper
+            // de lignes/lignes de code ajouté pour le mode page.
+            clearPageModeDomMutations(root);
             setSplitHighlightBoxes([]);
             return;
         }
         let raf = 0;
+        let idleHandle: number | undefined;
+        let debounceHandle: number | undefined;
         let running = false;
-        const updatePagination = () => {
-            if (running) return;
+        let pending = false;
+        let alive = true;
+
+        const compute = () => {
+            if (!alive) return;
             cancelAnimationFrame(raf);
             raf = requestAnimationFrame(() => {
+                if (!alive) return;
+                if (running) {
+                    // Une mutation est arrivée pendant un calcul : relancer un
+                    // passage dès qu'il se termine pour ne rien perdre.
+                    pending = true;
+                    return;
+                }
                 running = true;
                 try {
-                    const res = computeLivePagePagination(root, pageLayout);
+                    const res = computeLivePagePagination(root, paginationLayout);
                     setPageCount(res.pageCount);
                     setSplitHighlightBoxes((prev) =>
                         JSON.stringify(prev) === JSON.stringify(res.splitHighlightBoxes)
@@ -1338,11 +1592,37 @@ export default function TextualView({ viewMode = 'split', onViewModeChange }: Te
                     );
                 } finally {
                     running = false;
+                    if (pending) {
+                        pending = false;
+                        schedule(0);
+                    }
                 }
             });
         };
-        updatePagination();
-        const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updatePagination) : null;
+
+        // Mise en page différée : on laisse passer la frappe avant de mesurer
+        // tout le document, puis on profite d'un créneau d'inactivité.
+        const schedule = (delay = 110) => {
+            if (!alive) return;
+            window.clearTimeout(debounceHandle);
+            debounceHandle = window.setTimeout(() => {
+                if (!alive) return;
+                const ric = (window as any).requestIdleCallback;
+                if (typeof ric === 'function') {
+                    if (idleHandle !== undefined) (window as any).cancelIdleCallback?.(idleHandle);
+                    idleHandle = ric(() => compute(), { timeout: 700 });
+                } else {
+                    compute();
+                }
+            }, delay);
+        };
+
+        // Premier passage rapide pour afficher le bon nombre de pages.
+        compute();
+        const onEditingChanged = () => schedule(0);
+        window.addEventListener('scoutraider:carnet-editing-changed', onEditingChanged);
+
+        const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => schedule(70)) : null;
         ro?.observe(root);
         root.querySelectorAll<HTMLElement>('[data-sr-page-item="true"], [data-block-id], .sr-computed-line-group').forEach((el) => {
             ro?.observe(el);
@@ -1353,35 +1633,34 @@ export default function TextualView({ viewMode = 'split', onViewModeChange }: Te
                     ro.observe(el);
                 });
             }
-            updatePagination();
+            // On n'écoute que les changements de contenu : les attributs de
+            // survol/sélection ne doivent jamais relancer la pagination.
+            schedule(140);
         }) : null;
         mo?.observe(root, {
             childList: true,
             subtree: true,
             characterData: true,
+            // La sélection peut changer le cadre des blocs découpés entre
+            // plusieurs pages. Le survol, lui, ne doit jamais relancer la
+            // pagination (c'était le principal coût sur les longs pavés).
             attributes: true,
-            attributeFilter: ['class', 'data-sr-selected'],
+            attributeFilter: ['data-sr-selected'],
         });
-        const t1 = window.setTimeout(updatePagination, 180);
-        const t2 = window.setTimeout(updatePagination, 500);
+        const t1 = window.setTimeout(() => schedule(0), 180);
+        const t2 = window.setTimeout(() => schedule(0), 500);
         return () => {
+            alive = false;
+            window.removeEventListener('scoutraider:carnet-editing-changed', onEditingChanged);
             cancelAnimationFrame(raf);
+            if (idleHandle !== undefined) (window as any).cancelIdleCallback?.(idleHandle);
+            window.clearTimeout(debounceHandle);
             window.clearTimeout(t1);
             window.clearTimeout(t2);
             ro?.disconnect();
             mo?.disconnect();
         };
-    }, [isPageMode, pageLayout, doc.blocks, computedSteps.length, isSolution]);
-
-    const handlePixelExport = useCallback(
-        async (format: 'pdf' | 'png' | 'html') => {
-            const root = pageContentRef.current;
-            if (!root) return;
-            const title = state.document_title || doc.title || 'Carnet';
-            await exportCarnetPixelPerfect(root, format, pageLayout, title);
-        },
-        [pageLayout, state.document_title, doc.title],
-    );
+    }, [isPageMode, paginationLayout, doc.blocks, computedSteps.length, isSolution, paginationNudge]);
 
     const hasFilledEditorBlock = useMemo(() => {
         return doc.blocks.some((b) => {
@@ -1418,7 +1697,9 @@ export default function TextualView({ viewMode = 'split', onViewModeChange }: Te
 
     const triggerQuickCode = useCallback((cipher: ImplementedModuleId) => {
         setInstalledModuleIds((prev) => (prev.includes(cipher) ? prev : [...prev, cipher]));
-        insertActionIntoDoc({ kind: 'cipher', moduleId: cipher });
+        // Les raccourcis du début doivent créer un bloc vide, comme la commande
+        // « /morse » : pas de texte d'exemple prérempli.
+        insertActionIntoDoc({ kind: 'cipher', moduleId: cipher, clearText: '' });
     }, [insertActionIntoDoc]);
 
     const triggerQuickText = useCallback(() => {
@@ -1448,6 +1729,7 @@ export default function TextualView({ viewMode = 'split', onViewModeChange }: Te
                 if (selectedKeys.size > 0) setSelectedKeys(new Set());
                 window.dispatchEvent(new CustomEvent('scoutraider:clear-block-selection'));
             }}
+            className="sr-textual-pane"
             style={{
                 display: 'flex',
                 flexDirection: 'column',
@@ -1458,24 +1740,25 @@ export default function TextualView({ viewMode = 'split', onViewModeChange }: Te
                 outline: 'none',
             }}
         >
-            {isPageMode && (
-                <PageModeToolbar
-                    layout={pageLayout}
-                    effectiveZoom={effectiveZoom}
-                    pageCount={pageCount}
-                    onChangeLayout={handleChangePageLayout}
-                    onExport={handlePixelExport}
-                />
-            )}
+            <PageModeToolbar
+                layout={pageLayout}
+                onChangeLayout={handleChangePageLayout}
+                viewMode={viewMode}
+                onViewModeChange={onViewModeChange}
+                showExpand={!!onViewModeChange && !isMobile}
+                onToggleSidebar={onToggleSidebar}
+                rightSidebarOpen={rightSidebarOpen}
+            />
 
             {/* ── Corps défilable ── */}
             <div
                 ref={scrollContainerRef}
+                data-sr-scroll-container="true"
                 style={{
                     flex: 1,
                     overflowY: 'auto',
-                    overflowX: isPageMode ? 'auto' : 'hidden',
-                    paddingTop: isPageMode ? '24px' : '72px',
+                    overflowX: 'hidden',
+                    paddingTop: '24px',
                     paddingBottom: '48px',
                     display: 'flex',
                     flexDirection: 'column',
@@ -1485,7 +1768,7 @@ export default function TextualView({ viewMode = 'split', onViewModeChange }: Te
             >
                 {(() => {
                     const separate = pageLayout.separatePages !== false;
-                    const gapPx = isPageMode && separate ? (pageLayout.pageGapPx ?? 24) : 0;
+                    const gapPx = isPageMode ? resolvePageGapPx(pageLayout, effectiveZoom) : 0;
                     const totalStackHeightPx = isPageMode
                         ? pageCount * pageDims.heightPx + Math.max(0, pageCount - 1) * gapPx
                         : undefined;
@@ -1559,7 +1842,7 @@ export default function TextualView({ viewMode = 'split', onViewModeChange }: Te
                                                 zIndex: 0,
                                                 borderBottom:
                                                     !separate && pIdx < pageCount - 1
-                                                        ? '1px dashed rgba(59, 130, 246, 0.45)'
+                                                        ? '1px dashed rgba(171, 241, 186, 0.45)'
                                                         : undefined,
                                             }}
                                         >
@@ -1669,6 +1952,7 @@ export default function TextualView({ viewMode = 'split', onViewModeChange }: Te
                                         <div
                                             key={box.key}
                                             data-no-export="true"
+                                            className="sr-split-highlight"
                                             style={{
                                                 position: 'absolute',
                                                 left: `${box.left}px`,
@@ -1677,7 +1961,6 @@ export default function TextualView({ viewMode = 'split', onViewModeChange }: Te
                                                 height: `${box.height}px`,
                                                 borderRadius: '6px',
                                                 boxShadow: '0 0 0 1.5px var(--accent-default)',
-                                                background: 'rgba(171, 241, 186, 0.08)',
                                                 pointerEvents: 'none',
                                                 zIndex: 2,
                                             }}
@@ -1744,7 +2027,7 @@ export default function TextualView({ viewMode = 'split', onViewModeChange }: Te
                                             splitMode={viewMode === 'split' && !isMobile && !isPageMode}
                                         />
                                         {pickingCodeFor?.stepId === step.id && (
-                                            <div style={colStyle}>
+                                            <div style={colStyle} data-no-export="true">
                                                 <CodeBlockPicker
                                                     afterStepId={step.id}
                                                     anchorSegmentIdx={pickingCodeFor.anchorSegmentIdx}
@@ -1771,7 +2054,7 @@ export default function TextualView({ viewMode = 'split', onViewModeChange }: Te
 
                     {/* ── Bouton de compilation si le tracé existe mais que les tronçons doivent être assemblés ── */}
                     {state.polygonal_steps.length > 0 && computedSteps.length === 0 && (
-                        <div style={{ textAlign: 'center', margin: '12px 0 20px' }}>
+                        <div data-no-export="true" style={{ textAlign: 'center', margin: '12px 0 20px' }}>
                             <button
                                 type="button"
                                 onClick={() => dispatch({ type: 'REBUILD_CARNET' })}
@@ -1807,6 +2090,7 @@ export default function TextualView({ viewMode = 'split', onViewModeChange }: Te
                     {/* ── Actions rapides déjà implémentées (quand aucun bloc rempli) ── */}
                     {showQuickActions && (
                         <div
+                            data-no-export="true"
                             style={{
                                 ...colStyle,
                                 marginTop: 'auto',
@@ -1836,7 +2120,7 @@ export default function TextualView({ viewMode = 'split', onViewModeChange }: Te
                                             display: 'inline-flex', alignItems: 'center', gap: '7px',
                                             height: '32px', padding: '0 13px', borderRadius: '9999px',
                                             background: 'rgba(171, 241, 186, 0.16)',
-                                            border: '1px solid rgba(59, 130, 246, 0.32)',
+                                            border: '1px solid rgba(171, 241, 186, 0.32)',
                                             color: 'var(--accent-hover)', fontSize: '13px', fontWeight: 500,
                                             cursor: 'pointer', transition: 'background 100ms ease',
                                         }}
@@ -1948,100 +2232,6 @@ export default function TextualView({ viewMode = 'split', onViewModeChange }: Te
                 </div>
             )}
 
-            {/* Boutons discrets haut droite : Mode Page / Agrandir-Réduire */}
-            <div
-                data-no-export="true"
-                style={{
-                    position: 'absolute',
-                    top: isPageMode ? '46px' : '12px',
-                    right: '14px',
-                    zIndex: 1100,
-                    pointerEvents: 'all',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                }}
-            >
-                <button
-                    type="button"
-                    onClick={() =>
-                        handleChangePageLayout({
-                            ...pageLayout,
-                            mode: isPageMode ? 'scroll' : 'page',
-                        })
-                    }
-                    title={isPageMode ? 'Revenir en mode flux continu' : 'Afficher en mode Page (A4 / export pixel-par-pixel)'}
-                    style={{
-                        height: '30px',
-                        padding: '0 9px',
-                        borderRadius: '7px',
-                        border: isPageMode ? '1px solid rgba(59, 130, 246, 0.35)' : 'none',
-                        background: isPageMode ? 'var(--accent-transparent)' : 'transparent',
-                        color: isPageMode ? 'var(--accent-hover)' : 'var(--text-dim)',
-                        cursor: 'pointer',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '5px',
-                        fontSize: '11.5px',
-                        fontWeight: 500,
-                        transition: 'background 120ms ease, color 120ms ease',
-                    }}
-                    onMouseEnter={e => {
-                        if (!isPageMode) {
-                            e.currentTarget.style.background = 'var(--bg-hover)';
-                            e.currentTarget.style.color = 'var(--text-primary)';
-                        }
-                    }}
-                    onMouseLeave={e => {
-                        if (!isPageMode) {
-                            e.currentTarget.style.background = 'transparent';
-                            e.currentTarget.style.color = 'var(--text-dim)';
-                        }
-                    }}
-                >
-                    <BookOpen size={14} strokeWidth={2} />
-                    <span>{isPageMode ? 'Flux' : 'Page'}</span>
-                </button>
-                {onViewModeChange && !isMobile && (
-                    <button
-                        type="button"
-                        onClick={() => onViewModeChange(viewMode === 'text' ? 'split' : 'text')}
-                        title={viewMode === 'text' ? 'Réduire le carnet (Mode partagé)' : 'Agrandir le carnet (Plein écran)'}
-                        style={{
-                            width: '30px',
-                            height: '30px',
-                            borderRadius: '7px',
-                            border: 'none',
-                            background: viewMode === 'text' ? 'var(--accent-transparent)' : 'transparent',
-                            color: viewMode === 'text' ? 'var(--accent-hover)' : 'var(--text-dim)',
-                            cursor: 'pointer',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            transition: 'background 120ms ease, color 120ms ease'
-                        }}
-                        onMouseEnter={e => {
-                            if (viewMode !== 'text') {
-                                e.currentTarget.style.background = 'var(--bg-hover)';
-                                e.currentTarget.style.color = 'var(--text-primary)';
-                            }
-                        }}
-                        onMouseLeave={e => {
-                            if (viewMode !== 'text') {
-                                e.currentTarget.style.background = 'transparent';
-                                e.currentTarget.style.color = 'var(--text-dim)';
-                            }
-                        }}
-                    >
-                        {viewMode === 'text' ? (
-                            <Minimize2 size={15} strokeWidth={2} />
-                        ) : (
-                            <Maximize2 size={15} strokeWidth={2} />
-                        )}
-                    </button>
-                )}
-            </div>
-
             {/* Toast Annuler lors du masquage d'un bloc généré */}
             {hiddenToastStepId && (
                 <div style={{
@@ -2089,6 +2279,16 @@ export default function TextualView({ viewMode = 'split', onViewModeChange }: Te
                 onToggleSolution={() => dispatch({ type: 'SET_CARNET_VIEW', view: isSolution ? 'participant' : 'solution' })}
                 errorItems={errorItems}
                 hasErrors={hasErrors}
+                isPageMode={isPageMode}
+                effectiveZoom={effectiveZoom}
+                pageCount={pageCount}
+                currentPage={currentPage}
+                onZoomIn={() => changeZoom(0.1)}
+                onZoomOut={() => changeZoom(-0.1)}
+                onZoomReset={resetZoom}
+                onGoToPage={goToPage}
+                canZoomIn={effectiveZoom < autoZoom - 0.005}
+                canZoomOut={effectiveZoom > 0.1 + 0.005}
             />
 
             {/* Palette Slash pour le bouton "..." des Quick Actions */}

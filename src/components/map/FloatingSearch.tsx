@@ -458,7 +458,7 @@ export default function FloatingSearch({
     const itineraries = state.itineraries || [];
     const activeItin = itineraries.find((it) => it.id === state.active_itinerary_id) || itineraries[itineraries.length - 1] || null;
     const noTraces = !activeItin;
-    const showItinColorDot = Boolean(activeItin && activeItin.color.toLowerCase() !== '#2d8ceb');
+    const showItinColorDot = Boolean(activeItin && !['#2d8ceb', '#abf1ba'].includes(activeItin.color.toLowerCase()));
 
     // Top search bar row (always stays at the top; Étapes toggle button switches icon between Route and ChevronUp)
     const effectiveExpanded = isMobile ? mobileSnap !== 'collapsed' : isRouteExpanded;

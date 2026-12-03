@@ -51,7 +51,7 @@ export const MORSE_SETTINGS: ModuleSettingField[] = [
     key: 'morseMode',
     label: 'Rendu Morse',
     type: 'select',
-    defaultValue: 'unicode',
+    defaultValue: 'custom',
     options: [
       { value: 'unicode', label: 'Unicode (· −)' },
       { value: 'ascii', label: 'ASCII (. -)' },
@@ -215,7 +215,7 @@ function normalizeMorseTokenToAscii(
 
 export function encodeMorse(
   text: string,
-  modeOrOptions: MorseMode | MorseEncodeOptions = 'unicode',
+  modeOrOptions: MorseMode | MorseEncodeOptions = 'custom',
   separatorModeArg: MorseSeparatorMode = 'slash_double',
 ): {
   encoded_text: string;
@@ -229,8 +229,8 @@ export function encodeMorse(
       ? { mode: modeOrOptions, separatorMode: separatorModeArg }
       : modeOrOptions;
 
-  const rawMode = opts.mode ?? 'unicode';
-  const resolvedMode = rawMode === 'symbols' ? 'unicode' : rawMode;
+  const rawMode = opts.mode ?? 'custom';
+  const resolvedMode = rawMode === 'symbols' ? 'custom' : rawMode;
 
   const defaultDot = resolvedMode === 'ascii' ? '.' : '·';
   const defaultDash = resolvedMode === 'ascii' ? '-' : '−';
@@ -593,7 +593,7 @@ export default {
   capability: 'alphanumeric',
   settings: MORSE_SETTINGS,
   transform: (text: string, options?: MorseEncodeOptions & { forFont?: boolean }) => {
-    const mode: MorseMode = options?.forFont ? 'font' : options?.mode ?? 'unicode';
+    const mode: MorseMode = options?.forFont ? 'font' : options?.mode ?? 'custom';
     return encodeMorse(text, { ...options, mode }).encoded_text;
   },
   encode: encodeMorse,

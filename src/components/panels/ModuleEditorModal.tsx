@@ -41,7 +41,7 @@ export default function ModuleEditorModal({ onClose, activeModuleId, onSaved }: 
   const [dataCapability, setDataCapability] = useState<ManagedModule['data_capability']>('alphabetic');
   const [isPublic, setIsPublic] = useState(false);
   const [tags, setTags] = useState('raid, custom');
-  const [color, setColor] = useState('#3b82f6');
+  const [color, setColor] = useState('#ABF1BA');
   
   // Constraints
   const [maxProportion, setMaxProportion] = useState(0.35);
@@ -76,7 +76,7 @@ export default function ModuleEditorModal({ onClose, activeModuleId, onSaved }: 
         setDataCapability(existing.data_capability || 'alphabetic');
         setIsPublic(existing.is_public ?? false);
         setTags((existing.tags || []).join(', '));
-        setColor(existing.color || '#3b82f6');
+        setColor(existing.color || '#ABF1BA');
 
         const manifest = existing.manifest || ModuleManagementService.generateDefaultManifest(existing);
         setManifestJson(JSON.stringify(manifest, null, 2));
@@ -380,7 +380,7 @@ export default function ModuleEditorModal({ onClose, activeModuleId, onSaved }: 
                       width: '100%', padding: '9px 12px', borderRadius: '10px',
                       background: isCreation ? 'rgba(255, 255, 255, 0.04)' : 'rgba(255, 255, 255, 0.02)',
                       border: '1px solid rgba(255, 255, 255, 0.1)',
-                      color: isCreation ? '#93c5fd' : 'rgba(255, 255, 255, 0.4)',
+                      color: isCreation ? '#ABF1BA' : 'rgba(255, 255, 255, 0.4)',
                       fontFamily: 'monospace', fontSize: '13px', outline: 'none'
                     }}
                   />
@@ -670,7 +670,7 @@ export default function ModuleEditorModal({ onClose, activeModuleId, onSaved }: 
                   flex: 1, minHeight: '340px', width: '100%',
                   padding: '14px', borderRadius: '12px',
                   background: '#090a0f', border: `1px solid ${manifestError ? '#ef4444' : 'rgba(255, 255, 255, 0.1)'}`,
-                  color: '#93c5fd', fontFamily: 'Consolas, Monaco, "Courier New", monospace',
+                  color: '#ABF1BA', fontFamily: 'Consolas, Monaco, "Courier New", monospace',
                   fontSize: '12px', lineHeight: 1.5, resize: 'none', outline: 'none'
                 }}
               />

@@ -6,7 +6,7 @@
  * - Paramètres : format, orientation, dimensions, marges, thème papier/app,
  *   en-tête & pied de page personnalisables, et polices embarquées.
  */
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import {
   X,
   FileText,
@@ -22,10 +22,13 @@ import {
 import { ExportService, CSV_COLUMNS } from '../../logic/ExportService';
 import type { CsvColumnKey, ExportPipelineOptions } from '../../logic/ExportService';
 import {
+  buildContinuousHtmlPage,
   buildPixelPerfectHtmlPages,
-  exportCarnetPixelPerfect,
+  exportCarnetPixelPerfectFromHtml,
   getPageDimensions,
+  inlinePageHtmlAssets,
   PAGE_FORMAT_DIMENSIONS_MM,
+  type ComputedPageDimensions,
 } from '../../logic/PageExportEngine';
 import {
   DEFAULT_CARNET_PAGE_LAYOUT,
@@ -147,11 +150,99 @@ export default function ExportModal({ onClose }: ExportModalProps) {
 
   const dims = useMemo(() => getPageDimensions(layout), [layout]);
 
-  const [previewHtml, setPreviewHtml] = useState<string>('');
-  const [previewPageCount, setPreviewPageCount] = useState<number>(1);
+  const [rawPreviewHtml, setRawPreviewHtml] = useState<string>('');
+  const [previewPageCount, setPreviewPageCount] = useState<number>(0);
   const [previewLoading, setPreviewLoading] = useState<boolean>(false);
   const previewWrapRef = useRef<HTMLDivElement>(null);
   const [previewScale, setPreviewScale] = useState<number>(0.75);
+  const [previewDims, setPreviewDims] = useState<ComputedPageDimensions>(dims);
+
+  // Version du contenu : invalide les constructions en cours quand le carnet
+  // change pendant que la modale est ouverte.
+  const [contentVersion, setContentVersion] = useState(0);
+  useEffect(() => {
+    if (!liveCarnetRoot || typeof MutationObserver === 'undefined') return;
+    let timer: number | undefined;
+    const mo = new MutationObserver(() => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setContentVersion((v) => v + 1), 350);
+    });
+    mo.observe(liveCarnetRoot, { childList: true, subtree: true, characterData: true });
+    return () => {
+      mo.disconnect();
+      window.clearTimeout(timer);
+    };
+  }, [liveCarnetRoot]);
+
+  const buildKey = `${docTitle}\u0000${contentVersion}\u0000${JSON.stringify(layout)}`;
+  const paginatedRef = useRef<{
+    key: string;
+    promise: Promise<{
+      fullHtml: string;
+      pageHtmlList: string[];
+      dims: ComputedPageDimensions;
+    }>;
+  } | null>(null);
+  const continuousRef = useRef<{
+    key: string;
+    promise: Promise<{
+      fullHtml: string;
+      contentHeightPx: number;
+      dims: ComputedPageDimensions;
+    }>;
+  } | null>(null);
+
+  // Résultat de l'encodage Base64 (polices/images) réutilisé d'un export à
+  // l'autre tant que la mise en page n'a pas changé.
+  const assetCacheRef = useRef<{
+    key: string;
+    continuousHtml?: string;
+    paginatedFull?: string;
+    paginatedPages?: string[];
+  } | null>(null);
+
+  // La mise en page est calculée une seule fois par configuration : l'aperçu,
+  // le redimensionnement et l'export réutilisent le même résultat.
+  const ensurePaginated = useCallback(() => {
+    const cached = paginatedRef.current;
+    if (cached && cached.key === buildKey) return cached.promise;
+    if (!liveCarnetRoot) {
+      return Promise.reject(new Error('Carnet introuvable — ouvrez le panneau textuel.'));
+    }
+    const promise = buildPixelPerfectHtmlPages(
+      liveCarnetRoot,
+      { ...layout, mode: 'page' },
+      docTitle,
+      undefined,
+      // Aucun encodage Base64 : la mise en page seule suffit pour l'écran.
+      { inlineAssets: false },
+    ).catch((err) => {
+      if (paginatedRef.current?.promise === promise) paginatedRef.current = null;
+      throw err;
+    });
+    paginatedRef.current = { key: buildKey, promise };
+    return promise;
+  }, [buildKey, liveCarnetRoot, layout, docTitle]);
+
+  const ensureContinuous = useCallback(() => {
+    const cached = continuousRef.current;
+    if (cached && cached.key === buildKey) return cached.promise;
+    if (!liveCarnetRoot) {
+      return Promise.reject(new Error('Carnet introuvable — ouvrez le panneau textuel.'));
+    }
+    const promise = buildContinuousHtmlPage(
+      liveCarnetRoot,
+      { ...layout, mode: 'page' },
+      docTitle,
+      undefined,
+      { inlineAssets: false },
+    ).catch((err) => {
+      if (continuousRef.current?.promise === promise) continuousRef.current = null;
+      throw err;
+    });
+    continuousRef.current = { key: buildKey, promise };
+    return promise;
+  }, [buildKey, liveCarnetRoot, layout, docTitle]);
 
   useEffect(() => {
     const el = previewWrapRef.current;
@@ -171,20 +262,69 @@ export default function ExportModal({ onClose }: ExportModalProps) {
     };
   }, [dims.widthPx, isNarrow, mobileTab]);
 
+  // PNG et HTML s'affichent en flux continu (non paginé) ; seul le PDF a
+  // besoin de feuilles paginées dans l'aperçu.
+  const continuousPreview = activeFormat === 'html' || activeFormat === 'png';
+
   useEffect(() => {
     if (activeFormat === 'csv' || activeFormat === 'tsv' || !liveCarnetRoot) {
+      setRawPreviewHtml('');
+      setPreviewPageCount(0);
       return;
     }
     let cancelled = false;
     setPreviewLoading(true);
-    buildPixelPerfectHtmlPages(liveCarnetRoot, { ...layout, mode: 'page' }, docTitle)
-      .then((res) => {
+    const run = async () => {
+      if (continuousPreview) {
+        const res = await ensureContinuous();
         if (cancelled) return;
-        // Ajouter un fond de présentation sombre autour des feuilles dans l'aperçu modal
-        // avec transform: scale() pour conserver 100% des métriques typographiques à 1:1
-        const styledPreview = res.fullHtml.replace(
-          '</style>',
-          `
+        setRawPreviewHtml(res.fullHtml);
+        setPreviewDims(res.dims);
+        setPreviewPageCount(0);
+        // Prépare discrètement la pagination nécessaire à l'export PNG.
+        if (activeFormat === 'png') {
+          const idle = (cb: () => void) => {
+            const ric = (window as any).requestIdleCallback;
+            if (typeof ric === 'function') ric(cb, { timeout: 1500 });
+            else window.setTimeout(cb, 120);
+          };
+          idle(() => {
+            ensurePaginated().catch(() => {});
+          });
+        }
+      } else {
+        const res = await ensurePaginated();
+        if (cancelled) return;
+        setRawPreviewHtml(res.fullHtml);
+        setPreviewDims(res.dims);
+        setPreviewPageCount(res.pageHtmlList.length);
+      }
+    };
+    run()
+      .catch((err) => {
+        if (!cancelled) console.warn('[ExportModal] Preview error:', err);
+      })
+      .finally(() => {
+        if (!cancelled) setPreviewLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeFormat, continuousPreview, liveCarnetRoot, buildKey, ensureContinuous, ensurePaginated]);
+
+  // Le zoom de l'aperçu ne relance jamais la mise en page : il ne fait que
+  // réécrire la feuille de style de présentation.
+  const previewHtml = useMemo(() => {
+    if (!rawPreviewHtml) return '';
+    const scale = previewScale;
+    // Le flux continu utilise `zoom` : la hauteur de défilement suit l'échelle
+    // sans laisser de grand blanc, contrairement à `transform`.
+    const sheetCss = continuousPreview
+      ? `zoom: ${scale};`
+      : `transform: scale(${scale}); transform-origin: top center; margin-bottom: -${Math.round(previewDims.heightPx * (1 - scale))}px;`;
+    return rawPreviewHtml.replace(
+      '</style>',
+      `
 html, body {
   background: #141418 !important;
   padding: 20px 12px !important;
@@ -197,23 +337,11 @@ html, body {
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
   border-radius: 3px;
   flex-shrink: 0;
-  transform: scale(${previewScale});
-  transform-origin: top center;
-  margin-bottom: -${Math.round(dims.heightPx * (1 - previewScale))}px;
+  ${sheetCss}
 }
 </style>`,
-        );
-        setPreviewHtml(styledPreview);
-        setPreviewPageCount(res.pageHtmlList.length);
-      })
-      .catch((err) => console.warn('[ExportModal] Preview error:', err))
-      .finally(() => {
-        if (!cancelled) setPreviewLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [liveCarnetRoot, activeFormat, docTitle, layout, previewScale]);
+    );
+  }, [rawPreviewHtml, previewScale, previewDims, continuousPreview]);
 
   // CSV / TSV
   const [csvColumns, setCsvColumns] = useState<CsvColumnKey[]>(CSV_COLUMNS.map((c) => c.key));
@@ -287,12 +415,51 @@ html, body {
         return;
       }
 
-      await exportCarnetPixelPerfect(
-        liveCarnetRoot,
-        activeFormat,
-        { ...layout, mode: 'page' },
-        docTitle,
-      );
+      if (assetCacheRef.current?.key !== buildKey) {
+        assetCacheRef.current = { key: buildKey };
+      }
+      const assetCache = assetCacheRef.current;
+
+      if (activeFormat === 'html') {
+        // HTML = document continu, comme l'aperçu. Aucune pagination.
+        const cont = await ensureContinuous();
+        const inlined =
+          assetCache.continuousHtml ??
+          (assetCache.continuousHtml = await inlinePageHtmlAssets(cont.fullHtml));
+        await exportCarnetPixelPerfectFromHtml(inlined, [], cont.dims, docTitle, 'html');
+        return;
+      }
+
+      // La mise en page a déjà été calculée par l'aperçu : on réutilise
+      // directement les pages construites, sans relancer la pagination.
+      const built = await ensurePaginated();
+      const inlinedFull =
+        assetCache.paginatedFull ??
+        (assetCache.paginatedFull = await inlinePageHtmlAssets(built.fullHtml));
+
+      if (activeFormat === 'png') {
+        // L'encodage Base64 des ressources est différé au moment de l'export.
+        const inlinedPages =
+          assetCache.paginatedPages ??
+          (assetCache.paginatedPages = await Promise.all(
+            built.pageHtmlList.map((page) => inlinePageHtmlAssets(page)),
+          ));
+        await exportCarnetPixelPerfectFromHtml(
+          inlinedFull,
+          inlinedPages,
+          built.dims,
+          docTitle,
+          'png',
+        );
+      } else {
+        await exportCarnetPixelPerfectFromHtml(
+          inlinedFull,
+          built.pageHtmlList,
+          built.dims,
+          docTitle,
+          'pdf',
+        );
+      }
     } catch (err: any) {
       console.error('[ExportModal] Export failed:', err);
       alert(`Erreur lors de l'export : ${err?.message || err}`);
@@ -504,7 +671,7 @@ html, body {
                       padding: '8px 10px',
                       borderRadius: '8px',
                       border: active
-                        ? '1px solid rgba(59, 130, 246, 0.35)'
+                        ? '1px solid rgba(171, 241, 186, 0.35)'
                         : '1px solid transparent',
                       background: active ? 'var(--accent-transparent)' : 'transparent',
                       color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
@@ -595,8 +762,10 @@ html, body {
                 {!isCsvLike && (
                   <span style={{ fontSize: '10.5px', fontFamily: 'var(--font-mono)' }}>
                     {previewLoading
-                      ? 'Génération…'
-                      : `${previewPageCount} page${previewPageCount > 1 ? 's' : ''} • ${Math.round(previewScale * 100)}% • ${Math.round(dims.widthPx)} × ${Math.round(dims.heightPx)} px`}
+                      ? 'Mise en page…'
+                      : continuousPreview
+                        ? `Flux continu • ${Math.round(previewScale * 100)}% • ${Math.round(dims.widthPx)} px de large`
+                        : `${previewPageCount} page${previewPageCount > 1 ? 's' : ''} • ${Math.round(previewScale * 100)}% • ${Math.round(dims.widthPx)} × ${Math.round(dims.heightPx)} px`}
                   </span>
                 )}
               </div>
@@ -683,7 +852,12 @@ html, body {
                 ) : liveCarnetRoot ? (
                   <iframe
                     srcDoc={previewHtml}
-                    style={{ width: '100%', height: '100%', border: 'none', background: '#141418' }}
+                    style={{
+                      width: '100%',
+                      height: '100%',
+                      border: 'none',
+                      background: '#141418',
+                    }}
                     title="Aperçu exact du carnet"
                   />
                 ) : (
@@ -1153,7 +1327,7 @@ html, body {
                 background: 'var(--accent-default)',
                 border: 'none',
                 borderRadius: '8px',
-                color: '#ffffff',
+                color: 'var(--accent-primary-text)',
                 cursor: exporting ? 'wait' : 'pointer',
                 fontSize: '12px',
                 fontWeight: 600,

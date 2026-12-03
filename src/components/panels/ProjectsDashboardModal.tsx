@@ -1,13 +1,16 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { 
-    X, FolderOpen, Plus, Search, Calendar, User, Trash2, 
+import { useNavigate } from 'react-router-dom';
+import {
+    X, Plus, Search, User, Trash2,
     Share2, Link, Check, RefreshCw, FileText, Globe, Lock,
-    Clock, ShieldCheck, Eye, Edit3
+    Clock, Eye, Loader2,
 } from 'lucide-react';
 import { CloudAuthService, type CloudProjectSummary } from '../../logic/CloudAuthService';
+import { getDocumentUrl } from '../../logic/documentLink';
 import { useAuth } from '../../AuthContext';
 import { useUI } from '../../hooks';
-import { StateManager } from '../../logic/StateManager';
+import FleurDeLysLogo from '../layout/FleurDeLysLogo';
+import { version } from '../../../package.json';
 import ShareModal from './ShareModal';
 
 interface ProjectsDashboardModalProps {
@@ -16,8 +19,35 @@ interface ProjectsDashboardModalProps {
 
 type TabType = 'all' | 'owned' | 'shared';
 
+function formatRelativeDate(dateStr?: string): string {
+    if (!dateStr) return 'Récemment';
+    const date = new Date(dateStr);
+    if (Number.isNaN(date.getTime())) return 'Récemment';
+    const diffMs = Date.now() - date.getTime();
+    const diffMin = Math.floor(diffMs / 60000);
+    const diffH = Math.floor(diffMin / 60);
+    const diffD = Math.floor(diffH / 24);
+
+    if (diffMin < 1) return "À l'instant";
+    if (diffMin < 60) return `Il y a ${diffMin} min`;
+    if (diffH < 24) return `Il y a ${diffH}h`;
+    if (diffD < 2) return 'Hier';
+    if (diffD < 7) return `Il y a ${diffD} jours`;
+    return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: diffD > 365 ? 'numeric' : undefined });
+}
+
+function getGreeting(username: string): string {
+    const hour = new Date().getHours();
+    const name = username || 'Scout';
+    if (hour < 6) return `Bonne nuit, ${name} 🌙`;
+    if (hour < 12) return `Bonjour, ${name} 👋`;
+    if (hour < 18) return `Bon après-midi, ${name} 👋`;
+    return `Bonsoir, ${name} 👋`;
+}
+
 export default function ProjectsDashboardModal({ onClose }: ProjectsDashboardModalProps) {
-    const { user, loadFromCloud, cloudProjectId } = useAuth();
+    const navigate = useNavigate();
+    const { user, newProject, cloudProjectId } = useAuth();
     const { dispatch } = useUI();
 
     const [isMobile, setIsMobile] = useState(typeof window !== 'undefined' ? window.innerWidth < 640 : false);
@@ -55,11 +85,9 @@ export default function ProjectsDashboardModal({ onClose }: ProjectsDashboardMod
 
     const filteredProjects = useMemo(() => {
         return projects.filter(p => {
-            // Tab filter
             if (activeTab === 'owned' && !p.is_owner) return false;
             if (activeTab === 'shared' && p.is_owner) return false;
 
-            // Search query
             if (searchQuery.trim()) {
                 const q = searchQuery.toLowerCase();
                 const titleMatch = (p.title || '').toLowerCase().includes(q);
@@ -70,27 +98,23 @@ export default function ProjectsDashboardModal({ onClose }: ProjectsDashboardMod
         });
     }, [projects, activeTab, searchQuery]);
 
-    const handleOpen = async (project: CloudProjectSummary) => {
-        await loadFromCloud(project.id);
+    const handleOpen = (project: CloudProjectSummary) => {
         onClose();
+        navigate(`/d/${project.id}`);
     };
 
     const handleNewDocument = () => {
-        const freshState = StateManager.getInitialState();
-        freshState.document_title = '';
-        dispatch({ type: 'LOAD_PROJECT', state: freshState });
-        dispatch({ type: 'ADD_NOTIFICATION', message: 'Nouveau document vierge créé.', notifType: 'info' });
+        newProject();
         onClose();
+        navigate('/d/new');
     };
 
     const handleDelete = async (project: CloudProjectSummary, e: React.MouseEvent) => {
         e.stopPropagation();
-        if (!confirm(`Supprimer définitivement le document « ${project.title} » ?`)) {
-            return;
-        }
+        if (!confirm(`Supprimer définitivement le document « ${project.title} » ?`)) return;
         try {
             await CloudAuthService.deleteProject(project.id);
-            setProjects(prev => prev.filter(p => p.id !== project.id));
+            setProjects(prev => prev.filter(x => x.id !== project.id));
             dispatch({ type: 'ADD_NOTIFICATION', message: 'Document supprimé.', notifType: 'info' });
         } catch (err: any) {
             dispatch({ type: 'ADD_NOTIFICATION', message: err.message || 'Erreur de suppression.', notifType: 'error' });
@@ -99,561 +123,218 @@ export default function ProjectsDashboardModal({ onClose }: ProjectsDashboardMod
 
     const handleCopyPermalink = (project: CloudProjectSummary, e: React.MouseEvent) => {
         e.stopPropagation();
-        if (!project.share_token) return;
-        const base = typeof window !== 'undefined' && window.location.origin && !window.location.origin.startsWith('file:')
-            ? window.location.origin
-            : 'https://scoutraider.silverhorse.fr';
-        const url = `${base}/?doc=${project.share_token}`;
+        const url = getDocumentUrl(project.id);
+        if (!url) return;
         navigator.clipboard.writeText(url);
         setCopiedId(project.id);
         setTimeout(() => setCopiedId(null), 2500);
-        dispatch({ type: 'ADD_NOTIFICATION', message: 'Lien copié dans le presse-papier !', notifType: 'info' });
+        dispatch({ type: 'ADD_NOTIFICATION', message: 'Lien copié dans le presse-papier.', notifType: 'info' });
     };
 
-    const formatDate = (isoString?: string) => {
-        if (!isoString) return 'Récemment';
-        try {
-            const d = new Date(isoString);
-            return d.toLocaleDateString('fr-FR', {
-                day: 'numeric',
-                month: 'short',
-                year: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit'
-            });
-        } catch {
-            return isoString;
-        }
+    const counts = {
+        all: projects.length,
+        owned: projects.filter(p => p.is_owner).length,
+        shared: projects.filter(p => !p.is_owner).length,
     };
 
     return (
-        <div style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            background: 'rgba(0, 0, 0, 0.75)',
-            backdropFilter: 'blur(6px)',
-            zIndex: 9999,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: isMobile ? 0 : '24px'
-        }}>
-            <div style={{
-                background: 'var(--bg-elevated)',
-                border: isMobile ? 'none' : '1px solid var(--border-subtle)',
-                borderRadius: isMobile ? 0 : 'var(--radius-md)',
-                width: '100%',
-                maxWidth: isMobile ? '100vw' : '960px',
-                height: isMobile ? '100dvh' : '85vh',
-                maxHeight: isMobile ? '100dvh' : '800px',
-                display: 'flex',
-                flexDirection: 'column',
-                boxShadow: 'var(--shadow-lg)',
-                overflow: 'hidden',
-                color: 'var(--text-default)',
-                fontFamily: 'var(--font-ui)'
-            }}>
-                {/* Header Documents Workspace */}
-                <div style={{
-                    padding: '14px 20px',
-                    borderBottom: '1px solid var(--border-subtle)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '16px',
-                    background: 'var(--bg-panel)'
-                }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                        <div style={{
-                            width: '32px',
-                            height: '32px',
-                            borderRadius: 'var(--radius-sm)',
-                            background: 'var(--bg-surface)',
-                            border: '1px solid var(--border-subtle)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            color: 'var(--text-primary)'
-                        }}>
-                            <FileText size={18} />
-                        </div>
-                        <div>
-                            <h2 style={{ fontSize: '15px', fontWeight: 600, margin: 0, color: 'var(--text-primary)' }}>
-                                Documents ScoutRaider
-                            </h2>
-                            <p style={{ margin: '1px 0 0', fontSize: '11px', color: 'var(--text-dim)' }}>
-                                Raids, parcours cartographiques et documents partagés
-                            </p>
-                        </div>
+        <div
+            style={{
+                position: 'fixed', inset: 0, zIndex: 9999,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                padding: isMobile ? 0 : '24px',
+                background: 'rgba(9, 9, 11, 0.82)',
+                backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
+                fontFamily: 'var(--font-ui)',
+            }}
+            onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
+        >
+            <div
+                role="dialog"
+                aria-modal="true"
+                aria-label="Espace documents"
+                style={{
+                    width: '100%',
+                    maxWidth: isMobile ? '100vw' : '1080px',
+                    height: isMobile ? '100dvh' : 'min(860px, 92dvh)',
+                    display: 'flex', flexDirection: 'column', overflow: 'hidden',
+                    background: 'var(--bg-base)',
+                    border: isMobile ? 'none' : '1px solid var(--border-subtle)',
+                    borderRadius: isMobile ? 0 : '14px',
+                    boxShadow: '0 24px 70px rgba(0,0,0,0.75)',
+                    color: 'var(--text-default)',
+                }}
+            >
+                {/* Barre supérieure — même langage que la vue Projets */}
+                <header style={s.topBar}>
+                    <div style={s.brandGroup}>
+                        <FleurDeLysLogo size={22} color="var(--text-primary)" />
+                        <span style={s.brandName}>ScoutRaider</span>
+                        <span className="tabular-nums font-mono" style={s.versionChip}>v{version}</span>
+                        <span style={s.headerDivider} aria-hidden="true" />
+                        <span className="font-mono" style={s.headerEyebrow}>Espace Documents</span>
                     </div>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <div style={s.headerActions}>
                         <button
-                            onClick={handleNewDocument}
-                            style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '6px',
-                                background: 'var(--accent-primary)',
-                                color: 'var(--accent-primary-text)',
-                                border: '1px solid var(--accent-primary)',
-                                borderRadius: 'var(--radius-sm)',
-                                padding: '0 12px',
-                                height: '28px',
-                                fontSize: '12px',
-                                fontWeight: 600,
-                                cursor: 'pointer',
-                                transition: 'all 100ms ease'
-                            }}
-                            onMouseEnter={e => e.currentTarget.style.background = 'var(--accent-primary-hover)'}
-                            onMouseLeave={e => e.currentTarget.style.background = 'var(--accent-primary)'}
-                        >
-                            <Plus size={14} />
-                            Nouveau document
-                        </button>
-
-                        <button
-                            onClick={onClose}
-                            style={{
-                                background: 'transparent',
-                                border: 'none',
-                                color: 'var(--text-dim)',
-                                cursor: 'pointer',
-                                padding: '4px',
-                                display: 'flex',
-                                alignItems: 'center'
-                            }}
-                            onMouseEnter={(e) => e.currentTarget.style.color = 'var(--text-primary)'}
-                            onMouseLeave={(e) => e.currentTarget.style.color = 'var(--text-dim)'}
-                        >
-                            <X size={18} />
-                        </button>
-                    </div>
-                </div>
-
-                {/* Sub-header Controls: Search + Tabs */}
-                <div style={{
-                    padding: '10px 20px',
-                    borderBottom: '1px solid var(--border-subtle)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '12px',
-                    flexWrap: 'wrap',
-                    background: 'var(--bg-dark)'
-                }}>
-                    {/* Tabs */}
-                    <div style={{
-                        display: 'flex',
-                        background: 'var(--bg-surface)',
-                        border: '1px solid var(--border-subtle)',
-                        borderRadius: 'var(--radius-sm)',
-                        padding: '2px',
-                        gap: '2px'
-                    }}>
-                        <button
-                            onClick={() => setActiveTab('all')}
-                            style={{
-                                background: activeTab === 'all' ? 'var(--bg-elevated)' : 'transparent',
-                                color: activeTab === 'all' ? 'var(--text-primary)' : 'var(--text-dim)',
-                                border: `1px solid ${activeTab === 'all' ? 'var(--border-subtle)' : 'transparent'}`,
-                                borderRadius: 'var(--radius-xs)',
-                                padding: '3px 10px',
-                                fontSize: '11.5px',
-                                fontWeight: activeTab === 'all' ? 600 : 400,
-                                cursor: 'pointer',
-                                boxShadow: activeTab === 'all' ? 'var(--shadow-sm)' : 'none',
-                                transition: 'all 100ms ease'
-                            }}
-                        >
-                            Tous ({projects.length})
-                        </button>
-                        <button
-                            onClick={() => setActiveTab('owned')}
-                            style={{
-                                background: activeTab === 'owned' ? 'var(--bg-elevated)' : 'transparent',
-                                color: activeTab === 'owned' ? 'var(--text-primary)' : 'var(--text-dim)',
-                                border: `1px solid ${activeTab === 'owned' ? 'var(--border-subtle)' : 'transparent'}`,
-                                borderRadius: 'var(--radius-xs)',
-                                padding: '3px 10px',
-                                fontSize: '11.5px',
-                                fontWeight: activeTab === 'owned' ? 600 : 400,
-                                cursor: 'pointer',
-                                boxShadow: activeTab === 'owned' ? 'var(--shadow-sm)' : 'none',
-                                transition: 'all 100ms ease'
-                            }}
-                        >
-                            Mes documents ({projects.filter(p => p.is_owner).length})
-                        </button>
-                        <button
-                            onClick={() => setActiveTab('shared')}
-                            style={{
-                                background: activeTab === 'shared' ? 'var(--bg-elevated)' : 'transparent',
-                                color: activeTab === 'shared' ? 'var(--text-primary)' : 'var(--text-dim)',
-                                border: `1px solid ${activeTab === 'shared' ? 'var(--border-subtle)' : 'transparent'}`,
-                                borderRadius: 'var(--radius-xs)',
-                                padding: '3px 10px',
-                                fontSize: '11.5px',
-                                fontWeight: activeTab === 'shared' ? 600 : 400,
-                                cursor: 'pointer',
-                                boxShadow: activeTab === 'shared' ? 'var(--shadow-sm)' : 'none',
-                                transition: 'all 100ms ease'
-                            }}
-                        >
-                            Partagés ({projects.filter(p => !p.is_owner).length})
-                        </button>
-                    </div>
-
-                    {/* Search & Refresh */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <div style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            background: 'var(--bg-surface)',
-                            border: '1px solid var(--border-subtle)',
-                            borderRadius: 'var(--radius-sm)',
-                            padding: '0 8px',
-                            height: '28px',
-                            width: '220px'
-                        }}>
-                            <Search size={13} color="var(--text-dim)" style={{ marginRight: '6px' }} />
-                            <input
-                                type="text"
-                                placeholder="Rechercher..."
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                style={{
-                                    background: 'transparent',
-                                    border: 'none',
-                                    outline: 'none',
-                                    color: 'var(--text-primary)',
-                                    fontSize: '11.5px',
-                                    width: '100%'
-                                }}
-                            />
-                        </div>
-
-                        <button
+                            type="button"
+                            className="sr-btn-secondary"
                             onClick={fetchProjects}
-                            title="Actualiser"
-                            style={{
-                                background: 'var(--bg-surface)',
-                                border: '1px solid var(--border-subtle)',
-                                color: 'var(--text-dim)',
-                                borderRadius: 'var(--radius-sm)',
-                                width: '28px',
-                                height: '28px',
-                                cursor: 'pointer',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                transition: 'all 100ms ease'
-                            }}
-                            onMouseEnter={(e) => {
-                                e.currentTarget.style.color = 'var(--text-primary)';
-                                e.currentTarget.style.borderColor = 'var(--border-strong)';
-                            }}
-                            onMouseLeave={(e) => {
-                                e.currentTarget.style.color = 'var(--text-dim)';
-                                e.currentTarget.style.borderColor = 'var(--border-subtle)';
-                            }}
+                            title="Actualiser les documents"
+                            disabled={loading}
                         >
-                            <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
+                            <RefreshCw size={13} className={loading ? 'spin' : ''} aria-hidden="true" />
+                            <span>Actualiser</span>
+                        </button>
+                        <button
+                            type="button"
+                            className="sr-btn-secondary"
+                            onClick={onClose}
+                            aria-label="Fermer l'espace documents"
+                            style={{ padding: '0 10px' }}
+                        >
+                            <X size={14} aria-hidden="true" />
+                            <span>Fermer</span>
                         </button>
                     </div>
-                </div>
+                </header>
 
-                {/* Body / Document Grid */}
-                <div style={{
-                    flex: 1,
-                    overflowY: 'auto',
-                    padding: isMobile ? '14px' : '24px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '12px'
-                }}>
-                    {loading ? (
-                        <div style={{ textAlign: 'center', padding: '60px 0', color: '#8BA594' }}>
-                            <RefreshCw size={28} className="animate-spin" style={{ margin: '0 auto 12px', display: 'block' }} />
-                            Chargement de vos documents...
-                        </div>
-                    ) : error ? (
-                        <div style={{
-                            padding: '16px',
-                            background: 'rgba(239, 68, 68, 0.1)',
-                            border: '1px solid rgba(239, 68, 68, 0.25)',
-                            borderRadius: '10px',
-                            color: '#FCA5A5',
-                            textAlign: 'center'
-                        }}>
-                            {error}
-                        </div>
-                    ) : filteredProjects.length === 0 ? (
-                        <div style={{
-                            display: 'flex',
-                            flexDirection: 'column',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            padding: '60px 0',
-                            color: '#8BA594'
-                        }}>
-                            <FileText size={48} strokeWidth={1.2} style={{ marginBottom: '16px', opacity: 0.5 }} />
-                            <h3 style={{ fontSize: '16px', fontWeight: 600, color: '#D0DDD5', margin: '0 0 6px' }}>
-                                {searchQuery ? 'Aucun document correspondant' : 'Aucun document dans cet espace'}
-                            </h3>
-                            <p style={{ fontSize: '13px', margin: '0 0 20px', maxWidth: '380px', textAlign: 'center' }}>
-                                {searchQuery 
-                                    ? `Aucun document ne contient « ${searchQuery} ». Essayez un autre terme.`
-                                    : 'Créez un nouveau document ou commencez à enregistrer vos étapes de raid pour les retrouver ici.'}
-                            </p>
-                            {!searchQuery && (
-                                <button
-                                    onClick={handleNewDocument}
-                                    style={{
-                                        background: '#238636',
-                                        color: '#FFF',
-                                        border: 'none',
-                                        borderRadius: '8px',
-                                        padding: '10px 20px',
-                                        fontSize: '13px',
-                                        fontWeight: 600,
-                                        cursor: 'pointer',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        gap: '8px'
-                                    }}
-                                >
-                                    <Plus size={16} />
-                                    Créer mon premier document
-                                </button>
-                            )}
-                        </div>
-                    ) : (
-                        <div style={{
-                            display: 'grid',
-                            gridTemplateColumns: isMobile ? '1fr' : 'repeat(auto-fill, minmax(260px, 1fr))',
-                            gap: '14px'
-                        }}>
-                            {filteredProjects.map((p) => {
-                                const isCurrent = cloudProjectId === p.id;
-                                const isCopied = copiedId === p.id;
+                {/* Contenu défilant */}
+                <div style={{ flex: 1, overflowY: 'auto', overscrollBehavior: 'contain' }}>
+                    <main style={{ ...s.main, padding: isMobile ? '20px 16px 40px' : '28px clamp(16px, 3vw, 28px) 48px' }}>
+                        {/* Titre de page + action principale */}
+                        <div style={s.pageHead}>
+                            <div style={s.pageHeadText}>
+                                <span className="font-mono" style={s.eyebrow}>Espace de travail</span>
+                                <h1 style={s.pageTitle}>Raids &amp; Carnets</h1>
+                                <p style={s.pageSubtitle}>
+                                    {getGreeting(user?.username || '')} — retrouvez vos documents cloud et les carnets partagés.
+                                </p>
+                            </div>
 
-                                return (
-                                    <div
-                                        key={p.id}
-                                        onClick={() => handleOpen(p)}
-                                        style={{
-                                            background: isCurrent ? '#192C20' : '#111A14',
-                                            border: `1px solid ${isCurrent ? '#386B49' : '#1F2E25'}`,
-                                            borderRadius: '12px',
-                                            padding: '16px',
-                                            display: 'flex',
-                                            flexDirection: 'column',
-                                            justifyContent: 'space-between',
-                                            cursor: 'pointer',
-                                            transition: 'all 0.18s ease',
-                                            position: 'relative'
-                                        }}
-                                        onMouseEnter={(e) => {
-                                            e.currentTarget.style.borderColor = '#47835B';
-                                            e.currentTarget.style.transform = 'translateY(-2px)';
-                                        }}
-                                        onMouseLeave={(e) => {
-                                            e.currentTarget.style.borderColor = isCurrent ? '#386B49' : '#1F2E25';
-                                            e.currentTarget.style.transform = 'none';
-                                        }}
+                            <button
+                                type="button"
+                                className="sr-btn-primary sr-pressable"
+                                onClick={handleNewDocument}
+                                style={{ height: '32px', padding: '0 14px', fontSize: '12px' }}
+                            >
+                                <Plus size={14} aria-hidden="true" />
+                                <span>Nouveau projet</span>
+                            </button>
+                        </div>
+
+                        {/* Onglets + recherche */}
+                        <div style={s.toolbar}>
+                            <div className="sr-mkt-tabs-scroll" role="tablist" aria-label="Filtrer les documents" style={s.tabRow}>
+                                {(['all', 'owned', 'shared'] as TabType[]).map(t => (
+                                    <button
+                                        key={t}
+                                        type="button"
+                                        role="tab"
+                                        aria-selected={activeTab === t}
+                                        className="sr-mkt-tab"
+                                        onClick={() => setActiveTab(t)}
                                     >
-                                        <div>
-                                            {/* Card Top: Status & Role */}
-                                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-                                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                                    <span style={{
-                                                        fontSize: '11px',
-                                                        fontWeight: 600,
-                                                        padding: '2px 8px',
-                                                        borderRadius: '12px',
-                                                        background: p.role === 'owner' ? 'rgba(110, 201, 126, 0.16)' : p.role === 'editor' ? 'rgba(59, 130, 246, 0.16)' : 'rgba(156, 163, 175, 0.16)',
-                                                        color: p.role === 'owner' ? '#6EC97E' : p.role === 'editor' ? '#60A5FA' : '#9CA3AF'
-                                                    }}>
-                                                        {p.role === 'owner' ? 'Propriétaire' : p.role === 'editor' ? 'Éditeur' : 'Lecteur'}
-                                                    </span>
+                                        <span>{t === 'all' ? 'Tous' : t === 'owned' ? 'Mes projets' : 'Partagés'}</span>
+                                        <span className="tabular-nums" style={s.tabCount}>{counts[t]}</span>
+                                    </button>
+                                ))}
+                            </div>
 
-                                                    {p.is_public && (
-                                                        <span title="Accessible via lien public" style={{ color: '#60A5FA', display: 'flex', alignItems: 'center' }}>
-                                                            <Globe size={13} />
-                                                        </span>
-                                                    )}
-                                                </div>
-
-                                                {isCurrent && (
-                                                    <span style={{ fontSize: '11px', color: '#6EC97E', fontWeight: 600 }}>
-                                                        Ouvert
-                                                    </span>
-                                                )}
-                                            </div>
-
-                                            {/* Card Title */}
-                                            <h4 style={{
-                                                fontSize: '15px',
-                                                fontWeight: 600,
-                                                color: '#F0F6F2',
-                                                margin: '0 0 8px',
-                                                lineHeight: 1.3,
-                                                overflow: 'hidden',
-                                                textOverflow: 'ellipsis',
-                                                display: '-webkit-box',
-                                                WebkitLineClamp: 2,
-                                                WebkitBoxOrient: 'vertical'
-                                            }}>
-                                                {p.title || 'Document sans titre'}
-                                            </h4>
-
-                                            {/* Author */}
-                                            {!p.is_owner && p.owner_username && (
-                                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: '#8BA594', marginBottom: '6px' }}>
-                                                    <User size={13} />
-                                                    <span>Par {p.owner_username}</span>
-                                                </div>
-                                            )}
-
-                                            {/* Modified Time */}
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: '#6A8072', marginBottom: '14px' }}>
-                                                <Clock size={13} />
-                                                <span>Modifié {formatDate(p.updated_at)}</span>
-                                            </div>
-                                        </div>
-
-                                        {/* Card Actions Footer */}
-                                        <div style={{
-                                            borderTop: '1px solid #1C2B22',
-                                            paddingTop: '10px',
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'space-between'
-                                        }}>
-                                            <button
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    handleOpen(p);
-                                                }}
-                                                style={{
-                                                    background: '#1A2C21',
-                                                    color: '#6EC97E',
-                                                    border: '1px solid #284433',
-                                                    borderRadius: '6px',
-                                                    padding: '4px 12px',
-                                                    fontSize: '12px',
-                                                    fontWeight: 500,
-                                                    cursor: 'pointer'
-                                                }}
-                                            >
-                                                Ouvrir
-                                            </button>
-
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                                {/* Share button */}
-                                                <button
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        setShareModalTarget({ id: p.id, title: p.title });
-                                                    }}
-                                                    title="Partager le document"
-                                                    style={{
-                                                        background: 'none',
-                                                        border: 'none',
-                                                        color: '#8BA594',
-                                                        cursor: 'pointer',
-                                                        padding: '6px',
-                                                        borderRadius: '6px'
-                                                    }}
-                                                    onMouseEnter={(e) => e.currentTarget.style.color = '#FFF'}
-                                                    onMouseLeave={(e) => e.currentTarget.style.color = '#8BA594'}
-                                                >
-                                                    <Share2 size={16} />
-                                                </button>
-
-                                                {/* Copy link button */}
-                                                <button
-                                                    onClick={(e) => handleCopyPermalink(p, e)}
-                                                    title="Copier le lien d'accès"
-                                                    style={{
-                                                        background: 'none',
-                                                        border: 'none',
-                                                        color: isCopied ? '#6EC97E' : '#8BA594',
-                                                        cursor: 'pointer',
-                                                        padding: '6px',
-                                                        borderRadius: '6px'
-                                                    }}
-                                                    onMouseEnter={(e) => !isCopied && (e.currentTarget.style.color = '#FFF')}
-                                                    onMouseLeave={(e) => !isCopied && (e.currentTarget.style.color = '#8BA594')}
-                                                >
-                                                    {isCopied ? <Check size={16} /> : <Link size={16} />}
-                                                </button>
-
-                                                {/* Delete button (owner only) */}
-                                                {p.is_owner && (
-                                                    <button
-                                                        onClick={(e) => handleDelete(p, e)}
-                                                        title="Supprimer ce document"
-                                                        style={{
-                                                            background: 'none',
-                                                            border: 'none',
-                                                            color: '#EF4444',
-                                                            cursor: 'pointer',
-                                                            padding: '6px',
-                                                            borderRadius: '6px'
-                                                        }}
-                                                        onMouseEnter={(e) => e.currentTarget.style.color = '#F87171'}
-                                                        onMouseLeave={(e) => e.currentTarget.style.color = '#EF4444'}
-                                                    >
-                                                        <Trash2 size={16} />
-                                                    </button>
-                                                )}
-                                            </div>
-                                        </div>
-                                    </div>
-                                );
-                            })}
+                            <div className="sr-mkt-search" style={s.searchBox}>
+                                <Search size={13} style={{ color: 'var(--text-dim)', flexShrink: 0 }} aria-hidden="true" />
+                                <input
+                                    type="text"
+                                    aria-label="Rechercher un document"
+                                    placeholder="Rechercher un document…"
+                                    value={searchQuery}
+                                    onChange={e => setSearchQuery(e.target.value)}
+                                />
+                                {searchQuery && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setSearchQuery('')}
+                                        aria-label="Effacer la recherche"
+                                        style={s.searchClear}
+                                    >
+                                        <span aria-hidden="true">✕</span>
+                                    </button>
+                                )}
+                                <button
+                                    type="button"
+                                    style={s.searchRefresh}
+                                    onClick={fetchProjects}
+                                    title="Actualiser les documents"
+                                    aria-label="Actualiser les documents"
+                                    disabled={loading}
+                                >
+                                    <RefreshCw size={13} className={loading ? 'spin' : ''} aria-hidden="true" />
+                                </button>
+                            </div>
                         </div>
-                    )}
-                </div>
 
-                {/* Footer */}
-                <div style={{
-                    padding: '14px 24px',
-                    borderTop: '1px solid #1F2E25',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    background: '#101813',
-                    fontSize: '12px',
-                    color: '#6A8072'
-                }}>
-                    <div>
-                        Connecté en tant que <span style={{ color: '#E0E8E3', fontWeight: 500 }}>{user?.username}</span>
-                    </div>
+                        {/* Erreur */}
+                        {error && (
+                            <div role="alert" style={s.errorBox}>
+                                <span>{error}</span>
+                                <button type="button" aria-label="Fermer l'erreur" style={s.errorClose} onClick={() => setError(null)}>✕</button>
+                            </div>
+                        )}
 
-                    <button
-                        onClick={onClose}
-                        style={{
-                            background: '#1A2920',
-                            color: '#E0E8E3',
-                            border: '1px solid #2A3F32',
-                            borderRadius: '6px',
-                            padding: '6px 16px',
-                            fontSize: '12px',
-                            cursor: 'pointer'
-                        }}
-                    >
-                        Fermer
-                    </button>
+                        {/* Chargement */}
+                        {loading && (
+                            <div role="status" style={s.loadingRow}>
+                                <Loader2 size={18} className="spin" style={{ color: 'var(--accent-primary)' }} aria-hidden="true" />
+                                <span style={{ color: 'var(--text-dim)', fontSize: '13px' }}>Chargement des documents…</span>
+                            </div>
+                        )}
+
+                        {/* Vide */}
+                        {!loading && !error && filteredProjects.length === 0 && (
+                            <div style={s.emptyPanel}>
+                                <div style={s.emptyIcon}><FileText size={20} aria-hidden="true" /></div>
+                                <div style={s.emptyTitle}>
+                                    {searchQuery ? `Aucun résultat pour « ${searchQuery} »` : 'Aucun carnet de raid pour le moment'}
+                                </div>
+                                <p style={s.emptyHint}>
+                                    {searchQuery
+                                        ? 'Essayez un autre mot-clé ou réinitialisez la recherche.'
+                                        : 'Créez votre premier itinéraire pour tracer votre parcours et générer le carnet.'}
+                                </p>
+                                {searchQuery ? (
+                                    <button type="button" className="sr-btn-secondary" onClick={() => setSearchQuery('')}>
+                                        Effacer la recherche
+                                    </button>
+                                ) : (
+                                    <button type="button" className="sr-btn-primary" onClick={handleNewDocument}>
+                                        <Plus size={13} aria-hidden="true" /> Nouveau projet
+                                    </button>
+                                )}
+                            </div>
+                        )}
+
+                        {/* Grille de cartes */}
+                        {!loading && !error && filteredProjects.length > 0 && (
+                            <div className="sr-projects-grid" style={s.grid}>
+                                {filteredProjects.map(p => (
+                                    <DocumentCard
+                                        key={p.id}
+                                        project={p}
+                                        active={cloudProjectId === p.id}
+                                        copied={copiedId === p.id}
+                                        onOpen={() => handleOpen(p)}
+                                        onShare={() => setShareModalTarget({ id: p.id, title: p.title })}
+                                        onCopyLink={(e) => handleCopyPermalink(p, e)}
+                                        onDelete={(e) => handleDelete(p, e)}
+                                    />
+                                ))}
+                            </div>
+                        )}
+                    </main>
                 </div>
             </div>
 
-            {/* Sub-modal: Share */}
+            {/* Sous-modale : partage */}
             {shareModalTarget && (
                 <ShareModal
                     projectId={shareModalTarget.id}
@@ -661,6 +342,525 @@ export default function ProjectsDashboardModal({ onClose }: ProjectsDashboardMod
                     onClose={() => setShareModalTarget(null)}
                 />
             )}
+
+            <style>{`
+                @keyframes spin { to { transform: rotate(360deg); } }
+                @keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+                @media (hover: hover) {
+                    .project-card:hover { border-color: var(--border-strong) !important; }
+                    .proj-action-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+                    .proj-action-btn--danger:hover { background: var(--semantic-danger-bg); color: var(--semantic-red); }
+                }
+            `}</style>
         </div>
     );
 }
+
+/* ── Carte document — identique à la carte Projet ─────────────────────── */
+interface DocumentCardProps {
+    project: CloudProjectSummary;
+    active: boolean;
+    copied: boolean;
+    onOpen: () => void;
+    onShare: () => void;
+    onCopyLink: (e: React.MouseEvent) => void;
+    onDelete: (e: React.MouseEvent) => void;
+}
+
+function DocumentCard({ project: p, active, copied, onOpen, onShare, onCopyLink, onDelete }: DocumentCardProps) {
+    return (
+        <article className="sr-card project-card" style={s.card} data-active={active || undefined}>
+            <button
+                type="button"
+                onClick={onOpen}
+                aria-label={`Ouvrir le document ${p.title}`}
+                style={s.cardPreview}
+            >
+                <span style={s.previewGlow} aria-hidden="true" />
+                <span style={s.previewSheet} aria-hidden="true">
+                    <span style={s.previewSheetLine} />
+                    <span style={{ ...s.previewSheetLine, width: '72%' }} />
+                    <span style={{ ...s.previewSheetLine, width: '86%' }} />
+                </span>
+                <span style={s.previewBadge} aria-hidden="true">
+                    <FileText size={13} />
+                    <span className="font-mono">CARNET</span>
+                </span>
+                {active && (
+                    <span style={s.openBadge}>Ouvert</span>
+                )}
+            </button>
+
+            <div style={s.cardBody}>
+                <div style={s.cardTop}>
+                    <button type="button" onClick={onOpen} style={s.cardTitle} title={p.title}>
+                        {p.title || 'Document sans titre'}
+                    </button>
+                    <div style={s.badgeRow}>
+                        {p.is_public
+                            ? <span style={{ ...s.badge, ...s.badgePublic }}><Globe size={9} aria-hidden="true" /> Public</span>
+                            : <span style={{ ...s.badge, ...s.badgePrivate }}><Lock size={9} aria-hidden="true" /> Privé</span>
+                        }
+                        {p.role && p.role !== 'owner' && (
+                            <span style={{ ...s.badge, ...s.badgeRole }}>
+                                {p.role === 'editor' ? 'Éditeur' : <><Eye size={9} aria-hidden="true" /> Lecteur</>}
+                            </span>
+                        )}
+                        {p.is_owner && (
+                            <span style={{ ...s.badge, ...s.badgeOwner }}>Propriétaire</span>
+                        )}
+                    </div>
+                </div>
+
+                {!p.is_owner && p.owner_username && (
+                    <p style={s.ownerLine}>
+                        <User size={10} aria-hidden="true" />
+                        {p.owner_username}
+                    </p>
+                )}
+
+                <div style={s.cardFooter}>
+                    <span className="tabular-nums" style={s.dateText}>
+                        <Clock size={10} aria-hidden="true" />
+                        {formatRelativeDate(p.updated_at)}
+                    </span>
+
+                    <div style={s.actionRow}>
+                        <button
+                            type="button"
+                            className="proj-action-btn"
+                            style={s.actionBtn}
+                            title="Partager le document"
+                            aria-label={`Partager ${p.title}`}
+                            onClick={(e) => { e.stopPropagation(); onShare(); }}
+                        >
+                            <Share2 size={12} aria-hidden="true" />
+                        </button>
+                        <button
+                            type="button"
+                            className="proj-action-btn"
+                            style={s.actionBtn}
+                            title={copied ? 'Lien copié' : 'Copier le lien du document'}
+                            aria-label={copied ? 'Lien copié' : `Copier le lien de ${p.title}`}
+                            onClick={onCopyLink}
+                        >
+                            {copied
+                                ? <Check size={12} aria-hidden="true" style={{ color: 'var(--semantic-green)' }} />
+                                : <Link size={12} aria-hidden="true" />}
+                        </button>
+                        {p.is_owner && (
+                            <button
+                                type="button"
+                                className="proj-action-btn proj-action-btn--danger"
+                                style={{ ...s.actionBtn, color: 'var(--semantic-red)' }}
+                                title="Supprimer le document"
+                                aria-label={`Supprimer ${p.title}`}
+                                onClick={onDelete}
+                            >
+                                <Trash2 size={12} aria-hidden="true" />
+                            </button>
+                        )}
+                    </div>
+                </div>
+            </div>
+        </article>
+    );
+}
+
+/* ── Styles — mêmes tokens et proportions que ProjectsHomePage ────────── */
+const s: Record<string, React.CSSProperties> = {
+    topBar: {
+        height: '52px',
+        flexShrink: 0,
+        borderBottom: '1px solid var(--border-subtle)',
+        background: 'var(--bg-dark)',
+        padding: '0 clamp(14px, 2.5vw, 22px)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: '12px',
+    },
+    brandGroup: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '8px',
+        minWidth: 0,
+    },
+    brandName: {
+        fontSize: '13.5px',
+        fontWeight: 650,
+        color: 'var(--text-primary)',
+        letterSpacing: '-0.02em',
+        whiteSpace: 'nowrap',
+    },
+    versionChip: {
+        fontSize: '10.5px',
+        fontWeight: 500,
+        color: 'var(--text-dim)',
+        padding: '1px 6px',
+        borderRadius: '6px',
+        background: 'var(--bg-surface)',
+        border: '1px solid var(--border-subtle)',
+        whiteSpace: 'nowrap',
+    },
+    headerDivider: {
+        width: '1px',
+        height: '16px',
+        background: 'var(--border-subtle)',
+        margin: '0 2px',
+        flexShrink: 0,
+    },
+    headerEyebrow: {
+        fontSize: '11.5px',
+        color: 'var(--text-dim)',
+        whiteSpace: 'nowrap',
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+    },
+    headerActions: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '6px',
+        flexShrink: 0,
+    },
+    main: {
+        maxWidth: '1120px',
+        width: '100%',
+        margin: '0 auto',
+        flex: 1,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '18px',
+    },
+    pageHead: {
+        display: 'flex',
+        alignItems: 'flex-end',
+        justifyContent: 'space-between',
+        flexWrap: 'wrap',
+        gap: '16px',
+    },
+    pageHeadText: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '4px',
+        minWidth: 0,
+    },
+    eyebrow: {
+        fontSize: '10.5px',
+        fontWeight: 600,
+        letterSpacing: '0.08em',
+        textTransform: 'uppercase',
+        color: 'var(--text-dim)',
+    },
+    pageTitle: {
+        margin: 0,
+        fontSize: 'clamp(20px, 2.5vw, 24px)',
+        fontWeight: 700,
+        color: 'var(--text-primary)',
+        letterSpacing: '-0.02em',
+        lineHeight: 1.15,
+    },
+    pageSubtitle: {
+        margin: 0,
+        fontSize: '12.5px',
+        color: 'var(--text-dim)',
+        lineHeight: 1.45,
+    },
+    toolbar: {
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        flexWrap: 'wrap',
+        gap: '10px',
+        paddingBottom: '12px',
+        borderBottom: '1px solid var(--border-subtle)',
+    },
+    tabRow: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '4px',
+        flexWrap: 'wrap',
+    },
+    tabCount: {
+        fontSize: '10px',
+        fontWeight: 700,
+        color: 'var(--text-dim)',
+        fontFamily: 'var(--font-mono)',
+        fontVariantNumeric: 'tabular-nums',
+        padding: '0 2px',
+        opacity: 0.85,
+    },
+    searchBox: {
+        flex: '0 1 280px',
+        minWidth: '180px',
+        height: '30px',
+        paddingRight: '5px',
+    },
+    searchClear: {
+        background: 'transparent',
+        border: 'none',
+        color: 'var(--text-dim)',
+        cursor: 'pointer',
+        padding: '2px',
+        display: 'inline-flex',
+        alignItems: 'center',
+        flexShrink: 0,
+        fontSize: '11px',
+    },
+    searchRefresh: {
+        background: 'transparent',
+        border: 'none',
+        borderLeft: '1px solid var(--border-subtle)',
+        color: 'var(--text-dim)',
+        cursor: 'pointer',
+        padding: '0 6px',
+        height: '100%',
+        display: 'flex',
+        alignItems: 'center',
+        flexShrink: 0,
+    },
+    errorBox: {
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        background: 'var(--semantic-danger-bg)',
+        border: '1px solid rgba(239,68,68,0.22)',
+        borderRadius: '10px',
+        padding: '10px 14px',
+        color: 'var(--semantic-red)',
+        fontSize: '12.5px',
+    },
+    errorClose: {
+        background: 'none',
+        border: 'none',
+        color: 'inherit',
+        cursor: 'pointer',
+        fontSize: '13px',
+        padding: '0 4px',
+    },
+    loadingRow: {
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: '10px',
+        padding: '48px 0',
+    },
+    emptyPanel: {
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'flex-start',
+        gap: '8px',
+        padding: '28px 24px',
+        borderRadius: '12px',
+        border: '1px dashed var(--border-strong)',
+        background: 'var(--bg-dark)',
+    },
+    emptyIcon: {
+        width: '36px',
+        height: '36px',
+        borderRadius: '10px',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        background: 'var(--bg-surface)',
+        border: '1px solid var(--border-subtle)',
+        color: 'var(--text-dim)',
+    },
+    emptyTitle: {
+        fontSize: '14px',
+        fontWeight: 650,
+        color: 'var(--text-primary)',
+    },
+    emptyHint: {
+        margin: 0,
+        fontSize: '12.5px',
+        color: 'var(--text-dim)',
+        maxWidth: '440px',
+        lineHeight: 1.5,
+    },
+    grid: {
+        gridAutoRows: 'max-content',
+        animation: 'fadeIn 0.2s ease',
+    },
+    card: {
+        background: 'var(--bg-surface)',
+        border: '1px solid var(--border-subtle)',
+        borderRadius: '12px',
+        overflow: 'hidden',
+        display: 'flex',
+        flexDirection: 'column',
+        transition: 'border-color 120ms ease, background-color 120ms ease',
+    },
+    cardPreview: {
+        position: 'relative',
+        height: '108px',
+        width: '100%',
+        padding: 0,
+        border: 'none',
+        borderBottom: '1px solid var(--border-subtle)',
+        background: 'var(--bg-dark)',
+        cursor: 'pointer',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        overflow: 'hidden',
+    },
+    previewGlow: {
+        position: 'absolute',
+        inset: 0,
+        background: 'radial-gradient(120% 90% at 50% 0%, var(--surface-tint) 0%, transparent 70%)',
+        pointerEvents: 'none',
+    },
+    previewSheet: {
+        position: 'relative',
+        width: '86px',
+        height: '64px',
+        borderRadius: '5px',
+        background: 'var(--bg-elevated)',
+        border: '1px solid var(--border-subtle)',
+        boxShadow: '0 6px 16px rgba(0,0,0,0.28)',
+        padding: '12px 10px',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '6px',
+        transform: 'rotate(-1.5deg)',
+    },
+    previewSheetLine: {
+        display: 'block',
+        height: '3px',
+        width: '100%',
+        borderRadius: '2px',
+        background: 'var(--border-strong)',
+        opacity: 0.75,
+    },
+    previewBadge: {
+        position: 'absolute',
+        left: '10px',
+        top: '9px',
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: '4px',
+        fontSize: '9px',
+        fontWeight: 600,
+        letterSpacing: '0.06em',
+        color: 'var(--text-dim)',
+        textTransform: 'uppercase',
+    },
+    openBadge: {
+        position: 'absolute',
+        right: '10px',
+        top: '9px',
+        fontSize: '9px',
+        fontWeight: 700,
+        letterSpacing: '0.05em',
+        textTransform: 'uppercase',
+        color: 'var(--accent-primary)',
+        background: 'rgba(171,241,186,0.12)',
+        border: '1px solid rgba(171,241,186,0.28)',
+        borderRadius: '5px',
+        padding: '2px 6px',
+    },
+    cardBody: {
+        padding: '12px 14px 13px',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '7px',
+        flex: 1,
+    },
+    cardTop: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '6px',
+        minWidth: 0,
+    },
+    cardTitle: {
+        background: 'transparent',
+        border: 'none',
+        padding: 0,
+        textAlign: 'start',
+        cursor: 'pointer',
+        fontFamily: 'inherit',
+        width: '100%',
+        fontSize: '14px',
+        fontWeight: 650,
+        letterSpacing: '-0.015em',
+        color: 'var(--text-primary)',
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+        whiteSpace: 'nowrap',
+    },
+    badgeRow: {
+        display: 'flex',
+        gap: '4px',
+        flexWrap: 'wrap',
+    },
+    badge: {
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: '3px',
+        fontSize: '9.5px',
+        fontWeight: 600,
+        borderRadius: '5px',
+        padding: '2px 6px',
+        lineHeight: 1.2,
+    },
+    badgePublic: {
+        background: 'rgba(171,241,186,0.12)',
+        color: 'var(--mkt-ref-green)',
+    },
+    badgePrivate: {
+        background: 'var(--bg-dark)',
+        color: 'var(--text-dim)',
+        border: '1px solid var(--border-subtle)',
+    },
+    badgeRole: {
+        background: 'rgba(171, 241, 186, 0.12)',
+        color: '#ABF1BA',
+    },
+    badgeOwner: {
+        background: 'rgba(245,158,11,0.10)',
+        color: '#FCD34D',
+    },
+    ownerLine: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '4px',
+        fontSize: '11px',
+        color: 'var(--text-dim)',
+        margin: 0,
+    },
+    cardFooter: {
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        marginTop: 'auto',
+        paddingTop: '4px',
+        gap: '8px',
+    },
+    dateText: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '4px',
+        fontSize: '10.5px',
+        color: 'var(--text-dim)',
+        fontFamily: 'var(--font-mono)',
+    },
+    actionRow: {
+        display: 'flex',
+        gap: '2px',
+    },
+    actionBtn: {
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        background: 'transparent',
+        border: 'none',
+        color: 'var(--text-dim)',
+        cursor: 'pointer',
+        padding: '5px',
+        borderRadius: '6px',
+        fontSize: '12px',
+        minWidth: '26px',
+        height: '26px',
+    },
+};

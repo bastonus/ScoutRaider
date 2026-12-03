@@ -21,8 +21,8 @@ const ghostIcon = L.divIcon({
             height: 14px;
             border-radius: 50%;
             background: #ffffff;
-            border: 3px solid #0284c7;
-            box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.35), 0 2px 6px rgba(0,0,0,0.45);
+            border: 3px solid #ABF1BA;
+            box-shadow: 0 0 0 2px rgba(171, 241, 186, 0.35), 0 2px 6px rgba(0,0,0,0.45);
             cursor: grab;
             transition: transform 0.12s cubic-bezier(0.16, 1, 0.3, 1);
         "></div>
@@ -38,9 +38,9 @@ const draggingIcon = L.divIcon({
             width: 20px;
             height: 20px;
             border-radius: 50%;
-            background: #0284c7;
+            background: #ABF1BA;
             border: 3px solid #ffffff;
-            box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.4), 0 4px 12px rgba(0,0,0,0.55);
+            box-shadow: 0 0 0 4px rgba(171, 241, 186, 0.4), 0 4px 12px rgba(0,0,0,0.55);
             cursor: grabbing;
         "></div>
     `,
@@ -242,7 +242,7 @@ export default function RouteRubberbandLayer() {
                     <Polyline
                         positions={[stageA.coords, activeMarkerPos, stageB.coords]}
                         pathOptions={{
-                            color: '#0284c7',
+                            color: '#ABF1BA',
                             weight: 8,
                             opacity: 0.25,
                             lineCap: 'round',
@@ -253,7 +253,7 @@ export default function RouteRubberbandLayer() {
                     <Polyline
                         positions={[stageA.coords, activeMarkerPos, stageB.coords]}
                         pathOptions={{
-                            color: '#0284c7',
+                            color: '#ABF1BA',
                             weight: 3,
                             opacity: 0.95,
                             dashArray: '6, 8',
@@ -281,7 +281,7 @@ export default function RouteRubberbandLayer() {
                             if (!isDragging) {
                                 setMapHoverHint({
                                     action: 'Glisser : dévier · Clic : insérer une étape',
-                                    accent: '#0284c7',
+                                    accent: '#ABF1BA',
                                 });
                             }
                         },

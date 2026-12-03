@@ -230,7 +230,7 @@ export default function Transformer({ target, onUpdatePreview, onCommit, onDelet
     if (!target || !bounds) return null;
 
     const { x, y, width, height, center } = bounds;
-    const accent = '#2d8ceb';
+    const accent = '#ABF1BA';
     const rotY = y - 24;
 
     const handleSquare = (hx: number, hy: number, hType: HandleType, cursor: string) => (
@@ -261,7 +261,7 @@ export default function Transformer({ target, onUpdatePreview, onCommit, onDelet
                     y={y}
                     width={width}
                     height={height}
-                    fill="rgba(45, 140, 235, 0.04)"
+                    fill="rgba(171, 241, 186, 0.04)"
                     stroke={accent}
                     strokeWidth={1.5}
                     strokeDasharray="5 3"
@@ -311,7 +311,7 @@ export default function Transformer({ target, onUpdatePreview, onCommit, onDelet
                     top: Math.max(y - 48, 10),
                     transform: 'translateX(-50%)',
                     background: 'rgba(10, 16, 12, 0.95)',
-                    border: `1px solid rgba(45, 140, 235, 0.4)`,
+                    border: `1px solid rgba(171, 241, 186, 0.4)`,
                     borderRadius: '7px',
                     padding: '3px 8px 3px 10px',
                     display: 'flex',

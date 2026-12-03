@@ -702,7 +702,7 @@ function buildDiscoveredModuleList(): ImplementedModuleInfo[] {
       cipherNature,
       dataCapability,
       renderType,
-      accentColor: String(manifest.accentColor || '#2563EB'),
+      accentColor: String(manifest.accentColor || '#ABF1BA'),
       ...(manifestFontClass ? { fontClass: String(manifestFontClass) } : {}),
       ...(hasCustomFont ? { hasCustomFont: true } : {}),
       ...(supportsDecode ? { supportsDecode: true } : {}),
@@ -2142,7 +2142,7 @@ function encodeModuleCore(
 
   switch (moduleId) {
     case 'morse': {
-      const mode = options.morseMode === 'symbols' ? 'unicode' : (options.morseMode ?? 'unicode');
+      const mode = options.morseMode === 'symbols' ? 'custom' : (options.morseMode ?? 'custom');
       return mod.encodeMorse(text, {
         mode,
         separatorMode: options.morseSeparatorMode ?? 'slash_double',

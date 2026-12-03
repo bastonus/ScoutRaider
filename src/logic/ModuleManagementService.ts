@@ -349,7 +349,7 @@ export class ModuleManagementService {
       created_at: existingIdx >= 0 ? custom[existingIdx].created_at : now,
       updated_at: now,
       tags: moduleData.tags || ['custom', 'raid'],
-      color: moduleData.color || '#3b82f6',
+      color: moduleData.color || '#ABF1BA',
       badge: moduleData.is_public ? 'Public' : 'Privé',
       manifest: moduleData.manifest || this.generateDefaultManifest(moduleData)
     };

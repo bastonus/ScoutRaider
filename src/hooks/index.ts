@@ -4,3 +4,4 @@ export { useAnnotations } from '../context/AnnotationsContext';
 export { useCarnet } from '../context/CarnetContext';
 export { useUI } from '../context/UIContext';
 export { useViewport, type ViewportState } from './useViewport';
+export { usePersistentState, readStoredLayout, writeStoredLayout } from './usePersistentState';

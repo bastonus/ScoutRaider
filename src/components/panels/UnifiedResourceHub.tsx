@@ -15,11 +15,10 @@ import {
   Info,
   Filter,
   LayoutGrid,
-  KeyRound,
+  Trophy,
+  Drama,
   Map as MapIcon,
   Route,
-  Compass,
-  Palette,
 } from 'lucide-react';
 import { useApp, type MarketplaceNavState } from '../../AppContext';
 import { useAuth } from '../../AuthContext';
@@ -2340,7 +2339,7 @@ export default function UnifiedResourceHub({
         id: 'code' as UnifiedCategory,
         label: 'Codes',
         tooltip: 'Codes, chiffrements et énigmes',
-        icon: <KeyRound size={14} aria-hidden="true" />,
+        icon: <Lock size={14} aria-hidden="true" />,
       },
       {
         id: 'maps' as UnifiedCategory,
@@ -2358,13 +2357,13 @@ export default function UnifiedResourceHub({
         id: 'orchestration' as UnifiedCategory,
         label: 'Trames',
         tooltip: 'Trames de raid et profils d’étapes',
-        icon: <Compass size={14} aria-hidden="true" />,
+        icon: <Trophy size={14} aria-hidden="true" />,
       },
       {
         id: 'theme' as UnifiedCategory,
         label: 'Thèmes',
         tooltip: 'Thèmes narratifs et amorces d’écriture',
-        icon: <Palette size={14} aria-hidden="true" />,
+        icon: <Drama size={14} aria-hidden="true" />,
       },
     ],
     [],

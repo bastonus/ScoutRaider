@@ -19,6 +19,7 @@ import {
 } from '../../logic/ModuleEngine';
 import type { CarnetViewMode } from '../../logic/carnetTypes';
 import { CipherPickerSubmenu, SrModuleSettingsForm } from '../ui/ContextMenuLibrary';
+import { ensureModuleInstalled, isCodeDrag, readDraggedCode } from '../../logic/codeDrag';
 
 export function resolveCipherFontCls(
   modId: string,
@@ -28,10 +29,10 @@ export function resolveCipherFontCls(
   const monoCls = inline ? 'font-mono' : 'font-mono text-[14px]';
   const normalCls = 'font-ui-clean';
   if (modId === 'morse') {
-    if ((opts.morseMode ?? 'unicode') === 'font') return 'font-morse';
-    if (opts.cipherFont === 'sans') return 'font-ui-clean tracking-wide';
-    if (opts.cipherFont === 'serif') return 'font-editorial tracking-wide';
-    return inline ? 'font-mono tracking-wide' : 'font-mono text-[14.5px] tracking-wide';
+    if (opts.morseMode === 'font') return 'font-morse';
+    if (opts.cipherFont === 'sans') return 'font-ui-clean';
+    if (opts.cipherFont === 'serif') return 'font-editorial';
+    return inline ? 'font-mono' : 'font-mono text-[14.5px]';
   }
   if (modId === 'maritime') {
     return opts.maritimeMode === 'font' ? 'font-maritime' : monoCls;
@@ -487,6 +488,7 @@ export function CipherEncodedOutput({
             <React.Fragment key={sIdx}>
               {renderSpaceBreaks(seg.leadingSpace, `lead-${sIdx}`)}
               <span
+                data-cipher={seg.moduleId}
                 className={`${resolveCipherFontCls(seg.moduleId, displayEncodeOpts, inline)}${svgCellClass ? ` ${svgCellClass}` : textGuideClass}`}
                 style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}
               >
@@ -503,8 +505,13 @@ export function CipherEncodedOutput({
   return (
     <WrapperTag
       ref={assignWrapperRef}
+      data-cipher={displayModuleId}
       className={`${resolveCipherFontCls(displayModuleId, displayEncodeOpts, inline)}${textGuideClass}`}
       style={{
+        display: inline ? 'inline-block' : undefined,
+        maxWidth: inline ? '100%' : undefined,
+        verticalAlign: inline ? 'baseline' : undefined,
+        overflowWrap: inline ? 'anywhere' : undefined,
         textAlign: inline ? undefined : textAlign,
         color: textColor,
         fontSize: inline ? undefined : '15px',
@@ -681,6 +688,23 @@ export function UnifiedCipherPanel({
     e.currentTarget.focus();
   };
 
+  const handleChainCodeDragOver = (e: React.DragEvent<HTMLElement>) => {
+    if (!isCodeDrag(e.dataTransfer) || !onAddStackStep) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.dataTransfer.dropEffect = 'copy';
+  };
+
+  const handleChainCodeDrop = (e: React.DragEvent<HTMLElement>) => {
+    if (!isCodeDrag(e.dataTransfer) || !onAddStackStep) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const payload = readDraggedCode(e.dataTransfer);
+    if (!payload) return;
+    ensureModuleInstalled(payload.moduleId);
+    onAddStackStep(payload.moduleId);
+  };
+
   return (
     <div
       tabIndex={-1}
@@ -730,6 +754,8 @@ export function UnifiedCipherPanel({
       {/* Pipeline chain bar & + Empiler */}
       {(onAddStackStep || isStacked) && (
         <div
+          onDragOver={handleChainCodeDragOver}
+          onDrop={handleChainCodeDrop}
           style={{
             display: 'flex',
             flexWrap: 'wrap',

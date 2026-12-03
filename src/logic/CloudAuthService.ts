@@ -77,6 +77,21 @@ export interface ProjectSharingDetails {
     access_requests?: ProjectAccessRequest[];
 }
 
+export type ProjectRole = 'owner' | 'editor' | 'viewer';
+
+/** Normalise les rôles renvoyés par les anciennes versions de l'API (`read`/`edit`). */
+export function normalizeProjectRole(role: unknown): ProjectRole {
+    const value = String(role || '').toLowerCase();
+    if (value === 'owner') return 'owner';
+    if (value === 'editor' || value === 'edit' || value === 'write') return 'editor';
+    return 'viewer';
+}
+
+interface SharingCacheEntry {
+    data: ProjectSharingDetails;
+    timestamp: number;
+}
+
 export class AccessDeniedError extends Error {
     projectId: string;
     projectTitle: string;
@@ -134,6 +149,12 @@ export class CloudAuthService {
     private static LEGACY_TOKEN_KEY = 'scoutraider_auth_token';
     private static REFRESH_KEY = 'scoutraider_refresh';
     private static GUEST_KEY = 'scoutraider_is_guest';
+
+    // Cache mémoire des permissions : ouverture instantanée de la popup de partage
+    // et rafraîchissement silencieux en arrière-plan (stale-while-revalidate).
+    private static sharingCache = new Map<string, SharingCacheEntry>();
+    private static sharingRequests = new Map<string, Promise<ProjectSharingDetails>>();
+    private static SHARING_CACHE_TTL = 30_000;
 
     static getBaseUrl(): string {
         // If running in browser hosted on scoutraider.silverhorse.fr → relative URLs (nginx handles /api)
@@ -327,14 +348,18 @@ export class CloudAuthService {
         return await res.json();
     }
 
-    static async getProject(projectId: string): Promise<{ id: string; title: string; state: AppState }> {
+    static async getProject(projectId: string): Promise<{ id: string; title: string; state: AppState; role?: ProjectRole; is_owner?: boolean; share_token?: string | null }> {
         const res = await fetch(`${this.getBaseUrl()}/api/projects/${projectId}`, {
             headers: this.getHeaders()
         });
         if (!res.ok) {
+            if (res.status === 403) {
+                throw this.createAccessDeniedError(projectId, false, await res.json().catch(() => null));
+            }
             throw new Error('Impossible de charger le projet distant');
         }
-        return await res.json();
+        const data = await res.json();
+        return { ...data, role: normalizeProjectRole(data.role) };
     }
 
     static async saveProject(title: string, state: AppState, projectId?: string | null): Promise<CloudProjectSummary> {
@@ -373,15 +398,67 @@ export class CloudAuthService {
 
     // ─── Sharing & Permissions ────────────────────────────────────────────────
 
-    static async getSharingDetails(projectId: string): Promise<ProjectSharingDetails> {
-        const res = await fetch(`${this.getBaseUrl()}/api/projects/${projectId}/share`, {
-            headers: this.getHeaders()
-        });
-        if (!res.ok) {
-            const err = await res.json().catch(() => ({ detail: 'Impossible de récupérer les autorisations' }));
-            throw new Error(err.detail || 'Impossible de récupérer les autorisations');
+    /** Retourne les permissions déjà connues sans déclencher de requête réseau. */
+    static peekSharingDetails(projectId: string): ProjectSharingDetails | null {
+        return this.sharingCache.get(projectId)?.data ?? null;
+    }
+
+    /** Injecte des permissions dans le cache (mise à jour optimiste). */
+    static primeSharingDetails(projectId: string, details: ProjectSharingDetails): void {
+        this.sharingCache.set(projectId, { data: details, timestamp: Date.now() });
+    }
+
+    static invalidateSharingDetails(projectId: string): void {
+        this.sharingCache.delete(projectId);
+    }
+
+    static invalidateAllSharingDetails(): void {
+        this.sharingCache.clear();
+        this.sharingRequests.clear();
+    }
+
+    /** Précharge les permissions (ex. survol du bouton Partager) sans bloquer l'UI. */
+    static prefetchSharingDetails(projectId: string): void {
+        if (!projectId || this.sharingCache.has(projectId)) return;
+        this.getSharingDetails(projectId).catch(() => { /* silencieux */ });
+    }
+
+    static async getSharingDetails(
+        projectId: string,
+        options: { force?: boolean; maxAgeMs?: number } = {}
+    ): Promise<ProjectSharingDetails> {
+        const { force = false, maxAgeMs = this.SHARING_CACHE_TTL } = options;
+        const cached = this.sharingCache.get(projectId);
+        if (!force && cached && Date.now() - cached.timestamp < maxAgeMs) {
+            return cached.data;
         }
-        return await res.json();
+
+        // Déduplique les requêtes concurrentes pour un même projet.
+        const inFlight = this.sharingRequests.get(projectId);
+        if (inFlight) return inFlight;
+
+        const request = (async () => {
+            const res = await fetch(`${this.getBaseUrl()}/api/projects/${projectId}/share`, {
+                headers: this.getHeaders()
+            });
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({ detail: 'Impossible de récupérer les autorisations' }));
+                throw new Error(err.detail || 'Impossible de récupérer les autorisations');
+            }
+            const details = await res.json() as ProjectSharingDetails;
+            details.public_role = normalizeProjectRole(details.public_role) === 'editor' ? 'editor' : 'viewer';
+            details.collaborators = (details.collaborators || []).map((collaborator) => ({
+                ...collaborator,
+                role: normalizeProjectRole(collaborator.role) === 'editor' ? 'editor' : 'viewer',
+            }));
+            this.sharingCache.set(projectId, { data: details, timestamp: Date.now() });
+            return details;
+        })().finally(() => {
+            this.sharingRequests.delete(projectId);
+        });
+
+        this.sharingRequests.set(projectId, request);
+        return request;
     }
 
     static async inviteCollaborator(projectId: string, usernameOrEmail: string, role: 'viewer' | 'editor' = 'viewer'): Promise<{ success: boolean; username: string; role: string }> {
@@ -422,18 +499,41 @@ export class CloudAuthService {
         return await res.json();
     }
 
-    static async getSharedProject(identifier: string): Promise<{ id: string; title: string; state: AppState; role: 'owner' | 'editor' | 'viewer'; is_owner: boolean; share_token: string }> {
-        const res = await fetch(`${this.getBaseUrl()}/api/projects/shared/${identifier}`, {
+    /** Construit une erreur d'accès exploitable même si l'API renvoie une simple chaîne. */
+    private static createAccessDeniedError(identifier: string, requiresAuth: boolean, body: any): AccessDeniedError {
+        const detail = body && typeof body === 'object' ? body.detail : null;
+        if (detail && typeof detail === 'object' && (detail.error === 'access_denied' || detail.project_id)) {
+            return new AccessDeniedError({
+                project_id: String(detail.project_id || identifier),
+                project_title: String(detail.project_title || detail.title || 'Document protégé'),
+                owner_username: String(detail.owner_username || detail.owner || 'le propriétaire'),
+                requires_auth: Boolean(detail.requires_auth ?? requiresAuth),
+                message: typeof detail.message === 'string' ? detail.message : undefined,
+            });
+        }
+        return new AccessDeniedError({
+            project_id: String(detail && detail.project_id ? detail.project_id : identifier),
+            project_title: 'Document protégé',
+            owner_username: 'le propriétaire',
+            requires_auth: requiresAuth,
+            message: typeof detail === 'string' ? detail : undefined,
+        });
+    }
+
+    static async getSharedProject(identifier: string): Promise<{ id: string; title: string; state: AppState; role: ProjectRole; is_owner: boolean; share_token: string }> {
+        const res = await fetch(`${this.getBaseUrl()}/api/projects/shared/${encodeURIComponent(identifier)}`, {
             headers: this.getHeaders()
         });
         if (!res.ok) {
             const err = await res.json().catch(() => ({ detail: 'Document inaccessible ou introuvable' }));
-            if (err && err.detail && typeof err.detail === 'object' && err.detail.error === 'access_denied') {
-                throw new AccessDeniedError(err.detail);
+            const detail = err && err.detail;
+            if (res.status === 403 || (detail && typeof detail === 'object' && detail.error === 'access_denied')) {
+                throw this.createAccessDeniedError(identifier, res.status === 401 || !this.getToken(), err);
             }
-            throw new Error(typeof err.detail === 'string' ? err.detail : 'Document inaccessible ou introuvable');
+            throw new Error(typeof detail === 'string' ? detail : 'Document inaccessible ou introuvable');
         }
-        return await res.json();
+        const data = await res.json();
+        return { ...data, role: normalizeProjectRole(data.role) };
     }
 
     static async requestAccess(projectId: string, requesterName?: string, requesterEmail?: string, message?: string): Promise<{ success: boolean; message: string }> {

@@ -199,6 +199,7 @@ export default function BlockGutter({
     return (
         <div
             className="block-gutter"
+            data-gutter-visible={showHandles ? 'true' : 'false'}
             style={{
                 width: `${GUTTER_WIDTH}px`,
                 minWidth: `${GUTTER_WIDTH}px`,
@@ -285,7 +286,7 @@ export default function BlockGutter({
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        color: '#ffffff',
+                        color: 'var(--accent-primary-text)',
                         pointerEvents: 'none',
                     }}
                     title="Bloc sélectionné"

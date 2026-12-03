@@ -448,7 +448,7 @@ function generateStaticMapSvg(params: {
             const pos = latLngToWorldPixel(p[0], p[1], zProj);
             return `${Math.round(pos.x - originX)},${Math.round(pos.y - originY)}`;
         }).join(' ');
-        routeSvg = `    <polyline points="${pts}" fill="none" stroke="#2563eb" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.95" />
+        routeSvg = `    <polyline points="${pts}" fill="none" stroke="#6EC97E" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.95" />
 `;
     }
 

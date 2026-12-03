@@ -356,7 +356,7 @@ export default function DrawAnnotationsLayer() {
                                     positions={pts}
                                     pane={layerPaneName(draw.id)}
                                     pathOptions={{
-                                        color: '#2d8ceb',
+                                        color: '#ABF1BA',
                                         weight: stroke.strokeWidth + 3,
                                         opacity: 0.35,
                                         lineCap: 'round',

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   AlignCenter,
@@ -25,8 +25,11 @@ import type { CarnetBlock, CarnetDocument, CarnetViewMode } from '../../logic/ca
 import {
   IMPLEMENTED_MODULES,
   MODULE_INFO_MAP,
+  insertCipherIntoStack,
+  normalizeCipherStackOrdering,
   renderElevationPreview,
   renderGilwellSvgPreview,
+  type CipherStackStepInput,
   type ImplementedModuleId,
 } from '../../logic/ModuleEngine';
 import {
@@ -43,6 +46,7 @@ import {
 import MarkdownCipherRenderer, {
   applyOccurrenceSettingPatch,
   applyOccurrenceSettingsBatch,
+  applyOccurrenceStackUpdate,
   getOccurrenceStack,
   occurrenceToSettingsValues,
   parseMarkdownCipherOccurrences,
@@ -51,6 +55,7 @@ import MarkdownCipherRenderer, {
 import WysiwygMarkdownEditor, {
   type WysiwygMarkdownEditorHandle,
 } from './WysiwygMarkdownEditor';
+import CipherEditPopup from './CipherEditPopup';
 import type { SlashInsertAction } from './SlashPalette';
 import { BlockDropIndicator } from '../textual/BlockGutter';
 import AnnexeDrawer, {
@@ -94,6 +99,11 @@ import {
   type SrContextMenuAction,
   type TextTypeTransform,
 } from '../ui/ContextMenuLibrary';
+import {
+  ensureModuleInstalled,
+  isCodeDrag,
+  readDraggedCode,
+} from '../../logic/codeDrag';
 import {
   normalizeDocumentLineBlocks,
   splitMarkdownIntoBlockContents,
@@ -277,6 +287,104 @@ export function buildBlockFromAction(action: SlashInsertAction): CarnetBlock {
   }
 }
 
+function MarkdownCipherEditPopup({
+  block,
+  occurrenceIndex,
+  installedModuleIds,
+  viewMode,
+  onChangeContent,
+  onClose,
+}: {
+  block: Extract<CarnetBlock, { type: 'markdown' }>;
+  occurrenceIndex: number;
+  installedModuleIds?: ImplementedModuleId[];
+  viewMode: Exclude<CarnetViewMode, 'raw'>;
+  onChangeContent: (content: string) => void;
+  onClose: () => void;
+}) {
+  const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
+
+  useLayoutEffect(() => {
+    const host = document.querySelector<HTMLElement>(
+      `[data-block-id="${block.id.replace(/"/g, '\\"')}"] [data-block-content="true"]`,
+    );
+    setAnchorEl(
+      host?.querySelector<HTMLElement>(`[data-cipher-occ="${occurrenceIndex}"]`) ?? null,
+    );
+  }, [block.id, block.content, occurrenceIndex]);
+
+  const occurrences = parseMarkdownCipherOccurrences(block.content);
+  const occ = occurrences[occurrenceIndex];
+  if (!occ) return null;
+
+  const currentStack = getOccurrenceStack(occ);
+  const settingsValues = occurrenceToSettingsValues(occ);
+  const updateStack = (steps: CipherStackStepInput[]) => {
+    onChangeContent(applyOccurrenceStackUpdate(block.content, occurrenceIndex, steps));
+  };
+
+  return (
+    <CipherEditPopup
+      isOpen
+      anchorEl={anchorEl}
+      moduleId={occ.moduleId}
+      complementModuleId={occ.parsedOpts.complementModuleId}
+      cipherStack={currentStack.length >= 2 ? currentStack : undefined}
+      installedModuleIds={installedModuleIds}
+      clearText={occ.inner}
+      onChangeClearText={(inner) =>
+        onChangeContent(
+          updateMarkdownCipherOccurrence(block.content, occurrenceIndex, () => ({ inner })),
+        )
+      }
+      encodeOpts={occ.parsedOpts}
+      settingsValues={settingsValues}
+      effectiveView={viewMode}
+      textAlign={block.textAlign}
+      textColor={block.textColor}
+      onChangeSetting={(key, value) =>
+        onChangeContent(applyOccurrenceSettingPatch(block.content, occurrenceIndex, key, value))
+      }
+      onChangeSettingBatch={(patch) =>
+        onChangeContent(applyOccurrenceSettingsBatch(block.content, occurrenceIndex, patch))
+      }
+      onAddStackStep={(moduleId, insertAfterIdx) => {
+        if (insertAfterIdx !== undefined && insertAfterIdx < currentStack.length - 1) {
+          const next = [
+            ...currentStack.slice(0, insertAfterIdx + 1),
+            { moduleId, options: {} },
+            ...currentStack.slice(insertAfterIdx + 1),
+          ];
+          updateStack(normalizeCipherStackOrdering(next));
+          return;
+        }
+        const inserted = insertCipherIntoStack(currentStack, moduleId);
+        if (inserted.ok) updateStack(inserted.steps);
+      }}
+      onChangeStepModule={(idx, moduleId) =>
+        updateStack(
+          normalizeCipherStackOrdering(
+            currentStack.map((step, stepIdx) =>
+              stepIdx === idx ? { moduleId, options: {} } : step,
+            ),
+          ),
+        )
+      }
+      onRemoveStackStep={(idx) => updateStack(currentStack.filter((_, stepIdx) => stepIdx !== idx))}
+      onReorderStack={(next) => updateStack(normalizeCipherStackOrdering(next))}
+      onDelete={() => {
+        onChangeContent(
+          updateMarkdownCipherOccurrence(block.content, occurrenceIndex, () => ({
+            unwrapToPlain: true,
+          })),
+        );
+        onClose();
+      }}
+      onClose={onClose}
+    />
+  );
+}
+
 export default function TextVisualEditor({
   doc,
   onChangeDoc,
@@ -305,6 +413,12 @@ export default function TextVisualEditor({
   const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null);
   const [popupBlockId, setPopupBlockId] = useState<string | null>(null);
   const [hoveredBlockId, setHoveredBlockId] = useState<string | null>(null);
+
+  // Le DOM d'édition remplace le rendu statique : la pagination doit être
+  // recalculée pour conserver exactement les mêmes fragments et marges de page.
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent('scoutraider:carnet-editing-changed'));
+  }, [editingBlockId]);
   const [contextMenuState, setContextMenuState] = useState<
     | { kind: 'block'; blockId: string; x: number; y: number }
     | { kind: 'md-cipher'; blockId: string; occIndex: number; x: number; y: number }
@@ -347,6 +461,21 @@ export default function TextVisualEditor({
   });
   const [dragBlockId, setDragBlockId] = useState<string | null>(null);
   const [dragOverBlockId, setDragOverBlockId] = useState<string | null>(null);
+  const [codeDropTarget, setCodeDropTarget] = useState<
+    | { kind: 'insert'; index: number; position: 'before' | 'after' }
+    | { kind: 'apply'; blockId: string }
+    | null
+  >(null);
+
+  useEffect(() => {
+    const clear = () => setCodeDropTarget(null);
+    window.addEventListener('dragend', clear);
+    window.addEventListener('drop', clear);
+    return () => {
+      window.removeEventListener('dragend', clear);
+      window.removeEventListener('drop', clear);
+    };
+  }, []);
 
   // Markdown inline selection bubble state
   const [bubbleState, setBubbleState] = useState<{
@@ -388,6 +517,7 @@ export default function TextVisualEditor({
   const blockContentRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const rawTextareaRefs = useRef<Record<string, HTMLTextAreaElement | null>>({});
   const pendingRevealBlockIdRef = useRef<string | null>(null);
+  const pendingInlineFormatRef = useRef<{ blockId: string; action: InlineFormatAction } | null>(null);
   const markdownEditWrapRef = useRef<HTMLDivElement | null>(null);
   const [initialCipherOccIndex, setInitialCipherOccIndex] = useState<number | null>(null);
   const [initialCaretEdge, setInitialCaretEdge] = useState<'start' | 'end'>('end');
@@ -776,13 +906,23 @@ export default function TextVisualEditor({
           : blockEl;
 
       const rect = measureEl.getBoundingClientRect();
-      const vh = window.innerHeight || document.documentElement.clientHeight;
-      const safeTop = 76;
-      const safeBottom = Math.max(safeTop + 80, vh - 96);
+      const scrollHost = blockEl.closest<HTMLElement>('[data-sr-scroll-container="true"]');
+      const hostRect = scrollHost?.getBoundingClientRect();
+      const vh = hostRect ? hostRect.height : (window.innerHeight || document.documentElement.clientHeight);
+      const safeTop = hostRect ? hostRect.top + 20 : 76;
+      const safeBottom = hostRect
+        ? Math.max(safeTop + 80, hostRect.bottom - 24)
+        : Math.max(safeTop + 80, vh - 96);
       const isOutAbove = rect.top < safeTop;
       const isOutBelow = rect.bottom > safeBottom;
 
       if (isOutAbove || isOutBelow) {
+        const isLastBlock = doc.blocks[doc.blocks.length - 1]?.id === targetId;
+        if (isLastBlock && scrollHost) {
+          // Nouveau bloc ajouté en fin de carnet : aller au bout pour le rendre visible.
+          scrollHost.scrollTo({ top: scrollHost.scrollHeight, behavior: 'smooth' });
+          return;
+        }
         const desiredTop =
           rect.height >= safeBottom - safeTop
             ? safeTop + 12
@@ -797,13 +937,46 @@ export default function TextVisualEditor({
                 );
         const delta = rect.top - desiredTop;
         if (Math.abs(delta) > 2) {
-          window.scrollBy({ top: delta, behavior: 'smooth' });
+          // Le carnet défile dans son propre conteneur, pas dans la fenêtre.
+          if (scrollHost) scrollHost.scrollBy({ top: delta, behavior: 'smooth' });
+          else window.scrollBy({ top: delta, behavior: 'smooth' });
         }
       }
     });
 
     return () => cancelAnimationFrame(raf);
   }, [doc.blocks, editingBlockId, viewMode]);
+
+  // Commandes de mise en forme depuis la barre du haut de l'éditeur.
+  useEffect(() => {
+    const onInlineFormat = (e: Event) => {
+      const action = (e as CustomEvent<{ action?: InlineFormatAction }>).detail?.action;
+      if (!action) return;
+      const fallbackId = doc.blocks.find((b) => b.type === 'markdown')?.id;
+      const targetId = editingBlockId || selectedBlockId || fallbackId;
+      if (!targetId) return;
+      const editor = wysiwygRefs.current[targetId];
+      if (editor) {
+        editor.applyInlineFormat(action);
+        return;
+      }
+      pendingInlineFormatRef.current = { blockId: targetId, action };
+      setSelectedBlockId(targetId);
+      setEditingBlockId(targetId);
+    };
+    window.addEventListener('scoutraider:inline-format', onInlineFormat);
+    return () => window.removeEventListener('scoutraider:inline-format', onInlineFormat);
+  }, [doc.blocks, editingBlockId, selectedBlockId]);
+
+  // Applique la mise en forme en attente dès que l'éditeur ciblé est monté.
+  useEffect(() => {
+    const pending = pendingInlineFormatRef.current;
+    if (!pending) return;
+    const editor = wysiwygRefs.current[pending.blockId];
+    if (!editor) return;
+    pendingInlineFormatRef.current = null;
+    requestAnimationFrame(() => editor.applyInlineFormat(pending.action));
+  }, [doc.blocks, editingBlockId, selectedBlockId]);
 
   const handleSlashSpecialBlock = (
     blockId: string,
@@ -1455,6 +1628,213 @@ export default function TextVisualEditor({
     const [moved] = next.splice(fromIdx, 1);
     next.splice(toIdx, 0, moved);
     onChangeDoc({ ...doc, blocks: next });
+  };
+
+  const focusInsertedCodeBlock = (block: CarnetBlock) => {
+    pendingRevealBlockIdRef.current = block.id;
+    setBubbleState(null);
+    setPopupBlockId(null);
+    setSelectedBlockId(block.id);
+    setInitialCaretFromEnd(null);
+    if (block.type === 'markdown') {
+      const startsWithCipher = block.content.trim().startsWith('[');
+      setInitialCipherOccIndex(startsWithCipher ? 0 : null);
+      setInitialCaretEdge('end');
+      setEditingBlockId(block.id);
+    } else {
+      setInitialCipherOccIndex(null);
+      setEditingBlockId(null);
+    }
+  };
+
+  const insertCodeBlockAt = (index: number, moduleId: ImplementedModuleId, sampleClear?: string) => {
+    ensureModuleInstalled(moduleId);
+    const newBlock = buildBlockFromAction({
+      kind: 'cipher',
+      moduleId,
+      clearText: sampleClear ?? '',
+    });
+    const next = [...doc.blocks];
+    const safeIndex = Math.max(0, Math.min(index, next.length));
+    next.splice(safeIndex, 0, newBlock);
+    onChangeDoc({ ...doc, blocks: next });
+    focusInsertedCodeBlock(newBlock);
+  };
+
+  const applyCodeToTextBlock = (
+    block: CarnetBlock & { type: 'markdown' },
+    moduleId: ImplementedModuleId,
+    sampleClear?: string,
+    blockIndex?: number,
+    occurrenceHint?: number,
+  ) => {
+    ensureModuleInstalled(moduleId);
+    const occurrences = parseMarkdownCipherOccurrences(block.content);
+
+    // Un bloc déjà chiffré : on ajoute le code à la chaîne de l'occurrence
+    // survolée (ou de la première occurrence), comme « + Chaîner un code ».
+    if (occurrences.length > 0) {
+      const occurrenceIndex =
+        occurrenceHint !== undefined && occurrences[occurrenceHint]
+          ? occurrenceHint
+          : 0;
+      const occurrence = occurrences[occurrenceIndex];
+      const currentStack = getOccurrenceStack(occurrence);
+      const inserted = insertCipherIntoStack(currentStack, moduleId);
+      if (inserted.ok) {
+        const nextContent = applyOccurrenceStackUpdate(
+          block.content,
+          occurrenceIndex,
+          inserted.steps,
+        );
+        onChangeDoc({
+          ...doc,
+          blocks: doc.blocks.map((b) =>
+            b.id === block.id ? { ...b, content: nextContent } : b,
+          ),
+        });
+        setSelectedBlockId(block.id);
+        pendingRevealBlockIdRef.current = block.id;
+        return;
+      }
+      // Chaîne incompatible (ex. deux codes graphiques) : on insère un bloc
+      // distinct plutôt que d'imbriquer un code dans un autre.
+      insertCodeBlockAt((blockIndex ?? doc.blocks.length - 1) + 1, moduleId, sampleClear);
+      return;
+    }
+
+    const clearText = block.content.trim() ? block.content : (sampleClear ?? '');
+    const nextContent = `[${moduleId}]${clearText}[/${moduleId}]`;
+    onChangeDoc({
+      ...doc,
+      blocks: doc.blocks.map((b) => (b.id === block.id ? { ...b, content: nextContent } : b)),
+    });
+    setSelectedBlockId(block.id);
+    pendingRevealBlockIdRef.current = block.id;
+    setEditingBlockId(block.id);
+    setInitialCipherOccIndex(0);
+    setInitialCaretEdge('end');
+  };
+
+  const applyCodeToCipherBlock = (
+    block: CarnetBlock & { type: 'cipher' },
+    moduleId: ImplementedModuleId,
+    sampleClear?: string,
+    blockIndex?: number,
+  ) => {
+    ensureModuleInstalled(moduleId);
+    const seedStack = block.cipherStack && block.cipherStack.length >= 2
+      ? normalizeCipherStackOrdering(block.cipherStack)
+      : [
+          {
+            moduleId: block.moduleId,
+            options: buildCipherBlockEncodeOpts(
+              block,
+              block.isSolutionOverride || externalViewMode === 'solution' ? 'solution' : 'participant',
+            ),
+          },
+        ];
+    const inserted = insertCipherIntoStack(seedStack, moduleId);
+    if (!inserted.ok) {
+      insertCodeBlockAt((blockIndex ?? doc.blocks.length - 1) + 1, moduleId, sampleClear);
+      return;
+    }
+    const lastStep = inserted.steps[inserted.steps.length - 1];
+    onChangeDoc({
+      ...doc,
+      blocks: doc.blocks.map((b) =>
+        b.id === block.id && b.type === 'cipher'
+          ? {
+              ...b,
+              moduleId: lastStep.moduleId,
+              cipherStack: inserted.steps.length >= 2 ? inserted.steps : undefined,
+            }
+          : b,
+      ),
+    });
+    setSelectedBlockId(block.id);
+    pendingRevealBlockIdRef.current = block.id;
+  };
+
+  const resolveCodeDropTarget = (
+    e: React.DragEvent<HTMLElement>,
+    block: CarnetBlock,
+    blockIndex: number,
+  ): { kind: 'insert'; index: number; position: 'before' | 'after' } | { kind: 'apply'; blockId: string } => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const offsetY = e.clientY - rect.top;
+    const edge = Math.min(28, Math.max(12, rect.height * 0.28));
+    if (offsetY < edge) {
+      return { kind: 'insert', index: blockIndex, position: 'before' };
+    }
+    if (offsetY > rect.height - edge) {
+      return { kind: 'insert', index: blockIndex + 1, position: 'after' };
+    }
+    if (block.type === 'markdown' || block.type === 'cipher') {
+      return { kind: 'apply', blockId: block.id };
+    }
+    return {
+      kind: 'insert',
+      index: offsetY > rect.height / 2 ? blockIndex + 1 : blockIndex,
+      position: offsetY > rect.height / 2 ? 'after' : 'before',
+    };
+  };
+
+  const resolveBlockBoundaryIndex = (clientY: number, container: HTMLElement): number => {
+    const nodes = Array.from(
+      container.querySelectorAll<HTMLElement>(':scope > [data-block-id]'),
+    );
+    for (let i = 0; i < nodes.length; i++) {
+      const rect = nodes[i].getBoundingClientRect();
+      if (clientY < rect.top + rect.height / 2) return i;
+    }
+    return nodes.length;
+  };
+
+  const handleExternalCodeDragOver = (
+    e: React.DragEvent<HTMLElement>,
+    block: CarnetBlock,
+    blockIndex: number,
+  ): boolean => {
+    if (!isCodeDrag(e.dataTransfer)) return false;
+    e.preventDefault();
+    e.stopPropagation();
+    e.dataTransfer.dropEffect = 'copy';
+    setCodeDropTarget(resolveCodeDropTarget(e, block, blockIndex));
+    return true;
+  };
+
+  const handleExternalCodeDrop = (
+    e: React.DragEvent<HTMLElement>,
+    block: CarnetBlock,
+    blockIndex: number,
+  ): boolean => {
+    if (!isCodeDrag(e.dataTransfer)) return false;
+    e.preventDefault();
+    e.stopPropagation();
+    const payload = readDraggedCode(e.dataTransfer);
+    setCodeDropTarget(null);
+    if (!payload) return true;
+    const target = resolveCodeDropTarget(e, block, blockIndex);
+    if (target.kind === 'apply' && block.type === 'markdown') {
+      const occHost = (document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null)
+        ?.closest<HTMLElement>('[data-cipher-occ]');
+      const occurrenceHint = occHost
+        ? Number(occHost.getAttribute('data-cipher-occ'))
+        : undefined;
+      applyCodeToTextBlock(
+        block,
+        payload.moduleId,
+        payload.sampleClear,
+        blockIndex,
+        Number.isFinite(occurrenceHint) ? occurrenceHint : undefined,
+      );
+    } else if (target.kind === 'apply' && block.type === 'cipher') {
+      applyCodeToCipherBlock(block, payload.moduleId, payload.sampleClear, blockIndex);
+    } else if (target.kind === 'insert') {
+      insertCodeBlockAt(target.index, payload.moduleId, payload.sampleClear);
+    }
+    return true;
   };
 
   const editingStartedAtRef = useRef<number>(0);
@@ -2127,6 +2507,24 @@ export default function TextVisualEditor({
         ) : (
           /* Result-Only Notion Block Stream */
           <div
+            onDragOver={(e) => {
+              if (!isCodeDrag(e.dataTransfer)) return;
+              e.preventDefault();
+              const index = resolveBlockBoundaryIndex(e.clientY, e.currentTarget);
+              setCodeDropTarget(
+                index >= doc.blocks.length
+                  ? { kind: 'insert', index, position: 'after' }
+                  : { kind: 'insert', index, position: 'before' },
+              );
+            }}
+            onDrop={(e) => {
+              if (!isCodeDrag(e.dataTransfer)) return;
+              e.preventDefault();
+              const payload = readDraggedCode(e.dataTransfer);
+              const index = resolveBlockBoundaryIndex(e.clientY, e.currentTarget);
+              setCodeDropTarget(null);
+              if (payload) insertCodeBlockAt(index, payload.moduleId, payload.sampleClear);
+            }}
             style={{
               display: 'flex',
               flexDirection: 'column',
@@ -2138,8 +2536,18 @@ export default function TextVisualEditor({
                     : '12px',
             }}
           >
-            {doc.blocks.map((block) => {
+            {doc.blocks.map((block, blockIndex) => {
               const isAnnexe = block.type === 'annexe';
+              const markdownOccurrences =
+                block.type === 'markdown' ? parseMarkdownCipherOccurrences(block.content) : [];
+              const isCodeOnlyMarkdown = (() => {
+                if (block.type !== 'markdown' || markdownOccurrences.length === 0) return false;
+                let plain = block.content;
+                for (const occ of [...markdownOccurrences].sort((a, b) => b.start - a.start)) {
+                  plain = plain.slice(0, occ.start) + plain.slice(occ.end);
+                }
+                return !plain.replace(/<br\s*\/?>/gi, '').trim();
+              })();
               const isEditing = editingBlockId === block.id;
               const isPopup = popupBlockId === block.id;
               const isMenuOpen = contextMenuState?.blockId === block.id;
@@ -2157,7 +2565,10 @@ export default function TextVisualEditor({
                 dragOverBlockId === block.id && dragBlockId && dragBlockId !== block.id;
 
               let hoverExportTarget: CodeExportTarget | null = null;
-              if (!isEditing) {
+              // L'encodage de la cible d'export (SVG, aperçu de code, images)
+              // est coûteux : on ne le calcule que pour le bloc survolé ou
+              // sélectionné (ce dernier cas garde l'accès clavier au bouton).
+              if (!isEditing && (hoveredBlockId === block.id || isSelected)) {
                 if (block.type === 'gilwell') {
                   hoverExportTarget = {
                     kind: 'svg',
@@ -2304,6 +2715,7 @@ export default function TextVisualEditor({
                 <div
                   data-block-id={block.id}
                   data-sr-selected={isSelected && !isEditing ? 'true' : undefined}
+                  data-sr-hovered={hoveredBlockId === block.id && !isEditing ? 'true' : undefined}
                   data-page-break={block.type === 'page_break' ? 'true' : undefined}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
@@ -2323,12 +2735,14 @@ export default function TextVisualEditor({
                     }
                   }}
                   onDragOver={(e) => {
+                    if (handleExternalCodeDragOver(e, block, blockIndex)) return;
                     e.preventDefault();
                     if (dragBlockId && dragBlockId !== block.id && dragOverBlockId !== block.id) {
                       setDragOverBlockId(block.id);
                     }
                   }}
-                  onDrop={() => {
+                  onDrop={(e) => {
+                    if (handleExternalCodeDrop(e, block, blockIndex)) return;
                     if (dragBlockId) handleDropReorder(dragBlockId, block.id);
                     setDragBlockId(null);
                     setDragOverBlockId(null);
@@ -2336,6 +2750,7 @@ export default function TextVisualEditor({
                   onDragEnd={() => {
                     setDragBlockId(null);
                     setDragOverBlockId(null);
+                    setCodeDropTarget(null);
                   }}
                   onMouseEnter={() => setHoveredBlockId(block.id)}
                   onMouseLeave={() => setHoveredBlockId((prev) => (prev === block.id ? null : prev))}
@@ -2367,16 +2782,24 @@ export default function TextVisualEditor({
                     background:
                       isMenuOpen || isSelected || isMultiActive ? 'var(--surface-tint)' : 'transparent',
                     boxShadow:
-                      isSelected && !isEditing
+                      codeDropTarget?.kind === 'apply' && codeDropTarget.blockId === block.id
                         ? '0 0 0 1.5px var(--accent-default)'
-                        : isMultiActive
-                          ? '0 0 0 1px color-mix(in srgb, var(--accent-default) 45%, transparent)'
-                          : undefined,
+                        : undefined,
                     opacity: dragBlockId === block.id ? 0.55 : 1,
-                    transition: 'background 100ms ease, opacity 100ms ease',
+                    transition: 'background 100ms ease, opacity 100ms ease, box-shadow 100ms ease',
                   }}
                 >
-                  {isDragTarget && <BlockDropIndicator position="before" leftPx={32} />}
+                  {(isDragTarget ||
+                    (codeDropTarget?.kind === 'insert' &&
+                      codeDropTarget.position === 'before' &&
+                      codeDropTarget.index === blockIndex)) && (
+                    <BlockDropIndicator position="before" leftPx={32} />
+                  )}
+                  {codeDropTarget?.kind === 'insert' &&
+                    codeDropTarget.position === 'after' &&
+                    codeDropTarget.index === blockIndex + 1 && (
+                      <BlockDropIndicator position="after" leftPx={32} />
+                    )}
                   <div
                     onMouseEnter={() => setDragReadyBlockId(block.id)}
                     onMouseLeave={() =>
@@ -2410,10 +2833,24 @@ export default function TextVisualEditor({
                       position: 'relative',
                       textAlign: block.textAlign || 'left',
                       color: block.textColor || undefined,
+                      boxShadow:
+                        isSelected && !isEditing
+                          ? '0 0 0 1.5px var(--accent-default)'
+                          : isMultiActive
+                            ? '0 0 0 1px color-mix(in srgb, var(--accent-default) 45%, transparent)'
+                            : undefined,
+                      borderRadius: isSelected || isMultiActive ? '6px' : undefined,
+                      transition: 'box-shadow 100ms ease',
+                      // Rendu différé des blocs hors écran en mode défilé.
+                      // Jamais en mode page : la pagination doit mesurer le
+                      // contenu réel de chaque bloc.
+                      ...(!pageMode && !isEditing && !isSelected && !isMultiActive
+                        ? ({ contentVisibility: 'auto', containIntrinsicSize: 'auto 120px' } as any)
+                        : null),
                     }}
                   >
                     {block.type === 'markdown' ? (
-                      isEditing ? (
+                      isEditing && !isCodeOnlyMarkdown ? (
                         <div ref={markdownEditWrapRef} style={{ position: 'relative' }}>
                           <WysiwygMarkdownEditor
                             key={block.id}
@@ -2471,39 +2908,54 @@ export default function TextVisualEditor({
                           />
                         </div>
                       ) : (
-                        <div
-                          onClick={() => {
-                            const sel = window.getSelection();
-                            if (sel && !sel.isCollapsed) return;
-                            setInitialCipherOccIndex(null);
-                            setInitialCaretFromEnd(null);
-                            setInitialCaretEdge('end');
-                            setEditingBlockId(block.id);
-                          }}
-                          style={{ cursor: 'text', minHeight: '25px', fontSize: '15px', lineHeight: 1.65 }}
-                        >
-                          {block.content.trim() ? (
-                            <MarkdownCipherRenderer
-                              content={block.content}
+                        <>
+                          <div
+                            onClick={() => {
+                              const sel = window.getSelection();
+                              if (sel && !sel.isCollapsed) return;
+                              setInitialCipherOccIndex(null);
+                              setInitialCaretFromEnd(null);
+                              setInitialCaretEdge('end');
+                              setEditingBlockId(block.id);
+                            }}
+                            style={{ cursor: 'text', minHeight: '25px', fontSize: '15px', lineHeight: 1.65 }}
+                          >
+                            {block.content.trim() ? (
+                              <MarkdownCipherRenderer
+                                content={block.content}
+                                viewMode={viewMode}
+                                blockSolutionOverride={Boolean(block.isSolutionOverride)}
+                                onCipherClick={({ occIndex }) => {
+                                  setInitialCipherOccIndex(occIndex);
+                                  setInitialCaretFromEnd(null);
+                                  setEditingBlockId(block.id);
+                                }}
+                                onCipherContextMenu={({ occIndex, x, y }) =>
+                                  setContextMenuState({
+                                    kind: 'md-cipher',
+                                    blockId: block.id,
+                                    occIndex,
+                                    x,
+                                    y,
+                                  })
+                                }
+                              />
+                            ) : null}
+                          </div>
+                          {isEditing && isCodeOnlyMarkdown && block.type === 'markdown' && (
+                            <MarkdownCipherEditPopup
+                              block={block}
+                              occurrenceIndex={initialCipherOccIndex ?? 0}
+                              installedModuleIds={installedModuleIds}
                               viewMode={viewMode}
-                              blockSolutionOverride={Boolean(block.isSolutionOverride)}
-                              onCipherClick={({ occIndex }) => {
-                                setInitialCipherOccIndex(occIndex);
-                                setInitialCaretFromEnd(null);
-                                setEditingBlockId(block.id);
+                              onChangeContent={(content) => updateBlock(block.id, { ...block, content })}
+                              onClose={() => {
+                                setInitialCipherOccIndex(null);
+                                setEditingBlockId(null);
                               }}
-                              onCipherContextMenu={({ occIndex, x, y }) =>
-                                setContextMenuState({
-                                  kind: 'md-cipher',
-                                  blockId: block.id,
-                                  occIndex,
-                                  x,
-                                  y,
-                                })
-                              }
                             />
-                          ) : null}
-                        </div>
+                          )}
+                        </>
                       )
                     ) : block.type === 'cipher' ? (
                       <CipherBlockEditor

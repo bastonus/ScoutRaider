@@ -7,7 +7,7 @@ import FloatingToolbar from './FloatingToolbar';
 import InfoPills from './InfoPills';
 import LayerManagerPanel, { LayerAddButtons } from '../panels/LayerManagerPanel';
 import { useApp } from '../../AppContext';
-import { useViewport } from '../../hooks';
+import { useViewport, usePersistentState } from '../../hooks';
 import { usePanelDock } from '../../hooks/usePanelDock';
 import MetroTimeline from '../layout/MetroTimeline';
 import type { ViewMode } from '../../App';
@@ -55,10 +55,10 @@ export default function MapWorkspace({ isSplitMode = false, onViewModeChange }: 
     } = usePanelDock();
 
     // ── Floating Calques & Étapes panel heights (coordinated when stacked on left) ─
-    const [calquesOpen, setCalquesOpen] = useState(false);
-    const [calquesHeight, setCalquesHeight] = useState<number | null>(null);
-    const [etapesHeight, setEtapesHeight] = useState<number | null>(null);
-    const [etapesExpanded, setEtapesExpanded] = useState(false);
+    const [calquesOpen, setCalquesOpen] = usePersistentState<boolean>('sr-map-calques-open-v1', false);
+    const [calquesHeight, setCalquesHeight] = usePersistentState<number | null>('sr-map-calques-height-v1', null);
+    const [etapesHeight, setEtapesHeight] = usePersistentState<number | null>('sr-map-etapes-height-v1', null);
+    const [etapesExpanded, setEtapesExpanded] = usePersistentState<boolean>('sr-map-etapes-expanded-v1', false);
     const [isResizingCalques, setIsResizingCalques] = useState(false);
     const calquesPanelRef = useRef<HTMLDivElement>(null);
     const calquesBarRef = useRef<HTMLDivElement>(null);
@@ -403,14 +403,14 @@ export default function MapWorkspace({ isSplitMode = false, onViewModeChange }: 
                 <div style={{
                     flex: 1,
                     borderRadius: 10,
-                    border: '2px dashed rgba(59,130,246,0.85)',
-                    background: 'rgba(59,130,246,0.18)',
+                    border: '2px dashed rgba(171,241,186,0.85)',
+                    background: 'rgba(171,241,186,0.18)',
                     display: 'flex',
                     flexDirection: 'column',
                     alignItems: 'center',
                     justifyContent: 'center',
                     gap: 8,
-                    color: 'rgb(96,165,250)',
+                    color: 'rgb(171,241,186)',
                 }}>
                     {panel === 'etapes' ? <Search size={20} strokeWidth={2} /> : <Layers size={20} strokeWidth={2} />}
                     <span style={{ fontSize: 12, fontWeight: 700 }}>
@@ -724,9 +724,9 @@ export default function MapWorkspace({ isSplitMode = false, onViewModeChange }: 
                         height: 40,
                         padding: '0 14px',
                         borderRadius: 14,
-                        border: '2px dashed rgba(59,130,246,0.9)',
-                        background: 'rgba(59,130,246,0.22)',
-                        color: 'rgb(96,165,250)',
+                        border: '2px dashed rgba(171,241,186,0.9)',
+                        background: 'rgba(171,241,186,0.22)',
+                        color: 'rgb(171,241,186)',
                         display: 'flex',
                         alignItems: 'center',
                         gap: 6,
@@ -745,15 +745,15 @@ export default function MapWorkspace({ isSplitMode = false, onViewModeChange }: 
                         left: 16, right: 16, top: 16, bottom: 16,
                         zIndex: 8999, pointerEvents: 'none',
                         borderRadius: 14,
-                        border: '2px dashed rgba(59,130,246,0.7)',
-                        background: 'rgba(59,130,246,0.08)',
+                        border: '2px dashed rgba(171,241,186,0.7)',
+                        background: 'rgba(171,241,186,0.08)',
                         display: 'flex', alignItems: 'center', justifyContent: 'center',
                         transition: 'background 150ms, border-color 150ms',
                     }}>
                         <span style={{
                             padding: '6px 12px',
                             borderRadius: 999,
-                            background: 'rgba(59,130,246,0.9)',
+                            background: 'rgba(47,125,79,0.9)',
                             color: '#ffffff',
                             fontSize: 11, fontWeight: 600,
                             border: '1px solid rgba(255,255,255,0.12)',

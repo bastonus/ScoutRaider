@@ -602,7 +602,7 @@ export class StateManager {
                     {
                         id: 'itin-1',
                         name: 'Itinéraire 1',
-                        color: '#2d8ceb',
+                        color: '#ABF1BA',
                         visible: true,
                         stages: [...migrated.stages],
                         routes: [...migrated.routes],
@@ -622,6 +622,10 @@ export class StateManager {
             // Filter out empty itineraries on load
             migrated.itineraries = migrated.itineraries.filter(
                 it => (it.stages?.length || 0) > 0 || ((it as any).manual_steps?.length || 0) > 0 || (it.polygonal_steps?.length || 0) > 0
+            );
+            // Migrer l'ancienne couleur par défaut bleue vers le vert ScoutRaider.
+            migrated.itineraries = migrated.itineraries.map(it =>
+                (it.color || '').toLowerCase() === '#2d8ceb' ? { ...it, color: '#ABF1BA' } : it
             );
             if (migrated.itineraries.length === 0) {
                 migrated.active_itinerary_id = '';

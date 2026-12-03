@@ -3,7 +3,7 @@
  */
 
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
-import { CloudAuthService, AccessDeniedError, type UserProfile, type CloudProjectSummary } from './logic/CloudAuthService';
+import { CloudAuthService, AccessDeniedError, normalizeProjectRole, type UserProfile, type CloudProjectSummary } from './logic/CloudAuthService';
 import { useApp } from './AppContext';
 import { StateManager } from './logic/StateManager';
 
@@ -91,6 +91,23 @@ export function isDocumentEmpty(state: any): boolean {
     return true;
 }
 
+// La version dans la clé invalide les anciens caches susceptibles de contenir
+// un document local à la place d'un document partagé.
+const DOC_CACHE_PREFIX = 'scoutraider_doc_cache_v2_';
+const docCacheKey = (id: string) => `${DOC_CACHE_PREFIX}${id}`;
+
+/** Précharge les permissions en arrière-plan pour une popup de partage instantanée. */
+function scheduleSharingPrefetch(projectId: string) {
+    if (!projectId || typeof window === 'undefined') return;
+    const run = () => CloudAuthService.prefetchSharingDetails(projectId);
+    const idle = (window as any).requestIdleCallback;
+    if (typeof idle === 'function') {
+        idle(run, { timeout: 2000 });
+    } else {
+        setTimeout(run, 400);
+    }
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
     const { state, dispatch } = useApp();
 
@@ -112,8 +129,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     // Load shared document via permalink (?doc=... or ?share=...)
     const loadSharedDoc = useCallback(async (identifier: string) => {
+        // Un document partagé est en lecture seule tant que le serveur n'a pas
+        // confirmé un rôle supérieur : évite tout autosave écrasant le document.
+        setCurrentProjectRole('viewer');
+        setCloudProjectId(null);
+        setShareToken(null);
+        setAccessDenied(null);
+
         // ── A. Try localStorage cache first (instant, no spinner) ──────────
-        const cacheKey = `scoutraider_doc_cache_${identifier}`;
+        const cacheKey = docCacheKey(identifier);
         try {
             const cached = localStorage.getItem(cacheKey);
             if (cached) {
@@ -134,6 +158,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // ── B. Network fetch (silent if cache hit, full spinner if not) ────
         const hasCacheHit = !!localStorage.getItem(cacheKey);
         if (!hasCacheHit) {
+            // Ne jamais laisser le document local précédent visible pendant qu'un
+            // lien partagé se charge : sinon un échec réseau affiche le mauvais doc.
+            dispatch({ type: 'NEW_PROJECT' });
             dispatch({ type: 'SET_LOADING', isLoading: true, text: 'Ouverture du document partagé...' });
         }
         try {
@@ -155,15 +182,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 }));
             } catch (_) { /* quota exceeded — skip cache */ }
 
+            const role = normalizeProjectRole(data.role);
             dispatch({ type: 'LOAD_PROJECT', state: loaded });
             setCloudProjectId(data.id);
-            setCurrentProjectRole(data.role);
+            setCurrentProjectRole(role);
             setShareToken(data.share_token);
-            setCloudSyncStatus(data.role === 'viewer' ? 'idle' : 'saved');
+            setCloudSyncStatus(role === 'viewer' ? 'idle' : 'saved');
+            if (role !== 'viewer') scheduleSharingPrefetch(data.id);
             setLastSavedTime(new Date());
             setAccessDenied(null);
 
-            if (data.role === 'viewer') {
+            if (role === 'viewer') {
                 dispatch({ 
                     type: 'ADD_NOTIFICATION', 
                     message: `Document "${data.title}" ouvert en lecture seule (Lecteur).`, 
@@ -172,7 +201,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             } else {
                 dispatch({ 
                     type: 'ADD_NOTIFICATION', 
-                    message: `Document "${data.title}" ouvert (accès ${data.role === 'owner' ? 'Propriétaire' : 'Éditeur'}).`, 
+                    message: `Document "${data.title}" ouvert (accès ${role === 'owner' ? 'Propriétaire' : 'Éditeur'}).`, 
                     notifType: 'info' 
                 });
             }
@@ -279,6 +308,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const login = async (username: string, password: string) => {
         try {
             const data = await CloudAuthService.login(username, password);
+            CloudAuthService.invalidateAllSharingDetails();
             setUser(data.user);
             setIsGuest(false);
             setCloudSyncStatus('saved');
@@ -292,6 +322,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const register = async (username: string, password: string, email?: string) => {
         try {
             const data = await CloudAuthService.register(username, password, email || '');
+            CloudAuthService.invalidateAllSharingDetails();
             setUser(data.user);
             setIsGuest(false);
             setCloudSyncStatus('saved');
@@ -304,6 +335,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const continueAsGuest = () => {
         CloudAuthService.setGuest(true);
+        CloudAuthService.invalidateAllSharingDetails();
         setUser(null);
         setIsGuest(true);
         setCloudSyncStatus('guest');
@@ -313,6 +345,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const logout = () => {
         CloudAuthService.logout();
+        CloudAuthService.invalidateAllSharingDetails();
         setUser(null);
         setIsGuest(true);
         setCloudProjectId(null);
@@ -351,7 +384,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
             // ── C. Update localStorage cache after successful save ──────────
             try {
-                localStorage.setItem(`scoutraider_doc_cache_${saved.id}`, JSON.stringify({
+                localStorage.setItem(docCacheKey(saved.id), JSON.stringify({
                     id: saved.id,
                     title: docTitle,
                     state: state,
@@ -365,8 +398,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }, [isGuest, user, state, cloudProjectId, currentProjectRole]);
 
     const loadFromCloud = async (projectId: string) => {
+        // Évite qu'un autosave parte vers le document précédent pendant le
+        // chargement : lecture seule jusqu'à confirmation du rôle serveur.
+        setCurrentProjectRole('viewer');
+        setCloudProjectId(null);
+        setShareToken(null);
+        setAccessDenied(null);
+
         // ── A. Try localStorage cache first (instant, no spinner) ──────────
-        const cacheKey = `scoutraider_doc_cache_${projectId}`;
+        const cacheKey = docCacheKey(projectId);
         try {
             const cached = localStorage.getItem(cacheKey);
             if (cached) {
@@ -387,6 +427,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // ── B. Network fetch (silent if cache hit, full spinner if not) ────
         const hasCacheHit = !!localStorage.getItem(cacheKey);
         if (!hasCacheHit) {
+            dispatch({ type: 'NEW_PROJECT' });
             dispatch({ type: 'SET_LOADING', isLoading: true, text: 'Chargement depuis le cloud...' });
         }
         try {
@@ -408,16 +449,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 }));
             } catch (_) { /* quota exceeded — skip cache */ }
 
+            const role = normalizeProjectRole(data.role || (data.owner_id === user?.id ? 'owner' : 'viewer'));
             dispatch({ type: 'LOAD_PROJECT', state: loaded });
             setCloudProjectId(data.id);
-            setCurrentProjectRole(data.role || (data.owner_id === user?.id ? 'owner' : 'editor'));
+            setCurrentProjectRole(role);
             setShareToken(data.share_token || null);
-            setCloudSyncStatus('saved');
+            setCloudSyncStatus(role === 'viewer' ? 'idle' : 'saved');
+            if (role !== 'viewer') scheduleSharingPrefetch(data.id);
             setLastSavedTime(new Date());
             setProjectsModalOpen(false);
             dispatch({ type: 'ADD_NOTIFICATION', message: `Projet "${data.title}" ouvert.`, notifType: 'info' });
         } catch (e: any) {
-            dispatch({ type: 'ADD_NOTIFICATION', message: `Erreur: ${e.message}`, notifType: 'error' });
+            if (e instanceof AccessDeniedError) {
+                setAccessDenied({
+                    projectId: e.projectId,
+                    projectTitle: e.projectTitle,
+                    ownerUsername: e.ownerUsername,
+                    requiresAuth: e.requiresAuth,
+                });
+            } else {
+                dispatch({ type: 'ADD_NOTIFICATION', message: `Erreur: ${e.message}`, notifType: 'error' });
+            }
         } finally {
             dispatch({ type: 'SET_LOADING', isLoading: false });
         }
