@@ -1339,11 +1339,35 @@ function StageRow({
             {/* Context Menu (right-click / long-press only): 3 entries */}
             {menuPos &&
                 createPortal(
+                    <>
+                    {isMobile && (
+                        <div
+                            className="bottom-sheet-backdrop"
+                            style={{ zIndex: 9998 }}
+                            onClick={() => setMenuPos(null)}
+                            aria-hidden="true"
+                        />
+                    )}
                     <div
                         ref={portalMenuRef}
                         role="menu"
                         onClick={(e) => e.stopPropagation()}
-                        style={{
+                        style={isMobile ? {
+                            position: 'fixed',
+                            left: 0,
+                            right: 0,
+                            bottom: 0,
+                            zIndex: 9999,
+                            background: 'var(--bg-elevated)',
+                            borderTop: '1px solid var(--border-strong)',
+                            borderRadius: '20px 20px 0 0',
+                            boxShadow: 'var(--shadow-lg)',
+                            padding: '10px 12px calc(12px + env(safe-area-inset-bottom, 0px))',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '3px',
+                            animation: 'slideUpSheet 220ms cubic-bezier(0.16, 1, 0.3, 1)',
+                        } : {
                             position: 'fixed',
                             top: `${menuPos.top}px`,
                             left: `${menuPos.left}px`,
@@ -1359,6 +1383,22 @@ function StageRow({
                             gap: '1px',
                         }}
                     >
+                        {isMobile && (
+                            <div className="sr-context-sheet-head">
+                                <div className="bottom-sheet-handle-bar" aria-hidden="true" />
+                                <div className="sr-context-sheet-title-row">
+                                    <span className="sr-context-sheet-title">Étape</span>
+                                    <button
+                                        type="button"
+                                        className="sr-cipher-sheet-close"
+                                        onClick={() => setMenuPos(null)}
+                                        aria-label="Fermer le menu"
+                                    >
+                                        <X size={16} />
+                                    </button>
+                                </div>
+                            </div>
+                        )}
                         <button
                             type="button"
                             className="sr-menu-item"
@@ -1402,7 +1442,8 @@ function StageRow({
                         >
                             <Trash2 size={13} /> Supprimer
                         </button>
-                    </div>,
+                    </div>
+                    </>,
                     document.body
                 )}
 

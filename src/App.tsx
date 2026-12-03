@@ -8,7 +8,6 @@ import ExportModal from './components/panels/ExportModal';
 import PreferencesModal from './components/panels/PreferencesModal';
 import MarketplaceModal from './components/panels/MarketplaceModal';
 import CodeCatalogModal from './components/panels/CodeCatalogModal';
-import UnifiedResourceHub from './components/panels/UnifiedResourceHub';
 import AuthModal from './components/panels/AuthModal';
 import ProjectsDashboardModal from './components/panels/ProjectsDashboardModal';
 import ShareModal from './components/panels/ShareModal';
@@ -34,7 +33,6 @@ function App() {
   const [preferencesModalOpen, setPreferencesModalOpen] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [marketplaceModalOpen, setMarketplaceModalOpen] = useState(false);
-  const [mobileMarketplaceOpen, setMobileMarketplaceOpen] = useState(false);
   const [catalogModalState, setCatalogModalState] = useState<{
     open: boolean;
     entryId: string | null;
@@ -136,19 +134,6 @@ function App() {
       setRightSidebarOpen(!rightSidebarOpen);
     }
   };
-
-  // Global listener for marketplace trigger (mobile sheet or desktop modal)
-  useEffect(() => {
-    const handleOpenMarketplace = () => {
-      if (isMobileOrTablet) {
-        setMobileMarketplaceOpen(true);
-      } else {
-        setMarketplaceModalOpen(true);
-      }
-    };
-    window.addEventListener('scoutraider:open-marketplace', handleOpenMarketplace);
-    return () => window.removeEventListener('scoutraider:open-marketplace', handleOpenMarketplace);
-  }, [isMobileOrTablet]);
 
   // Global listener for Documentation & Code Catalog pop-up + insert-into-carnet visibility
   useEffect(() => {
@@ -317,7 +302,7 @@ function App() {
         onPreferencesOpen={() => setPreferencesModalOpen(true)}
         onSetRightSection={setActiveRightSection}
         onOpenCommandPalette={() => setCommandPaletteOpen(true)}
-        onOpenMarketplace={() => toggleSidebar('right')}
+        onOpenMarketplace={() => navigate('/marketplace')}
       />
       
       <div style={{ flex: 1, display: 'flex', minHeight: 0, overflow: 'hidden' }}>
@@ -382,35 +367,6 @@ function App() {
             </button>
             <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain' }}>
               <RightSidebar width="100%" />
-            </div>
-          </div>
-        </>
-      )}
-
-      {/* MOBILE MARKETPLACE BOTTOM SHEET (DÉROULANT DU BAS SUR MOBILE) */}
-      {isMobileOrTablet && mobileMarketplaceOpen && (
-        <>
-          <div className="bottom-sheet-backdrop" onClick={() => setMobileMarketplaceOpen(false)} aria-hidden="true" />
-          <div className="bottom-sheet-panel" role="dialog" aria-modal="true" aria-label="Marketplace" style={{ height: '80dvh', maxHeight: '88dvh' }}>
-            <button
-              type="button"
-              className="bottom-sheet-handle-zone"
-              onClick={() => setMobileMarketplaceOpen(false)}
-              aria-label="Fermer le volet"
-              style={{ width: '100%', background: 'transparent', border: 'none' }}
-            >
-              <div className="bottom-sheet-handle-bar" />
-            </button>
-            <div style={{ flex: 1, minHeight: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column', overscrollBehavior: 'contain' }}>
-              <UnifiedResourceHub
-                initialCategory="all"
-                disposition="modal"
-                isCompact={false}
-                onPreferencesOpen={() => {
-                  setMobileMarketplaceOpen(false);
-                  setPreferencesModalOpen(true);
-                }}
-              />
             </div>
           </div>
         </>

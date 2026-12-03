@@ -1,12 +1,13 @@
 import React from 'react';
 import { Ruler, Loader2 } from 'lucide-react';
-import { useRoutes, useUI } from '../../hooks';
+import { useRoutes, useUI, useViewport } from '../../hooks';
 import { formatDistanceFr } from '../../logic/geocoding';
 import { useMapHoverHint } from './mapHoverHint';
 
 export default function InfoPills({ centerOffsetPx = 0 }: { centerOffsetPx?: number }) {
   const { routes } = useRoutes();
   const { isLoading, loadingText } = useUI();
+  const { isMobile } = useViewport();
   const hoverHint = useMapHoverHint();
   const totalDistM = (routes || []).reduce((acc, r) => acc + (r?.distance_m || 0), 0);
 
@@ -15,7 +16,9 @@ export default function InfoPills({ centerOffsetPx = 0 }: { centerOffsetPx?: num
       id="info-pills"
       style={{
         position: 'absolute',
-        bottom: 'calc(max(16px, env(safe-area-inset-bottom, 16px)) + 52px)',
+        bottom: isMobile
+          ? 'calc(max(8px, env(safe-area-inset-bottom, 8px)) + 118px)'
+          : 'calc(max(16px, env(safe-area-inset-bottom, 16px)) + 52px)',
         left: centerOffsetPx ? `calc(50% + ${centerOffsetPx}px)` : '50%',
         transform: 'translateX(-50%)',
         transition: 'left 180ms ease',

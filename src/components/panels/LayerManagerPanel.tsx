@@ -16,6 +16,7 @@ import {
     ChevronDown,
     Type,
     Plus,
+    X,
 } from 'lucide-react';
 import { useApp } from '../../AppContext';
 import { mapRef } from '../map/MapComponent';
@@ -65,11 +66,13 @@ function LayerContextMenu({
     y,
     items,
     onClose,
+    mobile = false,
 }: {
     x: number;
     y: number;
     items: (CtxMenuItem | CtxMenuSeparator)[];
     onClose: () => void;
+    mobile?: boolean;
 }) {
     const ref = useRef<HTMLDivElement>(null);
     const pos = clampMenuPosition(x, y);
@@ -90,12 +93,36 @@ function LayerContextMenu({
     }, [onClose]);
 
     return createPortal(
+        <>
+        {mobile && (
+            <div
+                className="bottom-sheet-backdrop"
+                style={{ zIndex: 9998 }}
+                onClick={onClose}
+                aria-hidden="true"
+            />
+        )}
         <div
             ref={ref}
             role="menu"
             onClick={(e) => e.stopPropagation()}
             onContextMenu={(e) => e.preventDefault()}
-            style={{
+            style={mobile ? {
+                position: 'fixed',
+                left: 0,
+                right: 0,
+                bottom: 0,
+                zIndex: 9999,
+                background: 'var(--bg-elevated)',
+                borderTop: '1px solid var(--border-strong)',
+                borderRadius: '20px 20px 0 0',
+                boxShadow: 'var(--shadow-lg)',
+                padding: '10px 12px calc(12px + env(safe-area-inset-bottom, 0px))',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '3px',
+                animation: 'slideUpSheet 220ms cubic-bezier(0.16, 1, 0.3, 1)',
+            } : {
                 position: 'fixed',
                 top: `${pos.top}px`,
                 left: `${pos.left}px`,
@@ -111,6 +138,22 @@ function LayerContextMenu({
                 gap: '1px',
             }}
         >
+            {mobile && (
+                <div className="sr-context-sheet-head">
+                    <div className="bottom-sheet-handle-bar" aria-hidden="true" />
+                    <div className="sr-context-sheet-title-row">
+                        <span className="sr-context-sheet-title">Calque</span>
+                        <button
+                            type="button"
+                            className="sr-cipher-sheet-close"
+                            onClick={onClose}
+                            aria-label="Fermer le menu"
+                        >
+                            <X size={16} />
+                        </button>
+                    </div>
+                </div>
+            )}
             {items.map((item, i) =>
                 'separator' in item ? (
                     <div key={`sep-${i}`} style={{ height: '1px', background: 'var(--border-subtle)', margin: '2px 4px' }} />
@@ -139,7 +182,8 @@ function LayerContextMenu({
                     </button>
                 )
             )}
-        </div>,
+        </div>
+        </>,
         document.body
     );
 }
@@ -2220,7 +2264,7 @@ export default function LayerManagerPanel({
                 </div>
             )}
 
-            {ctxMenu && <LayerContextMenu x={ctxMenu.x} y={ctxMenu.y} items={ctxMenu.items} onClose={closeCtx} />}
+            {ctxMenu && <LayerContextMenu x={ctxMenu.x} y={ctxMenu.y} items={ctxMenu.items} onClose={closeCtx} mobile={isMobile} />}
 
             {copyToast &&
                 createPortal(

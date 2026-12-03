@@ -3181,6 +3181,7 @@ export default function UnifiedResourceHub({
             {/* Right-aligned controls: Theme toggle, Connexion CTA, Expand/Close */}
             {(headerRightSlot || onExpandFullscreen || onCloseModal) && (
               <div
+                className="sr-mkt-header-actions"
                 style={{
                   display: 'flex',
                   alignItems: 'center',

@@ -511,6 +511,12 @@ export default function MapWorkspace({ isSplitMode = false, onViewModeChange }: 
 
                 {isMobile && !showMetro && <FloatingSearch isSplitMode={isSplitMode} />}
 
+                {isMobile && (
+                    <div style={{ position: 'absolute', top: 12, right: 12, zIndex: 1200, pointerEvents: 'all' }}>
+                        <MapSatGeoBar />
+                    </div>
+                )}
+
                 {!isMobile && !etapesDocked && !etapesRightDocked && !showMetro && draggingPanel !== 'etapes' && (
                     <FloatingSearch
                         isSplitMode={isSplitMode}
@@ -615,7 +621,9 @@ export default function MapWorkspace({ isSplitMode = false, onViewModeChange }: 
                 {(isMobile || (anyFloating && draggingPanel !== 'calques')) && (
                     <div ref={calquesBarRef} style={{
                         position: 'absolute',
-                        bottom: 'max(16px, env(safe-area-inset-bottom, 16px))',
+                        ...(isMobile
+                            ? { top: '60px', bottom: 'auto' }
+                            : { bottom: 'max(16px, env(safe-area-inset-bottom, 16px))' }),
                         ...(isMobile || calquesFloatSide === 'right'
                             ? { right: isMobile ? 'max(12px, env(safe-area-inset-right, 12px))' : 'max(16px, env(safe-area-inset-right, 16px))' }
                             : { left: 'max(16px, env(safe-area-inset-left, 16px))' }),

@@ -127,6 +127,7 @@ export default function MarketplacePage() {
 
   const headerRightSlot = (
     <div
+      className="sr-mkt-header-actions"
       style={{
         display: 'inline-flex',
         alignItems: 'center',

@@ -788,24 +788,25 @@ export default function ProjectsHomePage() {
             )}
 
             {/* ── Top Navigation Bar (52px, aligné sur la Marketplace) ── */}
-            <header style={s.topBar}>
-                <div style={s.topBarInner}>
-                <div style={s.brandGroup}>
+            <header className="sr-home-topbar" style={s.topBar}>
+                <div className="sr-home-topbar-inner" style={s.topBarInner}>
+                <div className="sr-home-brand" style={s.brandGroup}>
                     <MarketplaceLogoIcon size={20} />
-                    <span style={s.brandName}>ScoutRaider</span>
-                    <span className="tabular-nums font-mono" style={s.versionChip}>v{version}</span>
+                    <span className="sr-home-brand-name" style={s.brandName}>ScoutRaider</span>
+                    <span className="sr-home-version tabular-nums font-mono" style={s.versionChip}>v{version}</span>
                 </div>
 
-                <div style={s.headerActions}>
+                <div className="sr-home-header-actions" style={s.headerActions}>
                     <button
                         type="button"
-                        className="sr-btn-neutral"
+                        className="sr-btn-neutral sr-home-marketplace-btn"
                         onClick={() => navigate('/marketplace')}
                         title="Ouvrir la Marketplace (cartes, modules, trames et thèmes)"
+                        aria-label="Ouvrir la Marketplace"
                         style={{ height: '30px' }}
                     >
                         <Boxes size={13} aria-hidden="true" />
-                        <span>Marketplace</span>
+                        <span className="sr-home-marketplace-label">Marketplace</span>
                     </button>
 
                     <AccountButton />
@@ -814,11 +815,11 @@ export default function ProjectsHomePage() {
             </header>
 
             {/* ── Main Workspace ── */}
-            <main style={s.main}>
+            <main className="sr-home-main" style={s.main}>
                 {/* Workspace Title & Primary Action */}
-                <div style={s.pageHead}>
+                <div className="sr-home-pagehead" style={s.pageHead}>
                     <div style={s.pageHeadText}>
-                        <h1 style={s.pageTitle}>
+                        <h1 className="sr-home-title" style={s.pageTitle}>
                             {isGuest ? 'Bienvenue en mode invité' : getGreeting(user?.username || '')}
                         </h1>
                     </div>
@@ -839,9 +840,9 @@ export default function ProjectsHomePage() {
                 </div>
 
                 {/* Filter Tabs & Search Row */}
-                <div style={s.toolbar}>
+                <div className="sr-home-toolbar" style={s.toolbar}>
                     {!isGuest ? (
-                        <div className="sr-mkt-tabs-scroll" role="tablist" aria-label="Filtrer les projets" style={s.tabRow}>
+                        <div className="sr-mkt-tabs-scroll sr-home-tabs" role="tablist" aria-label="Filtrer les projets" style={s.tabRow}>
                             {(['all', 'mine', 'shared'] as TabFilter[]).map(t => (
                                 <button
                                     key={t}
@@ -864,7 +865,7 @@ export default function ProjectsHomePage() {
                         </div>
                     ) : <div />}
 
-                    <div style={s.toolbarRight}>
+                    <div className="sr-home-toolbar-right" style={s.toolbarRight}>
                     <div style={s.viewToggle} role="group" aria-label="Mode d'affichage des projets">
                         <button
                             type="button"
@@ -889,7 +890,7 @@ export default function ProjectsHomePage() {
                             <List size={14} aria-hidden="true" />
                         </button>
                     </div>
-                    <div className="sr-mkt-search" style={s.searchBox}>
+                    <div className="sr-mkt-search sr-home-search" style={s.searchBox}>
                         <Search size={13} style={{ color: 'var(--text-dim)', flexShrink: 0 }} aria-hidden="true" />
                         <input
                             type="text"
@@ -1394,7 +1395,7 @@ function ProjectCard({ project: p, onOpen, onCopyLink, onDelete, copied, preview
     if (variant === 'list') {
         return (
             <article
-                className="sr-marketplace-card project-card"
+                className="sr-marketplace-card project-card sr-project-row"
                 style={{ ...s.listRow, ...(selected ? { outline: '2px solid var(--accent-default)', outlineOffset: '-2px' } : null) }}
                 aria-selected={selected}
                 data-selected={selected ? 'true' : undefined}
@@ -1417,21 +1418,21 @@ function ProjectCard({ project: p, onOpen, onCopyLink, onDelete, copied, preview
                     aria-label={`Sélectionner ${p.title}`}
                 />
 
-                <button type="button" onClick={handleCardClick} style={s.listMain} title={p.title}>
+                <button type="button" onClick={handleCardClick} className="sr-project-main" style={s.listMain} title={p.title}>
                     <span className="list-doc-icon" style={{ display: 'inline-flex', flexShrink: 0 }}>
                         <SrdocFileIcon size={20} />
                     </span>
                     <span style={s.listTextCol}>
                         <span style={s.listTitle}>{p.title}</span>
                         {previewText && (
-                            <span style={s.listExcerpt}>
+                            <span className="sr-project-excerpt" style={s.listExcerpt}>
                                 {stripLeadingTitle(previewText, p.title).slice(0, 140)}
                             </span>
                         )}
                     </span>
                 </button>
 
-                <div style={s.listMeta}>
+                <div className="sr-project-meta" style={s.listMeta}>
                     <span style={s.listSlot}>
                         {p.is_public && (
                             <span style={s.listBadge}>
@@ -1446,15 +1447,15 @@ function ProjectCard({ project: p, onOpen, onCopyLink, onDelete, copied, preview
                             </span>
                         )}
                     </span>
-                    <span style={s.listSlotOwner}>
+                    <span className="sr-project-owner" style={s.listSlotOwner}>
                         {!p.is_owner && p.owner_username && (
                             <span style={s.listOwner}>
                                 <User size={10} aria-hidden="true" /> {p.owner_username}
                             </span>
                         )}
                     </span>
-                    <span className="tabular-nums" style={s.listDate}>{formatRelativeDate(p.updated_at, nowMs)}</span>
-                    <div style={s.listActions}>
+                    <span className="sr-project-date tabular-nums" style={s.listDate}>{formatRelativeDate(p.updated_at, nowMs)}</span>
+                    <div className="sr-project-actions" style={s.listActions}>
                         <button
                             type="button"
                             className="proj-action-btn"
@@ -1464,7 +1465,7 @@ function ProjectCard({ project: p, onOpen, onCopyLink, onDelete, copied, preview
                             onClick={onCopyLink}
                         >
                             {copied ? <Check size={14} aria-hidden="true" style={{ color: 'var(--semantic-green)' }} /> : <CopyPlus size={14} aria-hidden="true" />}
-                            <span style={s.actionLabel}>{copied ? 'Copié' : 'Dupliquer'}</span>
+                            <span className="sr-project-action-label" style={s.actionLabel}>{copied ? 'Copié' : 'Dupliquer'}</span>
                         </button>
                         {p.is_owner && (
                             <button

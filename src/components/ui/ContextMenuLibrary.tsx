@@ -2631,6 +2631,7 @@ export function CipherPickerSubmenu({
   activeStack,
   installedModuleIds,
   maxHeight,
+  width,
   openAbove,
   onSelectCipher,
   onConvertToMarkdown,
@@ -2641,6 +2642,7 @@ export function CipherPickerSubmenu({
   activeStack?: CipherStackStepInput[];
   installedModuleIds?: ImplementedModuleId[];
   maxHeight?: number;
+  width?: number;
   openAbove?: boolean;
   onSelectCipher: (id: ImplementedModuleId) => void;
   onConvertToMarkdown?: () => void;
@@ -2786,8 +2788,8 @@ export function CipherPickerSubmenu({
       ariaLabel="Choisir un code"
       openLeft={openLeft}
       placement={placement}
-      minWidth={305}
-      maxWidth={305}
+      minWidth={width ?? 305}
+      maxWidth={width ?? 305}
       maxHeight={maxHeight ?? 360}
       forceFlipUp={openAbove}
     >

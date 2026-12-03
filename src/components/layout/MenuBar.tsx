@@ -632,8 +632,7 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                             </button>
                             <button
                                 onClick={() => {
-                                    if (onToggleSidebar) onToggleSidebar('right');
-                                    else if (onOpenMarketplace) onOpenMarketplace();
+                                    if (onOpenMarketplace) onOpenMarketplace();
                                     else window.dispatchEvent(new CustomEvent('scoutraider:open-marketplace'));
                                 }}
                                 style={{

@@ -13,36 +13,15 @@ export default function AppFooter({ style }: AppFooterProps) {
   const navigate = useNavigate();
 
   return (
-    <footer
-      style={{
-        flexShrink: 0,
-        marginTop: 'auto',
-        background: 'var(--bg-dark)',
-        color: 'var(--text-dim)',
-        padding: '12px clamp(16px, 3vw, 28px)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        flexWrap: 'wrap',
-        gap: '10px 18px',
-        fontFamily: 'var(--font-ui)',
-        ...style,
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+    <footer className="app-footer" style={style}>
+      <div className="app-footer-brand">
         <MarketplaceLogoIcon size={18} />
-        <span style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--text-secondary)' }}>
-          ScoutRaider
-        </span>
-        <span className="font-mono tabular-nums" style={{ fontSize: '10px', opacity: 0.7 }}>
-          v{version}
-        </span>
-        <span style={{ fontSize: '10.5px', opacity: 0.65 }}>
-          — Suite de cartographie tactique
-        </span>
+        <span className="app-footer-name">ScoutRaider</span>
+        <span className="app-footer-version font-mono tabular-nums">v{version}</span>
+        <span className="app-footer-tagline">— Suite de cartographie tactique</span>
       </div>
 
-      <nav aria-label="Liens utiles" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '14px' }}>
+      <nav className="app-footer-nav" aria-label="Liens utiles">
         <button type="button" className="app-footer-link" onClick={() => navigate('/projects')}>
           <FolderOpen size={12} aria-hidden="true" /> Projets
         </button>

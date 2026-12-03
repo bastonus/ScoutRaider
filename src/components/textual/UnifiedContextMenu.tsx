@@ -11,11 +11,12 @@ import { createPortal } from 'react-dom';
 import {
     MoreVertical, Edit2, Trash2, Copy, MoveUp, MoveDown,
     Lock, Unlock, Eye, EyeOff, Palette, MapPin, Check,
-    Waves, Key, Grid, Hash, Flag, RotateCcw, Minus, Type, Layers, Code2, ChevronRight
+    Waves, Key, Grid, Hash, Flag, RotateCcw, Minus, Type, Layers, Code2, ChevronRight, X
 } from 'lucide-react';
 import { ModuleManagementService } from '../../logic/ModuleManagementService';
 import { themeManager } from '../../logic/ThemeManager';
 import { useApp } from '../../AppContext';
+import { useViewport } from '../../hooks';
 import { CipherPickerSubmenu } from '../ui/ContextMenuLibrary';
 import type { ImplementedModuleId } from '../../logic/ModuleEngine';
 import type { ModuleId, NavLanguage } from '../../logic/types';
@@ -110,6 +111,7 @@ export default function UnifiedContextMenu({
     onClose
 }: UnifiedContextMenuProps) {
     const { state, dispatch } = useApp();
+    const { isMobile } = useViewport();
     const [isOpen, setIsOpen] = useState(false);
     const [showAdvancedCodes, setShowAdvancedCodes] = useState(false);
     const [menuCoords, setMenuCoords] = useState<{ x: number; y: number } | null>(null);
@@ -276,11 +278,22 @@ export default function UnifiedContextMenu({
             {showTriggerButton && triggerButton}
 
             {isOpen && typeof document !== 'undefined' && createPortal(
+                <>
+                {isMobile && (
+                    <div
+                        className="bottom-sheet-backdrop"
+                        style={{ zIndex: 99998 }}
+                        onClick={handleClose}
+                        aria-hidden="true"
+                    />
+                )}
                 <div
                     ref={menuRef}
                     role="menu"
                     aria-label={`Options du bloc (${blockType})`}
-                    style={{ ...getComputedPosition(), zIndex: 99999 }}
+                    style={isMobile
+                        ? { position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 99999 }
+                        : { ...getComputedPosition(), zIndex: 99999 }}
                     onMouseDown={e => e.stopPropagation()}
                     onTouchStart={e => e.stopPropagation()}
                     onKeyDown={e => {
@@ -292,22 +305,43 @@ export default function UnifiedContextMenu({
                     }}
                 >
                     <div style={{
-                        width: '284px',
-                        maxHeight: '420px',
+                        width: isMobile ? '100%' : '284px',
+                        maxHeight: isMobile ? '80dvh' : '420px',
                         overflowY: 'auto',
                         overscrollBehavior: 'contain',
                         background: 'var(--bg-elevated)',
                         border: '1px solid var(--border-subtle)',
-                        borderRadius: '10px',
+                        borderRadius: isMobile ? '20px 20px 0 0' : '10px',
                         boxShadow: '0 10px 30px rgba(0, 0, 0, 0.45)',
-                        padding: '6px',
+                        padding: isMobile ? '10px 12px calc(12px + env(safe-area-inset-bottom, 0px))' : '6px',
                         display: 'flex',
                         flexDirection: 'column',
                         gap: '6px',
-                        animation: 'popIn 120ms ease-out',
+                        animation: isMobile ? 'slideUpSheet 220ms cubic-bezier(0.16, 1, 0.3, 1)' : 'popIn 120ms ease-out',
                         userSelect: 'none',
                         boxSizing: 'border-box',
                     }}>
+                        {isMobile && (
+                            <div className="sr-context-sheet-head">
+                                <div className="bottom-sheet-handle-bar" aria-hidden="true" />
+                                <div className="sr-context-sheet-title-row">
+                                    <span className="sr-context-sheet-title">
+                                        {blockType === 'html' ? 'Options du texte'
+                                            : blockType === 'map' ? 'Options de la carte'
+                                            : blockType === 'code' ? 'Options du code'
+                                            : 'Options du bloc'}
+                                    </span>
+                                    <button
+                                        type="button"
+                                        className="sr-cipher-sheet-close"
+                                        onClick={handleClose}
+                                        aria-label="Fermer le menu"
+                                    >
+                                        <X size={16} />
+                                    </button>
+                                </div>
+                            </div>
+                        )}
                         {/* En-tête : type du bloc (puisque l'icône de gouttière permanente est retirée) */}
                         <div style={{
                             display: 'flex',
@@ -795,7 +829,8 @@ export default function UnifiedContextMenu({
                             )}
                         </div>
                     </div>
-                </div>,
+                </div>
+                </>,
                 document.body
             )}
         </div>

@@ -11,7 +11,7 @@ import AppFooter from '../components/layout/AppFooter';
 import { version } from '../../package.json';
 import { CloudAuthService } from '../logic/CloudAuthService';
 import { getPasswordChecks, isStrongPassword } from '../logic/passwordPolicy';
-import { Check, X, Loader2 } from 'lucide-react';
+import { Check, X, Loader2, MailCheck } from 'lucide-react';
 
 type Tab = 'login' | 'register';
 type CheckStatus = 'idle' | 'checking' | 'available' | 'taken' | 'invalid' | 'error';
@@ -92,6 +92,9 @@ export default function LoginPage() {
     const [submitting, setSubmitting] = useState(false);
     const [usernameStatus, setUsernameStatus] = useState<CheckStatus>('idle');
     const [emailStatus, setEmailStatus] = useState<CheckStatus>('idle');
+    const [registrationSuccess, setRegistrationSuccess] = useState<{ email: string } | null>(null);
+    const [resendState, setResendState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+    const [debugVerificationUrl, setDebugVerificationUrl] = useState<string | null>(null);
 
     const usernameTrimmed = username.trim();
     const emailTrimmed = email.trim();
@@ -107,10 +110,10 @@ export default function LoginPage() {
 
     // Redirect if already authenticated
     useEffect(() => {
-        if (!isLoading && isAuthenticated) {
+        if (!isLoading && isAuthenticated && !registrationSuccess) {
             navigate(redirectTo, { replace: true });
         }
-    }, [isAuthenticated, isLoading, navigate, redirectTo]);
+    }, [isAuthenticated, isLoading, navigate, redirectTo, registrationSuccess]);
 
     useEffect(() => {
         if (tab !== 'register') {
@@ -173,8 +176,6 @@ export default function LoginPage() {
             errs.username = '3 à 50 caractères : lettres, chiffres, tirets et underscores.';
         } else if (tab === 'register' && usernameStatus === 'taken') {
             errs.username = 'Ce nom d\'utilisateur est déjà pris.';
-        } else if (tab === 'register' && usernameStatus !== 'available') {
-            errs.username = 'Vérification du nom d\'utilisateur en cours…';
         }
         if (!password) {
             errs.password = 'Le mot de passe est requis.';
@@ -187,8 +188,6 @@ export default function LoginPage() {
             errs.email = 'Adresse e-mail invalide.';
         } else if (tab === 'register' && emailStatus === 'taken') {
             errs.email = 'Cette adresse e-mail est déjà associée à un compte.';
-        } else if (tab === 'register' && emailStatus !== 'available') {
-            errs.email = 'Vérification de l\'adresse e-mail en cours…';
         }
         setFieldErrors(errs);
         return Object.keys(errs).length === 0;
@@ -205,6 +204,8 @@ export default function LoginPage() {
                 await login(username.trim(), password);
             } else {
                 await register(username.trim(), password, email.trim() || undefined);
+                setRegistrationSuccess({ email: email.trim() });
+                return;
             }
             navigate(redirectTo, { replace: true });
         } catch (err: any) {
@@ -224,6 +225,59 @@ export default function LoginPage() {
         return (
             <div style={styles.loadingContainer}>
                 <div style={styles.spinner} />
+            </div>
+        );
+    }
+
+    if (registrationSuccess) {
+        return (
+            <div style={styles.page}>
+                <div style={styles.card}>
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: '14px', padding: '18px 0' }}>
+                        <div style={{ width: '52px', height: '52px', borderRadius: '50%', display: 'grid', placeItems: 'center', background: 'var(--semantic-success-bg)', color: 'var(--semantic-green)' }}>
+                            <MailCheck size={26} />
+                        </div>
+                        <h1 style={{ margin: 0, fontSize: '20px', fontWeight: 700, color: '#FAFAFA' }}>Compte créé</h1>
+                        <p style={{ margin: 0, fontSize: '13px', lineHeight: 1.6, color: '#A1A1AA', maxWidth: '320px' }}>
+                            Nous attendons la vérification de votre adresse email.
+                            Un lien vient d’être envoyé à <strong style={{ color: '#FAFAFA' }}>{registrationSuccess.email}</strong>.
+                        </p>
+                        <p style={{ margin: 0, fontSize: '11.5px', lineHeight: 1.5, color: '#71717A' }}>
+                            Cliquez sur le lien pour activer votre compte. Pensez à vérifier les spams.
+                        </p>
+                        {resendState === 'sent' && <span style={{ fontSize: '11.5px', color: 'var(--semantic-green)' }}>Email renvoyé.</span>}
+                        {resendState === 'error' && <span style={{ fontSize: '11.5px', color: '#fca5a5' }}>Impossible de renvoyer l’email.</span>}
+                        {debugVerificationUrl && (
+                            <a href={debugVerificationUrl} style={{ fontSize: '11px', color: 'var(--accent-hover)', textDecoration: 'underline', wordBreak: 'break-all' }}>
+                                Lien de vérification de développement
+                            </a>
+                        )}
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: '100%', marginTop: '6px' }}>
+                            <button type="button" className="sr-submit" style={styles.submitBtn} onClick={() => navigate(redirectTo, { replace: true })}>
+                                Aller aux projets
+                            </button>
+                            <button
+                                type="button"
+                                className="sr-guest"
+                                style={styles.guestBtn}
+                                disabled={resendState === 'sending'}
+                                onClick={async () => {
+                                    setResendState('sending');
+                                    try {
+                                        const res = await CloudAuthService.resendVerification();
+                                        if (res.debug_verification_url) setDebugVerificationUrl(res.debug_verification_url);
+                                        setResendState('sent');
+                                    } catch {
+                                        setResendState('error');
+                                    }
+                                }}
+                            >
+                                {resendState === 'sending' ? 'Envoi…' : 'Renvoyer l’email de vérification'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <AppFooter style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }} />
             </div>
         );
     }
@@ -391,7 +445,7 @@ export default function LoginPage() {
                         className="sr-submit"
                         style={{ ...styles.submitBtn, opacity: submitting ? 0.65 : 1 }}
                         type="submit"
-                        disabled={submitting || registerBlocked}
+                        disabled={submitting}
                     >
                         {submitting
                             ? (tab === 'login' ? 'Connexion…' : 'Inscription…')

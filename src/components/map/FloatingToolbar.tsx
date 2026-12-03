@@ -256,7 +256,9 @@ export default function FloatingToolbar({ activeTool, onToolChange, centerOffset
         className="hide-scrollbar-webkit"
         style={{
           position: 'absolute',
-          bottom: 'max(16px, env(safe-area-inset-bottom, 16px))',
+          bottom: isMobile
+            ? 'calc(max(8px, env(safe-area-inset-bottom, 8px)) + 66px)'
+            : 'max(16px, env(safe-area-inset-bottom, 16px))',
           left: centerOffsetPx ? `calc(50% + ${centerOffsetPx}px)` : '50%',
           transform: 'translateX(-50%)',
           transition: 'left 180ms ease',

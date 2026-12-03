@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { Search, Loader2, MapPin, Plus, ChevronUp, ChevronDown, Check } from 'lucide-react';
+import { Search, Loader2, MapPin, Plus, ChevronUp, ChevronDown, Check, X } from 'lucide-react';
 import { mapRef } from './MapComponent';
 import L from 'leaflet';
 import { useApp } from '../../AppContext';
@@ -72,6 +72,16 @@ export default function FloatingSearch({
     const [isRouteExpanded, setIsRouteExpanded] = useState(() => docked);
     const [itinCtxMenu, setItinCtxMenu] = useState<{ x: number; y: number } | null>(null);
     const itinCtxRef = useRef<HTMLDivElement>(null);
+    const itinLongPressRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const itinTouchOriginRef = useRef<{ x: number; y: number } | null>(null);
+
+    const clearItinLongPress = useCallback(() => {
+        if (itinLongPressRef.current) {
+            clearTimeout(itinLongPressRef.current);
+            itinLongPressRef.current = null;
+        }
+        itinTouchOriginRef.current = null;
+    }, []);
 
     useEffect(() => {
         if (!itinCtxMenu) return;
@@ -763,6 +773,25 @@ export default function FloatingSearch({
                     e.stopPropagation();
                     setItinCtxMenu({ x: e.clientX, y: e.clientY });
                 }}
+                onTouchStart={(e) => {
+                    if (e.touches.length !== 1) return;
+                    const t = e.touches[0];
+                    itinTouchOriginRef.current = { x: t.clientX, y: t.clientY };
+                    clearItinLongPress();
+                    itinLongPressRef.current = setTimeout(() => {
+                        itinLongPressRef.current = null;
+                        itinTouchOriginRef.current = null;
+                        setItinCtxMenu({ x: t.clientX, y: t.clientY });
+                    }, 500);
+                }}
+                onTouchMove={(e) => {
+                    if (!itinLongPressRef.current || !itinTouchOriginRef.current || e.touches.length !== 1) return;
+                    const dx = e.touches[0].clientX - itinTouchOriginRef.current.x;
+                    const dy = e.touches[0].clientY - itinTouchOriginRef.current.y;
+                    if (Math.hypot(dx, dy) > 8) clearItinLongPress();
+                }}
+                onTouchEnd={clearItinLongPress}
+                onTouchCancel={clearItinLongPress}
                 title={activeItin ? `${activeItin.name} · clic droit pour changer d'itinéraire` : 'Étapes · clic droit pour créer un itinéraire'}
                 style={{
                     display: 'flex',
@@ -855,7 +884,7 @@ export default function FloatingSearch({
                             position: 'fixed',
                             left: '8px',
                             right: '8px',
-                            bottom: '8px',
+                            bottom: 'max(8px, env(safe-area-inset-bottom, 8px))',
                             zIndex: 1200,
                             display: 'flex',
                             flexDirection: 'column',
@@ -1169,11 +1198,37 @@ export default function FloatingSearch({
                     )}
                     {/* Itinerary picker context menu (right-click on itinerary button or docked header) */}
                     {itinCtxMenu && createPortal(
+                        <>
+                        {isMobile && (
+                            <div
+                                className="bottom-sheet-backdrop"
+                                style={{ zIndex: 9999 }}
+                                onClick={() => setItinCtxMenu(null)}
+                                aria-hidden="true"
+                            />
+                        )}
                         <div
                             ref={itinCtxRef}
                             role="menu"
                             aria-label="Choisir l'itinéraire actif"
-                            style={{
+                            style={isMobile ? {
+                                position: 'fixed',
+                                left: 0,
+                                right: 0,
+                                bottom: 0,
+                                zIndex: 10000,
+                                maxHeight: '70dvh',
+                                overflowY: 'auto',
+                                background: 'var(--bg-elevated)',
+                                borderTop: '1px solid var(--border-strong)',
+                                borderRadius: '20px 20px 0 0',
+                                boxShadow: 'var(--shadow-lg)',
+                                padding: '10px 12px calc(12px + env(safe-area-inset-bottom, 0px))',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: 2,
+                                animation: 'slideUpSheet 220ms cubic-bezier(0.16, 1, 0.3, 1)',
+                            } : {
                                 position: 'fixed',
                                 left: Math.max(8, Math.min(itinCtxMenu.x, window.innerWidth - 230)),
                                 top: Math.max(8, Math.min(itinCtxMenu.y, window.innerHeight - Math.min(320, itineraries.length * 36 + 60))),
@@ -1192,6 +1247,22 @@ export default function FloatingSearch({
                                 gap: 2,
                             }}
                         >
+                            {isMobile && (
+                                <div className="sr-context-sheet-head">
+                                    <div className="bottom-sheet-handle-bar" aria-hidden="true" />
+                                    <div className="sr-context-sheet-title-row">
+                                        <span className="sr-context-sheet-title">Itinéraire actif</span>
+                                        <button
+                                            type="button"
+                                            className="sr-cipher-sheet-close"
+                                            onClick={() => setItinCtxMenu(null)}
+                                            aria-label="Fermer le menu"
+                                        >
+                                            <X size={16} />
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
                             <div style={{
                                 padding: '4px 8px 3px',
                                 fontSize: 10,
@@ -1277,13 +1348,14 @@ export default function FloatingSearch({
                                 <Plus size={13} strokeWidth={2.2} style={{ flexShrink: 0 }} />
                                 <span>Nouvel itinéraire</span>
                             </button>
-                        </div>,
+                        </div>
+                        </>,
                         document.body
                     )}
                 </div>
 
                 {/* Satellite + Geolocate Pill — hidden when docked (shown in map zone via MapSatGeoBar) */}
-                {!docked && <div style={toolbarStyle}>
+                {!docked && !isMobile && <div style={toolbarStyle}>
                     <button
                         type="button"
                         onClick={handleSatellite}
