@@ -68,6 +68,11 @@ export class CollabClient {
   connect(room: string, user: CollabUser, handlers: CollabHandlers, readOnly = false): boolean {
     const url = (import.meta as any).env?.VITE_COLLAB_URL as string | undefined;
     if (!url || !room || room === 'new') return false;
+    // Un build de production ne doit jamais tenter de joindre un serveur local.
+    const pointsToLocal = /\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(url);
+    const pageIsLocal = typeof window !== 'undefined'
+      && /^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname);
+    if (pointsToLocal && !pageIsLocal) return false;
     if (this.room === room && this.provider) {
       this.readOnly = readOnly;
       this.user = user;
@@ -92,14 +97,17 @@ export class CollabClient {
     this.doc = doc;
     this.root = root;
     this.provider = provider;
-    (window as any).__srCollabActive = true;
 
     provider.on('status', (event: { status: string }) => {
-      handlers.onStatus?.(event.status === 'connected'
+      const next = event.status === 'connected'
         ? 'connected'
         : event.status === 'connecting'
           ? 'connecting'
-          : 'disconnected');
+          : 'disconnected';
+      if (next !== 'connected' && typeof window !== 'undefined') {
+        (window as any).__srCollabActive = false;
+      }
+      handlers.onStatus?.(next);
     });
 
     provider.awareness.on('change', () => {
@@ -132,6 +140,7 @@ export class CollabClient {
     // local dès que le provider est synchronisé.
     const initOnSync = () => {
       if (!this.doc || !this.root) return;
+      if (typeof window !== 'undefined') (window as any).__srCollabActive = true;
       if (this.root.size === 0 && this.pendingState) {
         this.writeState(this.pendingState);
       }
