@@ -221,6 +221,6 @@ def test_projects_shared_alias(client):
     data = alias_res.json()
     assert data["id"] == doc_id
     assert data["title"] == "Alias Test"
-    assert data["role"] == "read"
+    assert data["role"] == "viewer"
     assert data["share_token"] == share_token
     assert data["is_owner"] is False

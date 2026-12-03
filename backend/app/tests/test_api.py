@@ -9,6 +9,7 @@ Tests:
 """
 
 import pytest
+from app.config import settings
 
 
 def test_health(client):
@@ -16,7 +17,7 @@ def test_health(client):
     assert res.status_code == 200
     data = res.json()
     assert data["status"] == "healthy"
-    assert data["version"] == "1.0.0"
+    assert data["version"] == settings.APP_VERSION
     assert data["service"] == "scoutraider-api"
 
 
@@ -223,7 +224,7 @@ def test_projects_shared_alias(client):
     data = alias_res.json()
     assert data["id"] == doc_id
     assert data["title"] == "Alias Test Doc"
-    assert data["role"] == "read"
+    assert data["role"] == "viewer"
     assert data["share_token"] == share_token
     assert data["is_owner"] is False
 
