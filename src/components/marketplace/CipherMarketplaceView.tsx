@@ -394,7 +394,7 @@ function PreviewFitBox({
   );
 }
 
-function EncodedSpecimenPreview({
+export function EncodedSpecimenPreview({
   mod,
   sampleText,
   encodeOptsOverride,

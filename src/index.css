@@ -289,8 +289,8 @@ a {
 /* Fluid responsive grid for project/module cards (320px → 1440px+) */
 .sr-projects-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));
-    gap: clamp(10px, 1.5vw, 16px);
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+    gap: 16px;
 }
 
 /* Tactile press scale (better-motion: 0.96 over 150ms ease-out) */
@@ -4310,4 +4310,131 @@ div.sr-decode-dashed {
    (largeur transparente) pour ne pas modifier les dimensions. */
 button {
     border-color: transparent !important;
+}
+
+/* Champs, barres de recherche et conteneurs : différenciation par le fond,
+   sans contour. Les cases à cocher/radios gardent leur rendu natif. */
+input[type="text"],
+input[type="search"],
+input[type="password"],
+input[type="email"],
+textarea,
+select,
+.sr-mkt-search,
+.sr-header-search,
+.sr-mkt-tab,
+.sr-mkt-seg,
+.sr-card,
+.sr-marketplace-card,
+.sr-page-menu,
+.sr-page-popover,
+.sr-page-sheet,
+[role="dialog"],
+[class*="card"],
+[class*="panel"],
+[class*="container"] {
+    border-color: transparent !important;
+}
+
+/* Pied de page commun */
+.app-footer-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0;
+    background: transparent;
+    border: none;
+    color: var(--text-dim);
+    font-family: var(--font-ui);
+    font-size: 11.5px;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+    transition: color 100ms ease;
+    white-space: nowrap;
+}
+
+.app-footer-link:hover {
+    color: var(--accent-default);
+}
+
+/* Carte fantôme de premier projet (état vide) */
+.sr-project-ghost {
+    min-height: 242px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 7px;
+    padding: 24px;
+    border: 1.5px dashed var(--border-strong) !important;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: var(--font-ui);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 120ms ease, background-color 120ms ease, color 120ms ease;
+}
+
+.sr-project-ghost:hover {
+    border-color: var(--accent-default) !important;
+    background: var(--bg-surface);
+    color: var(--text-primary);
+}
+
+.sr-project-ghost-plus {
+    width: 34px;
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    background: var(--accent-transparent);
+    color: var(--accent-default);
+}
+
+.sr-project-ghost-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.sr-project-ghost-hint {
+    font-size: 11.5px;
+    line-height: 1.45;
+    color: var(--text-dim);
+}
+
+.sr-project-ghost--list {
+    min-height: 64px;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+}
+
+.sr-project-ghost--list .sr-project-ghost-hint {
+    margin-left: auto;
+}
+
+.sr-project-ghost--static {
+    cursor: default;
+}
+
+.sr-project-ghost--static:hover {
+    border-color: var(--border-strong) !important;
+    background: transparent;
+    color: var(--text-secondary);
+}
+
+/* Hauteur partagée entre cartes réelles et carte fantôme */
+.sr-projects-grid > .project-card,
+.sr-projects-grid > .sr-project-ghost {
+    min-height: var(--sr-card-height, 260px);
+}
+
+.sr-project-list > .project-card,
+.sr-project-list > .sr-project-ghost {
+    min-height: var(--sr-list-height, 64px);
 }

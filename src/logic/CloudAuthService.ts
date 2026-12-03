@@ -9,6 +9,9 @@ export interface UserProfile {
     id: string;
     username: string;
     email?: string | null;
+    email_verified?: boolean;
+    created_at?: string;
+    last_login?: string | null;
 }
 
 export interface CloudProjectSummary {
@@ -21,6 +24,7 @@ export interface CloudProjectSummary {
     owner_username?: string;
     role?: 'owner' | 'editor' | 'viewer';
     is_owner?: boolean;
+    preview_text?: string;
     created_at: string;
     updated_at: string;
 }
@@ -286,6 +290,49 @@ export class CloudAuthService {
         }
 
         return { user, token };
+    }
+
+    static async verifyEmail(token: string): Promise<{ message: string; email_verified: boolean }> {
+        const res = await fetch(`${this.getBaseUrl()}/api/auth/verify-email`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ token }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Lien de vérification invalide.');
+        return data;
+    }
+
+    static async resendVerification(): Promise<{ message: string; sent: boolean; email_verified: boolean; debug_verification_url?: string }> {
+        const res = await fetch(`${this.getBaseUrl()}/api/auth/resend-verification`, {
+            method: 'POST',
+            headers: this.getHeaders(),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : "Impossible d'envoyer l'email.");
+        return data;
+    }
+
+    static async updateProfile(payload: { username?: string; email?: string; current_password?: string }): Promise<UserProfile> {
+        const res = await fetch(`${this.getBaseUrl()}/api/auth/me`, {
+            method: 'PATCH',
+            headers: this.getHeaders(),
+            body: JSON.stringify(payload),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Impossible de modifier le profil.');
+        return data;
+    }
+
+    static async changePassword(currentPassword: string, newPassword: string): Promise<{ message: string }> {
+        const res = await fetch(`${this.getBaseUrl()}/api/auth/change-password`, {
+            method: 'POST',
+            headers: this.getHeaders(),
+            body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Impossible de modifier le mot de passe.');
+        return data;
     }
 
     static async getMe(): Promise<UserProfile | null> {

@@ -2,6 +2,8 @@
 from datetime import datetime, timedelta, timezone
 from jose import jwt, JWTError
 import bcrypt
+import hashlib
+import secrets
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 import uuid
@@ -124,6 +126,39 @@ async def create_user(db: AsyncSession, user_data: dict) -> User:
         hashed_password=get_password_hash(user_data["password"]),
     )
     db.add(user)
+    await db.commit()
+    await db.refresh(user)
+    return user
+
+
+def _hash_verification_token(raw_token: str) -> str:
+    return hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+
+
+def issue_verification_token(user: User) -> str:
+    """Génère un token de vérification à usage unique (seul son hash est stocké)."""
+    raw = secrets.token_urlsafe(32)
+    user.verification_token_hash = _hash_verification_token(raw)
+    user.verification_expires = datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(
+        hours=settings.EMAIL_VERIFICATION_EXPIRE_HOURS
+    )
+    return raw
+
+
+async def verify_email_token(db: AsyncSession, raw_token: str) -> User | None:
+    token_hash = _hash_verification_token(raw_token)
+    result = await db.execute(select(User).where(User.verification_token_hash == token_hash))
+    user = result.scalar_one_or_none()
+    if not user:
+        return None
+    if user.verification_expires and user.verification_expires < datetime.now(timezone.utc).replace(tzinfo=None):
+        user.verification_token_hash = None
+        user.verification_expires = None
+        await db.commit()
+        return None
+    user.email_verified = True
+    user.verification_token_hash = None
+    user.verification_expires = None
     await db.commit()
     await db.refresh(user)
     return user

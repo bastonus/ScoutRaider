@@ -11,6 +11,8 @@ import ProjectsHomePage from './pages/ProjectsHomePage';
 import EditorPage from './pages/EditorPage';
 import AccessRequestPage from './pages/AccessRequestPage';
 import MarketplacePage from './pages/MarketplacePage';
+import AccountPage from './pages/AccountPage';
+import VerifyEmailPage from './pages/VerifyEmailPage';
 
 export default function RouterRoot() {
     const { isAuthenticated, isLoading } = useAuth();
@@ -63,6 +65,12 @@ export default function RouterRoot() {
 
             {/* Marketplace — standalone community modules page */}
             <Route path="/marketplace" element={<MarketplacePage />} />
+
+            {/* Compte & vérification email */}
+            <Route path="/account" element={<AccountPage />} />
+            <Route path="/compte" element={<AccountPage />} />
+            <Route path="/verify-email" element={<VerifyEmailPage />} />
+            <Route path="/verifier-email" element={<VerifyEmailPage />} />
 
             {/* Document editor — unique URL per document */}
             <Route path="/d/:identifier" element={<EditorPage />} />

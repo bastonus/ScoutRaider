@@ -11,6 +11,7 @@ import { useLocation, useNavigate, useParams, useSearchParams } from 'react-rout
 import { useAuth, type AccessDeniedInfo } from '../AuthContext';
 import { CloudAuthService } from '../logic/CloudAuthService';
 import FleurDeLysLogo from '../components/layout/FleurDeLysLogo';
+import AppFooter from '../components/layout/AppFooter';
 import {
     ArrowLeft, CheckCircle2, FileText, Lock, LogIn, RefreshCw, Send, User,
 } from 'lucide-react';
@@ -32,8 +33,9 @@ const css = `
 
 const s = {
     page: {
+        position: 'relative',
         minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center',
-        padding: '28px 16px', background: '#09090B', fontFamily: FONT,
+        padding: '28px 16px 72px', background: '#09090B', fontFamily: FONT,
     } as React.CSSProperties,
     card: {
         width: '100%', maxWidth: '460px', background: '#1C1C21',
@@ -397,6 +399,7 @@ export default function AccessRequestPage() {
                     </div>
                 )}
             </div>
+            <AppFooter style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }} />
         </div>
     );
 }

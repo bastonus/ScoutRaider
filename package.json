@@ -68,7 +68,7 @@
         "ext": "srdoc",
         "name": "ScoutRaider Document",
         "role": "Editor",
-        "icon": "build/icon.png"
+        "icon": "build/srdoc-icon.png"
       }
     ]
   },

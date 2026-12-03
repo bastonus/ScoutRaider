@@ -26,6 +26,16 @@ services:
       - GARAGE_BUCKET=scoutraider-assets
       - GARAGE_REGION=garage
       - CORS_ORIGINS=["https://scoutraider.app","https://app.scoutraider.app"]
+      # Email transactionnel
+      - SMTP_HOST=${SMTP_HOST}
+      - SMTP_PORT=${SMTP_PORT:-587}
+      - SMTP_USER=${SMTP_USER}
+      - SMTP_PASSWORD=${SMTP_PASSWORD}
+      - SMTP_FROM=${SMTP_FROM:-noreply@silverhorse.fr}
+      - SMTP_FROM_NAME=${SMTP_FROM_NAME:-ScoutRaider}
+      - SMTP_USE_TLS=${SMTP_USE_TLS:-true}
+      - FRONTEND_URL=${FRONTEND_URL:-https://scoutraider.silverhorse.fr}
+      - EMAIL_VERIFICATION_EXPIRE_HOURS=${EMAIL_VERIFICATION_EXPIRE_HOURS:-24}
     depends_on:
       - postgres
     networks:

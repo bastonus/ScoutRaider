@@ -19,6 +19,9 @@ import {
   Drama,
   Map as MapIcon,
   Route,
+  Compass,
+  FileText,
+  Sparkles,
 } from 'lucide-react';
 import { useApp, type MarketplaceNavState } from '../../AppContext';
 import { useAuth } from '../../AuthContext';
@@ -43,6 +46,11 @@ import CipherMarketplaceView, {
   type MarketplaceSortMode,
 } from '../marketplace/CipherMarketplaceView';
 import MarketplaceLogoIcon from '../marketplace/MarketplaceLogoIcon';
+import {
+  PresetPreviewMedia,
+  RoutingPreviewMedia,
+  ThemePreviewMedia,
+} from '../marketplace/MarketplaceResourcePreview';
 import FamiliesOverflowBar from '../marketplace/FamiliesOverflowBar';
 import CategoryOverflowBar from '../marketplace/CategoryOverflowBar';
 import ScrollFadeRow from '../common/ScrollFadeRow';
@@ -156,6 +164,36 @@ function resolveActionLabel(item: UnifiedResourceItem): { label: string; icon: R
     return { label: 'Choisir', icon: null };
   }
   return { label: 'Appliquer', icon: null };
+}
+
+function ResourcePreviewFallback({
+  item,
+  detailed = false,
+}: {
+  item: UnifiedResourceItem;
+  detailed?: boolean;
+}) {
+  if (item.themeData) {
+    return <ThemePreviewMedia theme={item.themeData} description={item.description} detailed={detailed} />;
+  }
+  if (item.routingData) {
+    return (
+      <RoutingPreviewMedia
+        id={item.id}
+        routing={item.routingData}
+        description={item.description}
+        detailed={detailed}
+      />
+    );
+  }
+  if (item.presetData) {
+    return <PresetPreviewMedia preset={item.presetData} compact={!detailed} />;
+  }
+  return (
+    <div style={{ width: '100%', height: '100%', paddingTop: detailed ? 0 : '24px' }}>
+      <ResourceSpecPreview item={item} detailed={detailed} />
+    </div>
+  );
 }
 
 function ResourceSpecPreview({
@@ -423,6 +461,425 @@ function ResourceSpecPreview({
   return null;
 }
 
+function AdvancedGroup({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+        <h4
+          style={{
+            margin: 0,
+            fontSize: '12px',
+            fontWeight: 700,
+            letterSpacing: '0.04em',
+            textTransform: 'uppercase',
+            color: 'var(--text-secondary)',
+          }}
+        >
+          {title}
+        </h4>
+        {description && (
+          <p style={{ margin: 0, fontSize: '12px', lineHeight: 1.5, color: 'var(--text-dim)' }}>
+            {description}
+          </p>
+        )}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function AdvancedStat({
+  label,
+  value,
+  mono = false,
+  tone,
+}: {
+  label: string;
+  value: React.ReactNode;
+  mono?: boolean;
+  tone?: string;
+}) {
+  return (
+    <div
+      style={{
+        padding: '11px 13px',
+        borderRadius: '10px',
+        background: 'var(--bg-surface)',
+        border: '1px solid var(--border-subtle)',
+        minWidth: 0,
+      }}
+    >
+      <div style={{ fontSize: '11px', color: 'var(--text-dim)', marginBottom: '4px' }}>{label}</div>
+      <div
+        className={mono ? 'font-mono' : undefined}
+        style={{
+          fontSize: '13.5px',
+          fontWeight: 650,
+          color: tone || 'var(--text-primary)',
+          lineHeight: 1.35,
+          overflowWrap: 'anywhere',
+        }}
+      >
+        {value}
+      </div>
+    </div>
+  );
+}
+
+function AdvancedKeyValue({
+  label,
+  value,
+  mono = false,
+}: {
+  label: string;
+  value: React.ReactNode;
+  mono?: boolean;
+}) {
+  return (
+    <div
+      style={{
+        display: 'grid',
+        gridTemplateColumns: 'minmax(110px, 0.28fr) minmax(0, 1fr)',
+        gap: '10px',
+        padding: '10px 12px',
+        borderRadius: '8px',
+        background: 'var(--bg-surface)',
+        border: '1px solid var(--border-subtle)',
+        alignItems: 'baseline',
+      }}
+    >
+      <span style={{ fontSize: '11.5px', color: 'var(--text-dim)' }}>{label}</span>
+      <span
+        className={mono ? 'font-mono' : undefined}
+        style={{
+          fontSize: '12.5px',
+          color: 'var(--text-primary)',
+          overflowWrap: 'anywhere',
+          lineHeight: 1.5,
+        }}
+      >
+        {value}
+      </span>
+    </div>
+  );
+}
+
+function AdvancedPillList({ items }: { items: string[] }) {
+  if (!items.length) return null;
+  return (
+    <div
+      style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 210px), 1fr))',
+        gap: '8px',
+      }}
+    >
+      {items.map((entry, index) => (
+        <div
+          key={`${entry}-${index}`}
+          style={{
+            padding: '9px 11px',
+            borderRadius: '8px',
+            background: 'var(--bg-surface)',
+            border: '1px solid var(--border-subtle)',
+            fontSize: '12.5px',
+            color: 'var(--text-primary)',
+            lineHeight: 1.5,
+          }}
+        >
+          {entry}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function AdvancedDisclosure({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <details
+      style={{
+        borderRadius: '10px',
+        background: 'var(--bg-surface)',
+        border: '1px solid var(--border-subtle)',
+        overflow: 'hidden',
+      }}
+    >
+      <summary
+        style={{
+          cursor: 'pointer',
+          padding: '10px 13px',
+          fontSize: '12px',
+          fontWeight: 600,
+          color: 'var(--text-secondary)',
+          userSelect: 'none',
+        }}
+      >
+        {label}
+      </summary>
+      <div
+        style={{
+          padding: '0 13px 13px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '8px',
+        }}
+      >
+        {children}
+      </div>
+    </details>
+  );
+}
+
+function ResourceAdvancedDetails({ item }: { item: UnifiedResourceItem }) {
+  const theme = item.themeData;
+  const preset = item.presetData;
+  const map = item.mapData;
+  const routing = item.routingData;
+  const poiList = theme ? (Array.isArray(theme.poi) ? theme.poi : theme.poi ? [theme.poi] : []) : [];
+  const hasContent =
+    Boolean(theme || preset || map || routing || item.rawModule) || Boolean(item.detailLines?.length);
+
+  if (!hasContent) return null;
+
+  return (
+    <section
+      style={{
+        paddingTop: '22px',
+        borderTop: '1px solid var(--border-subtle)',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '22px',
+      }}
+    >
+      <header style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <span
+          style={{
+            width: '28px',
+            height: '28px',
+            borderRadius: '8px',
+            background: 'var(--bg-surface)',
+            border: '1px solid var(--border-subtle)',
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            color: 'var(--text-secondary)',
+            flexShrink: 0,
+          }}
+        >
+          <Sparkles size={14} aria-hidden="true" />
+        </span>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1px', minWidth: 0 }}>
+          <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, letterSpacing: '-0.015em', color: 'var(--text-primary)' }}>
+            Informations avancées
+          </h3>
+          <span style={{ fontSize: '11.5px', color: 'var(--text-dim)' }}>
+            {item.categoryLabel} · contenu complet de la ressource
+          </span>
+        </div>
+      </header>
+
+      {map && (
+        <AdvancedGroup
+          title="Fond de carte"
+          description="Caractéristiques techniques de la couche cartographique et de son accès."
+        >
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 170px), 1fr))', gap: '10px' }}>
+            <AdvancedStat label="Fournisseur" value={map.providerName} />
+            <AdvancedStat label="Type de fond" value={map.isSatellite ? 'Imagerie aérienne' : 'Plan / Topographie'} />
+            <AdvancedStat label="Zoom maximal" value={`Niveau ${map.maxZoom}`} mono />
+            <AdvancedStat
+              label="Accès"
+              value={map.needsKey ? (map.hasKey ? 'Clé API configurée' : 'Clé API requise') : 'Accès libre (public)'}
+              tone={map.needsKey && !map.hasKey ? 'var(--semantic-orange)' : undefined}
+            />
+          </div>
+          <AdvancedKeyValue label="Catégorie" value={map.category} />
+          <AdvancedKeyValue label="Attribution" value={map.attribution} />
+          <AdvancedKeyValue label="Identifiant de couche" value={item.id} mono />
+          <AdvancedKeyValue label="Source de tuiles (WMTS / XYZ)" value={map.url} mono />
+        </AdvancedGroup>
+      )}
+
+      {routing && (
+        <AdvancedGroup
+          title="Moteur de routage"
+          description="Réseau utilisé, mode de calcul et capacité d’export de la trace."
+        >
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: '10px' }}>
+            <AdvancedStat label="Réseau de référence" value={routing.network} />
+            <AdvancedStat label="Mode de calcul" value={routing.mode} />
+            <AdvancedStat label="Formats d’export" value={routing.formats.join(' · ')} mono />
+            <AdvancedStat label="Fonctionnalités" value={`${routing.features.length} atout${routing.features.length > 1 ? 's' : ''}`} mono />
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <span style={{ fontSize: '11.5px', fontWeight: 600, color: 'var(--text-dim)' }}>Fonctionnalités</span>
+            <AdvancedPillList items={routing.features} />
+          </div>
+          <AdvancedKeyValue label="Identifiant moteur" value={item.id} mono />
+        </AdvancedGroup>
+      )}
+
+      {theme && (
+        <AdvancedGroup
+          title="Identité narrative"
+          description="Tout l’habillage du thème : clé, accent, amorces et champs de récit."
+        >
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: '10px' }}>
+            <AdvancedStat label="Clé Vigenère associée" value={theme.vigenere_key || 'MOUSTACHE'} mono />
+            <AdvancedStat
+              label="Couleur d’accent"
+              value={
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '7px' }}>
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      width: '13px',
+                      height: '13px',
+                      borderRadius: '4px',
+                      background: theme.accent || 'var(--text-secondary)',
+                      border: '1px solid var(--border-strong)',
+                      flexShrink: 0,
+                    }}
+                  />
+                  <span className="font-mono">{theme.accent || '—'}</span>
+                </span>
+              }
+            />
+            <AdvancedStat label="Amorces narratives" value={theme.intros?.length ?? 0} mono />
+            <AdvancedStat label="Actions / POI" value={`${theme.actions?.length ?? 0} / ${poiList.length}`} mono />
+          </div>
+
+          {theme.intros && theme.intros.length > 0 && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <span style={{ fontSize: '11.5px', fontWeight: 600, color: 'var(--text-dim)' }}>Amorces narratives</span>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                {theme.intros.map((intro, idx) => (
+                  <div
+                    key={idx}
+                    style={{
+                      padding: '11px 13px',
+                      borderRadius: '10px',
+                      background: 'var(--bg-surface)',
+                      border: '1px solid var(--border-subtle)',
+                      display: 'flex',
+                      alignItems: 'baseline',
+                      gap: '12px',
+                    }}
+                  >
+                    <span className="font-mono tabular-nums" style={{ fontSize: '11px', color: 'var(--text-dim)', flexShrink: 0 }}>
+                      {String(idx + 1).padStart(2, '0')}
+                    </span>
+                    <p style={{ margin: 0, fontSize: '13.5px', lineHeight: 1.6, color: 'var(--text-primary)', fontFamily: 'var(--font-serif)', fontStyle: 'italic' }}>
+                      « {intro} »
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <AdvancedDisclosure label="Voir tous les champs narratifs">
+            {theme.actions && theme.actions.length > 0 && (
+              <AdvancedKeyValue label="Actions" value={theme.actions.join(' · ')} />
+            )}
+            {poiList.length > 0 && <AdvancedKeyValue label="Points d’intérêt" value={poiList.join(' · ')} />}
+            {theme.drapeaux_intros && theme.drapeaux_intros.length > 0 && (
+              <AdvancedKeyValue label="Fanions — intro" value={theme.drapeaux_intros.join(' · ')} />
+            )}
+            {theme.drapeaux_real && theme.drapeaux_real.length > 0 && (
+              <AdvancedKeyValue label="Fanions — réels" value={theme.drapeaux_real.join(' · ')} />
+            )}
+            {theme.drapeaux_fake && theme.drapeaux_fake.length > 0 && (
+              <AdvancedKeyValue label="Fanions — leurres" value={theme.drapeaux_fake.join(' · ')} />
+            )}
+            {theme.drapeaux_outro && theme.drapeaux_outro.length > 0 && (
+              <AdvancedKeyValue label="Fanions — sortie" value={theme.drapeaux_outro.join(' · ')} />
+            )}
+            {theme.labels && Object.keys(theme.labels).length > 0 && (
+              <AdvancedKeyValue label="Libellés personnalisés" value={`${Object.keys(theme.labels).length} entrée(s)`} />
+            )}
+          </AdvancedDisclosure>
+        </AdvancedGroup>
+      )}
+
+      {preset && (
+        <AdvancedGroup
+          title="Profil de trame"
+          description="Structure des étapes, contraintes de progression et pondérations des modules."
+        >
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 170px), 1fr))', gap: '10px' }}>
+            <AdvancedStat label="Nombre d’étapes" value={preset.stagesCount ?? '—'} mono />
+            <AdvancedStat label="Distance max" value={preset.maxDistanceKm ? `${preset.maxDistanceKm} km` : '—'} mono />
+            <AdvancedStat label="Progression" value={preset.polygonalisation?.hors_piste ? 'Hors-piste / Azimut direct' : 'Sentiers balisés'} />
+            <AdvancedStat label="Alternance des codes" value={preset.alternatingCiphers ? 'Automatique entre étapes' : 'Code unique'} />
+          </div>
+
+          {preset.constraints && preset.constraints.length > 0 && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <span style={{ fontSize: '11.5px', fontWeight: 600, color: 'var(--text-dim)' }}>Contraintes & modules recommandés</span>
+              <AdvancedPillList items={preset.constraints} />
+            </div>
+          )}
+
+          <AdvancedDisclosure label="Voir les pondérations et surcharges">
+            {Object.entries(preset.weights || {}).map(([key, weight]) => (
+              <AdvancedKeyValue key={`w-${key}`} label={`Poids · ${key}`} value={String(weight)} mono />
+            ))}
+            {Object.entries(preset.overrides || {}).map(([key, override]) => (
+              <AdvancedKeyValue
+                key={`o-${key}`}
+                label={`Surcharge · ${key}`}
+                value={
+                  Object.entries(override)
+                    .map(([k, v]) => `${k} = ${String(v)}`)
+                    .join(' · ') || '—'
+                }
+                mono
+              />
+            ))}
+          </AdvancedDisclosure>
+        </AdvancedGroup>
+      )}
+
+      {item.rawModule && (
+        <AdvancedGroup title="Publication" description="Métadonnées de la ressource partagée sur la Marketplace.">
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: '10px' }}>
+            <AdvancedStat label="Auteur" value={item.author ? `@${item.author}` : '—'} />
+            <AdvancedStat label="Version" value={item.version || '—'} mono />
+            <AdvancedStat label="Catégorie" value={item.rawModule.category || item.category} />
+            <AdvancedStat label="Origine" value={item.isBuiltIn ? 'Intégrée' : 'Communauté'} />
+          </div>
+          {item.s3_download_url && (
+            <AdvancedKeyValue label="Archive S3" value={item.s3_download_url} mono />
+          )}
+        </AdvancedGroup>
+      )}
+
+      {item.detailLines && item.detailLines.length > 0 && (
+        <AdvancedDisclosure label="Métadonnées de référence">
+          {item.detailLines.map((row) => (
+            <AdvancedKeyValue key={`${row.label}-${row.value}`} label={row.label} value={row.value} />
+          ))}
+        </AdvancedDisclosure>
+      )}
+    </section>
+  );
+}
+
 // ── Standardized Flat Card (Page, Modal & Sidebar) ────────────────────────────
 // Matches CipherModuleCard geometry: always reserves the 136px dark preview slot.
 function ResourceGridCard({
@@ -589,9 +1046,7 @@ function ResourceGridCard({
               />
             </div>
           ) : (
-            <div style={{ width: '100%', height: '100%', paddingTop: '24px' }}>
-              <ResourceSpecPreview item={item} />
-            </div>
+            <ResourcePreviewFallback item={item} />
           )}
         </LazyPreviewSlot>
       </div>
@@ -1021,7 +1476,7 @@ function ResourceDetailSheet({
                   style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
                 />
               ) : (
-                <ResourceSpecPreview item={item} detailed />
+                <ResourcePreviewFallback item={item} detailed />
               )}
             </div>
 
@@ -1121,267 +1576,8 @@ function ResourceDetailSheet({
             </div>
           </section>
 
-          {/* ── Rich Structured Content from ThemeManager / PresetsManager / MapConfig / Routing ── */}
-          {item.themeData && (
-            <section
-              style={{
-                paddingTop: '22px',
-                borderTop: '1px solid var(--border-subtle)',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '18px',
-              }}
-            >
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))',
-                  gap: '12px',
-                }}
-              >
-                <div style={{ padding: '12px 14px', borderRadius: '10px', background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}>
-                  <div style={{ fontSize: '11px', color: 'var(--text-dim)', marginBottom: '4px' }}>Clé Vigenère associée</div>
-                  <div className="font-mono" style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>
-                    {item.themeData.vigenere_key || 'MOUSTACHE'}
-                  </div>
-                </div>
-                <div style={{ padding: '12px 14px', borderRadius: '10px', background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}>
-                  <div style={{ fontSize: '11px', color: 'var(--text-dim)', marginBottom: '4px' }}>Couleur d’accent</div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span
-                      aria-hidden="true"
-                      style={{
-                        width: '14px',
-                        height: '14px',
-                        borderRadius: '4px',
-                        background: item.themeData.accent || 'var(--text-secondary)',
-                        border: '1px solid var(--border-strong)',
-                      }}
-                    />
-                    <span className="font-mono" style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                      {item.themeData.accent || '—'}
-                    </span>
-                  </div>
-                </div>
-                <div style={{ padding: '12px 14px', borderRadius: '10px', background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}>
-                  <div style={{ fontSize: '11px', color: 'var(--text-dim)', marginBottom: '4px' }}>Amorces narratives</div>
-                  <div className="font-mono tabular-nums" style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>
-                    {item.themeData.intros?.length ?? 0}
-                  </div>
-                </div>
-              </div>
-
-              {item.themeData.intros && item.themeData.intros.length > 0 && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  <h3 style={{ margin: 0, fontSize: '14px', fontWeight: 650, color: 'var(--text-primary)' }}>
-                    Amorces narratives du thème
-                  </h3>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                    {item.themeData.intros.map((intro, idx) => (
-                      <div
-                        key={idx}
-                        style={{
-                          padding: '12px 14px',
-                          borderRadius: '10px',
-                          background: 'var(--bg-surface)',
-                          border: '1px solid var(--border-subtle)',
-                          display: 'flex',
-                          alignItems: 'baseline',
-                          gap: '12px',
-                        }}
-                      >
-                        <span className="font-mono tabular-nums" style={{ fontSize: '11px', color: 'var(--text-dim)', flexShrink: 0 }}>
-                          {String(idx + 1).padStart(2, '0')}
-                        </span>
-                        <p style={{ margin: 0, fontSize: '13.5px', lineHeight: 1.6, color: 'var(--text-primary)', fontFamily: 'var(--font-serif)', fontStyle: 'italic' }}>
-                          « {intro} »
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </section>
-          )}
-
-          {item.presetData && (
-            <section
-              style={{
-                paddingTop: '22px',
-                borderTop: '1px solid var(--border-subtle)',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '18px',
-              }}
-            >
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))',
-                  gap: '12px',
-                }}
-              >
-                <div style={{ padding: '12px 14px', borderRadius: '10px', background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}>
-                  <div style={{ fontSize: '11px', color: 'var(--text-dim)', marginBottom: '4px' }}>Nombre d’étapes</div>
-                  <div className="font-mono tabular-nums" style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)' }}>
-                    {item.presetData.stagesCount ?? '—'}
-                  </div>
-                </div>
-                <div style={{ padding: '12px 14px', borderRadius: '10px', background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}>
-                  <div style={{ fontSize: '11px', color: 'var(--text-dim)', marginBottom: '4px' }}>Distance max</div>
-                  <div className="font-mono tabular-nums" style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)' }}>
-                    {item.presetData.maxDistanceKm ? `${item.presetData.maxDistanceKm} km` : '—'}
-                  </div>
-                </div>
-                <div style={{ padding: '12px 14px', borderRadius: '10px', background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}>
-                  <div style={{ fontSize: '11px', color: 'var(--text-dim)', marginBottom: '4px' }}>Progression</div>
-                  <div style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                    {item.presetData.polygonalisation?.hors_piste ? 'Hors-piste / Azimut direct' : 'Sentiers balisés'}
-                  </div>
-                </div>
-                <div style={{ padding: '12px 14px', borderRadius: '10px', background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}>
-                  <div style={{ fontSize: '11px', color: 'var(--text-dim)', marginBottom: '4px' }}>Alternance des codes</div>
-                  <div style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                    {item.presetData.alternatingCiphers ? 'Automatique entre étapes' : 'Code unique'}
-                  </div>
-                </div>
-              </div>
-
-              {item.presetData.constraints && item.presetData.constraints.length > 0 && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  <h3 style={{ margin: 0, fontSize: '14px', fontWeight: 650, color: 'var(--text-primary)' }}>
-                    Contraintes & modules recommandés
-                  </h3>
-                  <div
-                    style={{
-                      display: 'grid',
-                      gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))',
-                      gap: '8px',
-                    }}
-                  >
-                    {item.presetData.constraints.map((c, idx) => (
-                      <div
-                        key={idx}
-                        style={{
-                          padding: '10px 12px',
-                          borderRadius: '8px',
-                          background: 'var(--bg-surface)',
-                          border: '1px solid var(--border-subtle)',
-                          fontSize: '12.5px',
-                          color: 'var(--text-primary)',
-                        }}
-                      >
-                        {c}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </section>
-          )}
-
-          {item.mapData && (
-            <section
-              style={{
-                paddingTop: '22px',
-                borderTop: '1px solid var(--border-subtle)',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '16px',
-              }}
-            >
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 190px), 1fr))',
-                  gap: '12px',
-                }}
-              >
-                <div style={{ padding: '12px 14px', borderRadius: '10px', background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}>
-                  <div style={{ fontSize: '11px', color: 'var(--text-dim)', marginBottom: '4px' }}>Fournisseur</div>
-                  <div style={{ fontSize: '14px', fontWeight: 650, color: 'var(--text-primary)' }}>{item.mapData.providerName}</div>
-                </div>
-                <div style={{ padding: '12px 14px', borderRadius: '10px', background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}>
-                  <div style={{ fontSize: '11px', color: 'var(--text-dim)', marginBottom: '4px' }}>Zoom maximal</div>
-                  <div className="font-mono tabular-nums" style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>
-                    Niveau {item.mapData.maxZoom}
-                  </div>
-                </div>
-                <div style={{ padding: '12px 14px', borderRadius: '10px', background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}>
-                  <div style={{ fontSize: '11px', color: 'var(--text-dim)', marginBottom: '4px' }}>Accès</div>
-                  <div style={{ fontSize: '13.5px', fontWeight: 600, color: item.mapData.needsKey && !item.mapData.hasKey ? 'var(--semantic-orange)' : 'var(--text-primary)' }}>
-                    {item.mapData.needsKey ? (item.mapData.hasKey ? 'Clé API configurée' : 'Clé API requise') : 'Accès libre (public)'}
-                  </div>
-                </div>
-                <div style={{ padding: '12px 14px', borderRadius: '10px', background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}>
-                  <div style={{ fontSize: '11px', color: 'var(--text-dim)', marginBottom: '4px' }}>Attribution</div>
-                  <div style={{ fontSize: '13px', fontWeight: 500, color: 'var(--text-primary)' }}>{item.mapData.attribution}</div>
-                </div>
-              </div>
-
-              <div style={{ padding: '12px 14px', borderRadius: '10px', background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}>
-                <div style={{ fontSize: '11px', color: 'var(--text-dim)', marginBottom: '6px' }}>Source de tuiles (WMTS / XYZ)</div>
-                <code className="font-mono" style={{ fontSize: '11.5px', color: 'var(--text-secondary)', wordBreak: 'break-all', display: 'block' }}>
-                  {item.mapData.url}
-                </code>
-              </div>
-            </section>
-          )}
-
-          {item.routingData && (
-            <section
-              style={{
-                paddingTop: '22px',
-                borderTop: '1px solid var(--border-subtle)',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '16px',
-              }}
-            >
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))',
-                  gap: '12px',
-                }}
-              >
-                <div style={{ padding: '12px 14px', borderRadius: '10px', background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}>
-                  <div style={{ fontSize: '11px', color: 'var(--text-dim)', marginBottom: '4px' }}>Réseau de référence</div>
-                  <div style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--text-primary)' }}>{item.routingData.network}</div>
-                </div>
-                <div style={{ padding: '12px 14px', borderRadius: '10px', background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}>
-                  <div style={{ fontSize: '11px', color: 'var(--text-dim)', marginBottom: '4px' }}>Mode de calcul</div>
-                  <div style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--text-primary)' }}>{item.routingData.mode}</div>
-                </div>
-                <div style={{ padding: '12px 14px', borderRadius: '10px', background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}>
-                  <div style={{ fontSize: '11px', color: 'var(--text-dim)', marginBottom: '4px' }}>Formats supportés</div>
-                  <div className="font-mono" style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                    {item.routingData.formats.join(' · ')}
-                  </div>
-                </div>
-              </div>
-
-              {item.routingData.features.length > 0 && (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '8px' }}>
-                  {item.routingData.features.map((feat, idx) => (
-                    <div
-                      key={idx}
-                      style={{
-                        padding: '10px 12px',
-                        borderRadius: '8px',
-                        background: 'var(--bg-surface)',
-                        border: '1px solid var(--border-subtle)',
-                        fontSize: '12.5px',
-                        color: 'var(--text-primary)',
-                      }}
-                    >
-                      {feat}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </section>
-          )}
+          {/* ── Advanced technical content (maps, routing, themes, presets, cloud) ── */}
+          <ResourceAdvancedDetails item={item} />
 
           {relatedItems.length > 0 && (
             <section
@@ -1496,6 +1692,9 @@ export default function UnifiedResourceHub({
     return () => ro.disconnect();
   }, [isDockedDisposition, lockedCategory]);
 
+  // Theme and preset configs are fetched asynchronously by AppContext. Without
+  // this flag the resource lists memoize an empty theme catalogue and never
+  // refresh once the JSON files finish loading.
   const [staticConfigReady, setStaticConfigReady] = useState<boolean>(
     () => themeManager.isLoaded && presetsManager.isLoaded,
   );
@@ -2176,7 +2375,7 @@ export default function UnifiedResourceHub({
         },
       };
     });
-  }, [state.active_preset_id, disabledLibraryIds, dispatch]);
+  }, [state.active_preset_id, disabledLibraryIds, dispatch, staticConfigReady]);
 
   // ── 5. Thèmes narratifs (exposes all intros, Vigenère key, accent) ─────────
   const themeItems = useMemo<UnifiedResourceItem[]>(() => {
@@ -2889,7 +3088,7 @@ export default function UnifiedResourceHub({
           data-disposition={effectiveDisposition}
           style={{
             height: '52px',
-            padding: '0 clamp(12px, 2vw, 24px)',
+            padding: '0 clamp(16px, 3vw, 28px)',
             borderBottom: '1px solid var(--border-subtle)',
             background: 'var(--bg-dark)',
             display: 'flex',

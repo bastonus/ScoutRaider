@@ -3,13 +3,19 @@
  * Route: /projects (nécessite d'être connecté ou invité)
  */
 
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { createPortal } from 'react-dom';
 import { useAuth } from '../AuthContext';
+import { useApp } from '../AppContext';
 import { CloudAuthService, type CloudProjectSummary } from '../logic/CloudAuthService';
 import { getDocumentUrl } from '../logic/documentLink';
+import { cacheProjectPreview, extractProjectPreview, getCachedProjectPreview } from '../logic/projectPreview';
 import ShareModal from '../components/panels/ShareModal';
-import FleurDeLysLogo from '../components/layout/FleurDeLysLogo';
+import MarketplaceLogoIcon from '../components/marketplace/MarketplaceLogoIcon';
+import SrdocFileIcon from '../components/layout/SrdocFileIcon';
+import AppFooter from '../components/layout/AppFooter';
+import AccountButton from '../components/layout/AccountButton';
 import { version } from '../../package.json';
 import {
     Search,
@@ -18,19 +24,22 @@ import {
     FolderOpen,
     RefreshCw,
     Share2,
-    Copy,
+    CopyPlus,
+    Trash,
     Trash2,
-    Clock,
+    RotateCcw,
     User,
     Globe,
     Lock,
-    ChevronDown,
     FileText,
     Loader2,
     Eye,
     Boxes,
+    LayoutGrid,
+    List,
     Code,
     Compass,
+    Route,
     BookmarkCheck,
     Download,
     Settings,
@@ -38,15 +47,38 @@ import {
     Check,
     Sliders,
     Sparkles,
+    ArrowRight,
     Cloud,
     CloudUpload,
     ExternalLink
 } from 'lucide-react';
 import { ModuleManagementService, ManagedModule } from '../logic/ModuleManagementService';
+import { IMPLEMENTED_MODULES, type ImplementedModuleInfo } from '../logic/ModuleEngine';
+import { MAP_LAYERS } from '../logic/MapConfig';
+import { presetsManager } from '../logic/PresetsManager';
+import { themeManager } from '../logic/ThemeManager';
+import { MODULE_HISTORY_CATALOG } from '../logic/moduleHistoryCatalog';
+import { EncodedSpecimenPreview } from '../components/marketplace/CipherMarketplaceView';
+import {
+    MarketplaceThumbPreview,
+    type RoutingPreviewData,
+} from '../components/marketplace/MarketplaceResourcePreview';
+import type { PresetData, ThemeData } from '../logic/types';
+import { resolveThemePreviewUrl } from '../logic/themePreview';
+import { useResolvedTheme } from '../components/ui/ContextMenuLibrary';
 import ModuleEditorModal from '../components/panels/ModuleEditorModal';
 import ConfirmDialog from '../components/common/ConfirmDialog';
 
 type TabFilter = 'all' | 'mine' | 'shared';
+
+const SAMPLE_MEASURE_PROJECT: CloudProjectSummary = {
+    id: '__measure__',
+    title: 'Document sans titre',
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+    is_owner: true,
+    role: 'owner',
+} as CloudProjectSummary;
 
 function getGreeting(username: string): string {
     const hour = new Date().getHours();
@@ -57,28 +89,84 @@ function getGreeting(username: string): string {
     return `Bonsoir, ${name} 👋`;
 }
 
-function formatRelativeDate(dateStr: string): string {
-    const date = new Date(dateStr);
-    const now = new Date();
-    const diffMs = now.getTime() - date.getTime();
+function parseServerDate(dateStr: string): Date {
+    const value = (dateStr || '').trim();
+    if (!value) return new Date();
+    // Les dates SQLAlchemy sont souvent sérialisées en UTC sans suffixe Z.
+    const hasZone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(value);
+    return new Date(hasZone ? value : `${value}Z`);
+}
+
+function formatRelativeDate(dateStr: string, nowMs = Date.now()): string {
+    const date = parseServerDate(dateStr);
+    const diffMs = Math.max(0, nowMs - date.getTime());
     const diffMin = Math.floor(diffMs / 60000);
     const diffH = Math.floor(diffMin / 60);
     const diffD = Math.floor(diffH / 24);
 
     if (diffMin < 1) return "À l'instant";
     if (diffMin < 60) return `Il y a ${diffMin} min`;
-    if (diffH < 24) return `Il y a ${diffH}h`;
+    if (diffH < 24) return `Il y a ${diffH} h`;
     if (diffD < 2) return 'Hier';
-    if (diffD < 7) return `Il y a ${diffD} jours`;
-    return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: diffD > 365 ? 'numeric' : undefined });
+    if (diffD < 30) return `Il y a ${diffD} j`;
+    if (diffD < 365) {
+        const months = Math.max(1, Math.floor(diffD / 30));
+        return `Il y a ${months} mois`;
+    }
+    const years = Math.max(1, Math.floor(diffD / 365));
+    return `Il y a ${years} an${years > 1 ? 's' : ''}`;
+}
+
+function stripLeadingTitle(text: string, title: string): string {
+    const clean = (text || '').trim();
+    const docTitle = (title || '').trim();
+    if (!clean || !docTitle) return clean;
+    if (clean.toLowerCase().startsWith(docTitle.toLowerCase())) {
+        return clean.slice(docTitle.length).replace(/^[\s—:-]+/, '').trim();
+    }
+    return clean;
 }
 
 export default function ProjectsHomePage() {
     const navigate = useNavigate();
     const location = useLocation();
     const { user, isGuest, isLoading, isAuthenticated, logout, newProject } = useAuth();
+    const { dispatch } = useApp();
+    const resolvedTheme = useResolvedTheme();
+    const isDark = resolvedTheme === 'dark';
 
     const [projects, setProjects] = useState<CloudProjectSummary[]>([]);
+    const [previewTexts, setPreviewTexts] = useState<Record<string, string>>({});
+    const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+    const selectionAnchorRef = useRef<string | null>(null);
+    const [nowMs, setNowMs] = useState(() => Date.now());
+    const [undoDelete, setUndoDelete] = useState<{ count: number; label: string } | null>(null);
+    const pendingDeleteRef = useRef<{ items: CloudProjectSummary[]; timer: number } | null>(null);
+    const [marketplaceReady, setMarketplaceReady] = useState(false);
+    const [marketplaceConfigReady, setMarketplaceConfigReady] = useState(
+        () => themeManager.isLoaded && presetsManager.isLoaded
+    );
+    const [gridCardHeight, setGridCardHeight] = useState(() => {
+        try { return Number(localStorage.getItem('sr:project-card-height:grid')) || 0; } catch { return 0; }
+    });
+    const [listRowHeight, setListRowHeight] = useState(() => {
+        try { return Number(localStorage.getItem('sr:project-card-height:list')) || 0; } catch { return 0; }
+    });
+    const projectGridRef = useRef<HTMLDivElement | null>(null);
+    const hiddenMeasureRef = useRef<HTMLDivElement | null>(null);
+    const [viewMode, setViewMode] = useState<'grid' | 'list'>(() => {
+        try { return localStorage.getItem('sr:projects-view') === 'list' ? 'list' : 'grid'; } catch { return 'grid'; }
+    });
+
+    useEffect(() => {
+        const timer = window.setInterval(() => setNowMs(Date.now()), 30000);
+        return () => window.clearInterval(timer);
+    }, []);
+
+    useEffect(() => {
+        try { localStorage.setItem('sr:projects-view', viewMode); } catch { /* stockage indisponible */ }
+    }, [viewMode]);
+    const previewAccountKey = user?.id || user?.username || 'guest';
     const [loadingProjects, setLoadingProjects] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [tab, setTab] = useState<TabFilter>('all');
@@ -187,6 +275,54 @@ export default function ProjectsHomePage() {
         }
     }, [isGuest, isAuthenticated]);
 
+
+    // Aperçus .srdoc : cache par compte, régénéré automatiquement s'il manque.
+    useEffect(() => {
+        if (isGuest || projects.length === 0) return;
+        let cancelled = false;
+        const next: Record<string, string> = {};
+        const missing: CloudProjectSummary[] = [];
+
+        for (const project of projects) {
+            const fromServer = project.preview_text?.trim();
+            const cached = getCachedProjectPreview(previewAccountKey, project);
+            if (fromServer) {
+                next[project.id] = fromServer;
+                cacheProjectPreview(previewAccountKey, project, fromServer);
+            } else if (cached) {
+                next[project.id] = cached;
+            } else {
+                missing.push(project);
+            }
+        }
+
+        setPreviewTexts(next);
+        if (missing.length === 0) return;
+
+        const regenerate = async () => {
+            let cursor = 0;
+            const worker = async () => {
+                while (!cancelled && cursor < missing.length) {
+                    const project = missing[cursor++];
+                    try {
+                        const full = await CloudAuthService.getProject(project.id);
+                        const text = extractProjectPreview(full.state);
+                        if (!cancelled && text) {
+                            cacheProjectPreview(previewAccountKey, project, text);
+                            setPreviewTexts((prev) => ({ ...prev, [project.id]: text }));
+                        }
+                    } catch {
+                        // Projet inaccessible (droits révoqués, hors ligne) : pas d'aperçu.
+                    }
+                }
+            };
+            await Promise.all([worker(), worker(), worker()]);
+        };
+
+        void regenerate();
+        return () => { cancelled = true; };
+    }, [projects, previewAccountKey, isGuest]);
+
     // Initial load when auth resolves
     useEffect(() => {
         if (!isLoading) loadProjects();
@@ -219,6 +355,144 @@ export default function ProjectsHomePage() {
         }
     }, [location.key, isLoading, isAuthenticated, isGuest, loadProjects]);
 
+    // Charge la sélection Marketplace après les projets pour ne pas bloquer l'affichage.
+    useEffect(() => {
+        if (marketplaceReady || isGuest || loadingProjects) return;
+        const reveal = () => setMarketplaceReady(true);
+        const idle = (window as any).requestIdleCallback;
+        if (typeof idle === 'function') {
+            const id = idle(reveal, { timeout: 1200 });
+            return () => (window as any).cancelIdleCallback?.(id);
+        }
+        const id = window.setTimeout(reveal, 350);
+        return () => window.clearTimeout(id);
+    }, [marketplaceReady, isGuest, loadingProjects]);
+
+    // Wait for the async theme/preset catalogues so the theme mini-preview is
+    // not skipped when the project list becomes ready first.
+    useEffect(() => {
+        if (marketplaceConfigReady) return;
+        let cancelled = false;
+        const check = () => {
+            if (cancelled) return;
+            if (themeManager.isLoaded && presetsManager.isLoaded) {
+                setMarketplaceConfigReady(true);
+                return;
+            }
+            window.setTimeout(check, 120);
+        };
+        check();
+        return () => {
+            cancelled = true;
+        };
+    }, [marketplaceConfigReady]);
+
+    const marketplaceMiniItems = useMemo(() => {
+        if (!marketplaceReady || !marketplaceConfigReady) return [];
+        const items: Array<{
+            id: string;
+            title: string;
+            author: string;
+            category: string;
+            preview?: string;
+            icon: React.ReactNode;
+            module?: ImplementedModuleInfo;
+            theme?: ThemeData;
+            routing?: RoutingPreviewData;
+            preset?: PresetData;
+            routeId?: string;
+            action:
+                | { kind: 'code'; moduleId: string; sampleText: string }
+                | { kind: 'map'; layerId: string }
+                | { kind: 'routing'; engineId: string }
+                | { kind: 'preset'; presetId: string }
+                | { kind: 'theme'; themeId: string };
+        }> = [];
+
+        const codes = IMPLEMENTED_MODULES.filter((m) =>
+            ['morse', 'vigenere', 'polybe', 'drapeaux'].includes(m.id)
+        ).slice(0, 2);
+        for (const mod of codes) {
+            items.push({
+                id: `code-${mod.id}`,
+                title: mod.label,
+                author: 'ScoutRaider',
+                category: 'Code',
+                icon: <Code size={22} aria-hidden="true" />,
+                module: mod,
+                action: {
+                    kind: 'code',
+                    moduleId: mod.id,
+                    sampleText: (MODULE_HISTORY_CATALOG as any)[mod.id]?.sampleClear || mod.label,
+                },
+            });
+        }
+
+        for (const id of ['PLAN.IGN', 'SAT.IGN']) {
+            const layer = MAP_LAYERS[id];
+            if (!layer) continue;
+            items.push({
+                id: `map-${id}`,
+                title: id === 'PLAN.IGN' ? 'Plan IGN' : 'Orthophoto IGN',
+                author: 'IGN France',
+                category: 'Carte',
+                preview: layer.preview,
+                icon: <Compass size={22} aria-hidden="true" />,
+                action: { kind: 'map', layerId: id },
+            });
+        }
+
+        items.push({
+            id: 'routing-brouter',
+            title: 'BRouter Randonnée',
+            author: 'OpenStreetMap',
+            category: 'Routage',
+            icon: <Route size={22} aria-hidden="true" />,
+            routeId: 'routing_brouter',
+            routing: {
+                network: 'OpenStreetMap (GR / PR)',
+                mode: 'Calcul pédestre sur graphe',
+                formats: ['GPX', 'GeoJSON', 'KML'],
+                features: [
+                    'Évite les routes nationales et départementales passantes',
+                    'Priorise les sentiers balisés GR, GRP et PR',
+                    'Calcul du dénivelé positif et négatif intégré',
+                ],
+            },
+            action: { kind: 'routing', engineId: 'routing_brouter' },
+        });
+
+        const preset = presetsManager.getAllPresets()[0];
+        if (preset) {
+            items.push({
+                id: `trame-${preset.id}`,
+                title: preset.name,
+                author: 'ScoutRaider',
+                category: 'Trame',
+                icon: <Compass size={22} aria-hidden="true" />,
+                preset,
+                action: { kind: 'preset', presetId: preset.id },
+            });
+        }
+
+        const themeId = themeManager.getThemeIds()[0];
+        const theme = themeId ? themeManager.getTheme(themeId) : undefined;
+        if (theme) {
+            items.push({
+                id: `theme-${themeId}`,
+                title: theme.name || themeId,
+                author: 'ScoutRaider',
+                category: 'Thème',
+                icon: <Sparkles size={22} aria-hidden="true" />,
+                preview: resolveThemePreviewUrl(theme.preview_image),
+                theme,
+                action: { kind: 'theme', themeId: themeId },
+            });
+        }
+
+        return items.slice(0, 7);
+    }, [marketplaceReady, marketplaceConfigReady]);
+
     // Filter projects
     const filteredProjects = projects.filter(p => {
         const matchSearch = !search || p.title.toLowerCase().includes(search.toLowerCase());
@@ -228,6 +502,83 @@ export default function ProjectsHomePage() {
             (tab === 'shared' && !p.is_owner);
         return matchSearch && matchTab;
     });
+
+    // Mesure de référence quand aucun projet n'existe encore.
+    useLayoutEffect(() => {
+        const el = hiddenMeasureRef.current?.querySelector<HTMLElement>('.project-card');
+        if (!el) return;
+        const measure = () => {
+            const height = Math.round(el.getBoundingClientRect().height);
+            if (height <= 0) return;
+            if (viewMode === 'grid') {
+                setGridCardHeight((prev) => {
+                    if (prev === height) return prev;
+                    try { localStorage.setItem('sr:project-card-height:grid', String(height)); } catch {}
+                    return height;
+                });
+            } else {
+                setListRowHeight((prev) => {
+                    if (prev === height) return prev;
+                    try { localStorage.setItem('sr:project-card-height:list', String(height)); } catch {}
+                    return height;
+                });
+            }
+        };
+        measure();
+        const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+        ro?.observe(el);
+        window.addEventListener('resize', measure);
+        return () => {
+            ro?.disconnect();
+            window.removeEventListener('resize', measure);
+        };
+    }, [viewMode, filteredProjects.length, loadingProjects]);
+
+
+    // Mesure en direct de la hauteur réelle des cartes, réutilisée par la carte fantôme.
+    useLayoutEffect(() => {
+        const container = projectGridRef.current;
+        if (!container) return;
+        const cards = Array.from(container.querySelectorAll<HTMLElement>('.project-card:not(.sr-project-ghost)'));
+        if (cards.length === 0) return;
+
+        let frame = 0;
+        const measure = () => {
+            cancelAnimationFrame(frame);
+            frame = requestAnimationFrame(() => {
+                const first = cards[0];
+                if (!first) return;
+                const height = Math.round(first.getBoundingClientRect().height);
+                if (height <= 0) return;
+                if (viewMode === 'grid') {
+                    setGridCardHeight((prev) => {
+                        if (prev === height) return prev;
+                        try { localStorage.setItem('sr:project-card-height:grid', String(height)); } catch {}
+                        return height;
+                    });
+                } else {
+                    setListRowHeight((prev) => {
+                        if (prev === height) return prev;
+                        try { localStorage.setItem('sr:project-card-height:list', String(height)); } catch {}
+                        return height;
+                    });
+                }
+            });
+        };
+
+        measure();
+        const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+        cards.forEach((card) => ro?.observe(card));
+        window.addEventListener('resize', measure);
+        return () => {
+            cancelAnimationFrame(frame);
+            ro?.disconnect();
+            window.removeEventListener('resize', measure);
+        };
+    }, [filteredProjects, viewMode, loadingProjects]);
+
+
+    const selectedOwnedCount = projects.filter((p) => selectedIds.has(p.id) && p.is_owner).length;
 
     const handleNewProject = () => {
         newProject();
@@ -247,21 +598,169 @@ export default function ProjectsHomePage() {
         });
     };
 
-    const handleDelete = (p: CloudProjectSummary) => {
-        setConfirmState({
-            title: `Supprimer « ${p.title} » ?`,
-            message: 'Ce projet et son contenu cloud seront définitivement supprimés. Cette action est irréversible.',
-            confirmLabel: 'Supprimer le projet',
-            onConfirm: async () => {
-                setConfirmState(null);
-                try {
-                    await CloudAuthService.deleteProject(p.id);
-                    setProjects(prev => prev.filter(x => x.id !== p.id));
-                } catch (e: any) {
-                    setError(e.message);
-                }
-            },
+    const commitPendingDelete = useCallback(async () => {
+        const pending = pendingDeleteRef.current;
+        if (!pending) return;
+        pendingDeleteRef.current = null;
+        window.clearTimeout(pending.timer);
+        setUndoDelete(null);
+        try {
+            await Promise.all(pending.items.map((p) => CloudAuthService.deleteProject(p.id)));
+        } catch (e: any) {
+            setError(e.message);
+            setProjects((prev) => {
+                const existing = new Set(prev.map((p) => p.id));
+                return [...pending.items.filter((p) => !existing.has(p.id)), ...prev]
+                    .sort((a, b) => (b.updated_at || '').localeCompare(a.updated_at || ''));
+            });
+        }
+    }, []);
+
+    const queueDelete = useCallback((items: CloudProjectSummary[]) => {
+        const owned = items.filter((p) => p.is_owner);
+        if (owned.length === 0) return;
+
+        if (pendingDeleteRef.current) {
+            void commitPendingDelete();
+        }
+
+        const ids = new Set(owned.map((p) => p.id));
+        setProjects((prev) => prev.filter((p) => !ids.has(p.id)));
+        setSelectedIds((prev) => new Set([...prev].filter((id) => !ids.has(id))));
+        setUndoDelete({
+            count: owned.length,
+            label: owned.length === 1 ? owned[0].title : `${owned.length} projets`,
         });
+
+        const timer = window.setTimeout(() => { void commitPendingDelete(); }, 5000);
+        pendingDeleteRef.current = { items: owned, timer };
+    }, [commitPendingDelete]);
+
+    const undoLastDelete = () => {
+        const pending = pendingDeleteRef.current;
+        if (!pending) return;
+        pendingDeleteRef.current = null;
+        window.clearTimeout(pending.timer);
+        setUndoDelete(null);
+        setProjects((prev) => {
+            const existing = new Set(prev.map((p) => p.id));
+            return [...pending.items.filter((p) => !existing.has(p.id)), ...prev]
+                .sort((a, b) => (b.updated_at || '').localeCompare(a.updated_at || ''));
+        });
+    };
+
+    const handleDelete = (p: CloudProjectSummary) => {
+        queueDelete([p]);
+    };
+
+    const handleCardSelect = (e: React.MouseEvent, project: CloudProjectSummary) => {
+        if (e.ctrlKey || e.metaKey) {
+            e.preventDefault();
+            setSelectedIds((prev) => {
+                const next = new Set(prev);
+                if (next.has(project.id)) next.delete(project.id);
+                else next.add(project.id);
+                return next;
+            });
+            selectionAnchorRef.current = project.id;
+            return;
+        }
+        if (e.shiftKey && selectionAnchorRef.current) {
+            e.preventDefault();
+            const ids = filteredProjects.map((p) => p.id);
+            const from = ids.indexOf(selectionAnchorRef.current);
+            const to = ids.indexOf(project.id);
+            if (from !== -1 && to !== -1) {
+                const [start, end] = from < to ? [from, to] : [to, from];
+                setSelectedIds((prev) => new Set([...prev, ...ids.slice(start, end + 1)]));
+            }
+            return;
+        }
+        setSelectedIds(new Set());
+        selectionAnchorRef.current = project.id;
+        handleOpen(project);
+    };
+
+    const toggleProjectSelection = (id: string) => {
+        selectionAnchorRef.current = id;
+        setSelectedIds((prev) => {
+            const next = new Set(prev);
+            if (next.has(id)) next.delete(id);
+            else next.add(id);
+            return next;
+        });
+    };
+
+    const openMarketplaceItem = (item: (typeof marketplaceMiniItems)[number]) => {
+        const action = item.action;
+        if (action.kind === 'code') {
+            dispatch({
+                type: 'SET_MARKETPLACE_NAV',
+                patch: { activeCategory: 'code', selectedCodeId: action.moduleId, selectedResourceKey: null },
+            });
+        } else if (action.kind === 'map') {
+            dispatch({
+                type: 'SET_MARKETPLACE_NAV',
+                patch: { activeCategory: 'maps', selectedCodeId: null, selectedResourceKey: `maps:${action.layerId}` },
+            });
+        } else if (action.kind === 'routing') {
+            dispatch({
+                type: 'SET_MARKETPLACE_NAV',
+                patch: { activeCategory: 'routing', selectedCodeId: null, selectedResourceKey: `routing:${action.engineId}` },
+            });
+        } else if (action.kind === 'preset') {
+            dispatch({
+                type: 'SET_MARKETPLACE_NAV',
+                patch: { activeCategory: 'orchestration', selectedCodeId: null, selectedResourceKey: `orchestration:${action.presetId}` },
+            });
+        } else {
+            dispatch({
+                type: 'SET_MARKETPLACE_NAV',
+                patch: { activeCategory: 'theme', selectedCodeId: null, selectedResourceKey: `theme:${action.themeId}` },
+            });
+        }
+        navigate('/marketplace');
+    };
+
+    const handleUseMarketplaceItem = (item: (typeof marketplaceMiniItems)[number]) => {
+        newProject();
+        const action = item.action;
+
+        if (action.kind === 'map') {
+            dispatch({ type: 'SET_IGN_LAYER', layer: action.layerId });
+            dispatch({ type: 'ADD_NOTIFICATION', message: `Carte appliquée : ${item.title}`, notifType: 'info' });
+        } else if (action.kind === 'routing') {
+            localStorage.setItem('scoutraider_active_routing_engine', action.engineId);
+            dispatch({ type: 'ADD_NOTIFICATION', message: `Routage appliqué : ${item.title}`, notifType: 'info' });
+        } else if (action.kind === 'preset') {
+            dispatch({ type: 'SET_PRESET', presetId: action.presetId });
+            dispatch({ type: 'ADD_NOTIFICATION', message: `Trame appliquée : ${item.title}`, notifType: 'info' });
+        } else if (action.kind === 'theme') {
+            dispatch({ type: 'SET_THEME', themeId: action.themeId });
+            dispatch({ type: 'ADD_NOTIFICATION', message: `Thème appliqué : ${item.title}`, notifType: 'info' });
+        }
+
+        navigate('/d/new');
+
+        if (action.kind === 'code') {
+            window.setTimeout(() => {
+                window.dispatchEvent(new CustomEvent('scoutraider:insert-carnet-block', {
+                    detail: {
+                        kind: 'cipher',
+                        moduleId: action.moduleId,
+                        sampleText: action.sampleText,
+                        vigenereKey: action.moduleId === 'vigenere' ? 'MOUSTACHE' : undefined,
+                    },
+                }));
+            }, 350);
+        }
+    };
+
+    const handleDeleteSelection = () => {
+        const owned = projects.filter((p) => selectedIds.has(p.id) && p.is_owner);
+        if (owned.length === 0) return;
+        queueDelete(owned);
+        setSelectedIds(new Set());
     };
 
     const handleLogout = () => {
@@ -283,11 +782,9 @@ export default function ProjectsHomePage() {
             <header style={s.topBar}>
                 <div style={s.topBarInner}>
                 <div style={s.brandGroup}>
-                    <FleurDeLysLogo size={22} color="var(--text-primary)" />
+                    <MarketplaceLogoIcon size={20} />
                     <span style={s.brandName}>ScoutRaider</span>
                     <span className="tabular-nums font-mono" style={s.versionChip}>v{version}</span>
-                    <span style={s.headerDivider} aria-hidden="true" />
-                    <span className="font-mono" style={s.headerEyebrow}>Raids &amp; Carnets</span>
                 </div>
 
                 <div style={s.headerActions}>
@@ -296,39 +793,13 @@ export default function ProjectsHomePage() {
                         className="sr-btn-neutral"
                         onClick={() => navigate('/marketplace')}
                         title="Ouvrir la Marketplace (cartes, modules, trames et thèmes)"
+                        style={{ height: '30px' }}
                     >
                         <Boxes size={13} aria-hidden="true" />
                         <span>Marketplace</span>
                     </button>
 
-                    {isGuest ? (
-                        <button type="button" className="sr-btn-secondary" onClick={handleGuestLogin}>
-                            <User size={13} aria-hidden="true" />
-                            <span>Connexion</span>
-                        </button>
-                    ) : (
-                        <div style={{ position: 'relative' }}>
-                            <button
-                                type="button"
-                                className="sr-btn-secondary"
-                                onClick={() => setUserMenuOpen(o => !o)}
-                                aria-expanded={userMenuOpen}
-                                aria-haspopup="menu"
-                                style={{ padding: '0 10px 0 6px' }}
-                            >
-                                <span style={s.avatarInitial}>{(user?.username || '?')[0].toUpperCase()}</span>
-                                <span style={s.sessionUser}>{user?.username || ''}</span>
-                                <ChevronDown size={12} color="var(--text-dim)" aria-hidden="true" />
-                            </button>
-                            {userMenuOpen && (
-                                <div role="menu" style={s.userDropdown} onClick={e => e.stopPropagation()}>
-                                    <button type="button" role="menuitem" style={s.dropdownItem} onClick={handleLogout}>
-                                        <LogOut size={14} aria-hidden="true" /> Déconnexion
-                                    </button>
-                                </div>
-                            )}
-                        </div>
-                    )}
+                    <AccountButton />
                 </div>
                 </div>
             </header>
@@ -338,24 +809,24 @@ export default function ProjectsHomePage() {
                 {/* Workspace Title & Primary Action */}
                 <div style={s.pageHead}>
                     <div style={s.pageHeadText}>
-                        <span className="font-mono" style={s.eyebrow}>Espace de travail</span>
-                        <h1 style={s.pageTitle}>Raids &amp; Carnets</h1>
-                        <p style={s.pageSubtitle}>
-                            {isGuest
-                                ? 'Mode invité — connectez-vous pour synchroniser vos carnets dans le cloud.'
-                                : getGreeting(user?.username || '')}
-                        </p>
+                        <h1 style={s.pageTitle}>
+                            {isGuest ? 'Bienvenue en mode invité' : getGreeting(user?.username || '')}
+                        </h1>
                     </div>
 
-                    <button
-                        type="button"
-                        className="sr-btn-primary sr-pressable"
-                        onClick={handleNewProject}
-                        style={{ height: '32px', padding: '0 14px', fontSize: '12px' }}
-                    >
-                        <Plus size={14} aria-hidden="true" />
-                        <span>Nouveau projet</span>
-                    </button>
+                    <div style={s.pageHeadActions}>
+                        {projects.length > 0 && (
+                            <button
+                                type="button"
+                                className="sr-btn-primary sr-pressable"
+                                onClick={handleNewProject}
+                                style={{ height: '32px', padding: '0 14px', fontSize: '12px' }}
+                            >
+                                <Plus size={14} aria-hidden="true" />
+                                <span>Nouveau projet</span>
+                            </button>
+                        )}
+                    </div>
                 </div>
 
                 {/* Filter Tabs & Search Row */}
@@ -384,6 +855,31 @@ export default function ProjectsHomePage() {
                         </div>
                     ) : <div />}
 
+                    <div style={s.toolbarRight}>
+                    <div style={s.viewToggle} role="group" aria-label="Mode d'affichage des projets">
+                        <button
+                            type="button"
+                            className={`sr-header-action${viewMode === 'grid' ? ' is-active' : ''}`}
+                            aria-pressed={viewMode === 'grid'}
+                            title="Vue grille"
+                            aria-label="Vue grille"
+                            onClick={() => setViewMode('grid')}
+                            style={{ width: '26px', height: '26px', borderRadius: '6px' }}
+                        >
+                            <LayoutGrid size={14} aria-hidden="true" />
+                        </button>
+                        <button
+                            type="button"
+                            className={`sr-header-action${viewMode === 'list' ? ' is-active' : ''}`}
+                            aria-pressed={viewMode === 'list'}
+                            title="Vue en ligne"
+                            aria-label="Vue en ligne"
+                            onClick={() => setViewMode('list')}
+                            style={{ width: '26px', height: '26px', borderRadius: '6px' }}
+                        >
+                            <List size={14} aria-hidden="true" />
+                        </button>
+                    </div>
                     <div className="sr-mkt-search" style={s.searchBox}>
                         <Search size={13} style={{ color: 'var(--text-dim)', flexShrink: 0 }} aria-hidden="true" />
                         <input
@@ -415,6 +911,7 @@ export default function ProjectsHomePage() {
                                 <RefreshCw size={13} className={loadingProjects ? 'spin' : ''} aria-hidden="true" />
                             </button>
                         )}
+                    </div>
                     </div>
                 </div>
 
@@ -455,10 +952,10 @@ export default function ProjectsHomePage() {
                     </div>
                 )}
 
-                {/* Empty state */}
-                {!isGuest && !loadingProjects && filteredProjects.length === 0 && (
+                {/* Empty search state */}
+                {!isGuest && !loadingProjects && filteredProjects.length === 0 && !!search && (
                     <div style={s.emptyPanel}>
-                        <div style={s.emptyIcon}><FileText size={20} aria-hidden="true" /></div>
+                        <div style={s.emptyIcon}><SrdocFileIcon size={24} /></div>
                         <div style={s.emptyTitle}>
                             {search ? `Aucun résultat pour « ${search} »` : 'Aucun carnet de raid pour le moment'}
                         </div>
@@ -479,9 +976,50 @@ export default function ProjectsHomePage() {
                     </div>
                 )}
 
+                {!isGuest && !loadingProjects && !search && filteredProjects.length === 0 && (
+                    <div
+                        ref={hiddenMeasureRef}
+                        aria-hidden="true"
+                        style={{
+                            position: 'absolute',
+                            left: '-10000px',
+                            top: 0,
+                            width: viewMode === 'grid' ? '260px' : '100%',
+                            visibility: 'hidden',
+                            pointerEvents: 'none',
+                        }}
+                    >
+                        <ProjectCard
+                            project={SAMPLE_MEASURE_PROJECT}
+                            onOpen={() => {}}
+                            onShare={() => {}}
+                            onCopyLink={() => {}}
+                            onDelete={() => {}}
+                            copied={false}
+                            previewText="Aperçu de référence pour mesurer la hauteur d'une carte projet."
+                            selected={false}
+                            onSelect={() => {}}
+                            nowMs={nowMs}
+                            variant={viewMode}
+                            onToggleSelection={() => {}}
+                        />
+                    </div>
+                )}
+
                 {/* Project grid */}
-                {!isGuest && !loadingProjects && filteredProjects.length > 0 && (
-                    <div className="sr-projects-grid" style={s.grid}>
+                {!isGuest && !loadingProjects && !search && (
+                    <div
+                        ref={projectGridRef}
+                        className={`${viewMode === 'grid' ? 'sr-projects-grid' : 'sr-project-list'}${selectedIds.size > 0 ? ' project-selection-active' : ''}`}
+                        style={viewMode === 'list'
+                            ? { ...s.list, ['--sr-list-height' as any]: `${Math.max(listRowHeight, 64)}px` }
+                            : { ...s.grid, ['--sr-card-height' as any]: `${Math.max(gridCardHeight, 260)}px` }}
+                    >
+                        {filteredProjects.length === 0 && (
+                            tab === 'shared'
+                                ? <SharedEmptyCard onGoMine={() => setTab('mine')} variant={viewMode} />
+                                : <GhostProjectCard onCreate={handleNewProject} variant={viewMode} />
+                        )}
                         {filteredProjects.map(p => (
                             <ProjectCard
                                 key={p.id}
@@ -491,9 +1029,98 @@ export default function ProjectsHomePage() {
                                 onCopyLink={() => handleCopyLink(p)}
                                 onDelete={() => handleDelete(p)}
                                 copied={copiedId === p.id}
+                                previewText={previewTexts[p.id] || p.preview_text || ''}
+                                selected={selectedIds.has(p.id)}
+                                onSelect={(e) => handleCardSelect(e, p)}
+                                nowMs={nowMs}
+                                variant={viewMode}
+                                onToggleSelection={() => toggleProjectSelection(p.id)}
                             />
                         ))}
                     </div>
+                )}
+
+                {!isGuest && !loadingProjects && marketplaceMiniItems.length > 0 && (
+                    <section style={s.mktSection} aria-label="Sélection Marketplace">
+                        <div style={s.mktSectionHead}>
+                            <div style={{ minWidth: 0 }}>
+                                <div style={s.mktSectionTitle}>Marketplace</div>
+                                <p style={s.mktSectionSub}>Codes, cartes, routages, trames et thèmes à ajouter à vos raids.</p>
+                            </div>
+                            <button
+                                type="button"
+                                className="sr-btn-ghost"
+                                onClick={() => navigate('/marketplace')}
+                                style={{ height: '28px', padding: '0 6px', flexShrink: 0 }}
+                            >
+                                Tout voir <ArrowRight size={13} aria-hidden="true" />
+                            </button>
+                        </div>
+                        <div style={s.mktRow}>
+                            {marketplaceMiniItems.map((item) => (
+                                <article
+                                    key={item.id}
+                                    style={s.mktCard}
+                                    role="button"
+                                    tabIndex={0}
+                                    aria-label={`Ouvrir l'aperçu de ${item.title}`}
+                                    onClick={() => openMarketplaceItem(item)}
+                                    onKeyDown={(e) => {
+                                        if (e.key === 'Enter' || e.key === ' ') {
+                                            e.preventDefault();
+                                            openMarketplaceItem(item);
+                                        }
+                                    }}
+                                >
+                                    <div style={s.mktThumb}>
+                                        {item.module ? (
+                                            <div style={s.mktCodePreview}>
+                                                <EncodedSpecimenPreview
+                                                    mod={item.module}
+                                                    sampleText={(MODULE_HISTORY_CATALOG as any)[item.module.id]?.sampleClear || item.title}
+                                                    isDark={isDark}
+                                                    maxScale={1.05}
+                                                />
+                                            </div>
+                                        ) : item.preview || item.theme || item.routing || item.preset ? (
+                                            <MarketplaceThumbPreview
+                                                previewImage={item.preview}
+                                                theme={item.theme}
+                                                routing={item.routing}
+                                                preset={item.preset}
+                                                routeId={item.routeId}
+                                                description={item.title}
+                                                name={item.title}
+                                            />
+                                        ) : (
+                                            <span style={s.mktThumbIcon}>{item.icon}</span>
+                                        )}
+                                        <span style={s.mktCat}>{item.category}</span>
+                                    </div>
+                                    <div style={s.mktBody}>
+                                        <div style={s.mktTitle} title={item.title}>{item.title}</div>
+                                        <div style={s.mktAuthor}>{item.author}</div>
+                                        <button
+                                            type="button"
+                                            className="sr-btn-secondary"
+                                            onClick={(e) => { e.stopPropagation(); handleUseMarketplaceItem(item); }}
+                                            style={{
+                                                height: '27px',
+                                                fontSize: '11px',
+                                                padding: '0 10px',
+                                                alignSelf: 'flex-start',
+                                                background: 'rgba(171, 241, 186, 0.12)',
+                                                color: 'var(--accent-default)',
+                                                fontWeight: 600,
+                                            }}
+                                        >
+                                            Utiliser
+                                        </button>
+                                    </div>
+                                </article>
+                            ))}
+                        </div>
+                    </section>
                 )}
                 {/* Share Modal */}
                 {shareTarget && (
@@ -528,7 +1155,88 @@ export default function ProjectsHomePage() {
                         onCancel={() => setConfirmState(null)}
                     />
                 )}
+
+                {selectedIds.size > 0 && createPortal(
+                    <div
+                        role="status"
+                        aria-live="polite"
+                        style={{
+                            ...s.selectionBar,
+                            bottom: undoDelete ? '80px' : '24px',
+                        }}
+                    >
+                        <span style={s.selectionCount}>
+                            {selectedIds.size} élément{selectedIds.size > 1 ? 's' : ''} sélectionné{selectedIds.size > 1 ? 's' : ''}
+                        </span>
+                        <div style={s.selectionActions}>
+                            <button type="button" className="sr-btn-secondary" onClick={() => setSelectedIds(new Set())}>
+                                Annuler
+                            </button>
+                            {selectedOwnedCount > 0 ? (
+                                <button type="button" className="sr-btn-danger" onClick={handleDeleteSelection}>
+                                    <Trash size={14} aria-hidden="true" />
+                                    Supprimer la sélection
+                                </button>
+                            ) : (
+                                <span style={s.selectionReadOnly}>Lecture seule</span>
+                            )}
+                        </div>
+                    </div>,
+                    document.body,
+                )}
+
+                {undoDelete && createPortal(
+                    <div
+                        role="status"
+                        style={{
+                            position: 'fixed',
+                            bottom: '24px',
+                            left: '50%',
+                            transform: 'translateX(-50%)',
+                            zIndex: 9999,
+                            background: 'var(--bg-elevated)',
+                            border: '1px solid var(--border-strong)',
+                            borderRadius: '12px',
+                            boxShadow: 'var(--shadow-lg)',
+                            padding: '8px 12px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '12px',
+                            fontSize: '12.5px',
+                            color: 'var(--text-primary)',
+                        }}
+                    >
+                        <span>
+                            {undoDelete.count === 1
+                                ? `« ${undoDelete.label} » supprimé`
+                                : `${undoDelete.count} projets supprimés`}
+                        </span>
+                        <button
+                            type="button"
+                            onClick={undoLastDelete}
+                            style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '5px',
+                                padding: '4px 10px',
+                                borderRadius: '8px',
+                                border: '1px solid var(--border-strong)',
+                                background: 'rgba(255,255,255,0.06)',
+                                color: 'var(--text-primary)',
+                                fontWeight: 600,
+                                fontSize: '12px',
+                                cursor: 'pointer',
+                            }}
+                        >
+                            <RotateCcw size={12} aria-hidden="true" />
+                            Annuler
+                        </button>
+                    </div>,
+                    document.body,
+                )}
             </main>
+
+            <AppFooter />
 
             {/* CSS */}
             <style>{`
@@ -536,10 +1244,92 @@ export default function ProjectsHomePage() {
                 @keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
                 @media (hover: hover) {
                     .project-card:hover { border-color: var(--border-strong) !important; }
-                    .proj-action-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
-                    .proj-action-btn--danger:hover { background: var(--semantic-danger-bg); color: var(--semantic-red); }
+                    .proj-action-btn:hover { background: var(--bg-hover) !important; color: var(--text-primary) !important; }
+                    .proj-action-btn--danger { color: var(--text-dim); }
+                    .proj-action-btn--danger { color: var(--text-dim); }
+                    .proj-action-btn--danger:hover { background: var(--semantic-danger-bg) !important; color: var(--semantic-red) !important; }
+                    .project-card .project-select-checkbox {
+                        position: absolute;
+                        top: 10px;
+                        right: 10px;
+                        z-index: 5;
+                        width: 16px;
+                        height: 16px;
+                        margin: 0;
+                        cursor: pointer;
+                        accent-color: var(--accent-default);
+                        opacity: 0;
+                        pointer-events: none;
+                        transition: opacity 100ms ease;
+                    }
+                    .project-card:hover .project-select-checkbox,
+                    .project-card:focus-within .project-select-checkbox,
+                    .project-card[data-selected="true"] .project-select-checkbox,
+                    .project-selection-active .project-select-checkbox {
+                        opacity: 1;
+                        pointer-events: auto;
+                    }
+                    .project-card .project-select-checkbox.project-select-checkbox--list {
+                        position: absolute;
+                        left: 12px;
+                        top: 50%;
+                        right: auto;
+                        transform: translateY(-50%);
+                    }
+                    .project-card:hover .list-doc-icon {
+                        opacity: 0;
+                    }
+                }
+                .project-card[data-selected="true"] .list-doc-icon,
+                .project-selection-active .list-doc-icon {
+                    opacity: 0;
                 }
             `}</style>
+        </div>
+    );
+}
+
+/* ── GhostProjectCard (état vide = emplacement de première carte) ─────── */
+function GhostProjectCard({ onCreate, variant }: { onCreate: () => void; variant: 'grid' | 'list' }) {
+    return (
+        <button
+            type="button"
+            className={`sr-project-ghost${variant === 'list' ? ' sr-project-ghost--list' : ''}`}
+            onClick={onCreate}
+            aria-label="Créer un nouveau projet"
+        >
+            <span className="sr-project-ghost-plus"><Plus size={22} aria-hidden="true" /></span>
+            <span className="sr-project-ghost-title">Nouveau projet</span>
+            <span className="sr-project-ghost-hint">Créer un carnet, une carte ou une trame.</span>
+        </button>
+    );
+}
+
+/* ── SharedEmptyCard (onglet Partagés sans résultat) ─────────────────── */
+function SharedEmptyCard({ onGoMine, variant }: { onGoMine: () => void; variant: 'grid' | 'list' }) {
+    return (
+        <div
+            className={`sr-project-ghost sr-project-ghost--static${variant === 'list' ? ' sr-project-ghost--list' : ''}`}
+        >
+            <span className="sr-project-ghost-plus"><Share2 size={20} aria-hidden="true" /></span>
+            <span className="sr-project-ghost-title">Aucun document partagé avec vous</span>
+            <span className="sr-project-ghost-hint">
+                Les documents partagés explicitement ou ouverts via un lien apparaîtront ici.
+            </span>
+            <button
+                type="button"
+                className="sr-btn-secondary"
+                onClick={onGoMine}
+                style={{
+                    height: '28px',
+                    marginTop: '4px',
+                    background: 'var(--accent-transparent)',
+                    color: 'var(--accent-default)',
+                    fontWeight: 600,
+                }}
+            >
+                Voir mes projets
+            </button>
         </div>
     );
 }
@@ -552,53 +1342,214 @@ interface CardProps {
     onCopyLink: () => void;
     onDelete: () => void;
     copied: boolean;
+    previewText?: string;
+    selected: boolean;
+    onSelect: (e: React.MouseEvent) => void;
+    nowMs: number;
+    variant: 'grid' | 'list';
+    onToggleSelection: () => void;
 }
 
-function ProjectCard({ project: p, onOpen, onCopyLink, onDelete, copied }: CardProps) {
+function ProjectCard({ project: p, onOpen, onCopyLink, onDelete, copied, previewText, selected, onSelect, nowMs, variant, onToggleSelection }: CardProps) {
+    const longPressTimerRef = useRef<number | null>(null);
+    const longPressTriggeredRef = useRef(false);
+
+    const clearLongPress = () => {
+        if (longPressTimerRef.current !== null) {
+            window.clearTimeout(longPressTimerRef.current);
+            longPressTimerRef.current = null;
+        }
+    };
+
+    const handlePointerDown = (e: React.PointerEvent) => {
+        const target = e.target as HTMLElement;
+        if (target.closest('.proj-action-btn, .project-select-checkbox')) return;
+        clearLongPress();
+        longPressTriggeredRef.current = false;
+        longPressTimerRef.current = window.setTimeout(() => {
+            longPressTriggeredRef.current = true;
+            if (!selected) onToggleSelection();
+        }, 550);
+    };
+
+    const handleCardClick = (e: React.MouseEvent) => {
+        if (longPressTriggeredRef.current) {
+            longPressTriggeredRef.current = false;
+            e.preventDefault();
+            e.stopPropagation();
+            return;
+        }
+        onSelect(e);
+    };
+
+    if (variant === 'list') {
+        return (
+            <article
+                className="sr-marketplace-card project-card"
+                style={{ ...s.listRow, ...(selected ? { outline: '2px solid var(--accent-default)', outlineOffset: '-2px' } : null) }}
+                aria-selected={selected}
+                data-selected={selected ? 'true' : undefined}
+                onPointerDown={handlePointerDown}
+                onPointerUp={clearLongPress}
+                onPointerLeave={clearLongPress}
+                onPointerCancel={clearLongPress}
+                onClick={(e) => {
+                    if ((e.target as HTMLElement).closest('button, input')) return;
+                    handleCardClick(e);
+                }}
+            >
+                <input
+                    type="checkbox"
+                    className="project-select-checkbox project-select-checkbox--list"
+                    checked={selected}
+                    onChange={onToggleSelection}
+                    onClick={(e) => e.stopPropagation()}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    aria-label={`Sélectionner ${p.title}`}
+                />
+
+                <button type="button" onClick={handleCardClick} style={s.listMain} title={p.title}>
+                    <span className="list-doc-icon" style={{ display: 'inline-flex', flexShrink: 0 }}>
+                        <SrdocFileIcon size={20} />
+                    </span>
+                    <span style={s.listTextCol}>
+                        <span style={s.listTitle}>{p.title}</span>
+                        {previewText && (
+                            <span style={s.listExcerpt}>
+                                {stripLeadingTitle(previewText, p.title).slice(0, 140)}
+                            </span>
+                        )}
+                    </span>
+                </button>
+
+                <div style={s.listMeta}>
+                    <span style={s.listSlot}>
+                        {p.is_public && (
+                            <span style={s.listBadge}>
+                                <Globe size={9} aria-hidden="true" /> Public
+                            </span>
+                        )}
+                    </span>
+                    <span style={s.listSlot}>
+                        {p.role && p.role !== 'owner' && (
+                            <span style={{ ...s.badge, ...s.badgeRole }}>
+                                {p.role === 'editor' ? 'Éditeur' : <><Eye size={9} aria-hidden="true" /> Lecteur</>}
+                            </span>
+                        )}
+                    </span>
+                    <span style={s.listSlotOwner}>
+                        {!p.is_owner && p.owner_username && (
+                            <span style={s.listOwner}>
+                                <User size={10} aria-hidden="true" /> {p.owner_username}
+                            </span>
+                        )}
+                    </span>
+                    <span className="tabular-nums" style={s.listDate}>{formatRelativeDate(p.updated_at, nowMs)}</span>
+                    <div style={s.listActions}>
+                        <button
+                            type="button"
+                            className="proj-action-btn"
+                            style={s.actionBtn}
+                            title={copied ? 'Lien copié' : 'Copier le lien de partage'}
+                            aria-label={copied ? 'Lien copié' : `Copier le lien de ${p.title}`}
+                            onClick={onCopyLink}
+                        >
+                            {copied ? <Check size={14} aria-hidden="true" style={{ color: 'var(--semantic-green)' }} /> : <CopyPlus size={14} aria-hidden="true" />}
+                            <span style={s.actionLabel}>{copied ? 'Copié' : 'Dupliquer'}</span>
+                        </button>
+                        {p.is_owner && (
+                            <button
+                                type="button"
+                                className="proj-action-btn proj-action-btn--danger"
+                                style={s.actionBtn}
+                                title="Supprimer le projet"
+                                aria-label={`Supprimer ${p.title}`}
+                                onClick={onDelete}
+                            >
+                                <Trash size={15} aria-hidden="true" />
+                            </button>
+                        )}
+                    </div>
+                </div>
+            </article>
+        );
+    }
+
     return (
-        <article className="sr-card project-card" style={s.card}>
+        <article
+            className="sr-marketplace-card project-card"
+            style={{
+                ...s.card,
+                ...(selected ? { outline: '2px solid var(--accent-default)', outlineOffset: '-2px' } : null),
+            }}
+            aria-selected={selected}
+            data-selected={selected ? 'true' : undefined}
+            onPointerDown={handlePointerDown}
+            onPointerUp={clearLongPress}
+            onPointerLeave={clearLongPress}
+            onPointerCancel={clearLongPress}
+            onClick={(e) => {
+                if ((e.target as HTMLElement).closest('button, input')) return;
+                handleCardClick(e);
+            }}
+        >
+            <input
+                type="checkbox"
+                className="project-select-checkbox"
+                checked={selected}
+                onChange={onToggleSelection}
+                onClick={(e) => e.stopPropagation()}
+                onPointerDown={(e) => e.stopPropagation()}
+                aria-label={`Sélectionner ${p.title}`}
+            />
             {/* Card preview + open action */}
             <button
                 type="button"
-                onClick={onOpen}
+                onClick={handleCardClick}
                 aria-label={`Ouvrir le projet ${p.title}`}
                 style={s.cardPreview}
             >
-                <span style={s.previewGlow} aria-hidden="true" />
-                <span style={s.previewSheet} aria-hidden="true">
-                    <span style={s.previewSheetLine} />
-                    <span style={{ ...s.previewSheetLine, width: '72%' }} />
-                    <span style={{ ...s.previewSheetLine, width: '86%' }} />
-                </span>
-                <span style={s.previewBadge} aria-hidden="true">
-                    <FileText size={13} />
-                    <span className="font-mono">CARNET</span>
-                </span>
+                {p.is_public && (
+                    <span style={s.previewPrivacy} aria-hidden="true">
+                        <Globe size={9} /> Public
+                    </span>
+                )}
+                {previewText ? (
+                    <span style={s.previewText}>
+                        {stripLeadingTitle(previewText, p.title)}
+                    </span>
+                ) : (
+                    <span style={s.previewSkeleton} aria-hidden="true">
+                        <span style={{ ...s.previewSkeletonLine, width: '92%' }} />
+                        <span style={{ ...s.previewSkeletonLine, width: '84%' }} />
+                        <span style={{ ...s.previewSkeletonLine, width: '68%' }} />
+                    </span>
+                )}
             </button>
 
             {/* Card body */}
             <div style={s.cardBody}>
+                <span style={s.cardBodyLogo}>
+                    <SrdocFileIcon size={36} />
+                </span>
+                <span className="tabular-nums" style={s.cardBodyDate}>
+                    {formatRelativeDate(p.updated_at, nowMs)}
+                </span>
+                <div style={s.cardBodyContent}>
                 <div style={s.cardTop}>
                     <button
                         type="button"
-                        onClick={onOpen}
+                        onClick={handleCardClick}
                         style={s.cardTitle}
                         title={p.title}
                     >
                         {p.title}
                     </button>
                     <div style={s.badgeRow}>
-                        {p.is_public
-                            ? <span style={{ ...s.badge, ...s.badgePublic }}><Globe size={9} aria-hidden="true" /> Public</span>
-                            : <span style={{ ...s.badge, ...s.badgePrivate }}><Lock size={9} aria-hidden="true" /> Privé</span>
-                        }
                         {p.role && p.role !== 'owner' && (
                             <span style={{ ...s.badge, ...s.badgeRole }}>
                                 {p.role === 'editor' ? 'Éditeur' : <><Eye size={9} aria-hidden="true" /> Lecteur</>}
                             </span>
-                        )}
-                        {p.is_owner && (
-                            <span style={{ ...s.badge, ...s.badgeOwner }}>Propriétaire</span>
                         )}
                     </div>
                 </div>
@@ -611,11 +1562,6 @@ function ProjectCard({ project: p, onOpen, onCopyLink, onDelete, copied }: CardP
                 )}
 
                 <div style={s.cardFooter}>
-                    <span className="tabular-nums" style={s.dateText}>
-                        <Clock size={10} aria-hidden="true" />
-                        {formatRelativeDate(p.updated_at)}
-                    </span>
-
                     <div style={s.actionRow}>
                         <button
                             type="button"
@@ -625,21 +1571,23 @@ function ProjectCard({ project: p, onOpen, onCopyLink, onDelete, copied }: CardP
                             aria-label={copied ? 'Lien copié' : `Copier le lien de ${p.title}`}
                             onClick={onCopyLink}
                         >
-                            {copied ? <Check size={12} aria-hidden="true" style={{ color: 'var(--semantic-green)' }} /> : <Copy size={12} aria-hidden="true" />}
+                            {copied ? <Check size={14} aria-hidden="true" style={{ color: 'var(--semantic-green)' }} /> : <CopyPlus size={14} aria-hidden="true" />}
+                            <span style={s.actionLabel}>{copied ? 'Copié' : 'Dupliquer'}</span>
                         </button>
                         {p.is_owner && (
                             <button
                                 type="button"
                                 className="proj-action-btn proj-action-btn--danger"
-                                style={{ ...s.actionBtn, ...s.deleteBtn }}
+                                style={s.actionBtn}
                                 title="Supprimer le projet"
                                 aria-label={`Supprimer ${p.title}`}
                                 onClick={onDelete}
                             >
-                                <Trash2 size={12} aria-hidden="true" />
+                                <Trash size={15} aria-hidden="true" />
                             </button>
                         )}
                     </div>
+                </div>
                 </div>
             </div>
         </article>
@@ -885,7 +1833,7 @@ const s: Record<string, React.CSSProperties> = {
     },
     topBarInner: {
         width: '100%',
-        maxWidth: '1120px',
+        maxWidth: '1360px',
         height: '100%',
         margin: '0 auto',
         padding: '0 clamp(16px, 3vw, 28px)',
@@ -897,7 +1845,7 @@ const s: Record<string, React.CSSProperties> = {
     brandGroup: {
         display: 'flex',
         alignItems: 'center',
-        gap: '8px',
+        gap: '6px',
         minWidth: 0,
     },
     brandName: {
@@ -916,20 +1864,6 @@ const s: Record<string, React.CSSProperties> = {
         background: 'var(--bg-surface)',
         border: '1px solid var(--border-subtle)',
         whiteSpace: 'nowrap',
-    },
-    headerDivider: {
-        width: '1px',
-        height: '16px',
-        background: 'var(--border-subtle)',
-        margin: '0 2px',
-        flexShrink: 0,
-    },
-    headerEyebrow: {
-        fontSize: '11.5px',
-        color: 'var(--text-dim)',
-        whiteSpace: 'nowrap',
-        overflow: 'hidden',
-        textOverflow: 'ellipsis',
     },
     headerActions: {
         display: 'flex',
@@ -952,9 +1886,6 @@ const s: Record<string, React.CSSProperties> = {
         flexShrink: 0,
     },
     sessionUser: {
-        maxWidth: '120px',
-        overflow: 'hidden',
-        textOverflow: 'ellipsis',
         whiteSpace: 'nowrap',
     },
     userDropdown: {
@@ -991,10 +1922,10 @@ const s: Record<string, React.CSSProperties> = {
 
     // ── Workspace ──
     main: {
-        maxWidth: '1120px',
+        maxWidth: '1360px',
         width: '100%',
         margin: '0 auto',
-        padding: '28px clamp(16px, 3vw, 28px) 64px',
+        padding: 'clamp(32px, 4vw, 48px) clamp(16px, 3vw, 28px) 64px',
         flex: 1,
         display: 'flex',
         flexDirection: 'column',
@@ -1013,26 +1944,30 @@ const s: Record<string, React.CSSProperties> = {
         gap: '4px',
         minWidth: 0,
     },
-    eyebrow: {
-        fontSize: '10.5px',
-        fontWeight: 600,
-        letterSpacing: '0.08em',
-        textTransform: 'uppercase',
-        color: 'var(--text-dim)',
+    pageHeadActions: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '8px',
+        flexShrink: 0,
+    },
+    viewToggle: {
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: '2px',
+        height: '30px',
+        padding: '2px',
+        borderRadius: '8px',
+        background: 'var(--bg-surface)',
+        border: 'none',
+        flexShrink: 0,
     },
     pageTitle: {
         margin: 0,
-        fontSize: 'clamp(20px, 2.5vw, 24px)',
+        fontSize: 'clamp(26px, 3vw, 34px)',
         fontWeight: 700,
         color: 'var(--text-primary)',
-        letterSpacing: '-0.02em',
+        letterSpacing: '-0.03em',
         lineHeight: 1.15,
-    },
-    pageSubtitle: {
-        margin: 0,
-        fontSize: '12.5px',
-        color: 'var(--text-dim)',
-        lineHeight: 1.45,
     },
 
     // ── Toolbar ──
@@ -1042,14 +1977,47 @@ const s: Record<string, React.CSSProperties> = {
         justifyContent: 'space-between',
         flexWrap: 'wrap',
         gap: '10px',
-        paddingBottom: '12px',
-        borderBottom: '1px solid var(--border-subtle)',
     },
     tabRow: {
         display: 'flex',
         alignItems: 'center',
         gap: '4px',
         flexWrap: 'wrap',
+    },
+    selectionBar: {
+        position: 'fixed',
+        left: '50%',
+        transform: 'translateX(-50%)',
+        zIndex: 9998,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: '12px',
+        flexWrap: 'wrap',
+        width: 'auto',
+        maxWidth: 'calc(100vw - 32px)',
+        padding: '8px 12px',
+        borderRadius: '12px',
+        background: 'var(--bg-elevated)',
+        border: '1px solid var(--border-strong)',
+        boxShadow: 'var(--shadow-lg)',
+    },
+    selectionCount: {
+        fontSize: '12.5px',
+        fontWeight: 600,
+        color: 'var(--text-primary)',
+        whiteSpace: 'nowrap',
+    },
+    selectionActions: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '8px',
+        flexWrap: 'wrap',
+    },
+    selectionReadOnly: {
+        fontSize: '11.5px',
+        fontWeight: 600,
+        color: 'var(--text-dim)',
     },
     tabCount: {
         fontSize: '10px',
@@ -1060,9 +2028,18 @@ const s: Record<string, React.CSSProperties> = {
         padding: '0 2px',
         opacity: 0.85,
     },
+    toolbarRight: {
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'flex-end',
+        gap: '8px',
+        marginLeft: 'auto',
+        flexWrap: 'nowrap',
+        flexShrink: 0,
+    },
     searchBox: {
-        flex: '0 1 280px',
-        minWidth: '180px',
+        flex: '0 1 240px',
+        minWidth: '140px',
         height: '30px',
         paddingRight: '5px',
     },
@@ -1123,21 +2100,18 @@ const s: Record<string, React.CSSProperties> = {
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'flex-start',
+        justifyContent: 'center',
+        textAlign: 'left',
         gap: '8px',
+        minHeight: '238px',
         padding: '28px 24px',
         borderRadius: '12px',
-        border: '1px dashed var(--border-strong)',
         background: 'var(--bg-dark)',
     },
     emptyIcon: {
-        width: '36px',
-        height: '36px',
-        borderRadius: '10px',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        background: 'var(--bg-surface)',
-        border: '1px solid var(--border-subtle)',
         color: 'var(--text-dim)',
     },
     emptyTitle: {
@@ -1151,9 +2125,12 @@ const s: Record<string, React.CSSProperties> = {
         color: 'var(--text-dim)',
         maxWidth: '440px',
         lineHeight: 1.5,
+        textAlign: 'left',
+        textWrap: 'balance',
     },
     emptyActions: {
         display: 'flex',
+        justifyContent: 'flex-start',
         gap: '8px',
         marginTop: '4px',
         flexWrap: 'wrap',
@@ -1162,9 +2139,120 @@ const s: Record<string, React.CSSProperties> = {
     // ── Grid & cards ──
     grid: {
         gridAutoRows: 'max-content',
+        alignItems: 'stretch',
         animation: 'fadeIn 0.2s ease',
     },
+    list: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '10px',
+        animation: 'fadeIn 0.2s ease',
+    },
+    listRow: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '10px',
+        padding: '8px 12px',
+        minWidth: 0,
+    },
+    listMain: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '10px',
+        flex: 1,
+        minWidth: 0,
+        background: 'transparent',
+        border: 'none',
+        padding: 0,
+        textAlign: 'start',
+        cursor: 'pointer',
+        color: 'var(--text-primary)',
+    },
+    listTextCol: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '2px',
+        minWidth: 0,
+        flex: 1,
+    },
+    listExcerpt: {
+        fontSize: '11px',
+        lineHeight: 1.25,
+        color: 'var(--text-dim)',
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+        whiteSpace: 'nowrap',
+    },
+    listTitle: {
+        display: '-webkit-box',
+        WebkitLineClamp: 2,
+        WebkitBoxOrient: 'vertical',
+        fontSize: '13.5px',
+        fontWeight: 650,
+        lineHeight: 1.3,
+        letterSpacing: '-0.01em',
+        overflow: 'hidden',
+        whiteSpace: 'normal',
+    },
+    listMeta: {
+        display: 'grid',
+        gridTemplateColumns: '72px 86px 132px 92px auto',
+        alignItems: 'center',
+        gap: '8px',
+        flexShrink: 0,
+        minWidth: 0,
+    },
+    listSlot: {
+        display: 'flex',
+        alignItems: 'center',
+        minWidth: 0,
+    },
+    listSlotOwner: {
+        display: 'flex',
+        alignItems: 'center',
+        minWidth: 0,
+        overflow: 'hidden',
+    },
+    listDate: {
+        fontFamily: 'var(--font-ui)',
+        fontSize: '12px',
+        fontWeight: 500,
+        color: 'var(--text-primary)',
+        fontVariantNumeric: 'tabular-nums',
+        whiteSpace: 'nowrap',
+    },
+    listActions: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '4px',
+        marginLeft: '8px',
+    },
+    listBadge: {
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: '3px',
+        padding: '2px 6px',
+        borderRadius: '5px',
+        background: 'rgba(171, 241, 186, 0.14)',
+        color: 'var(--accent-default)',
+        fontSize: '9px',
+        fontWeight: 700,
+        letterSpacing: '0.05em',
+        textTransform: 'uppercase',
+    },
+    listOwner: {
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: '4px',
+        fontSize: '11px',
+        color: 'var(--text-secondary)',
+        whiteSpace: 'nowrap',
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+    },
     card: {
+        position: 'relative',
+        height: '100%',
         background: 'var(--bg-surface)',
         border: '1px solid var(--border-subtle)',
         borderRadius: '12px',
@@ -1175,65 +2263,119 @@ const s: Record<string, React.CSSProperties> = {
     },
     cardPreview: {
         position: 'relative',
-        height: '108px',
+        height: '150px',
         width: '100%',
-        padding: 0,
+        padding: '14px 16px 12px',
         border: 'none',
-        borderBottom: '1px solid var(--border-subtle)',
-        background: 'var(--bg-dark)',
+        borderBottom: '1px solid #e8e5dc',
+        background: '#f7f6f1',
+        color: '#18181b',
         cursor: 'pointer',
         display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
+        flexDirection: 'column',
+        alignItems: 'stretch',
+        justifyContent: 'flex-start',
+        textAlign: 'start',
         overflow: 'hidden',
     },
-    previewGlow: {
+    cardPreviewList: {
+        width: '300px',
+        height: 'auto',
+        minHeight: '132px',
+        flexShrink: 0,
+        borderBottom: 'none',
+        borderRight: '1px solid #e2e8f0',
+    },
+    previewPrivacy: {
         position: 'absolute',
-        inset: 0,
-        background: 'radial-gradient(120% 90% at 50% 0%, var(--surface-tint) 0%, transparent 70%)',
-        pointerEvents: 'none',
-    },
-    previewSheet: {
-        position: 'relative',
-        width: '86px',
-        height: '64px',
-        borderRadius: '5px',
-        background: 'var(--bg-elevated)',
-        border: '1px solid var(--border-subtle)',
-        boxShadow: '0 6px 16px rgba(0,0,0,0.28)',
-        padding: '12px 10px',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '6px',
-        transform: 'rotate(-1.5deg)',
-    },
-    previewSheetLine: {
-        display: 'block',
-        height: '3px',
-        width: '100%',
-        borderRadius: '2px',
-        background: 'var(--border-strong)',
-        opacity: 0.75,
-    },
-    previewBadge: {
-        position: 'absolute',
-        left: '10px',
-        top: '9px',
+        top: '10px',
+        left: '12px',
         display: 'inline-flex',
         alignItems: 'center',
         gap: '4px',
+        padding: 0,
+        background: 'transparent',
+        color: '#14532d',
         fontSize: '9px',
-        fontWeight: 600,
-        letterSpacing: '0.06em',
-        color: 'var(--text-dim)',
+        fontWeight: 700,
+        letterSpacing: '0.05em',
         textTransform: 'uppercase',
     },
-    cardBody: {
-        padding: '12px 14px 13px',
+    previewTitle: {
+        display: '-webkit-box',
+        WebkitLineClamp: 3,
+        WebkitBoxOrient: 'vertical',
+        marginTop: 0,
+        fontSize: '14px',
+        fontWeight: 700,
+        lineHeight: 1.25,
+        letterSpacing: '-0.01em',
+        color: '#18181b',
+        fontFamily: 'var(--font-heading, "Plus Jakarta Sans", sans-serif)',
+        overflow: 'hidden',
+        whiteSpace: 'normal',
+    },
+    previewText: {
+        display: '-webkit-box',
+        WebkitLineClamp: 6,
+        WebkitBoxOrient: 'vertical',
+        marginTop: '18px',
+        overflow: 'hidden',
+        fontFamily: 'var(--font-ui)',
+        fontSize: '11.5px',
+        lineHeight: 1.5,
+        color: '#52525b',
+        whiteSpace: 'pre-wrap',
+    },
+    previewSkeleton: {
         display: 'flex',
         flexDirection: 'column',
-        gap: '7px',
+        gap: '5px',
+        marginTop: '18px',
+    },
+    previewSkeletonLine: {
+        display: 'block',
+        height: '5px',
+        borderRadius: '3px',
+        background: '#e2e8f0',
+    },
+    cardBody: {
+        position: 'relative',
+        padding: '14px 16px',
+        display: 'flex',
+        alignItems: 'stretch',
+        gap: '16px',
         flex: 1,
+        minHeight: 0,
+    },
+    cardBodyLogo: {
+        display: 'flex',
+        alignItems: 'flex-start',
+        justifyContent: 'flex-start',
+        flexShrink: 0,
+        paddingTop: '2px',
+        width: '36px',
+    },
+    cardBodyDate: {
+        position: 'absolute',
+        left: '16px',
+        bottom: '14px',
+        fontFamily: 'var(--font-ui)',
+        fontSize: '12px',
+        fontWeight: 600,
+        lineHeight: '26px',
+        textAlign: 'left',
+        color: 'var(--text-primary)',
+        whiteSpace: 'nowrap',
+        pointerEvents: 'none',
+    },
+    cardBodyContent: {
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'space-between',
+        gap: '6px',
+        flex: 1,
+        minWidth: 0,
     },
     cardTop: {
         display: 'flex',
@@ -1249,13 +2391,16 @@ const s: Record<string, React.CSSProperties> = {
         cursor: 'pointer',
         fontFamily: 'inherit',
         width: '100%',
-        fontSize: '14px',
-        fontWeight: 650,
+        fontSize: '16px',
+        fontWeight: 700,
         letterSpacing: '-0.015em',
         color: 'var(--text-primary)',
         overflow: 'hidden',
-        textOverflow: 'ellipsis',
-        whiteSpace: 'nowrap',
+        whiteSpace: 'normal',
+        display: '-webkit-box',
+        WebkitLineClamp: 2,
+        WebkitBoxOrient: 'vertical',
+        lineHeight: 1.25,
     },
     badgeRow: {
         display: 'flex',
@@ -1272,22 +2417,9 @@ const s: Record<string, React.CSSProperties> = {
         padding: '2px 6px',
         lineHeight: 1.2,
     },
-    badgePublic: {
-        background: 'rgba(171,241,186,0.12)',
-        color: 'var(--mkt-ref-green)',
-    },
-    badgePrivate: {
-        background: 'var(--bg-dark)',
-        color: 'var(--text-dim)',
-        border: '1px solid var(--border-subtle)',
-    },
     badgeRole: {
         background: 'rgba(171, 241, 186, 0.12)',
         color: '#ABF1BA',
-    },
-    badgeOwner: {
-        background: 'rgba(245,158,11,0.10)',
-        color: '#FCD34D',
     },
     ownerLine: {
         display: 'flex',
@@ -1300,38 +2432,147 @@ const s: Record<string, React.CSSProperties> = {
     cardFooter: {
         display: 'flex',
         alignItems: 'center',
-        justifyContent: 'space-between',
+        justifyContent: 'flex-end',
+        flexWrap: 'nowrap',
         marginTop: 'auto',
         paddingTop: '4px',
-        gap: '8px',
+        gap: '6px',
+        minHeight: '28px',
     },
     dateText: {
         display: 'flex',
         alignItems: 'center',
         gap: '4px',
-        fontSize: '10.5px',
-        color: 'var(--text-dim)',
-        fontFamily: 'var(--font-mono)',
+        fontSize: '11px',
+        color: 'var(--text-secondary)',
+        fontFamily: 'var(--font-ui)',
     },
     actionRow: {
         display: 'flex',
         gap: '2px',
     },
     actionBtn: {
-        display: 'flex',
+        display: 'inline-flex',
         alignItems: 'center',
         justifyContent: 'center',
+        gap: '3px',
         background: 'transparent',
         border: 'none',
         color: 'var(--text-dim)',
         cursor: 'pointer',
-        padding: '5px',
-        borderRadius: '6px',
-        fontSize: '12px',
-        minWidth: '26px',
+        padding: '0 5px',
+        borderRadius: '7px',
+        fontSize: '10px',
+        fontWeight: 600,
+        minWidth: '28px',
         height: '26px',
+        whiteSpace: 'nowrap',
     },
-    deleteBtn: {
-        color: 'var(--semantic-red)',
+    actionLabel: {
+        fontSize: '10px',
+        fontWeight: 600,
+        lineHeight: 1,
+    },
+    mktSection: {
+        marginTop: '28px',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '10px',
+    },
+    mktSectionHead: {
+        display: 'flex',
+        alignItems: 'flex-end',
+        justifyContent: 'space-between',
+        gap: '12px',
+    },
+    mktSectionTitle: {
+        fontSize: '14px',
+        fontWeight: 700,
+        color: 'var(--text-primary)',
+    },
+    mktSectionSub: {
+        margin: '2px 0 0',
+        fontSize: '11.5px',
+        color: 'var(--text-dim)',
+    },
+    mktRow: {
+        display: 'flex',
+        gap: '10px',
+        overflowX: 'auto',
+        paddingBottom: '2px',
+        scrollbarWidth: 'thin',
+    },
+    mktCard: {
+        flex: '1 0 190px',
+        minWidth: '190px',
+        display: 'flex',
+        flexDirection: 'column',
+        borderRadius: '10px',
+        overflow: 'hidden',
+        background: 'var(--bg-dark)',
+        cursor: 'pointer',
+        transition: 'background-color 120ms ease, transform 120ms ease',
+    },
+    mktThumb: {
+        position: 'relative',
+        height: '78px',
+        background: 'var(--bg-surface)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        overflow: 'hidden',
+    },
+    mktCodePreview: {
+        position: 'absolute',
+        inset: 0,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '24px 8px 8px',
+        overflow: 'hidden',
+        background: 'var(--bg-surface)',
+    },
+    mktThumbIcon: {
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        width: '38px',
+        height: '38px',
+        borderRadius: '10px',
+        background: 'rgba(171, 241, 186, 0.12)',
+        color: 'var(--accent-default)',
+    },
+    mktCat: {
+        position: 'absolute',
+        top: '7px',
+        left: '8px',
+        padding: '2px 5px',
+        borderRadius: '4px',
+        background: 'rgba(9, 9, 11, 0.72)',
+        color: 'var(--text-secondary)',
+        fontSize: '9px',
+        fontWeight: 700,
+        letterSpacing: '0.04em',
+        textTransform: 'uppercase',
+    },
+    mktBody: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '3px',
+        padding: '9px 10px 10px',
+        minWidth: 0,
+    },
+    mktTitle: {
+        fontSize: '12px',
+        fontWeight: 650,
+        color: 'var(--text-primary)',
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+        whiteSpace: 'nowrap',
+    },
+    mktAuthor: {
+        fontSize: '10.5px',
+        color: 'var(--text-dim)',
+        marginBottom: '4px',
     },
 };

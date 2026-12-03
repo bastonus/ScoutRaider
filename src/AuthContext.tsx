@@ -38,6 +38,7 @@ interface AuthContextType {
     setShareModalOpen: (open: boolean) => void;
     login: (username: string, password: string) => Promise<void>;
     register: (username: string, password: string, email?: string) => Promise<void>;
+    refreshUser: () => Promise<UserProfile | null>;
     continueAsGuest: () => void;
     logout: () => void;
     saveToCloudNow: () => Promise<void>;
@@ -327,10 +328,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             setIsGuest(false);
             setCloudSyncStatus('saved');
             setAuthModalOpen(false);
-            dispatch({ type: 'ADD_NOTIFICATION', message: `Bienvenue, ${data.user.username} ! Votre compte est créé.`, notifType: 'info' });
+            dispatch({ type: 'ADD_NOTIFICATION', message: `Bienvenue, ${data.user.username} ! Vérifiez votre adresse email pour sécuriser votre compte.`, notifType: 'info' });
         } catch (err: any) {
             throw err;
         }
+    };
+
+    const refreshUser = async (): Promise<UserProfile | null> => {
+        const profile = await CloudAuthService.getMe();
+        if (profile) setUser(profile);
+        return profile;
     };
 
     const continueAsGuest = () => {
@@ -496,6 +503,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             return;
         }
 
+        // N'auto-sauvegarde que depuis un document ouvert. Sans ce garde-fou,
+        // revenir sur /projects peut créer un document fantôme si l'état local
+        // contient encore les données du dernier carnet.
+        const isDocumentRoute = typeof window !== 'undefined'
+            && /^#\/d(\/|$)/.test(window.location.hash || '');
+        if (!isDocumentRoute) {
+            setCloudSyncStatus('idle');
+            return;
+        }
+
         // Do not auto-save if project hasn't been saved to cloud yet and document is empty
         if (!cloudProjectId && isDocumentEmpty(state)) {
             setCloudSyncStatus('idle');
@@ -554,6 +571,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             setShareModalOpen,
             login,
             register,
+            refreshUser,
             continueAsGuest,
             logout,
             saveToCloudNow,

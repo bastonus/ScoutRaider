@@ -7,6 +7,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../AuthContext';
 import FleurDeLysLogo from '../components/layout/FleurDeLysLogo';
+import AppFooter from '../components/layout/AppFooter';
 import { version } from '../../package.json';
 
 type Tab = 'login' | 'register';
@@ -103,10 +104,12 @@ export default function LoginPage() {
         }
         if (!password) {
             errs.password = 'Le mot de passe est requis.';
-        } else if (tab === 'register' && password.length < 6) {
-            errs.password = 'Minimum 6 caractères.';
+        } else if (tab === 'register' && password.length < 8) {
+            errs.password = 'Minimum 8 caractères.';
         }
-        if (tab === 'register' && email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        if (tab === 'register' && !email.trim()) {
+            errs.email = 'L\'adresse e-mail est requise pour vérifier le compte.';
+        } else if (tab === 'register' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
             errs.email = 'Adresse e-mail invalide.';
         }
         setFieldErrors(errs);
@@ -219,6 +222,7 @@ export default function LoginPage() {
                             </label>
                             <input
                                 id="login-email"
+                                required={tab === 'register'}
                                 name="email"
                                 className="sr-input"
                                 style={{ ...styles.input, ...(fieldErrors.email ? styles.inputError : {}) }}
@@ -306,6 +310,7 @@ export default function LoginPage() {
                     Vos données locales sont préservées en mode invité.
                 </p>
             </div>
+            <AppFooter style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }} />
         </div>
     );
 }
@@ -313,12 +318,13 @@ export default function LoginPage() {
 /* ── Styles — charte graphique ScoutRaider ──────────────────────────── */
 const styles: Record<string, React.CSSProperties> = {
     page: {
+        position: 'relative',
         minHeight: '100vh',
         background: '#09090B',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: '24px 16px',
+        padding: '24px 16px 72px',
         fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif",
     },
     card: {

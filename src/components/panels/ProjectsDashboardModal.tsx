@@ -2,12 +2,14 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
     X, Plus, Search, User, Trash2,
-    Share2, Link, Check, RefreshCw, FileText, Globe, Lock,
-    Clock, Eye, Loader2,
+    Share2, Link, Check, RefreshCw, Globe, Lock,
+    Eye, Loader2,
 } from 'lucide-react';
 import { CloudAuthService, type CloudProjectSummary } from '../../logic/CloudAuthService';
 import { getDocumentUrl } from '../../logic/documentLink';
+import { cacheProjectPreview, extractProjectPreview, getCachedProjectPreview } from '../../logic/projectPreview';
 import { useAuth } from '../../AuthContext';
+import SrdocFileIcon from '../layout/SrdocFileIcon';
 import { useUI } from '../../hooks';
 import FleurDeLysLogo from '../layout/FleurDeLysLogo';
 import { version } from '../../../package.json';
@@ -19,18 +21,25 @@ interface ProjectsDashboardModalProps {
 
 type TabType = 'all' | 'owned' | 'shared';
 
-function formatRelativeDate(dateStr?: string): string {
+function parseServerDate(dateStr?: string): Date {
+    const value = (dateStr || '').trim();
+    if (!value) return new Date();
+    const hasZone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(value);
+    return new Date(hasZone ? value : `${value}Z`);
+}
+
+function formatRelativeDate(dateStr?: string, nowMs = Date.now()): string {
     if (!dateStr) return 'Récemment';
-    const date = new Date(dateStr);
+    const date = parseServerDate(dateStr);
     if (Number.isNaN(date.getTime())) return 'Récemment';
-    const diffMs = Date.now() - date.getTime();
+    const diffMs = Math.max(0, nowMs - date.getTime());
     const diffMin = Math.floor(diffMs / 60000);
     const diffH = Math.floor(diffMin / 60);
     const diffD = Math.floor(diffH / 24);
 
     if (diffMin < 1) return "À l'instant";
     if (diffMin < 60) return `Il y a ${diffMin} min`;
-    if (diffH < 24) return `Il y a ${diffH}h`;
+    if (diffH < 24) return `Il y a ${diffH} h`;
     if (diffD < 2) return 'Hier';
     if (diffD < 7) return `Il y a ${diffD} jours`;
     return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: diffD > 365 ? 'numeric' : undefined });
@@ -59,6 +68,14 @@ export default function ProjectsDashboardModal({ onClose }: ProjectsDashboardMod
     }, []);
 
     const [projects, setProjects] = useState<CloudProjectSummary[]>([]);
+    const [previewTexts, setPreviewTexts] = useState<Record<string, string>>({});
+    const previewAccountKey = user?.id || user?.username || 'guest';
+    const [nowMs, setNowMs] = useState(() => Date.now());
+
+    useEffect(() => {
+        const timer = window.setInterval(() => setNowMs(Date.now()), 30000);
+        return () => window.clearInterval(timer);
+    }, []);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [searchQuery, setSearchQuery] = useState('');
@@ -97,6 +114,53 @@ export default function ProjectsDashboardModal({ onClose }: ProjectsDashboardMod
             return true;
         });
     }, [projects, activeTab, searchQuery]);
+
+    // Aperçus .srdoc : cache par compte, régénéré automatiquement s'il manque.
+    useEffect(() => {
+        if (projects.length === 0) return;
+        let cancelled = false;
+        const next: Record<string, string> = {};
+        const missing: CloudProjectSummary[] = [];
+
+        for (const project of projects) {
+            const fromServer = project.preview_text?.trim();
+            const cached = getCachedProjectPreview(previewAccountKey, project);
+            if (fromServer) {
+                next[project.id] = fromServer;
+                cacheProjectPreview(previewAccountKey, project, fromServer);
+            } else if (cached) {
+                next[project.id] = cached;
+            } else {
+                missing.push(project);
+            }
+        }
+
+        setPreviewTexts(next);
+        if (missing.length === 0) return;
+
+        const regenerate = async () => {
+            let cursor = 0;
+            const worker = async () => {
+                while (!cancelled && cursor < missing.length) {
+                    const project = missing[cursor++];
+                    try {
+                        const full = await CloudAuthService.getProject(project.id);
+                        const text = extractProjectPreview(full.state);
+                        if (!cancelled && text) {
+                            cacheProjectPreview(previewAccountKey, project, text);
+                            setPreviewTexts((prev) => ({ ...prev, [project.id]: text }));
+                        }
+                    } catch {
+                        // Projet inaccessible : pas d'aperçu.
+                    }
+                }
+            };
+            await Promise.all([worker(), worker(), worker()]);
+        };
+
+        void regenerate();
+        return () => { cancelled = true; };
+    }, [projects, previewAccountKey]);
 
     const handleOpen = (project: CloudProjectSummary) => {
         onClose();
@@ -155,7 +219,7 @@ export default function ProjectsDashboardModal({ onClose }: ProjectsDashboardMod
                 aria-label="Espace documents"
                 style={{
                     width: '100%',
-                    maxWidth: isMobile ? '100vw' : '1080px',
+                    maxWidth: isMobile ? '100vw' : '1360px',
                     height: isMobile ? '100dvh' : 'min(860px, 92dvh)',
                     display: 'flex', flexDirection: 'column', overflow: 'hidden',
                     background: 'var(--bg-base)',
@@ -205,11 +269,7 @@ export default function ProjectsDashboardModal({ onClose }: ProjectsDashboardMod
                         {/* Titre de page + action principale */}
                         <div style={s.pageHead}>
                             <div style={s.pageHeadText}>
-                                <span className="font-mono" style={s.eyebrow}>Espace de travail</span>
-                                <h1 style={s.pageTitle}>Raids &amp; Carnets</h1>
-                                <p style={s.pageSubtitle}>
-                                    {getGreeting(user?.username || '')} — retrouvez vos documents cloud et les carnets partagés.
-                                </p>
+                                <h1 style={s.pageTitle}>{getGreeting(user?.username || '')}</h1>
                             </div>
 
                             <button
@@ -292,7 +352,7 @@ export default function ProjectsDashboardModal({ onClose }: ProjectsDashboardMod
                         {/* Vide */}
                         {!loading && !error && filteredProjects.length === 0 && (
                             <div style={s.emptyPanel}>
-                                <div style={s.emptyIcon}><FileText size={20} aria-hidden="true" /></div>
+                                <div style={s.emptyIcon}><SrdocFileIcon size={24} /></div>
                                 <div style={s.emptyTitle}>
                                     {searchQuery ? `Aucun résultat pour « ${searchQuery} »` : 'Aucun carnet de raid pour le moment'}
                                 </div>
@@ -326,6 +386,8 @@ export default function ProjectsDashboardModal({ onClose }: ProjectsDashboardMod
                                         onShare={() => setShareModalTarget({ id: p.id, title: p.title })}
                                         onCopyLink={(e) => handleCopyPermalink(p, e)}
                                         onDelete={(e) => handleDelete(p, e)}
+                                        previewText={previewTexts[p.id] || p.preview_text || ''}
+                                        nowMs={nowMs}
                                     />
                                 ))}
                             </div>
@@ -348,8 +410,9 @@ export default function ProjectsDashboardModal({ onClose }: ProjectsDashboardMod
                 @keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
                 @media (hover: hover) {
                     .project-card:hover { border-color: var(--border-strong) !important; }
-                    .proj-action-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
-                    .proj-action-btn--danger:hover { background: var(--semantic-danger-bg); color: var(--semantic-red); }
+                    .proj-action-btn:hover { background: var(--bg-hover) !important; color: var(--text-primary) !important; }
+                    .proj-action-btn--danger { color: var(--text-dim); }
+                    .proj-action-btn--danger:hover { background: var(--semantic-danger-bg) !important; color: var(--semantic-red) !important; }
                 }
             `}</style>
         </div>
@@ -365,33 +428,39 @@ interface DocumentCardProps {
     onShare: () => void;
     onCopyLink: (e: React.MouseEvent) => void;
     onDelete: (e: React.MouseEvent) => void;
+    previewText?: string;
+    nowMs: number;
 }
 
-function DocumentCard({ project: p, active, copied, onOpen, onShare, onCopyLink, onDelete }: DocumentCardProps) {
+function DocumentCard({ project: p, active, copied, onOpen, onShare, onCopyLink, onDelete, previewText, nowMs }: DocumentCardProps) {
     return (
-        <article className="sr-card project-card" style={s.card} data-active={active || undefined}>
+        <article className="sr-marketplace-card project-card" style={s.card} data-active={active || undefined}>
             <button
                 type="button"
                 onClick={onOpen}
                 aria-label={`Ouvrir le document ${p.title}`}
                 style={s.cardPreview}
             >
-                <span style={s.previewGlow} aria-hidden="true" />
-                <span style={s.previewSheet} aria-hidden="true">
-                    <span style={s.previewSheetLine} />
-                    <span style={{ ...s.previewSheetLine, width: '72%' }} />
-                    <span style={{ ...s.previewSheetLine, width: '86%' }} />
-                </span>
-                <span style={s.previewBadge} aria-hidden="true">
-                    <FileText size={13} />
-                    <span className="font-mono">CARNET</span>
-                </span>
+                <span style={s.previewTitle}>{p.title || 'Document sans titre'}</span>
+                {previewText ? (
+                    <span style={s.previewText}>{previewText}</span>
+                ) : (
+                    <span style={s.previewSkeleton} aria-hidden="true">
+                        <span style={{ ...s.previewSkeletonLine, width: '92%' }} />
+                        <span style={{ ...s.previewSkeletonLine, width: '84%' }} />
+                        <span style={{ ...s.previewSkeletonLine, width: '68%' }} />
+                    </span>
+                )}
                 {active && (
                     <span style={s.openBadge}>Ouvert</span>
                 )}
             </button>
 
             <div style={s.cardBody}>
+                <span style={s.cardBodyLogo} aria-hidden="true">
+                    <SrdocFileIcon size={96} style={{ height: '100%', width: 'auto', maxHeight: '100%' }} />
+                </span>
+                <div style={s.cardBodyContent}>
                 <div style={s.cardTop}>
                     <button type="button" onClick={onOpen} style={s.cardTitle} title={p.title}>
                         {p.title || 'Document sans titre'}
@@ -406,9 +475,6 @@ function DocumentCard({ project: p, active, copied, onOpen, onShare, onCopyLink,
                                 {p.role === 'editor' ? 'Éditeur' : <><Eye size={9} aria-hidden="true" /> Lecteur</>}
                             </span>
                         )}
-                        {p.is_owner && (
-                            <span style={{ ...s.badge, ...s.badgeOwner }}>Propriétaire</span>
-                        )}
                     </div>
                 </div>
 
@@ -421,8 +487,7 @@ function DocumentCard({ project: p, active, copied, onOpen, onShare, onCopyLink,
 
                 <div style={s.cardFooter}>
                     <span className="tabular-nums" style={s.dateText}>
-                        <Clock size={10} aria-hidden="true" />
-                        {formatRelativeDate(p.updated_at)}
+                        {formatRelativeDate(p.updated_at, nowMs)}
                     </span>
 
                     <div style={s.actionRow}>
@@ -452,7 +517,7 @@ function DocumentCard({ project: p, active, copied, onOpen, onShare, onCopyLink,
                             <button
                                 type="button"
                                 className="proj-action-btn proj-action-btn--danger"
-                                style={{ ...s.actionBtn, color: 'var(--semantic-red)' }}
+                                style={s.actionBtn}
                                 title="Supprimer le document"
                                 aria-label={`Supprimer ${p.title}`}
                                 onClick={onDelete}
@@ -461,6 +526,7 @@ function DocumentCard({ project: p, active, copied, onOpen, onShare, onCopyLink,
                             </button>
                         )}
                     </div>
+                </div>
                 </div>
             </div>
         </article>
@@ -524,7 +590,7 @@ const s: Record<string, React.CSSProperties> = {
         flexShrink: 0,
     },
     main: {
-        maxWidth: '1120px',
+        maxWidth: '1360px',
         width: '100%',
         margin: '0 auto',
         flex: 1,
@@ -545,26 +611,13 @@ const s: Record<string, React.CSSProperties> = {
         gap: '4px',
         minWidth: 0,
     },
-    eyebrow: {
-        fontSize: '10.5px',
-        fontWeight: 600,
-        letterSpacing: '0.08em',
-        textTransform: 'uppercase',
-        color: 'var(--text-dim)',
-    },
     pageTitle: {
         margin: 0,
-        fontSize: 'clamp(20px, 2.5vw, 24px)',
+        fontSize: 'clamp(26px, 3vw, 34px)',
         fontWeight: 700,
         color: 'var(--text-primary)',
-        letterSpacing: '-0.02em',
+        letterSpacing: '-0.03em',
         lineHeight: 1.15,
-    },
-    pageSubtitle: {
-        margin: 0,
-        fontSize: '12.5px',
-        color: 'var(--text-dim)',
-        lineHeight: 1.45,
     },
     toolbar: {
         display: 'flex',
@@ -693,58 +746,56 @@ const s: Record<string, React.CSSProperties> = {
     },
     cardPreview: {
         position: 'relative',
-        height: '108px',
+        height: '136px',
         width: '100%',
-        padding: 0,
+        padding: '14px 16px 12px',
         border: 'none',
-        borderBottom: '1px solid var(--border-subtle)',
-        background: 'var(--bg-dark)',
+        borderBottom: '1px solid #e2e8f0',
+        background: '#ffffff',
+        color: '#18181b',
         cursor: 'pointer',
         display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
+        flexDirection: 'column',
+        alignItems: 'stretch',
+        justifyContent: 'flex-start',
+        textAlign: 'start',
         overflow: 'hidden',
     },
-    previewGlow: {
-        position: 'absolute',
-        inset: 0,
-        background: 'radial-gradient(120% 90% at 50% 0%, var(--surface-tint) 0%, transparent 70%)',
-        pointerEvents: 'none',
+    previewTitle: {
+        display: 'block',
+        fontSize: '14px',
+        fontWeight: 700,
+        lineHeight: 1.25,
+        letterSpacing: '-0.01em',
+        color: '#18181b',
+        fontFamily: 'var(--font-heading, "Plus Jakarta Sans", sans-serif)',
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+        whiteSpace: 'nowrap',
     },
-    previewSheet: {
-        position: 'relative',
-        width: '86px',
-        height: '64px',
-        borderRadius: '5px',
-        background: 'var(--bg-elevated)',
-        border: '1px solid var(--border-subtle)',
-        boxShadow: '0 6px 16px rgba(0,0,0,0.28)',
-        padding: '12px 10px',
+    previewText: {
+        display: '-webkit-box',
+        WebkitLineClamp: 5,
+        WebkitBoxOrient: 'vertical',
+        marginTop: '5px',
+        overflow: 'hidden',
+        fontFamily: 'var(--font-ui)',
+        fontSize: '11.5px',
+        lineHeight: 1.55,
+        color: '#52525b',
+        whiteSpace: 'pre-wrap',
+    },
+    previewSkeleton: {
         display: 'flex',
         flexDirection: 'column',
-        gap: '6px',
-        transform: 'rotate(-1.5deg)',
+        gap: '5px',
+        marginTop: '6px',
     },
-    previewSheetLine: {
+    previewSkeletonLine: {
         display: 'block',
-        height: '3px',
-        width: '100%',
-        borderRadius: '2px',
-        background: 'var(--border-strong)',
-        opacity: 0.75,
-    },
-    previewBadge: {
-        position: 'absolute',
-        left: '10px',
-        top: '9px',
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: '4px',
-        fontSize: '9px',
-        fontWeight: 600,
-        letterSpacing: '0.06em',
-        color: 'var(--text-dim)',
-        textTransform: 'uppercase',
+        height: '5px',
+        borderRadius: '3px',
+        background: '#e2e8f0',
     },
     openBadge: {
         position: 'absolute',
@@ -761,11 +812,26 @@ const s: Record<string, React.CSSProperties> = {
         padding: '2px 6px',
     },
     cardBody: {
-        padding: '12px 14px 13px',
+        padding: '14px 16px',
+        display: 'flex',
+        alignItems: 'stretch',
+        gap: '12px',
+        flex: 1,
+        minHeight: 0,
+    },
+    cardBodyLogo: {
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        flexShrink: 0,
+        minHeight: '78px',
+    },
+    cardBodyContent: {
         display: 'flex',
         flexDirection: 'column',
         gap: '7px',
         flex: 1,
+        minWidth: 0,
     },
     cardTop: {
         display: 'flex',
@@ -786,8 +852,11 @@ const s: Record<string, React.CSSProperties> = {
         letterSpacing: '-0.015em',
         color: 'var(--text-primary)',
         overflow: 'hidden',
-        textOverflow: 'ellipsis',
-        whiteSpace: 'nowrap',
+        whiteSpace: 'normal',
+        display: '-webkit-box',
+        WebkitLineClamp: 2,
+        WebkitBoxOrient: 'vertical',
+        lineHeight: 1.25,
     },
     badgeRow: {
         display: 'flex',
@@ -816,10 +885,6 @@ const s: Record<string, React.CSSProperties> = {
     badgeRole: {
         background: 'rgba(171, 241, 186, 0.12)',
         color: '#ABF1BA',
-    },
-    badgeOwner: {
-        background: 'rgba(245,158,11,0.10)',
-        color: '#FCD34D',
     },
     ownerLine: {
         display: 'flex',

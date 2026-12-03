@@ -7,11 +7,12 @@ import secrets
 from datetime import datetime, timezone, timedelta
 
 from app.database import get_db
-from app.models.document import Document, ShareLink
-from app.api.auth import get_current_user_dependency
+from app.models.document import Document, ShareLink, DocumentShare
+from app.api.auth import get_current_user_dependency, get_current_user_optional
 from app.schemas.document import ShareLinkCreate, ShareLinkResponse
 from app.models.user import User
 from app.config import settings
+from typing import Optional
 
 router = APIRouter(prefix="/documents", tags=["share"])
 
@@ -136,7 +137,8 @@ async def revoke_share_link(
 @router.get("/shared/{token}")
 async def access_shared_document_documents(
     token: str,
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    current_user: Optional[User] = Depends(get_current_user_optional)
 ):
     """Accède à un document partagé via son token (sans authentification requise)."""
     result = await db.execute(
@@ -168,6 +170,24 @@ async def access_shared_document_documents(
     if not document:
         raise HTTPException(status_code=404, detail="Document non trouvé")
 
+    # Un utilisateur connecté qui ouvre un lien public retrouve aussi le document
+    # dans son onglet « Partagés ».
+    if current_user and document.owner_id != current_user.id:
+        existing_result = await db.execute(
+            select(DocumentShare).where(
+                DocumentShare.document_id == document.id,
+                DocumentShare.user_id == current_user.id,
+            )
+        )
+        share = existing_result.scalar_one_or_none()
+        link_role = "editor" if (link.permissions or "").lower() in ("edit", "write", "editor") else "viewer"
+        if share:
+            if link_role == "editor" and share.role != "editor":
+                share.role = "editor"
+        else:
+            db.add(DocumentShare(document_id=document.id, user_id=current_user.id, role=link_role))
+        await db.commit()
+
     # Convert to Pydantic model to avoid recursion during JSON serialization
     from app.schemas.document import DocumentResponse
     doc_response = DocumentResponse.model_validate(document)
@@ -183,10 +203,11 @@ async def access_shared_document_documents(
 @router.get("/../projects/shared/{identifier}")
 async def access_shared_projects(
     identifier: str,
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    current_user: Optional[User] = Depends(get_current_user_optional)
 ):
     """Alias for /documents/shared/{token} - frontend calls /projects/shared/"""
-    return await access_shared_document_documents(identifier, db)
+    return await access_shared_document_documents(identifier, db, current_user)
 async def access_shared_document(
     token: str,
     db: AsyncSession = Depends(get_db)

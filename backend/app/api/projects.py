@@ -6,6 +6,8 @@ from sqlalchemy.orm import selectinload
 from datetime import datetime, timezone
 import uuid
 import secrets
+import re
+import html as html_lib
 from typing import Any, Dict, List, Optional
 
 from app.database import get_db
@@ -92,6 +94,51 @@ def _to_uuid(val: Any) -> uuid.UUID:
         return uuid.uuid5(uuid.NAMESPACE_DNS, str(val))
 
 
+_TAG_RE = re.compile(r"<[^>]+>")
+
+
+def _plain_text(value: Any) -> str:
+    """Extrait un texte lisible depuis un champ HTML ou texte brut."""
+    if not isinstance(value, str):
+        return ""
+    text = html_lib.unescape(_TAG_RE.sub(" ", value))
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def _preview_excerpt(state: Any, max_len: int = 420) -> str:
+    """Début lisible du carnet, destiné à l'aperçu des cartes projet."""
+    if not isinstance(state, dict):
+        return ""
+    steps: List[Any] = []
+    carnet_steps = state.get("carnet_steps")
+    if isinstance(carnet_steps, list):
+        steps.extend(carnet_steps)
+    itineraries = state.get("itineraries")
+    if isinstance(itineraries, list):
+        for itin in itineraries:
+            if isinstance(itin, dict) and isinstance(itin.get("carnet_steps"), list):
+                steps.extend(itin["carnet_steps"])
+
+    parts: List[str] = []
+    total = 0
+    for step in steps:
+        if not isinstance(step, dict):
+            continue
+        text = ""
+        for key in ("solutionText", "encodedText", "text", "content", "html"):
+            candidate = _plain_text(step.get(key))
+            if candidate:
+                text = candidate
+                break
+        if not text or text in parts:
+            continue
+        parts.append(text)
+        total += len(text)
+        if total >= max_len:
+            break
+    return " ".join(parts)[:max_len]
+
+
 def _is_state_empty(state: Any) -> bool:
     """Helper to detect if a project state contains any real content."""
     if not isinstance(state, dict):
@@ -160,6 +207,7 @@ async def list_projects(
             "owner_username": current_user.username,
             "role": "owner",
             "is_owner": True,
+            "preview_text": _preview_excerpt(doc.json_data),
             "created_at": doc.created_at.isoformat() if doc.created_at else "",
             "updated_at": doc.updated_at.isoformat() if doc.updated_at else ""
         })
@@ -183,6 +231,7 @@ async def list_projects(
             "owner_username": doc.owner.username if doc.owner else "Propriétaire",
             "role": _normalize_role(role),
             "is_owner": False,
+            "preview_text": _preview_excerpt(doc.json_data),
             "created_at": doc.created_at.isoformat() if doc.created_at else "",
             "updated_at": doc.updated_at.isoformat() if doc.updated_at else ""
         })

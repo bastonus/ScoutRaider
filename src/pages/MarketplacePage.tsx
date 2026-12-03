@@ -15,6 +15,8 @@ import { useViewport } from '../hooks';
 import UnifiedResourceHub from '../components/panels/UnifiedResourceHub';
 import MarketplaceLogoIcon from '../components/marketplace/MarketplaceLogoIcon';
 import NotificationOverlay from '../components/map/NotificationOverlay';
+import AppFooter from '../components/layout/AppFooter';
+import AccountButton from '../components/layout/AccountButton';
 
 export default function MarketplacePage() {
   const navigate = useNavigate();
@@ -133,100 +135,7 @@ export default function MarketplacePage() {
         WebkitAppRegion: 'no-drag',
       } as any}
     >
-      <div style={{ position: 'relative' }} ref={userMenuRef}>
-        {!isGuest && user ? (
-          <button
-            type="button"
-            className="sr-btn-secondary"
-            onClick={() => setUserMenuOpen((prev) => !prev)}
-            aria-expanded={userMenuOpen}
-            aria-haspopup="menu"
-            title={`Connecté en tant que ${user.username}`}
-            style={{ padding: '0 10px 0 6px', height: '30px' }}
-          >
-            <span
-              style={{
-                width: '20px',
-                height: '20px',
-                borderRadius: '50%',
-                background: 'var(--bg-hover)',
-                border: '1px solid var(--border-subtle)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: 'var(--text-primary)',
-                fontSize: '11px',
-                fontWeight: 700,
-              }}
-            >
-              {user.username.charAt(0).toUpperCase()}
-            </span>
-            {!isMobile && <span>{user.username}</span>}
-          </button>
-        ) : (
-          <button
-            type="button"
-            className="sr-btn-neutral"
-            onClick={() => setAuthModalOpen(true)}
-            style={{
-              height: '30px',
-              padding: '0 12px',
-            }}
-          >
-            <User size={14} aria-hidden="true" />
-            <span>Connexion</span>
-          </button>
-        )}
-
-        {userMenuOpen && !isGuest && user && (
-          <div
-            role="menu"
-            style={{
-              position: 'absolute',
-              top: 'calc(100% + 6px)',
-              right: 0,
-              background: 'var(--bg-elevated)',
-              border: '1px solid var(--border-subtle)',
-              borderRadius: '10px',
-              boxShadow: 'var(--shadow-lg)',
-              minWidth: '170px',
-              padding: '4px 0',
-              zIndex: 3500,
-            }}
-          >
-            <button
-              type="button"
-              role="menuitem"
-              className="sr-menu-item"
-              onClick={() => {
-                navigate('/projects');
-                setUserMenuOpen(false);
-              }}
-            >
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                <FolderOpen size={13} color="var(--text-dim)" aria-hidden="true" />
-                Mes projets
-              </span>
-            </button>
-            <div role="separator" style={{ height: '1px', background: 'var(--border-subtle)', margin: '4px 0' }} />
-            <button
-              type="button"
-              role="menuitem"
-              className="sr-menu-item"
-              onClick={() => {
-                handleLogout();
-                setUserMenuOpen(false);
-              }}
-              style={{ color: 'var(--semantic-danger)' }}
-            >
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                <LogOut size={13} aria-hidden="true" />
-                Se déconnecter
-              </span>
-            </button>
-          </div>
-        )}
-      </div>
+      <AccountButton />
 
       {/* Electron window controls if desktop app */}
       {(window as any).electronAPI && (
@@ -282,6 +191,7 @@ export default function MarketplacePage() {
           headerRightSlot={headerRightSlot}
         />
       </main>
+      <AppFooter />
     </div>
   );
 }

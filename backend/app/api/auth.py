@@ -6,9 +6,18 @@ from typing import Annotated
 from app.database import get_db
 from app.services.auth import (
     authenticate_user, create_user, create_access_token, create_refresh_token,
-    decode_token, update_last_login, get_user_by_id
+    decode_token, update_last_login, get_user_by_id, get_user_by_username,
+    get_user_by_email, get_password_hash, verify_password,
+    issue_verification_token, verify_email_token,
 )
-from app.schemas.auth import UserCreate, UserLogin, UserResponse, Token, TokenPayload, RefreshRequest
+from app.schemas.auth import (
+    UserCreate, UserLogin, UserResponse, Token, TokenPayload, RefreshRequest,
+    EmailVerifyRequest, UserUpdate, PasswordChange,
+)
+from app.services.email import (
+    send_verification_email, send_password_changed_email,
+    send_email_changed_email, verification_url,
+)
 from app.config import settings
 from app.models.user import User
 
@@ -59,7 +68,6 @@ async def get_current_user_optional(
 async def register(user_data: UserCreate, db: AsyncSession = Depends(get_db)):
     """Inscription d'un nouvel utilisateur."""
     # Vérifier si username/email existe déjà
-    from app.services.auth import get_user_by_username, get_user_by_email, create_user
     existing = await get_user_by_username(db, user_data.username)
     if existing:
         raise HTTPException(status_code=400, detail="Nom d'utilisateur déjà pris")
@@ -69,6 +77,10 @@ async def register(user_data: UserCreate, db: AsyncSession = Depends(get_db)):
 
     try:
         user = await create_user(db, user_data.model_dump())
+        raw_token = issue_verification_token(user)
+        await db.commit()
+        await db.refresh(user)
+        await send_verification_email(user, raw_token)
         return user
     except ValueError as e:
         # Mot de passe refuse par bcrypt (ex: caractere nul)
@@ -187,3 +199,85 @@ async def get_current_user(
 ):
     """Récupère le profil de l'utilisateur connecté."""
     return current_user
+
+
+@router.post("/verify-email")
+async def verify_email(payload: EmailVerifyRequest, db: AsyncSession = Depends(get_db)):
+    """Vérifie une adresse email à partir du token reçu par email."""
+    user = await verify_email_token(db, payload.token)
+    if not user:
+        raise HTTPException(status_code=400, detail="Lien de vérification invalide ou expiré")
+    return {"message": "Adresse email vérifiée.", "email_verified": True}
+
+
+@router.post("/resend-verification")
+async def resend_verification(
+    current_user: User = Depends(get_current_user_dependency),
+    db: AsyncSession = Depends(get_db),
+):
+    """Renvoie l'email de vérification (sans révéler d'informations sensibles)."""
+    if current_user.email_verified:
+        return {"message": "Cette adresse email est déjà vérifiée.", "email_verified": True, "sent": False}
+
+    raw_token = issue_verification_token(current_user)
+    await db.commit()
+    sent = await send_verification_email(current_user, raw_token)
+    response = {
+        "message": "Si l'adresse est valide, un email de vérification a été envoyé.",
+        "email_verified": False,
+        "sent": sent,
+    }
+    if settings.DEBUG and not sent:
+        response["debug_verification_url"] = verification_url(raw_token)
+    return response
+
+
+@router.patch("/me", response_model=UserResponse)
+async def update_current_user(
+    payload: UserUpdate,
+    current_user: User = Depends(get_current_user_dependency),
+    db: AsyncSession = Depends(get_db),
+):
+    """Modifie le nom d'utilisateur et/ou l'adresse email du compte."""
+    if payload.username and payload.username != current_user.username:
+        existing = await get_user_by_username(db, payload.username)
+        if existing and existing.id != current_user.id:
+            raise HTTPException(status_code=400, detail="Nom d'utilisateur déjà pris")
+        current_user.username = payload.username
+
+    if payload.email and payload.email.lower() != (current_user.email or "").lower():
+        if not payload.current_password or not verify_password(payload.current_password, current_user.hashed_password):
+            raise HTTPException(status_code=400, detail="Mot de passe actuel requis pour changer d'email")
+        existing = await get_user_by_email(db, str(payload.email))
+        if existing and existing.id != current_user.id:
+            raise HTTPException(status_code=400, detail="Email déjà utilisé")
+        old_email = current_user.email
+        current_user.email = str(payload.email)
+        current_user.email_verified = False
+        raw_token = issue_verification_token(current_user)
+        await db.commit()
+        await db.refresh(current_user)
+        await send_verification_email(current_user, raw_token)
+        await send_email_changed_email(old_email, current_user.username)
+        return current_user
+
+    await db.commit()
+    await db.refresh(current_user)
+    return current_user
+
+
+@router.post("/change-password")
+async def change_password(
+    payload: PasswordChange,
+    current_user: User = Depends(get_current_user_dependency),
+    db: AsyncSession = Depends(get_db),
+):
+    """Change le mot de passe après vérification du mot de passe actuel."""
+    if not verify_password(payload.current_password, current_user.hashed_password):
+        raise HTTPException(status_code=400, detail="Mot de passe actuel incorrect")
+    if payload.current_password == payload.new_password:
+        raise HTTPException(status_code=400, detail="Le nouveau mot de passe doit être différent")
+    current_user.hashed_password = get_password_hash(payload.new_password)
+    await db.commit()
+    await send_password_changed_email(current_user)
+    return {"message": "Mot de passe modifié."}

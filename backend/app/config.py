@@ -56,6 +56,17 @@ class Settings(BaseSettings):
     RATE_LIMIT_REQUESTS: int = 100
     RATE_LIMIT_WINDOW: int = 60  # seconds
 
+    # Email / SMTP (Brevo ou autre relais)
+    SMTP_HOST: str = Field(default="", description="SMTP relay host")
+    SMTP_PORT: int = Field(default=587, description="SMTP relay port")
+    SMTP_USER: str = Field(default="", description="SMTP username")
+    SMTP_PASSWORD: str = Field(default="", description="SMTP password")
+    SMTP_FROM: str = Field(default="noreply@silverhorse.fr", description="Sender address")
+    SMTP_FROM_NAME: str = Field(default="ScoutRaider", description="Sender display name")
+    SMTP_USE_TLS: bool = Field(default=True, description="Use STARTTLS on the SMTP connection")
+    FRONTEND_URL: str = Field(default="http://localhost:5173", description="Frontend base URL for links")
+    EMAIL_VERIFICATION_EXPIRE_HOURS: int = 24
+
 
 settings = Settings()
 

@@ -35,10 +35,32 @@ class UserResponse(UserBase):
     id: uuid.UUID
     is_active: bool
     is_superuser: bool
+    email_verified: bool = False
     created_at: datetime
     last_login: datetime | None = None
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class EmailVerifyRequest(BaseModel):
+    token: str = Field(..., min_length=16, max_length=256)
+
+
+class UserUpdate(BaseModel):
+    username: str | None = Field(default=None, min_length=3, max_length=50, pattern=r"^[a-zA-Z0-9_-]+$")
+    email: EmailStr | None = None
+    current_password: str | None = Field(default=None, max_length=128)
+
+    @model_validator(mode="after")
+    def check_something_to_update(self) -> "UserUpdate":
+        if self.username is None and self.email is None:
+            raise ValueError("Aucune modification fournie")
+        return self
+
+
+class PasswordChange(BaseModel):
+    current_password: str = Field(..., max_length=128)
+    new_password: str = Field(..., min_length=8, max_length=128)
 
 
 class Token(BaseModel):
