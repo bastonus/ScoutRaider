@@ -12,6 +12,7 @@ import { migrateSrdocToV2, exportToSrproj, importFromSrproj, type SrprojExportDa
 import { generateBlockId } from '../logic/documentTypes';
 import { StateManager } from '../logic/StateManager';
 import { generateSelfContainedMapSvg } from '../logic/MapExportUtils';
+import { resolveMapAppearance } from '../logic/mapLayout';
 
 // ─── Types ────────────────────────────────────────────────────────────────
 
@@ -208,15 +209,16 @@ export class CloudSyncService {
       const imgKey = `img_${++imgCounter}`;
 
       const latLngs = step.coords.map((c: any) => [c[1], c[0]] as [number, number]);
+      const appearance = resolveMapAppearance(step.mapPersist, state.map_defaults);
       const center = step.mapPersist?.center || step.mapCenter || [48.85, 2.35];
       const zoom = step.mapPersist?.zoom || step.mapZoom || 15;
-      const width = step.mapPersist?.width || 800;
-      const height = step.mapPersist?.height || 600;
-      const layerId = step.mapPersist?.layerId || 'PLAN.IGN';
-      const scaleName = step.mapPersist?.scaleName || '1:25000';
-      const showRoute = step.mapPersist?.showRoute ?? true;
-      const showEndpoints = step.mapPersist?.showEndpoints ?? true;
-      const showAnnotations = step.mapPersist?.showAnnotations ?? true;
+      const width = appearance.width || 800;
+      const height = appearance.height || 600;
+      const layerId = appearance.layerId || state.active_ign_layer || 'PLAN.IGN';
+      const scaleName = appearance.scaleName || '1:25000';
+      const showRoute = appearance.showRoute;
+      const showEndpoints = appearance.showEndpoints;
+      const showAnnotations = appearance.showAnnotations;
 
       console.log('[CloudSync] Generating map for step:', step.id, { center, zoom, width, height, layerId, latLngsCount: latLngs.length });
 
@@ -232,19 +234,28 @@ export class CloudSyncService {
           scaleName,
           showRoute,
           showEndpoints,
-          showStart: step.mapPersist?.showStart !== false,
-          showEnd: step.mapPersist?.showEnd !== false,
+          showStart: appearance.showStart,
+          showEnd: appearance.showEnd,
           showAnnotations,
-          showPointAnnotations: step.mapPersist?.showPointAnnotations,
-          showAreaAnnotations: step.mapPersist?.showAreaAnnotations,
-          routeColor: step.mapPersist?.routeColor,
-          routeWeight: step.mapPersist?.routeWeight,
-          routeOpacity: step.mapPersist?.routeOpacity,
-          routeDash: step.mapPersist?.routeDash,
-          startColor: step.mapPersist?.startColor,
-          endColor: step.mapPersist?.endColor,
-          startIcon: step.mapPersist?.startIcon,
-          endIcon: step.mapPersist?.endIcon,
+          showPointAnnotations: appearance.showPointAnnotations,
+          showAreaAnnotations: appearance.showAreaAnnotations,
+          routeColor: appearance.routeColor || undefined,
+          routeWeight: appearance.routeWeight,
+          routeOpacity: appearance.routeOpacity,
+          routeDash: appearance.routeDash,
+          startColor: appearance.startColor,
+          endColor: appearance.endColor,
+          startIcon: appearance.startIcon,
+          endIcon: appearance.endIcon,
+          flagStrokeWidth: appearance.flagStrokeWidth,
+          startLabel: appearance.startLabel,
+          endLabel: appearance.endLabel,
+          showLabels: appearance.showLabels,
+          labelColor: appearance.labelColor,
+          labelBackground: appearance.labelBackground,
+          labelBackgroundOpacity: appearance.labelBackgroundOpacity,
+          labelFontSize: appearance.labelFontSize,
+          labelRadius: appearance.labelRadius,
           pointAnnotations: state.point_annotations,
           areaAnnotations: state.area_annotations,
           apiKeys

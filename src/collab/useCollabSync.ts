@@ -47,6 +47,9 @@ export function useCollabSync<TState extends Record<string, any>>({
         const next = { ...stateRef.current, ...remote };
         // Évite de renvoyer immédiatement l'état reçu vers Yjs.
         collabClient.pushState(next);
+        if (typeof window !== 'undefined') {
+          (window as any).__srRemoteAppliedAt = Date.now();
+        }
         // Fusion partielle : ne casse pas l'historique/undo ni les notifications.
         dispatch({ type: 'APPLY_REMOTE_STATE', state: remote });
       },

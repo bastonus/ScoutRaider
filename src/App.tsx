@@ -127,6 +127,21 @@ function App() {
   }, []);
 
   const { state, dispatch } = useApp();
+
+  // Ouverture de la marketplace depuis n'importe quel panneau (ex. fonds de carte).
+  useEffect(() => {
+    const handler = (event: Event) => {
+      const detail = (event as CustomEvent).detail as
+        | { category?: 'all' | 'maps' | 'routing' | 'code' | 'orchestration' | 'theme' }
+        | undefined;
+      dispatch({ type: 'SET_MARKETPLACE_NAV', patch: { activeCategory: detail?.category || 'maps' } });
+      setMarketplaceModalOpen(true);
+      if (isMobileOrTablet) setMobilePane('market');
+    };
+    window.addEventListener('scoutraider:open-marketplace', handler as EventListener);
+    return () => window.removeEventListener('scoutraider:open-marketplace', handler as EventListener);
+  }, [dispatch, isMobileOrTablet, setMobilePane]);
+
   useCollabSync({
     documentId: state.cloud_project_id,
     state,

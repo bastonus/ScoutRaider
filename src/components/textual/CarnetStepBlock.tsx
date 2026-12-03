@@ -1989,7 +1989,13 @@ function ComputedStepLine({
                         <div style={{ cursor: 'pointer' }} onClick={handleLineClickInternal}>
                             {hasGilwell && <div dangerouslySetInnerHTML={{ __html: step.gilwellSvg! }} style={{ marginBottom: '10px', textAlign: 'left' }} />}
                             {hasMap && isFirst && (
-                                <MiniMap stepId={step.id} moduleId={step.moduleId} coords={step.coords} initialPersist={step.mapPersist} />
+                                <MiniMap
+                                    stepId={step.id}
+                                    moduleId={step.moduleId}
+                                    coords={step.coords}
+                                    initialPersist={step.mapPersist}
+                                    onOpenContextMenu={(position) => setContextMenuPos(position)}
+                                />
                             )}
                             {isSolutionView && step.moduleId !== 'texte_clair' && !hasMap && solutionLine && (
                                 <div style={{

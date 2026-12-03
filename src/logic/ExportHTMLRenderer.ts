@@ -10,7 +10,7 @@
 
 import type { CarnetStep, ThemeData } from './types';
 import { ModuleLogic } from './ModuleLogic';
-import { computeMapLayout, formatScaleLabel } from './mapLayout';
+import { computeMapLayout, formatScaleLabel, resolveMapAppearance, type MapAppearance } from './mapLayout';
 import { MAP_LAYERS } from './MapConfig';
 
 import { calculatePolygonArea, formatArea } from './GeoUtils';
@@ -37,6 +37,10 @@ export interface ExportRenderOptions {
     itineraries?: Itinerary[];
     paperSize?: 'A4' | 'A5' | 'A3' | 'Letter';
     apiKeys?: { ign?: string; mapy?: string };
+    /** Réglages globaux d'apparence des cartes du document. */
+    mapDefaults?: MapAppearance;
+    /** Fond de carte actif de l'application (fallback). */
+    mapLayerId?: string;
 }
 
 function buildCSS(fontsBase64: Record<string, string>, paperSize: string = 'A4'): string {
@@ -376,6 +380,16 @@ function latLngToWorldPixel(lat: number, lng: number, zoom: number): { x: number
  * Génère le SVG autonome de la carte avec ses tuiles réelles, son tracé vectoriel,
  * ses points de départ et d'arrivée, ses annotations et son échelle dynamique au sol.
  */
+function escapeMapLabel(value: string): string {
+    return value.replace(/[<>&"']/g, (char) =>
+        char === '<' ? '&lt;'
+            : char === '>' ? '&gt;'
+                : char === '&' ? '&amp;'
+                    : char === '"' ? '&quot;'
+                        : '&apos;',
+    );
+}
+
 function generateStaticMapSvg(params: {
     latLngs: [number, number][];
     center: [number, number]; // [lat, lng]
@@ -398,6 +412,15 @@ function generateStaticMapSvg(params: {
     endColor?: string;
     startIcon?: string;
     endIcon?: string;
+    flagStrokeWidth?: number;
+    startLabel?: string;
+    endLabel?: string;
+    showLabels?: boolean;
+    labelColor?: string;
+    labelBackground?: string;
+    labelBackgroundOpacity?: number;
+    labelFontSize?: number;
+    labelRadius?: number;
     pointAnnotations?: any[];
     areaAnnotations?: any[];
     apiKeys?: { ign?: string; mapy?: string };
@@ -407,7 +430,10 @@ function generateStaticMapSvg(params: {
         showRoute, showEndpoints, showStart, showEnd, showAnnotations,
         showPointAnnotations, showAreaAnnotations,
         routeColor = '#6EC97E', routeWeight = 4.5, routeOpacity = 0.95, routeDash = 'solid',
-        startColor = '#22c55e', endColor = '#ef4444', startIcon, endIcon,
+        startColor = '#22c55e', endColor = '#ef4444', startIcon, endIcon, flagStrokeWidth = 2,
+        startLabel = 'Départ', endLabel = 'Arrivée', showLabels = true,
+        labelColor = '#0f172a', labelBackground = '#ffffff', labelBackgroundOpacity = 0.92,
+        labelFontSize = 11, labelRadius = 6,
         pointAnnotations, areaAnnotations, apiKeys = {},
     } = params;
 
@@ -462,7 +488,7 @@ function generateStaticMapSvg(params: {
 
     // Tracé de l'étape
     let routeSvg = '';
-    if (showRoute !== false && latLngs.length >= 2) {
+    if (showRoute === true && latLngs.length >= 2) {
         const pts = latLngs.map(p => {
             const pos = latLngToWorldPixel(p[0], p[1], zProj);
             return `${Math.round(pos.x - originX)},${Math.round(pos.y - originY)}`;
@@ -477,18 +503,28 @@ function generateStaticMapSvg(params: {
     // Points de départ (vert) et d'arrivée (rouge)
     let endpointsSvg = '';
     if (showEndpoints !== false && latLngs.length > 0) {
-        const drawEndpoint = (point: [number, number], color: string, icon?: string) => {
+        const drawEndpoint = (point: [number, number], color: string, icon: string | undefined, label: string) => {
             const p = latLngToWorldPixel(point[0], point[1], zProj);
             const x = Math.round(p.x - originX);
             const y = Math.round(p.y - originY);
+            let out = '';
             if (icon) {
-                return `    <circle cx="${x}" cy="${y}" r="9" fill="${color}" stroke="#ffffff" stroke-width="2" />\n` +
+                out += `    <circle cx="${x}" cy="${y}" r="8" fill="#ffffff" fill-opacity="0.95" stroke="${color}" stroke-width="${flagStrokeWidth}" />\n` +
                     `    <text x="${x}" y="${y + 3}" font-family="sans-serif" font-size="9px" text-anchor="middle">${icon}</text>\n`;
+            } else {
+                out += `    <circle cx="${x}" cy="${y}" r="6" fill="${color}" stroke="#ffffff" stroke-width="2" />\n`;
             }
-            return `    <circle cx="${x}" cy="${y}" r="6" fill="${color}" stroke="#ffffff" stroke-width="2" />\n`;
+            if (showLabels && label) {
+                const boxH = labelFontSize + 6;
+                const boxW = Math.max(24, label.length * labelFontSize * 0.62 + 14);
+                const boxY = y - 16 - boxH;
+                out += `    <rect x="${Math.round(x - boxW / 2)}" y="${Math.round(boxY)}" width="${Math.round(boxW)}" height="${boxH}" rx="${labelRadius}" fill="${labelBackground}" fill-opacity="${labelBackgroundOpacity}" stroke="rgba(15,23,42,0.12)" stroke-width="0.75" />\n`;
+                out += `    <text x="${x}" y="${Math.round(boxY + boxH - 4)}" font-family="sans-serif" font-size="${labelFontSize}px" font-weight="600" fill="${labelColor}" text-anchor="middle">${escapeMapLabel(label)}</text>\n`;
+            }
+            return out;
         };
-        if (showStart !== false) endpointsSvg += drawEndpoint(latLngs[0], startColor, startIcon);
-        if (showEnd !== false) endpointsSvg += drawEndpoint(latLngs[latLngs.length - 1], endColor, endIcon);
+        if (showStart !== false) endpointsSvg += drawEndpoint(latLngs[0], startColor, startIcon, startLabel);
+        if (showEnd !== false) endpointsSvg += drawEndpoint(latLngs[latLngs.length - 1], endColor, endIcon, endLabel);
     }
 
     // Annotations (aires et repères)
@@ -580,7 +616,8 @@ function renderStep(step: CarnetStep, stepNum: number, isSolution: boolean, expo
         const fallbackLat = latLngs.length > 0
             ? (Math.min(...latLngs.map((p) => p[0])) + Math.max(...latLngs.map((p) => p[0]))) / 2
             : 48.85;
-        const scaleName = step.mapPersist?.scaleName || '1:25000';
+        const appearance = resolveMapAppearance(step.mapPersist, exportOptions?.mapDefaults);
+        const scaleName = appearance.scaleName || '1:25000';
         const manualZoom =
             scaleName === 'custom' && step.mapPersist?.zoom !== undefined
                 ? step.mapPersist.zoom
@@ -592,10 +629,10 @@ function renderStep(step: CarnetStep, stepNum: number, isSolution: boolean, expo
         // Un seul calcul partagé avec l'éditeur : échelle stricte + découpage en tronçons.
         const layout = computeMapLayout(latLngs, {
             scaleName: scaleNameForLayout,
-            width: step.mapPersist?.width,
-            height: step.mapPersist?.height,
+            width: appearance.width > 0 ? appearance.width : undefined,
+            height: appearance.height > 0 ? appearance.height : undefined,
             availableWidth: 680,
-            split: step.mapPersist?.splitMode !== 'single',
+            split: appearance.splitMode !== 'single',
             latForScale: fallbackLat,
         });
 
@@ -611,22 +648,31 @@ function renderStep(step: CarnetStep, stepNum: number, isSolution: boolean, expo
                 zoom: effectiveZoom,
                 width: layout.width,
                 height: layout.height,
-                layerId: step.mapPersist?.layerId,
-                showRoute: step.mapPersist?.showRoute,
-                showEndpoints: step.mapPersist?.showEndpoints,
-                showStart: chunk.index === 0 && step.mapPersist?.showStart !== false,
-                showEnd: chunk.index === layout.chunks.length - 1 && step.mapPersist?.showEnd !== false,
-                showAnnotations: step.mapPersist?.showAnnotations,
-                showPointAnnotations: step.mapPersist?.showPointAnnotations,
-                showAreaAnnotations: step.mapPersist?.showAreaAnnotations,
-                routeColor: step.mapPersist?.routeColor,
-                routeWeight: step.mapPersist?.routeWeight,
-                routeOpacity: step.mapPersist?.routeOpacity,
-                routeDash: step.mapPersist?.routeDash,
-                startColor: step.mapPersist?.startColor,
-                endColor: step.mapPersist?.endColor,
-                startIcon: step.mapPersist?.startIcon,
-                endIcon: step.mapPersist?.endIcon,
+                layerId: appearance.layerId || exportOptions?.mapLayerId || undefined,
+                showRoute: appearance.showRoute,
+                showEndpoints: appearance.showEndpoints,
+                showStart: chunk.index === 0 && appearance.showStart,
+                showEnd: chunk.index === layout.chunks.length - 1 && appearance.showEnd,
+                showAnnotations: appearance.showAnnotations,
+                showPointAnnotations: appearance.showPointAnnotations,
+                showAreaAnnotations: appearance.showAreaAnnotations,
+                routeColor: appearance.routeColor || undefined,
+                routeWeight: appearance.routeWeight,
+                routeOpacity: appearance.routeOpacity,
+                routeDash: appearance.routeDash,
+                startColor: appearance.startColor,
+                endColor: appearance.endColor,
+                startIcon: appearance.startIcon,
+                endIcon: appearance.endIcon,
+                flagStrokeWidth: appearance.flagStrokeWidth,
+                startLabel: appearance.startLabel,
+                endLabel: appearance.endLabel,
+                showLabels: appearance.showLabels,
+                labelColor: appearance.labelColor,
+                labelBackground: appearance.labelBackground,
+                labelBackgroundOpacity: appearance.labelBackgroundOpacity,
+                labelFontSize: appearance.labelFontSize,
+                labelRadius: appearance.labelRadius,
                 pointAnnotations: exportOptions?.pointAnnotations,
                 areaAnnotations: exportOptions?.areaAnnotations,
                 apiKeys: exportOptions?.apiKeys,

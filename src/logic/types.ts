@@ -3,6 +3,8 @@
  * Used by StateManager, CarnetEngine, ConstraintChecker, and all UI components.
  */
 
+import type { MapAppearance } from './mapLayout';
+
 // ─────────────────────────────────────────────────────────────────────────────
 // GEO / SEGMENTS
 // ─────────────────────────────────────────────────────────────────────────────
@@ -292,6 +294,15 @@ export interface CarnetStep {
         endColor?: string;
         startIcon?: string;
         endIcon?: string;
+        flagStrokeWidth?: number;
+        startLabel?: string;
+        endLabel?: string;
+        showLabels?: boolean;
+        labelColor?: string;
+        labelBackground?: string;
+        labelBackgroundOpacity?: number;
+        labelFontSize?: number;
+        labelRadius?: number;
         showScaleBadge?: boolean;
 
         // ── Calques d'annotations ──
@@ -604,6 +615,8 @@ export interface AppState {
     show_dangers_on_map: boolean;
     show_stages_on_map: boolean;
     auto_check_updates: boolean;
+    /** Réglages d'apparence communs à toutes les cartes du carnet. */
+    map_defaults: MapAppearance;
 
     // Persisted POI tracking per segment
     segment_pois: Record<string, POIResult[]>;

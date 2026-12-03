@@ -6,12 +6,13 @@
  * - Clic droit n'importe où sur le bloc
  * - Appui long (500ms) sur mobile / tactile
  */
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import {
     MoreVertical, Edit2, Trash2, Copy, MoveUp, MoveDown,
     Lock, Unlock, Eye, EyeOff, Palette, MapPin, Check,
-    Waves, Key, Grid, Hash, Flag, RotateCcw, Minus, Type, Layers, Code2, ChevronRight, X
+    Waves, Key, Grid, Hash, Flag, RotateCcw, Minus, Type, Layers, Code2, ChevronRight, X,
+    SlidersHorizontal
 } from 'lucide-react';
 import { ModuleManagementService } from '../../logic/ModuleManagementService';
 import { themeManager } from '../../logic/ThemeManager';
@@ -26,7 +27,14 @@ import {
 import type { ImplementedModuleId } from '../../logic/ModuleEngine';
 import type { ModuleId, NavLanguage } from '../../logic/types';
 import type { ModuleSettingField } from '../../modules/utils';
-import { computeMapLayout, MAP_SCALE_OPTIONS, DEFAULT_MAP_SCALE } from '../../logic/mapLayout';
+import {
+    computeMapLayout,
+    DEFAULT_MAP_APPEARANCE,
+    MAP_SCALE_OPTIONS,
+    resolveMapAppearance,
+    DEFAULT_MAP_SCALE,
+} from '../../logic/mapLayout';
+import { MAP_LAYERS } from '../../logic/MapConfig';
 import type { MiniMapPersist } from './MiniMap';
 
 export interface UnifiedContextMenuProps {
@@ -90,6 +98,17 @@ const MAP_SWATCHES = [
 const MAP_ICONS = ['', '🚩', '⛺', '🏁', '📍', '🥾', '🔥', '⭐'];
 
 const MAP_SETTINGS_SCHEMA: ModuleSettingField[] = [
+    {
+        key: 'layerId', label: 'Fond de carte', type: 'select', defaultValue: '',
+        group: 'Fond de carte',
+        options: [
+            { value: '', label: 'Fond actif de l’application' },
+            ...Object.keys(MAP_LAYERS).map((id) => ({
+                value: id,
+                label: id,
+            })),
+        ],
+    },
     {
         key: 'scaleName', label: 'Échelle', type: 'select', defaultValue: DEFAULT_MAP_SCALE,
         group: 'Échelle & dimensions',
@@ -164,7 +183,35 @@ const MAP_SETTINGS_SCHEMA: ModuleSettingField[] = [
         ],
     },
     {
-        key: 'showRoute', label: 'Afficher le chemin', type: 'toggle', defaultValue: true,
+        key: 'flagStrokeWidth', label: 'Contour des drapeaux', type: 'number', defaultValue: 2,
+        group: 'Drapeaux', min: 0, max: 8, step: 0.5,
+    },
+    {
+        key: 'showLabels', label: 'Afficher les libellés', type: 'toggle', defaultValue: true,
+        group: 'Libellés',
+    },
+    {
+        key: 'startLabel', label: 'Texte départ', type: 'text', defaultValue: 'Départ',
+        group: 'Libellés', placeholder: 'Départ',
+    },
+    {
+        key: 'endLabel', label: 'Texte arrivée', type: 'text', defaultValue: 'Arrivée',
+        group: 'Libellés', placeholder: 'Arrivée',
+    },
+    {
+        key: 'labelFontSize', label: 'Taille du texte', type: 'number', defaultValue: 11,
+        group: 'Libellés', min: 8, max: 20, step: 1,
+    },
+    {
+        key: 'labelRadius', label: 'Arrondi du fond', type: 'number', defaultValue: 6,
+        group: 'Libellés', min: 0, max: 20, step: 1,
+    },
+    {
+        key: 'labelBackgroundOpacity', label: 'Opacité du fond', type: 'number', defaultValue: 0.92,
+        group: 'Libellés', min: 0, max: 1, step: 0.05,
+    },
+    {
+        key: 'showRoute', label: 'Afficher le chemin', type: 'toggle', defaultValue: false,
         group: 'Visibilité',
     },
     {
@@ -236,14 +283,23 @@ export default function UnifiedContextMenu({
     const { isMobile } = useViewport();
     const [isOpen, setIsOpen] = useState(false);
     const [showAdvancedCodes, setShowAdvancedCodes] = useState(false);
-    const [showMapSettings, setShowMapSettings] = useState(false);
+    const [showMapSettings, setShowMapSettings] = useState(blockType === 'map');
+    // Par défaut, les réglages carte s'appliquent à tout le document (choix unique).
+    const [mapSettingsScope, setMapSettingsScope] = useState<'document' | 'block'>('document');
     const [menuCoords, setMenuCoords] = useState<{ x: number; y: number } | null>(null);
     const menuRef = useRef<HTMLDivElement>(null);
     const triggerButtonRef = useRef<HTMLButtonElement>(null);
 
     const currentCipher = blockData?.moduleId as ModuleId | undefined;
     const mapPersist: MiniMapPersist = blockData?.mapPersist || {};
-    const mapScaleName = mapPersist.scaleName || DEFAULT_MAP_SCALE;
+    // Apparence effective du bloc (surcharge locale ou réglages globaux).
+    const blockAppearance = resolveMapAppearance(mapPersist, state.map_defaults);
+    // Réglages globaux seuls (utilisés quand la portée « document » est active).
+    const documentAppearance = resolveMapAppearance(undefined, state.map_defaults);
+    const activeAppearance =
+        mapSettingsScope === 'document' ? documentAppearance : blockAppearance;
+
+    const mapScaleName = activeAppearance.scaleName || DEFAULT_MAP_SCALE;
     const mapChunkCount = useMemo(() => {
         if (blockType !== 'map') return 1;
         const coords: [number, number][] = Array.isArray(blockData?.coords) ? blockData.coords : [];
@@ -251,13 +307,45 @@ export default function UnifiedContextMenu({
         if (latLngs.length < 2) return 1;
         const layout = computeMapLayout(latLngs, {
             scaleName: mapScaleName,
-            width: mapPersist.width,
-            height: mapPersist.height,
+            width: activeAppearance.width || undefined,
+            height: activeAppearance.height || undefined,
             availableWidth: 720,
-            split: mapPersist.splitMode !== 'single',
+            split: activeAppearance.splitMode !== 'single',
         });
         return layout.chunks.length;
-    }, [blockType, blockData?.coords, mapScaleName, mapPersist.width, mapPersist.height, mapPersist.splitMode]);
+    }, [
+        blockType,
+        blockData?.coords,
+        mapScaleName,
+        activeAppearance.width,
+        activeAppearance.height,
+        activeAppearance.splitMode,
+    ]);
+
+    // Les paramètres carte sont toujours disponibles pour un bloc carte, même si
+    // l'appelant n'a pas fourni de callback dédié.
+    const updateMap = useCallback(
+        (patch: Partial<MiniMapPersist>) => {
+            if (onUpdateMap) {
+                onUpdateMap(patch);
+                return;
+            }
+            dispatch({ type: 'PERSIST_MAP_STATE', stepId: blockId, ...patch });
+        },
+        [onUpdateMap, dispatch, blockId],
+    );
+
+    /** Applique un réglage soit au document entier, soit au bloc courant. */
+    const applyMapPatch = useCallback(
+        (patch: Partial<MiniMapPersist>) => {
+            if (mapSettingsScope === 'document') {
+                dispatch({ type: 'SET_MAP_DEFAULTS', patch });
+                return;
+            }
+            updateMap(patch);
+        },
+        [mapSettingsScope, dispatch, updateMap],
+    );
 
     const mapScaleLabel =
         mapScaleName === 'auto'
@@ -267,78 +355,158 @@ export default function UnifiedContextMenu({
                 : MAP_SCALE_OPTIONS.find((scale) => scale.id === mapScaleName)?.label || mapScaleName;
 
     const mapSettingValues: Record<string, string | number | boolean | undefined> = {
+        layerId: activeAppearance.layerId || '',
         scaleName: mapScaleName,
-        width: mapPersist.width || 0,
-        height: mapPersist.height || 0,
-        alignment: mapPersist.alignment || 'left',
-        autoFrame: mapPersist.autoFrame !== false,
-        splitMode: mapPersist.splitMode === 'single' ? 'single' : 'auto',
-        routeDash: mapPersist.routeDash || 'solid',
-        routeWeight: mapPersist.routeWeight ?? 4.5,
-        routeOpacity: mapPersist.routeOpacity ?? 0.95,
-        showRoute: mapPersist.showRoute !== false,
-        showStart: mapPersist.showStart !== false,
-        showEnd: mapPersist.showEnd !== false,
-        showScaleBadge: mapPersist.showScaleBadge !== false,
-        showPointAnnotations: mapPersist.showPointAnnotations !== false,
-        showAreaAnnotations: mapPersist.showAreaAnnotations !== false,
-        showDrawAnnotations: mapPersist.showDrawAnnotations !== false,
+        width: activeAppearance.width || 0,
+        height: activeAppearance.height || 0,
+        alignment: activeAppearance.alignment,
+        autoFrame: activeAppearance.autoFrame,
+        splitMode: activeAppearance.splitMode === 'single' ? 'single' : 'auto',
+        routeDash: activeAppearance.routeDash,
+        routeWeight: activeAppearance.routeWeight,
+        routeOpacity: activeAppearance.routeOpacity,
+        flagStrokeWidth: activeAppearance.flagStrokeWidth,
+        showLabels: activeAppearance.showLabels,
+        startLabel: activeAppearance.startLabel,
+        endLabel: activeAppearance.endLabel,
+        labelFontSize: activeAppearance.labelFontSize,
+        labelRadius: activeAppearance.labelRadius,
+        labelBackgroundOpacity: activeAppearance.labelBackgroundOpacity,
+        showRoute: activeAppearance.showRoute,
+        showStart: activeAppearance.showStart,
+        showEnd: activeAppearance.showEnd,
+        showScaleBadge: activeAppearance.showScaleBadge,
+        showPointAnnotations: activeAppearance.showPointAnnotations,
+        showAreaAnnotations: activeAppearance.showAreaAnnotations,
+        showDrawAnnotations: activeAppearance.showDrawAnnotations,
     };
 
     const handleMapSettingChange = (key: string, value: string | number | boolean) => {
-        if (!onUpdateMap) return;
         switch (key) {
+            case 'layerId':
+                applyMapPatch({ layerId: String(value) });
+                break;
             case 'scaleName':
-                onUpdateMap({ scaleName: String(value) });
+                applyMapPatch({ scaleName: String(value) });
                 break;
             case 'width':
-                onUpdateMap({ width: Number(value) || 0 });
+                applyMapPatch({ width: Number(value) || 0 });
                 break;
             case 'height':
-                onUpdateMap({ height: Number(value) || 0 });
+                applyMapPatch({ height: Number(value) || 0 });
                 break;
             case 'alignment':
-                onUpdateMap({ alignment: value as 'left' | 'center' | 'right' });
+                applyMapPatch({ alignment: value as 'left' | 'center' | 'right' });
                 break;
             case 'autoFrame':
-                onUpdateMap({ autoFrame: Boolean(value) });
+                applyMapPatch({ autoFrame: Boolean(value) });
                 break;
             case 'splitMode':
-                onUpdateMap({ splitMode: value === 'single' ? 'single' : 'auto' });
+                applyMapPatch({ splitMode: value === 'single' ? 'single' : 'auto' });
                 break;
             case 'routeDash':
-                onUpdateMap({ routeDash: value as 'solid' | 'dashed' | 'dotted' });
+                applyMapPatch({ routeDash: value as 'solid' | 'dashed' | 'dotted' });
                 break;
             case 'routeWeight':
-                onUpdateMap({ routeWeight: Number(value) });
+                applyMapPatch({ routeWeight: Number(value) });
                 break;
             case 'routeOpacity':
-                onUpdateMap({ routeOpacity: Number(value) });
+                applyMapPatch({ routeOpacity: Number(value) });
+                break;
+            case 'flagStrokeWidth':
+                applyMapPatch({ flagStrokeWidth: Number(value) });
+                break;
+            case 'showLabels':
+                applyMapPatch({ showLabels: Boolean(value) });
+                break;
+            case 'startLabel':
+                applyMapPatch({ startLabel: String(value) });
+                break;
+            case 'endLabel':
+                applyMapPatch({ endLabel: String(value) });
+                break;
+            case 'labelFontSize':
+                applyMapPatch({ labelFontSize: Number(value) });
+                break;
+            case 'labelRadius':
+                applyMapPatch({ labelRadius: Number(value) });
+                break;
+            case 'labelBackgroundOpacity':
+                applyMapPatch({ labelBackgroundOpacity: Number(value) });
+                break;
+            case 'labelColor':
+                applyMapPatch({ labelColor: String(value) });
+                break;
+            case 'labelBackground':
+                applyMapPatch({ labelBackground: String(value) });
                 break;
             case 'showRoute':
-                onUpdateMap({ showRoute: Boolean(value) });
+                applyMapPatch({ showRoute: Boolean(value) });
                 break;
             case 'showStart':
-                onUpdateMap({ showStart: Boolean(value) });
+                applyMapPatch({ showStart: Boolean(value) });
                 break;
             case 'showEnd':
-                onUpdateMap({ showEnd: Boolean(value) });
+                applyMapPatch({ showEnd: Boolean(value) });
                 break;
             case 'showScaleBadge':
-                onUpdateMap({ showScaleBadge: Boolean(value) });
+                applyMapPatch({ showScaleBadge: Boolean(value) });
                 break;
             case 'showPointAnnotations':
-                onUpdateMap({ showPointAnnotations: Boolean(value) });
+                applyMapPatch({ showPointAnnotations: Boolean(value) });
                 break;
             case 'showAreaAnnotations':
-                onUpdateMap({ showAreaAnnotations: Boolean(value) });
+                applyMapPatch({ showAreaAnnotations: Boolean(value) });
                 break;
             case 'showDrawAnnotations':
-                onUpdateMap({ showDrawAnnotations: Boolean(value) });
+                applyMapPatch({ showDrawAnnotations: Boolean(value) });
                 break;
             default:
                 break;
         }
+    };
+
+    const resetMapAppearance = () => {
+        if (mapSettingsScope === 'document') {
+            dispatch({ type: 'SET_MAP_DEFAULTS', patch: { ...DEFAULT_MAP_APPEARANCE } });
+            return;
+        }
+        updateMap({
+            zoom: undefined,
+            center: undefined,
+            scaleName: DEFAULT_MAP_SCALE,
+            width: 0,
+            height: 0,
+            alignment: 'left',
+            autoFrame: true,
+            splitMode: 'auto',
+            routeColor: '',
+            routeWeight: 4.5,
+            routeOpacity: 0.95,
+            routeDash: 'solid',
+            showRoute: false,
+            showEndpoints: true,
+            showStart: true,
+            showEnd: true,
+            startColor: '#22c55e',
+            endColor: '#ef4444',
+            startIcon: '🚩',
+            endIcon: '🏁',
+            flagStrokeWidth: 2,
+            startLabel: 'Départ',
+            endLabel: 'Arrivée',
+            showLabels: true,
+            labelColor: '#0f172a',
+            labelBackground: '#ffffff',
+            labelBackgroundOpacity: 0.92,
+            labelFontSize: 11,
+            labelRadius: 6,
+            showScaleBadge: true,
+            showAnnotations: true,
+            showPointAnnotations: true,
+            showAreaAnnotations: true,
+            showDrawAnnotations: true,
+        });
     };
 
     const themeIds = useMemo(() => {
@@ -620,6 +788,24 @@ export default function UnifiedContextMenu({
                                     <Edit2 size={13} strokeWidth={2.2} />
                                 </button>
                             )}
+                            {blockType === 'map' && (
+                                <button
+                                    role="menuitem"
+                                    type="button"
+                                    onClick={() => setShowMapSettings(v => !v)}
+                                    title="Paramètres de la carte (échelle, couleurs, calques)"
+                                    aria-label="Paramètres de la carte"
+                                    style={{
+                                        ...quickBtnStyle,
+                                        color: showMapSettings ? 'var(--accent-hover)' : quickBtnStyle.color,
+                                        background: showMapSettings ? 'var(--accent-transparent)' : quickBtnStyle.background,
+                                    }}
+                                    onMouseEnter={quickBtnHover}
+                                    onMouseLeave={quickBtnUnhover}
+                                >
+                                    <SlidersHorizontal size={13} strokeWidth={2.2} />
+                                </button>
+                            )}
                             {onDuplicate && (
                                 <button
                                     role="menuitem"
@@ -772,7 +958,7 @@ export default function UnifiedContextMenu({
                         {/* Entrées propres : Carte (paramètres custom via le même menu que les codes) */}
                         {blockType === 'map' && (
                             <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                                {onUpdateMap && (
+                                {(
                                     <>
                                         <SrMenuRow
                                             highlighted
@@ -810,12 +996,60 @@ export default function UnifiedContextMenu({
                                                         </span>
                                                     </div>
 
+                                                    <div style={{ display: 'flex', gap: '3px', padding: '0 2px' }}>
+                                                        {([
+                                                            { id: 'document' as const, label: 'Tout le document' },
+                                                            { id: 'block' as const, label: 'Ce bloc' },
+                                                        ]).map((scope) => {
+                                                            const isActive = mapSettingsScope === scope.id;
+                                                            return (
+                                                                <button
+                                                                    key={scope.id}
+                                                                    type="button"
+                                                                    onClick={() => setMapSettingsScope(scope.id)}
+                                                                    style={{
+                                                                        flex: 1,
+                                                                        padding: '3px 6px',
+                                                                        borderRadius: '6px',
+                                                                        fontSize: '11px',
+                                                                        fontWeight: isActive ? 700 : 500,
+                                                                        cursor: 'pointer',
+                                                                        border: isActive ? '1px solid var(--accent-default)' : '1px solid var(--border-subtle)',
+                                                                        background: isActive ? 'var(--accent-transparent)' : 'transparent',
+                                                                        color: isActive ? 'var(--accent-hover)' : 'var(--text-secondary)',
+                                                                    }}
+                                                                >
+                                                                    {scope.label}
+                                                                </button>
+                                                            );
+                                                        })}
+                                                    </div>
+
                                                     <SrModuleSettingsForm
                                                         schema={MAP_SETTINGS_SCHEMA}
                                                         values={mapSettingValues}
                                                         onChange={handleMapSettingChange}
                                                         compact
                                                     />
+
+                                                    <button
+                                                        role="menuitem"
+                                                        type="button"
+                                                        className="sr-role-menuitem"
+                                                        onClick={() => {
+                                                            window.dispatchEvent(
+                                                                new CustomEvent('scoutraider:open-marketplace', {
+                                                                    detail: { category: 'maps' },
+                                                                }),
+                                                            );
+                                                            handleClose();
+                                                        }}
+                                                    >
+                                                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '7px' }}>
+                                                            <Layers size={13} color="var(--accent-hover)" />
+                                                            <span>Parcourir la marketplace des fonds de carte</span>
+                                                        </span>
+                                                    </button>
 
                                                     <SrMenuDivider />
 
@@ -826,8 +1060,10 @@ export default function UnifiedContextMenu({
                                                         </div>
                                                         {([
                                                             { key: 'routeColor' as const, label: 'Chemin', fallback: '#ABF1BA' },
-                                                            { key: 'startColor' as const, label: 'Départ', fallback: '#22c55e' },
-                                                            { key: 'endColor' as const, label: 'Arrivée', fallback: '#ef4444' },
+                                                            { key: 'startColor' as const, label: 'Contour départ', fallback: '#22c55e' },
+                                                            { key: 'endColor' as const, label: 'Contour arrivée', fallback: '#ef4444' },
+                                                            { key: 'labelColor' as const, label: 'Texte libellé', fallback: '#0f172a' },
+                                                            { key: 'labelBackground' as const, label: 'Fond libellé', fallback: '#ffffff' },
                                                         ]).map((row) => {
                                                             const current = (mapPersist[row.key] || row.fallback).toLowerCase();
                                                             return (
@@ -842,7 +1078,7 @@ export default function UnifiedContextMenu({
                                                                                     role="menuitem"
                                                                                     type="button"
                                                                                     aria-label={`${row.label} ${color}`}
-                                                                                    onClick={() => onUpdateMap({ [row.key]: color } as Partial<MiniMapPersist>)}
+                                                                                    onClick={() => applyMapPatch({ [row.key]: color } as Partial<MiniMapPersist>)}
                                                                                     style={{
                                                                                         width: '14px', height: '14px', borderRadius: '50%',
                                                                                         background: color, padding: 0, cursor: 'pointer',
@@ -865,10 +1101,10 @@ export default function UnifiedContextMenu({
                                                             Icônes
                                                         </div>
                                                         {([
-                                                            { key: 'startIcon' as const, label: 'Départ' },
-                                                            { key: 'endIcon' as const, label: 'Arrivée' },
+                                                            { key: 'startIcon' as const, label: 'Départ', fallback: '🚩' },
+                                                            { key: 'endIcon' as const, label: 'Arrivée', fallback: '🏁' },
                                                         ]).map((row) => {
-                                                            const current = mapPersist[row.key] || '';
+                                                            const current = mapPersist[row.key] ?? row.fallback;
                                                             return (
                                                                 <div key={row.key} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', padding: '0 2px' }}>
                                                                     <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>{row.label}</span>
@@ -882,7 +1118,7 @@ export default function UnifiedContextMenu({
                                                                                     role="menuitem"
                                                                                     type="button"
                                                                                     aria-label={value ? `Icône ${value}` : 'Aucune icône'}
-                                                                                    onClick={() => onUpdateMap({ [row.key]: value } as Partial<MiniMapPersist>)}
+                                                                                    onClick={() => applyMapPatch({ [row.key]: value } as Partial<MiniMapPersist>)}
                                                                                     style={{
                                                                                         width: '24px', height: '22px', borderRadius: '5px', padding: 0,
                                                                                         display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
@@ -909,35 +1145,7 @@ export default function UnifiedContextMenu({
                                                             role="menuitem"
                                                             type="button"
                                                             className="sr-role-menuitem"
-                                                            onClick={() => {
-                                                                onUpdateMap({
-                                                                    zoom: undefined,
-                                                                    center: undefined,
-                                                                    scaleName: DEFAULT_MAP_SCALE,
-                                                                    width: 0,
-                                                                    height: 0,
-                                                                    alignment: 'left',
-                                                                    autoFrame: true,
-                                                                    splitMode: 'auto',
-                                                                    routeColor: '',
-                                                                    routeWeight: 4.5,
-                                                                    routeOpacity: 0.95,
-                                                                    routeDash: 'solid',
-                                                                    showRoute: true,
-                                                                    showEndpoints: true,
-                                                                    showStart: true,
-                                                                    showEnd: true,
-                                                                    startColor: '#22c55e',
-                                                                    endColor: '#ef4444',
-                                                                    startIcon: '',
-                                                                    endIcon: '',
-                                                                    showScaleBadge: true,
-                                                                    showAnnotations: true,
-                                                                    showPointAnnotations: true,
-                                                                    showAreaAnnotations: true,
-                                                                    showDrawAnnotations: true,
-                                                                });
-                                                            }}
+                                                            onClick={resetMapAppearance}
                                                         >
                                                             <span>Réinitialiser la carte (1:25 000)</span>
                                                         </button>

@@ -11,6 +11,7 @@
 
 import type { AppState, RouteDict, PolySegment, ExportJob } from './types';
 import { calculatePolygonArea, formatArea } from './GeoUtils';
+import { DEFAULT_MAP_APPEARANCE } from './mapLayout';
 
 const CURRENT_SCHEMA_VERSION = '5.0.0';
 
@@ -106,6 +107,7 @@ export class StateManager {
             show_dangers_on_map: prefs.show_dangers_on_map,
             show_stages_on_map: prefs.show_stages_on_map,
             auto_check_updates: prefs.auto_check_updates,
+            map_defaults: { ...DEFAULT_MAP_APPEARANCE },
             segment_pois: {},
 
             theme_id: 'Neutre',

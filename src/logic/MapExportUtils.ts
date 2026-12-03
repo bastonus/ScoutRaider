@@ -54,6 +54,16 @@ export function getTileUrl(layerId: string, z: number, x: number, y: number, api
  * Génère un SVG de carte statique avec tuiles (URLs externes).
  * Les tuiles devront être intégrées en base64 via inlineMapTiles().
  */
+function escapeMapLabel(value: string): string {
+    return value.replace(/[<>&"']/g, (char) =>
+        char === '<' ? '&lt;'
+            : char === '>' ? '&gt;'
+                : char === '&' ? '&amp;'
+                    : char === '"' ? '&quot;'
+                        : '&apos;',
+    );
+}
+
 export function generateStaticMapSvg(params: {
     latLngs: [number, number][];
     center: [number, number];
@@ -76,6 +86,15 @@ export function generateStaticMapSvg(params: {
     endColor?: string;
     startIcon?: string;
     endIcon?: string;
+    flagStrokeWidth?: number;
+    startLabel?: string;
+    endLabel?: string;
+    showLabels?: boolean;
+    labelColor?: string;
+    labelBackground?: string;
+    labelBackgroundOpacity?: number;
+    labelFontSize?: number;
+    labelRadius?: number;
     pointAnnotations?: any[];
     areaAnnotations?: any[];
     apiKeys?: { ign?: string; mapy?: string };
@@ -85,7 +104,10 @@ export function generateStaticMapSvg(params: {
         showRoute, showEndpoints, showStart, showEnd, showAnnotations,
         showPointAnnotations, showAreaAnnotations,
         routeColor = '#6EC97E', routeWeight = 4.5, routeOpacity = 0.95, routeDash = 'solid',
-        startColor = '#22c55e', endColor = '#ef4444', startIcon, endIcon,
+        startColor = '#22c55e', endColor = '#ef4444', startIcon, endIcon, flagStrokeWidth = 2,
+        startLabel = 'Départ', endLabel = 'Arrivée', showLabels = true,
+        labelColor = '#0f172a', labelBackground = '#ffffff', labelBackgroundOpacity = 0.92,
+        labelFontSize = 11, labelRadius = 6,
         pointAnnotations, areaAnnotations, apiKeys = {},
     } = params;
 
@@ -129,7 +151,7 @@ export function generateStaticMapSvg(params: {
 
     // Tracé de la route
     let routeSvg = '';
-    if (showRoute !== false && latLngs.length >= 2) {
+    if (showRoute === true && latLngs.length >= 2) {
         const pts = latLngs.map(p => {
             const pos = latLngToWorldPixel(p[0], p[1], zProj);
             return `${Math.round(pos.x - originX)},${Math.round(pos.y - originY)}`;
@@ -143,18 +165,28 @@ export function generateStaticMapSvg(params: {
     // Points de départ (vert) et d'arrivée (rouge)
     let endpointsSvg = '';
     if (showEndpoints !== false && latLngs.length > 0) {
-        const drawEndpoint = (point: [number, number], color: string, icon?: string) => {
+        const drawEndpoint = (point: [number, number], color: string, icon: string | undefined, label: string) => {
             const p = latLngToWorldPixel(point[0], point[1], zProj);
             const x = Math.round(p.x - originX);
             const y = Math.round(p.y - originY);
+            let out = '';
             if (icon) {
-                return `    <circle cx="${x}" cy="${y}" r="9" fill="${color}" stroke="#ffffff" stroke-width="2" />\n` +
+                out += `    <circle cx="${x}" cy="${y}" r="8" fill="#ffffff" fill-opacity="0.95" stroke="${color}" stroke-width="${flagStrokeWidth}" />\n` +
                     `    <text x="${x}" y="${y + 3}" font-family="sans-serif" font-size="9px" text-anchor="middle">${icon}</text>\n`;
+            } else {
+                out += `    <circle cx="${x}" cy="${y}" r="6" fill="${color}" stroke="#ffffff" stroke-width="2" />\n`;
             }
-            return `    <circle cx="${x}" cy="${y}" r="6" fill="${color}" stroke="#ffffff" stroke-width="2" />\n`;
+            if (showLabels && label) {
+                const boxH = labelFontSize + 6;
+                const boxW = Math.max(24, label.length * labelFontSize * 0.62 + 14);
+                const boxY = y - 16 - boxH;
+                out += `    <rect x="${Math.round(x - boxW / 2)}" y="${Math.round(boxY)}" width="${Math.round(boxW)}" height="${boxH}" rx="${labelRadius}" fill="${labelBackground}" fill-opacity="${labelBackgroundOpacity}" stroke="rgba(15,23,42,0.12)" stroke-width="0.75" />\n`;
+                out += `    <text x="${x}" y="${Math.round(boxY + boxH - 4)}" font-family="sans-serif" font-size="${labelFontSize}px" font-weight="600" fill="${labelColor}" text-anchor="middle">${escapeMapLabel(label)}</text>\n`;
+            }
+            return out;
         };
-        if (showStart !== false) endpointsSvg += drawEndpoint(latLngs[0], startColor, startIcon);
-        if (showEnd !== false) endpointsSvg += drawEndpoint(latLngs[latLngs.length - 1], endColor, endIcon);
+        if (showStart !== false) endpointsSvg += drawEndpoint(latLngs[0], startColor, startIcon, startLabel);
+        if (showEnd !== false) endpointsSvg += drawEndpoint(latLngs[latLngs.length - 1], endColor, endIcon, endLabel);
     }
 
     // Annotations
@@ -298,6 +330,15 @@ export async function generateSelfContainedMapSvg(params: {
     endColor?: string;
     startIcon?: string;
     endIcon?: string;
+    flagStrokeWidth?: number;
+    startLabel?: string;
+    endLabel?: string;
+    showLabels?: boolean;
+    labelColor?: string;
+    labelBackground?: string;
+    labelBackgroundOpacity?: number;
+    labelFontSize?: number;
+    labelRadius?: number;
     pointAnnotations?: any[];
     areaAnnotations?: any[];
     apiKeys?: { ign?: string; mapy?: string };

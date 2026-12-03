@@ -252,6 +252,8 @@ export class ExportService {
                     ign: state.ign_api_key,
                     mapy: state.mapy_api_key,
                 },
+                mapDefaults: state.map_defaults,
+                mapLayerId: state.active_ign_layer,
             };
 
             console.log(`[ExportService] Generating HTML for ${format} export (version: ${options.version})...`);

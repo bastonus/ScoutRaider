@@ -124,6 +124,11 @@ export function uiReducer(state: AppState, action: AppAction, getInitialState: (
             return next;
         }
 
+        case 'SET_MAP_DEFAULTS': {
+            const merged = { ...(state.map_defaults || {}), ...action.patch };
+            return { ...state, map_defaults: merged };
+        }
+
         // ── Persistence (Undo / Redo / Load) ───────────────────────────────
         case 'UNDO': {
             const undone = popUndo(state);

@@ -414,7 +414,8 @@ export class CloudAuthService {
 
     static async getProject(projectId: string): Promise<{ id: string; title: string; state: AppState; role?: ProjectRole; is_owner?: boolean; share_token?: string | null; updated_at?: string; version?: number }> {
         const res = await fetch(`${this.getBaseUrl()}/api/projects/${projectId}`, {
-            headers: this.getHeaders()
+            headers: this.getHeaders(),
+            signal: AbortSignal.timeout(20000),
         });
         if (!res.ok) {
             if (res.status === 403) {
@@ -437,6 +438,7 @@ export class CloudAuthService {
         const res = await fetch(`${this.getBaseUrl()}/api/projects`, {
             method: 'POST',
             headers: this.getHeaders(),
+            signal: AbortSignal.timeout(20000),
             body: JSON.stringify({
                 id: projectId || undefined,
                 title: title.trim() || 'Document sans titre',

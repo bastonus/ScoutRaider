@@ -28,7 +28,9 @@ import {
     calculateZoomForScale,
     computeMapLayout,
     formatScaleLabel,
+    MAP_SCALE_OPTIONS,
     metersPerPixelForScale,
+    resolveMapAppearance,
     type MapChunk,
 } from '../../logic/mapLayout';
 
@@ -73,6 +75,15 @@ export interface MiniMapPersist {
     endColor?: string;
     startIcon?: string;
     endIcon?: string;
+    flagStrokeWidth?: number;
+    startLabel?: string;
+    endLabel?: string;
+    showLabels?: boolean;
+    labelColor?: string;
+    labelBackground?: string;
+    labelBackgroundOpacity?: number;
+    labelFontSize?: number;
+    labelRadius?: number;
     showScaleBadge?: boolean;
 
     // ── Calques d'annotations ──
@@ -86,6 +97,8 @@ interface MiniMapProps {
     moduleId: string;
     coords: [number, number][];
     initialPersist?: MiniMapPersist;
+    /** Ouvre le menu contextuel commun du bloc (clic droit sur la carte). */
+    onOpenContextMenu?: (position: { x: number; y: number }) => void;
 }
 
 // ── Contrôleurs Leaflet ─────────────────────────────────────────────────────
@@ -246,6 +259,48 @@ function MiniDynamicTileLayer({ overrideLayerId }: { overrideLayerId?: string })
     );
 }
 
+// ── Libellés éditables directement sur la carte ────────────────────────────
+const MAP_LABEL_SWATCHES = ['#ffffff', '#0f172a', '#22c55e', '#ef4444', '#f59e0b', '#3b82f6', '#ABF1BA', '#64748b'];
+
+function colorWithAlpha(color: string, alpha: number): string {
+    const clamped = Math.max(0, Math.min(1, alpha));
+    if (/^#[0-9a-f]{6}$/i.test(color)) {
+        const hex = Math.round(clamped * 255).toString(16).padStart(2, '0');
+        return `${color}${hex}`;
+    }
+    return color;
+}
+
+function escapeHtmlLabel(value: string): string {
+    return value.replace(/[&<>"']/g, (char) =>
+        char === '&' ? '&amp;'
+            : char === '<' ? '&lt;'
+                : char === '>' ? '&gt;'
+                    : char === '"' ? '&quot;'
+                        : '&#39;',
+    );
+}
+
+/** Étiquette posée au-dessus d'un drapeau, sous forme de marqueur Leaflet fiable. */
+function buildMapLabelIcon(
+    text: string,
+    color: string,
+    background: string,
+    backgroundOpacity: number,
+    fontSize: number,
+    radius: number,
+): L.DivIcon {
+    const safeText = escapeHtmlLabel(text || ' ');
+    const width = Math.max(46, Math.ceil(text.length * fontSize * 0.62 + 18));
+    const height = fontSize + 10;
+    return L.divIcon({
+        className: 'sr-map-label-icon',
+        html: `<span style="display:inline-flex;align-items:center;justify-content:center;padding:2px 8px;border-radius:${radius}px;background:${colorWithAlpha(background, backgroundOpacity)};color:${color};font-family:var(--font-ui,sans-serif);font-size:${fontSize}px;font-weight:600;line-height:1.4;white-space:nowrap;border:1px solid rgba(15,23,42,0.12);box-sizing:border-box;">${safeText}</span>`,
+        iconSize: [width, height],
+        iconAnchor: [width / 2, height + 28],
+    });
+}
+
 // ── Poignées de redimensionnement (design app) ──────────────────────────────
 type DragHandle = 'bottom' | 'right' | 'corner-br' | 'corner-bl' | 'corner-tr' | 'corner-tl';
 
@@ -326,6 +381,16 @@ interface MiniMapBlockProps {
     endColor: string;
     startIcon?: string;
     endIcon?: string;
+    flagStrokeWidth: number;
+    startLabel: string;
+    endLabel: string;
+    showLabels: boolean;
+    labelColor: string;
+    labelBackground: string;
+    labelBackgroundOpacity: number;
+    labelFontSize: number;
+    labelRadius: number;
+    onUpdateAppearance: (patch: Partial<MiniMapPersist>) => void;
     autoFrame: boolean;
     isDragging: DragHandle | null;
     showControls: boolean;
@@ -365,6 +430,16 @@ function MiniMapBlock({
     endColor,
     startIcon,
     endIcon,
+    flagStrokeWidth,
+    startLabel,
+    endLabel,
+    showLabels,
+    labelColor,
+    labelBackground,
+    labelBackgroundOpacity,
+    labelFontSize,
+    labelRadius,
+    onUpdateAppearance,
     autoFrame,
     isDragging,
     showControls,
@@ -374,6 +449,7 @@ function MiniMapBlock({
     onMapMoved,
 }: MiniMapBlockProps) {
     const { state } = useApp();
+    const [inspecting, setInspecting] = useState<'start' | 'end' | 'scale' | 'route' | null>(null);
 
     const effectiveWidth = isDragging && dragLiveDimensions ? dragLiveDimensions.widthPx : width;
     const effectiveHeight = isDragging && dragLiveDimensions ? dragLiveDimensions.heightPx : height;
@@ -474,6 +550,7 @@ function MiniMapBlock({
                     {showRoute && (
                         <Polyline
                             positions={latLngs}
+                            eventHandlers={{ click: () => setInspecting('route') }}
                             pathOptions={{
                                 color: routeColor,
                                 weight: routeWeight,
@@ -493,11 +570,12 @@ function MiniMapBlock({
                         startIcon ? (
                             <Marker
                                 position={latLngs[0]}
+                                eventHandlers={{ click: () => setInspecting('start') }}
                                 icon={L.divIcon({
                                     className: 'sr-map-icon-marker',
-                                    html: `<span style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:9999px;background:${startColor};border:2px solid #fff;font-size:14px;line-height:1;box-sizing:border-box;">${startIcon}</span>`,
-                                    iconSize: [26, 26],
-                                    iconAnchor: [13, 13],
+                                    html: `<span style="display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:9999px;background:rgba(255,255,255,0.95);border:${flagStrokeWidth}px solid ${startColor};box-sizing:border-box;font-size:13px;line-height:1;filter:drop-shadow(0 1px 1px rgba(0,0,0,0.35));">${startIcon}</span>`,
+                                    iconSize: [22, 22],
+                                    iconAnchor: [11, 22],
                                 })}
                             />
                         ) : (
@@ -512,11 +590,12 @@ function MiniMapBlock({
                         endIcon ? (
                             <Marker
                                 position={latLngs[latLngs.length - 1]}
+                                eventHandlers={{ click: () => setInspecting('end') }}
                                 icon={L.divIcon({
                                     className: 'sr-map-icon-marker',
-                                    html: `<span style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:9999px;background:${endColor};border:2px solid #fff;font-size:14px;line-height:1;box-sizing:border-box;">${endIcon}</span>`,
-                                    iconSize: [26, 26],
-                                    iconAnchor: [13, 13],
+                                    html: `<span style="display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:9999px;background:rgba(255,255,255,0.95);border:${flagStrokeWidth}px solid ${endColor};box-sizing:border-box;font-size:13px;line-height:1;filter:drop-shadow(0 1px 1px rgba(0,0,0,0.35));">${endIcon}</span>`,
+                                    iconSize: [22, 22],
+                                    iconAnchor: [11, 22],
                                 })}
                             />
                         ) : (
@@ -596,12 +675,39 @@ function MiniMapBlock({
                     <MapResizer />
                     <MapLockController isLocked={autoFrame} />
                     <MapWheelController onZoomBy={onWheelZoom} />
+                    {showLabels && isFirstChunk && latLngs.length > 0 && (
+                        <Marker
+                            position={latLngs[0]}
+                            icon={buildMapLabelIcon(
+                                startLabel,
+                                labelColor,
+                                labelBackground,
+                                labelBackgroundOpacity,
+                                labelFontSize,
+                                labelRadius,
+                            )}
+                            eventHandlers={{ click: () => setInspecting('start') }}
+                        />
+                    )}
+                    {showLabels && isLastChunk && latLngs.length > 0 && (
+                        <Marker
+                            position={latLngs[latLngs.length - 1]}
+                            icon={buildMapLabelIcon(
+                                endLabel,
+                                labelColor,
+                                labelBackground,
+                                labelBackgroundOpacity,
+                                labelFontSize,
+                                labelRadius,
+                            )}
+                            eventHandlers={{ click: () => setInspecting('end') }}
+                        />
+                    )}
                 </MapContainer>
 
                 {/* Échelle réelle */}
                 {showScaleBadge && (
                 <div
-                    data-no-export="true"
                     style={{
                         position: 'absolute',
                         top: '8px',
@@ -620,10 +726,13 @@ function MiniMapBlock({
                         fontFamily: 'var(--font-mono)',
                         whiteSpace: 'nowrap',
                         letterSpacing: '0.02em',
-                        pointerEvents: 'none',
+                        pointerEvents: 'auto',
+                        cursor: 'pointer',
                         boxShadow: 'none',
                         fontVariantNumeric: 'tabular-nums',
                     }}
+                    onClick={() => setInspecting('scale')}
+                    title="Paramètres de l’échelle"
                 >
                     {scaleLabel}
                 </div>
@@ -663,7 +772,6 @@ function MiniMapBlock({
                 {/* Barre d'échelle graphique */}
                 {showScaleBadge && (
                     <div
-                        data-no-export="true"
                         style={{
                             position: 'absolute',
                             bottom: '8px',
@@ -677,8 +785,11 @@ function MiniMapBlock({
                             background: 'var(--bg-elevated)',
                             border: '1px solid var(--border-subtle)',
                             boxShadow: 'none',
-                            pointerEvents: 'none',
+                            pointerEvents: 'auto',
+                            cursor: 'pointer',
                         }}
+                        onClick={() => setInspecting('scale')}
+                        title="Paramètres de l’échelle"
                     >
                         <span
                             aria-hidden="true"
@@ -783,6 +894,299 @@ function MiniMapBlock({
                         <ZoomOut size={12} />
                     </button>
                 </div>
+
+                {/* Paramètres de l'élément sélectionné (drapeau, libellé, échelle) */}
+                {inspecting && (
+                    <div
+                        data-no-export="true"
+                        aria-hidden="true"
+                        onClick={() => setInspecting(null)}
+                        style={{
+                            position: 'absolute',
+                            inset: 0,
+                            zIndex: 690,
+                            background: 'transparent',
+                        }}
+                    />
+                )}
+                {inspecting && (
+                    <div
+                        data-no-export="true"
+                        onClick={(e) => e.stopPropagation()}
+                        onMouseDown={(e) => e.stopPropagation()}
+                        style={{
+                            position: 'absolute',
+                            left: '8px',
+                            bottom: '42px',
+                            zIndex: 700,
+                            width: '224px',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '6px',
+                            padding: '9px',
+                            borderRadius: '10px',
+                            background: 'var(--bg-elevated)',
+                            border: '1px solid var(--border-strong)',
+                            boxShadow: 'none',
+                        }}
+                    >
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                            <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-dim)' }}>
+                                {inspecting === 'start'
+                                    ? 'Départ'
+                                    : inspecting === 'end'
+                                        ? 'Arrivée'
+                                        : inspecting === 'route'
+                                            ? 'Tracé'
+                                            : 'Échelle'}
+                            </span>
+                            <button
+                                type="button"
+                                onClick={() => setInspecting(null)}
+                                aria-label="Fermer les paramètres"
+                                title="Fermer"
+                                style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    width: '26px',
+                                    height: '26px',
+                                    padding: 0,
+                                    margin: '-4px -4px -4px 0',
+                                    borderRadius: '7px',
+                                    border: '1px solid transparent',
+                                    background: 'transparent',
+                                    color: 'var(--text-secondary)',
+                                    cursor: 'pointer',
+                                    fontSize: '17px',
+                                    lineHeight: 1,
+                                }}
+                                onMouseEnter={(e) => {
+                                    e.currentTarget.style.background = 'var(--bg-hover)';
+                                    e.currentTarget.style.color = 'var(--text-primary)';
+                                }}
+                                onMouseLeave={(e) => {
+                                    e.currentTarget.style.background = 'transparent';
+                                    e.currentTarget.style.color = 'var(--text-secondary)';
+                                }}
+                            >
+                                ×
+                            </button>
+                        </div>
+
+                        {inspecting === 'scale' ? (
+                            <>
+                                <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+                                    Échelle actuelle : <strong style={{ color: 'var(--text-primary)' }}>{scaleLabel}</strong>
+                                </div>
+                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '3px' }}>
+                                    {MAP_SCALE_OPTIONS.map((option) => {
+                                        const isActive =
+                                            Math.abs(scaleDenominator - option.denominator) / option.denominator < 0.02;
+                                        return (
+                                            <button
+                                                key={option.id}
+                                                type="button"
+                                                onClick={() => onUpdateAppearance({ scaleName: option.id })}
+                                                style={{
+                                                    padding: '4px 4px',
+                                                    borderRadius: '6px',
+                                                    fontSize: '11px',
+                                                    fontWeight: isActive ? 700 : 500,
+                                                    cursor: 'pointer',
+                                                    border: isActive
+                                                        ? '1px solid var(--accent-default)'
+                                                        : '1px solid var(--border-subtle)',
+                                                    background: isActive ? 'var(--accent-transparent)' : 'transparent',
+                                                    color: isActive ? 'var(--accent-hover)' : 'var(--text-primary)',
+                                                }}
+                                            >
+                                                {option.label}
+                                            </button>
+                                        );
+                                    })}
+                                    <button
+                                        type="button"
+                                        onClick={() => onUpdateAppearance({ scaleName: 'auto' })}
+                                        style={{
+                                            padding: '4px 4px',
+                                            borderRadius: '6px',
+                                            fontSize: '11px',
+                                            cursor: 'pointer',
+                                            border: '1px solid var(--border-subtle)',
+                                            background: 'transparent',
+                                            color: 'var(--text-primary)',
+                                        }}
+                                    >
+                                        Auto
+                                    </button>
+                                </div>
+                                <button
+                                    type="button"
+                                    className="sr-role-menuitem"
+                                    onClick={() => onUpdateAppearance({ showScaleBadge: !showScaleBadge })}
+                                    style={{ minHeight: '26px', fontSize: '12px' }}
+                                >
+                                    <span>{showScaleBadge ? 'Masquer l’échelle' : 'Afficher l’échelle'}</span>
+                                    <span style={{ fontSize: '10.5px', color: 'var(--text-dim)' }}>{scaleLabel}</span>
+                                </button>
+                            </>
+                        ) : inspecting === 'route' ? (
+                            <>
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
+                                    <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>Couleur</span>
+                                    <div style={{ display: 'flex', gap: '2px' }}>
+                                        {MAP_LABEL_SWATCHES.map((color) => {
+                                            const active = routeColor.toLowerCase() === color.toLowerCase();
+                                            return (
+                                                <button
+                                                    key={`route-${color}`}
+                                                    type="button"
+                                                    aria-label={color}
+                                                    onClick={() => onUpdateAppearance({ routeColor: color })}
+                                                    style={{
+                                                        width: '13px', height: '13px', borderRadius: '50%',
+                                                        background: color, padding: 0, cursor: 'pointer',
+                                                        border: active ? '2px solid var(--accent-default)' : '1px solid var(--border-strong)',
+                                                    }}
+                                                />
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                                <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', fontSize: '11px', color: 'var(--text-secondary)' }}>
+                                    <span>Épaisseur</span>
+                                    <input
+                                        type="range"
+                                        min={1}
+                                        max={12}
+                                        step={0.5}
+                                        value={routeWeight}
+                                        onChange={(e) => onUpdateAppearance({ routeWeight: Number(e.target.value) })}
+                                        style={{ width: '110px', accentColor: 'var(--accent-default)' }}
+                                    />
+                                </label>
+                                <div style={{ display: 'flex', gap: '3px' }}>
+                                    {([
+                                        { id: 'solid' as const, label: 'Plein' },
+                                        { id: 'dashed' as const, label: 'Tirets' },
+                                        { id: 'dotted' as const, label: 'Points' },
+                                    ]).map((dash) => (
+                                        <button
+                                            key={dash.id}
+                                            type="button"
+                                            onClick={() => onUpdateAppearance({ routeDash: dash.id })}
+                                            className="sr-role-menuitem"
+                                            style={{
+                                                flex: 1, minHeight: '24px', fontSize: '11px',
+                                                justifyContent: 'center',
+                                                border: routeDash === dash.id ? '1px solid var(--accent-default)' : undefined,
+                                            }}
+                                        >
+                                            {dash.label}
+                                        </button>
+                                    ))}
+                                </div>
+                                <button
+                                    type="button"
+                                    className="sr-role-menuitem"
+                                    onClick={() => onUpdateAppearance({ showRoute: !showRoute })}
+                                    style={{ minHeight: '24px', fontSize: '11px' }}
+                                >
+                                    <span>{showRoute ? 'Masquer le tracé' : 'Afficher le tracé'}</span>
+                                </button>
+                            </>
+                        ) : (
+                            <>
+                                <input
+                                    value={inspecting === 'start' ? startLabel : endLabel}
+                                    onChange={(e) =>
+                                        onUpdateAppearance(
+                                            inspecting === 'start'
+                                                ? { startLabel: e.target.value }
+                                                : { endLabel: e.target.value },
+                                        )
+                                    }
+                                    placeholder={inspecting === 'start' ? 'Départ' : 'Arrivée'}
+                                    style={{
+                                        width: '100%',
+                                        boxSizing: 'border-box',
+                                        padding: '4px 7px',
+                                        borderRadius: '6px',
+                                        border: '1px solid var(--border-subtle)',
+                                        background: 'var(--bg-base)',
+                                        color: 'var(--text-primary)',
+                                        fontSize: '12px',
+                                        outline: 'none',
+                                    }}
+                                />
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
+                                    <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>Contour</span>
+                                    <div style={{ display: 'flex', gap: '2px' }}>
+                                        {MAP_LABEL_SWATCHES.map((color) => {
+                                            const active = (inspecting === 'start' ? startColor : endColor).toLowerCase() === color.toLowerCase();
+                                            return (
+                                                <button
+                                                    key={`elem-${color}`}
+                                                    type="button"
+                                                    aria-label={color}
+                                                    onClick={() =>
+                                                        onUpdateAppearance(
+                                                            inspecting === 'start' ? { startColor: color } : { endColor: color },
+                                                        )
+                                                    }
+                                                    style={{
+                                                        width: '13px', height: '13px', borderRadius: '50%',
+                                                        background: color, padding: 0, cursor: 'pointer',
+                                                        border: active ? '2px solid var(--accent-default)' : '1px solid var(--border-strong)',
+                                                    }}
+                                                />
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                                <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', fontSize: '11px', color: 'var(--text-secondary)' }}>
+                                    <span>Épaisseur</span>
+                                    <input
+                                        type="range"
+                                        min={0}
+                                        max={8}
+                                        step={0.5}
+                                        value={flagStrokeWidth}
+                                        onChange={(e) => onUpdateAppearance({ flagStrokeWidth: Number(e.target.value) })}
+                                        style={{ width: '110px', accentColor: 'var(--accent-default)' }}
+                                    />
+                                </label>
+                                <div style={{ display: 'flex', gap: '4px' }}>
+                                    <button
+                                        type="button"
+                                        className="sr-role-menuitem"
+                                        onClick={() =>
+                                            onUpdateAppearance(
+                                                inspecting === 'start'
+                                                    ? { showStart: !showStart }
+                                                    : { showEnd: !showEnd },
+                                            )
+                                        }
+                                        style={{ flex: 1, minHeight: '24px', fontSize: '11px' }}
+                                    >
+                                        {inspecting === 'start'
+                                            ? showStart ? 'Masquer le drapeau' : 'Afficher le drapeau'
+                                            : showEnd ? 'Masquer le drapeau' : 'Afficher le drapeau'}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="sr-role-menuitem"
+                                        onClick={() => onUpdateAppearance({ showLabels: !showLabels })}
+                                        style={{ flex: 1, minHeight: '24px', fontSize: '11px' }}
+                                    >
+                                        {showLabels ? 'Masquer libellés' : 'Afficher libellés'}
+                                    </button>
+                                </div>
+                            </>
+                        )}
+                    </div>
+                )}
             </div>
 
             {/* Poignées */}
@@ -914,9 +1318,13 @@ function usePageContentHeight(ref: React.RefObject<HTMLDivElement>) {
 
 // ── Composant principal ─────────────────────────────────────────────────────
 
-export default function MiniMap({ stepId, moduleId, coords, initialPersist }: MiniMapProps) {
-    const { dispatch } = useApp();
+export default function MiniMap({ stepId, moduleId, coords, initialPersist, onOpenContextMenu }: MiniMapProps) {
+    const { state, dispatch } = useApp();
     const { isMobile } = useViewport();
+    const appearance = useMemo(
+        () => resolveMapAppearance(initialPersist, state.map_defaults),
+        [initialPersist, state.map_defaults],
+    );
 
     const latLngs = useMemo(
         () => (coords || []).map((c) => [c[1], c[0]] as [number, number]),
@@ -941,40 +1349,50 @@ export default function MiniMap({ stepId, moduleId, coords, initialPersist }: Mi
         return () => ro.disconnect();
     }, []);
 
-    const routeColor = initialPersist?.routeColor
+    const routeColor =
+        appearance.routeColor
         || MODULE_META[moduleId as keyof typeof MODULE_META]?.color
         || '#ABF1BA';
-    const routeWeight = initialPersist?.routeWeight ?? 4.5;
-    const routeOpacity = initialPersist?.routeOpacity ?? 0.95;
-    const routeDash = initialPersist?.routeDash || 'solid';
-    const startColor = initialPersist?.startColor || '#22c55e';
-    const endColor = initialPersist?.endColor || '#ef4444';
-    const startIcon = initialPersist?.startIcon || undefined;
-    const endIcon = initialPersist?.endIcon || undefined;
+    const routeWeight = appearance.routeWeight;
+    const routeOpacity = appearance.routeOpacity;
+    const routeDash = appearance.routeDash;
+    const startColor = appearance.startColor;
+    const endColor = appearance.endColor;
+    const startIcon = appearance.startIcon;
+    const endIcon = appearance.endIcon;
+    const flagStrokeWidth = Math.max(0, Math.min(8, appearance.flagStrokeWidth));
+    const startLabel = appearance.startLabel;
+    const endLabel = appearance.endLabel;
+    const showLabels = appearance.showLabels;
+    const labelColor = appearance.labelColor;
+    const labelBackground = appearance.labelBackground;
+    const labelBackgroundOpacity = appearance.labelBackgroundOpacity;
+    const labelFontSize = appearance.labelFontSize;
+    const labelRadius = appearance.labelRadius;
 
     const midpointLat = useMemo(() => {
         if (latLngs.length === 0) return 48.85;
         return (Math.min(...latLngs.map((p) => p[0])) + Math.max(...latLngs.map((p) => p[0]))) / 2;
     }, [latLngs]);
 
-    const autoFrame = initialPersist?.autoFrame !== false;
-    const splitEnabled = initialPersist?.splitMode !== 'single';
-    const alignment: 'left' | 'center' | 'right' = initialPersist?.alignment || 'left';
-    const layerId = initialPersist?.layerId || '';
-    const showRoute = initialPersist?.showRoute !== false;
-    const showEndpoints = initialPersist?.showEndpoints !== false;
-    const showStart = initialPersist?.showStart !== false;
-    const showEnd = initialPersist?.showEnd !== false;
-    const showAnnotations = initialPersist?.showAnnotations !== false;
-    const showPointAnnotations = initialPersist?.showPointAnnotations !== false;
-    const showAreaAnnotations = initialPersist?.showAreaAnnotations !== false;
-    const showDrawAnnotations = initialPersist?.showDrawAnnotations !== false;
-    const showScaleBadge = initialPersist?.showScaleBadge !== false;
+    const autoFrame = appearance.autoFrame;
+    const splitEnabled = appearance.splitMode !== 'single';
+    const alignment: 'left' | 'center' | 'right' = appearance.alignment;
+    const layerId = appearance.layerId || '';
+    const showRoute = appearance.showRoute;
+    const showEndpoints = appearance.showEndpoints;
+    const showStart = appearance.showStart;
+    const showEnd = appearance.showEnd;
+    const showAnnotations = appearance.showAnnotations;
+    const showPointAnnotations = appearance.showPointAnnotations;
+    const showAreaAnnotations = appearance.showAreaAnnotations;
+    const showDrawAnnotations = appearance.showDrawAnnotations;
+    const showScaleBadge = appearance.showScaleBadge;
 
-    // Échelle : nommée (défaut 1:25 000) ou zoom manuel persisté.
-    const scaleName = initialPersist?.scaleName || DEFAULT_MAP_SCALE;
+    // Échelle : surcharge du bloc, sinon réglage global du document.
+    const scaleName = appearance.scaleName || DEFAULT_MAP_SCALE;
     const manualZoom =
-        scaleName === 'custom' && initialPersist?.zoom !== undefined
+        initialPersist?.scaleName === 'custom' && initialPersist?.zoom !== undefined
             ? initialPersist.zoom
             : undefined;
     const scaleNameForLayout = useMemo(() => {
@@ -984,20 +1402,20 @@ export default function MiniMap({ stepId, moduleId, coords, initialPersist }: Mi
     }, [manualZoom, midpointLat, scaleName]);
 
     const persistedWidth = useMemo(() => {
-        if (initialPersist?.width && initialPersist.width > 0) return initialPersist.width;
+        if (appearance.width && appearance.width > 0) return appearance.width;
         const pct = initialPersist?.widthPercent;
         if (pct && pct > 0) {
             return Math.max(220, Math.round((availableWidth * Math.min(100, pct)) / 100));
         }
         return undefined;
-    }, [initialPersist?.width, initialPersist?.widthPercent, availableWidth]);
+    }, [appearance.width, initialPersist?.widthPercent, availableWidth]);
 
     const layout = useMemo(
         () =>
             computeMapLayout(latLngs, {
                 scaleName: scaleNameForLayout,
                 width: persistedWidth,
-                height: initialPersist?.height,
+                height: appearance.height > 0 ? appearance.height : undefined,
                 availableWidth,
                 split: splitEnabled,
                 latForScale: midpointLat,
@@ -1008,7 +1426,7 @@ export default function MiniMap({ stepId, moduleId, coords, initialPersist }: Mi
             latLngs,
             scaleNameForLayout,
             persistedWidth,
-            initialPersist?.height,
+            appearance.height,
             availableWidth,
             splitEnabled,
             midpointLat,
@@ -1022,19 +1440,6 @@ export default function MiniMap({ stepId, moduleId, coords, initialPersist }: Mi
             ? calculateScaleForZoom(manualZoom, midpointLat)
             : layout.scaleDenominator;
     const scaleLabel = formatScaleLabel(effectiveScaleDenominator);
-
-    // Initialise l'échelle 1:25 000 sans jamais écraser un réglage existant.
-    useEffect(() => {
-        if (!initialPersist?.scaleName) {
-            dispatch({
-                type: 'PERSIST_MAP_STATE',
-                stepId,
-                scaleName: DEFAULT_MAP_SCALE,
-                splitMode: 'auto',
-                autoFrame: true,
-            });
-        }
-    }, [stepId, initialPersist?.scaleName, dispatch]);
 
     const handleMapMoved = useCallback(
         (newZoom: number, newCenter: [number, number], newBounds: [[number, number], [number, number]]) => {
@@ -1140,6 +1545,12 @@ export default function MiniMap({ stepId, moduleId, coords, initialPersist }: Mi
             ref={wrapperRef}
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
+            onContextMenuCapture={(e) => {
+                if (!onOpenContextMenu) return;
+                e.preventDefault();
+                e.stopPropagation();
+                onOpenContextMenu({ x: e.clientX, y: e.clientY });
+            }}
             style={{
                 width: '100%',
                 display: 'flex',
@@ -1216,6 +1627,18 @@ export default function MiniMap({ stepId, moduleId, coords, initialPersist }: Mi
                     endColor={endColor}
                     startIcon={startIcon}
                     endIcon={endIcon}
+                    flagStrokeWidth={flagStrokeWidth}
+                    startLabel={startLabel}
+                    endLabel={endLabel}
+                    showLabels={showLabels}
+                    labelColor={labelColor}
+                    labelBackground={labelBackground}
+                    labelBackgroundOpacity={labelBackgroundOpacity}
+                    labelFontSize={labelFontSize}
+                    labelRadius={labelRadius}
+                    onUpdateAppearance={(patch) =>
+                        dispatch({ type: 'PERSIST_MAP_STATE', stepId, ...patch })
+                    }
                     autoFrame={autoFrame}
                     isDragging={isDragging}
                     showControls={showControls}

@@ -12,6 +12,7 @@ import { backgroundEngine } from './logic/BackgroundEngine';
 import { calculatePolygonArea, formatArea } from './logic/GeoUtils';
 import { rootReducer } from './logic/reducers/rootReducer';
 import { buildAreaDisplayCoords } from './logic/layerCleanup';
+import type { MapAppearance } from './logic/mapLayout';
 
 // Specialized Contexts
 import { RoutesContext, type RoutesContextValue, useRoutes } from './context/RoutesContext';
@@ -163,6 +164,15 @@ export type AppAction =
         endColor?: string;
         startIcon?: string;
         endIcon?: string;
+        flagStrokeWidth?: number;
+        startLabel?: string;
+        endLabel?: string;
+        showLabels?: boolean;
+        labelColor?: string;
+        labelBackground?: string;
+        labelBackgroundOpacity?: number;
+        labelFontSize?: number;
+        labelRadius?: number;
         showScaleBadge?: boolean;
         showPointAnnotations?: boolean;
         showAreaAnnotations?: boolean;
@@ -178,6 +188,7 @@ export type AppAction =
     | { type: 'SET_SMALL_ROADS'; enabled: boolean }
     | { type: 'SET_IGN_LAYER'; layer: string }
     | { type: 'SET_MAP_API_KEYS'; mapyKey?: string; ignKey?: string }
+    | { type: 'SET_MAP_DEFAULTS'; patch: Partial<MapAppearance> }
     | { type: 'SET_AUTO_CHECK_UPDATES'; enabled: boolean }
     | { type: 'SET_MARKETPLACE_NAV'; patch: Partial<import('./logic/types').MarketplaceNavState> }
 

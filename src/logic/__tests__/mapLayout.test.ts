@@ -4,6 +4,7 @@ import {
     calculateZoomForScale,
     computeMapLayout,
     formatScaleLabel,
+    getBoundsPixelSize,
     metersPerPixelForScale,
     scaleDenominatorFromName,
 } from '../mapLayout';
@@ -65,6 +66,30 @@ describe('mapLayout', () => {
         const lastChunk = layout.chunks[layout.chunks.length - 1].latLngs;
         expect(first).toEqual([45, 2]);
         expect(lastChunk[lastChunk.length - 1]).toEqual([45.05, 2]);
+    });
+
+    it('garantit qu’aucun tronçon ne déborde du cadre, même en zigzag', () => {
+        const zigzag: [number, number][] = [];
+        for (let i = 0; i <= 120; i++) {
+            zigzag.push([
+                45 + i * 0.00035,
+                2 + (i % 12 < 6 ? 1 : -1) * 0.0025,
+            ]);
+        }
+        for (const maxHeightPx of [260, 420, 720]) {
+            const padding = 22;
+            const layout = computeMapLayout(zigzag, {
+                scaleName: '1:25000',
+                availableWidth: 520,
+                maxHeightPx,
+                paddingPx: padding,
+            });
+            for (const chunk of layout.chunks) {
+                const pixels = getBoundsPixelSize(chunk.bounds, layout.zoom);
+                expect(pixels.width).toBeLessThanOrEqual(layout.width - 2 * padding + 0.5);
+                expect(pixels.height).toBeLessThanOrEqual(layout.height - 2 * padding + 0.5);
+            }
+        }
     });
 
     it('rassemble les tronçons quand une page plus haute libère de la place', () => {

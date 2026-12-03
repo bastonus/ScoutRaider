@@ -93,6 +93,134 @@ export interface MapLayout {
     geoRatio: number;
 }
 
+/**
+ * Apparence d'une carte du carnet. Sert à la fois de surcharge par bloc
+ * (`CarnetStep.mapPersist`) et de réglages globaux du document
+ * (`AppState.map_defaults`).
+ */
+export interface MapAppearance {
+    scaleName?: string;
+    width?: number;
+    height?: number;
+    alignment?: 'left' | 'center' | 'right';
+    autoFrame?: boolean;
+    splitMode?: 'auto' | 'single';
+    routeColor?: string;
+    routeWeight?: number;
+    routeOpacity?: number;
+    routeDash?: 'solid' | 'dashed' | 'dotted';
+    showRoute?: boolean;
+    showEndpoints?: boolean;
+    showStart?: boolean;
+    showEnd?: boolean;
+    startColor?: string;
+    endColor?: string;
+    startIcon?: string;
+    endIcon?: string;
+    flagStrokeWidth?: number;
+    startLabel?: string;
+    endLabel?: string;
+    showLabels?: boolean;
+    labelColor?: string;
+    labelBackground?: string;
+    labelBackgroundOpacity?: number;
+    labelFontSize?: number;
+    labelRadius?: number;
+    showScaleBadge?: boolean;
+    showAnnotations?: boolean;
+    showPointAnnotations?: boolean;
+    showAreaAnnotations?: boolean;
+    showDrawAnnotations?: boolean;
+    layerId?: string;
+}
+
+export const DEFAULT_MAP_APPEARANCE: Readonly<Required<MapAppearance>> = Object.freeze({
+    scaleName: DEFAULT_MAP_SCALE,
+    width: 0,
+    height: 0,
+    alignment: 'left',
+    autoFrame: true,
+    splitMode: 'auto',
+    routeColor: '',
+    routeWeight: 4.5,
+    routeOpacity: 0.95,
+    routeDash: 'solid',
+    showRoute: false,
+    showEndpoints: true,
+    showStart: true,
+    showEnd: true,
+    startColor: '#22c55e',
+    endColor: '#ef4444',
+    startIcon: '🚩',
+    endIcon: '🏁',
+    flagStrokeWidth: 2,
+    startLabel: 'Départ',
+    endLabel: 'Arrivée',
+    showLabels: true,
+    labelColor: '#0f172a',
+    labelBackground: '#ffffff',
+    labelBackgroundOpacity: 0.92,
+    labelFontSize: 11,
+    labelRadius: 6,
+    showScaleBadge: true,
+    showAnnotations: true,
+    showPointAnnotations: true,
+    showAreaAnnotations: true,
+    showDrawAnnotations: true,
+    layerId: '',
+});
+
+/**
+ * Résout l'apparence effective d'une carte : surcharge du bloc, sinon réglages
+ * globaux du document, sinon valeurs par défaut de l'application.
+ */
+export function resolveMapAppearance(
+    persist?: MapAppearance | null,
+    defaults?: Partial<MapAppearance> | null,
+): Required<MapAppearance> {
+    const global = { ...DEFAULT_MAP_APPEARANCE, ...(defaults || {}) };
+    const local = persist || {};
+    const pick = <K extends keyof Required<MapAppearance>>(key: K): Required<MapAppearance>[K] =>
+        local[key] !== undefined
+            ? (local[key] as Required<MapAppearance>[K])
+            : (global[key] as Required<MapAppearance>[K]);
+    return {
+        scaleName: pick('scaleName'),
+        width: pick('width'),
+        height: pick('height'),
+        alignment: pick('alignment'),
+        autoFrame: pick('autoFrame'),
+        splitMode: pick('splitMode'),
+        routeColor: pick('routeColor'),
+        routeWeight: pick('routeWeight'),
+        routeOpacity: pick('routeOpacity'),
+        routeDash: pick('routeDash'),
+        showRoute: pick('showRoute'),
+        showEndpoints: pick('showEndpoints'),
+        showStart: pick('showStart'),
+        showEnd: pick('showEnd'),
+        startColor: pick('startColor'),
+        endColor: pick('endColor'),
+        startIcon: pick('startIcon'),
+        endIcon: pick('endIcon'),
+        flagStrokeWidth: pick('flagStrokeWidth'),
+        startLabel: pick('startLabel'),
+        endLabel: pick('endLabel'),
+        showLabels: pick('showLabels'),
+        labelColor: pick('labelColor'),
+        labelBackground: pick('labelBackground'),
+        labelBackgroundOpacity: pick('labelBackgroundOpacity'),
+        labelFontSize: pick('labelFontSize'),
+        labelRadius: pick('labelRadius'),
+        showScaleBadge: pick('showScaleBadge'),
+        showAnnotations: pick('showAnnotations'),
+        showPointAnnotations: pick('showPointAnnotations'),
+        showAreaAnnotations: pick('showAreaAnnotations'),
+        showDrawAnnotations: pick('showDrawAnnotations'),
+        layerId: pick('layerId'),
+    };
+}
+
 export interface SmartMapDimensions {
     width: number;
     height: number;
@@ -208,6 +336,16 @@ export function getGroundSpansMeters(bounds: MapBounds, lat: number): { x: numbe
     };
 }
 
+/** Dimensions exactes de l'emprise en pixels à un zoom Leaflet donné. */
+export function getBoundsPixelSize(bounds: MapBounds, zoom: number): { width: number; height: number } {
+    const a = latLngToWorldPixel(bounds.south, bounds.west, zoom);
+    const b = latLngToWorldPixel(bounds.north, bounds.east, zoom);
+    return {
+        width: Math.abs(b.x - a.x),
+        height: Math.abs(b.y - a.y),
+    };
+}
+
 // ── Découpage du tracé en tronçons ──────────────────────────────────────────
 function haversineMeters(a: [number, number], b: [number, number]): number {
     const R = 6371000;
@@ -283,7 +421,7 @@ export function splitRouteIntoMapChunks(
         heightPx,
         paddingPx = DEFAULT_PADDING,
         enabled = true,
-        maxChunks = 24,
+        maxChunks = 60,
     } = options;
 
     if (!enabled) {
@@ -291,55 +429,59 @@ export function splitRouteIntoMapChunks(
     }
 
     const lat = getMidLat(latLngs);
-    const cosLat = Math.cos((lat * Math.PI) / 180);
+    const zoom = calculateZoomForScale(scaleDenominator, lat);
     const mpp = metersPerPixelForScale(scaleDenominator);
 
-    const availableWidthM = Math.max(20, (Math.max(80, widthPx) - 2 * paddingPx) * mpp);
-    const availableHeightM = Math.max(20, (Math.max(80, heightPx) - 2 * paddingPx) * mpp);
+    // La comparaison se fait en pixels Web Mercator au zoom réellement affiché :
+    // c'est la seule façon de garantir que le tracé ne sorte jamais du cadre.
+    const availableWidthPx = Math.max(24, Math.max(80, widthPx) - 2 * paddingPx - 2);
+    const availableHeightPx = Math.max(24, Math.max(80, heightPx) - 2 * paddingPx - 2);
 
     const bounds = getBounds(latLngs);
-    const spans = getGroundSpansMeters(bounds, lat);
-    if (spans.x <= availableWidthM && spans.y <= availableHeightM) {
-        const single = makeChunk(latLngs, 0, 1);
-        return [single];
+    const size = getBoundsPixelSize(bounds, zoom);
+    if (size.width <= availableWidthPx && size.height <= availableHeightPx) {
+        return [makeChunk(latLngs, 0, 1)];
     }
 
-    const resampled = resampleLatLngs(latLngs, Math.min(availableWidthM, availableHeightM) / 8);
+    const resampled = resampleLatLngs(
+        latLngs,
+        (Math.min(availableWidthPx, availableHeightPx) * mpp) / 8,
+    );
 
     const rawChunks: [number, number][][] = [];
     let current: [number, number][] = [resampled[0]];
-    let currentSouth = resampled[0][0];
-    let currentNorth = resampled[0][0];
-    let currentWest = resampled[0][1];
-    let currentEast = resampled[0][1];
+    let firstPixel = latLngToWorldPixel(resampled[0][0], resampled[0][1], zoom);
+    let currentMinX = firstPixel.x;
+    let currentMaxX = firstPixel.x;
+    let currentMinY = firstPixel.y;
+    let currentMaxY = firstPixel.y;
 
-    const fits = (south: number, north: number, west: number, east: number) => {
-        const dx = Math.abs(east - west) * 111320 * cosLat;
-        const dy = Math.abs(north - south) * 110574;
-        return dx <= availableWidthM && dy <= availableHeightM;
-    };
+    const fits = (minX: number, maxX: number, minY: number, maxY: number) =>
+        maxX - minX <= availableWidthPx && maxY - minY <= availableHeightPx;
 
     for (let i = 1; i < resampled.length; i++) {
         const point = resampled[i];
-        const nextSouth = Math.min(currentSouth, point[0]);
-        const nextNorth = Math.max(currentNorth, point[0]);
-        const nextWest = Math.min(currentWest, point[1]);
-        const nextEast = Math.max(currentEast, point[1]);
+        const pixel = latLngToWorldPixel(point[0], point[1], zoom);
+        const nextMinX = Math.min(currentMinX, pixel.x);
+        const nextMaxX = Math.max(currentMaxX, pixel.x);
+        const nextMinY = Math.min(currentMinY, pixel.y);
+        const nextMaxY = Math.max(currentMaxY, pixel.y);
 
-        if (current.length >= 2 && !fits(nextSouth, nextNorth, nextWest, nextEast)) {
+        if (current.length >= 2 && !fits(nextMinX, nextMaxX, nextMinY, nextMaxY)) {
             rawChunks.push(current);
             const last = current[current.length - 1];
+            const lastPixel = latLngToWorldPixel(last[0], last[1], zoom);
             current = [last, point];
-            currentSouth = Math.min(last[0], point[0]);
-            currentNorth = Math.max(last[0], point[0]);
-            currentWest = Math.min(last[1], point[1]);
-            currentEast = Math.max(last[1], point[1]);
+            currentMinX = Math.min(lastPixel.x, pixel.x);
+            currentMaxX = Math.max(lastPixel.x, pixel.x);
+            currentMinY = Math.min(lastPixel.y, pixel.y);
+            currentMaxY = Math.max(lastPixel.y, pixel.y);
         } else {
             current.push(point);
-            currentSouth = nextSouth;
-            currentNorth = nextNorth;
-            currentWest = nextWest;
-            currentEast = nextEast;
+            currentMinX = nextMinX;
+            currentMaxX = nextMaxX;
+            currentMinY = nextMinY;
+            currentMaxY = nextMaxY;
         }
     }
 
@@ -348,25 +490,37 @@ export function splitRouteIntoMapChunks(
     }
 
     // Garde-fou : si un tracé démesuré produit trop de tronçons, on fusionne
-    // les plus petits consécutifs pour conserver un carnet lisible.
+    // uniquement les paires dont le résultat tient encore à l'échelle demandée.
+    // On ne fusionne jamais au détriment du cadrage (aucun débordement).
     while (rawChunks.length > maxChunks && rawChunks.length > 1) {
-        let shortest = 0;
-        let shortestLength = Infinity;
-        for (let i = 0; i < rawChunks.length; i++) {
+        const lengths = rawChunks.map((chunk) => {
             let length = 0;
-            for (let j = 1; j < rawChunks[i].length; j++) {
-                length += haversineMeters(rawChunks[i][j - 1], rawChunks[i][j]);
+            for (let j = 1; j < chunk.length; j++) {
+                length += haversineMeters(chunk[j - 1], chunk[j]);
             }
-            if (length < shortestLength) {
-                shortestLength = length;
-                shortest = i;
+            return length;
+        });
+        const order = lengths
+            .map((length, index) => ({ length, index }))
+            .sort((a, b) => a.length - b.length);
+
+        let mergedAny = false;
+        for (const candidate of order) {
+            for (const neighbor of [candidate.index - 1, candidate.index + 1]) {
+                if (neighbor < 0 || neighbor >= rawChunks.length) continue;
+                const first = Math.min(candidate.index, neighbor);
+                const second = Math.max(candidate.index, neighbor);
+                const merged = [...rawChunks[first], ...rawChunks[second].slice(1)];
+                const mergedSize = getBoundsPixelSize(getBounds(merged), zoom);
+                if (mergedSize.width <= availableWidthPx && mergedSize.height <= availableHeightPx) {
+                    rawChunks.splice(first, 2, merged);
+                    mergedAny = true;
+                    break;
+                }
             }
+            if (mergedAny) break;
         }
-        const mergeWith = shortest === 0 ? 1 : shortest - 1;
-        const first = Math.min(shortest, mergeWith);
-        const second = Math.max(shortest, mergeWith);
-        const merged = [...rawChunks[first], ...rawChunks[second].slice(1)];
-        rawChunks.splice(first, 2, merged);
+        if (!mergedAny) break;
     }
 
     const count = rawChunks.length;
@@ -426,13 +580,14 @@ export function computeMapLayout(
         enabled: options.split !== false && safeLatLngs.length >= 2,
     });
 
-    const mpp = metersPerPixelForScale(denominator);
+    const zoom = calculateZoomForScale(denominator, lat);
     let maxNeededWidth = minWidth;
     let maxNeededHeight = minHeight;
     for (const chunk of chunks) {
-        const chunkSpans = getGroundSpansMeters(chunk.bounds, lat);
-        maxNeededWidth = Math.max(maxNeededWidth, Math.ceil(chunkSpans.x / mpp) + 2 * padding);
-        maxNeededHeight = Math.max(maxNeededHeight, Math.ceil(chunkSpans.y / mpp) + 2 * padding);
+        // Dimension exacte en pixels Mercator : aucun débordement possible.
+        const chunkSize = getBoundsPixelSize(chunk.bounds, zoom);
+        maxNeededWidth = Math.max(maxNeededWidth, Math.ceil(chunkSize.width) + 2 * padding + 2);
+        maxNeededHeight = Math.max(maxNeededHeight, Math.ceil(chunkSize.height) + 2 * padding + 2);
     }
 
     // Par défaut, la carte occupe toute la largeur utile de la page ; la hauteur
@@ -443,8 +598,6 @@ export function computeMapLayout(
     const height = options.height
         ? Math.min(maxHeight, Math.max(minHeight, Math.round(options.height)))
         : Math.min(maxHeight, Math.max(minHeight, Math.round(maxNeededHeight)));
-
-    const zoom = calculateZoomForScale(denominator, lat);
 
     return {
         chunks,

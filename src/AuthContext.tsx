@@ -410,6 +410,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }));
         loaded.document_title = data.title;
         restoreEditorDraft(data.id, data.state);
+        if (typeof window !== 'undefined') {
+            (window as any).__srRemoteAppliedAt = Date.now();
+        }
         dispatch({ type: 'LOAD_PROJECT', state: loaded });
         dispatch({ type: 'SET_CLOUD_PROJECT_ID', projectId: data.id });
         setCloudProjectId(data.id);
@@ -640,8 +643,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             return;
         }
 
-        // Debounce auto-save by 1.8 seconds after state mutation
-        setCloudSyncStatus('saving');
+        // Ignore les changements reçus d'un autre client Yjs : ils sont déjà
+        // persistés par le serveur de collaboration et ne doivent pas relancer
+        // une sauvegarde cloud à chaque frappe distante.
+        const lastRemoteAppliedAt = Number((window as any).__srRemoteAppliedAt || 0);
+        if (Date.now() - lastRemoteAppliedAt < 500) {
+            return;
+        }
+
+        // Debounce auto-save by 1.8 seconds after state mutation.
+        // Le statut « saving » n'est posé qu'au début de la vraie requête,
+        // sinon l'indicateur tourne pendant toute la saisie.
         if (autoSaveTimerRef.current) {
             clearTimeout(autoSaveTimerRef.current);
         }
