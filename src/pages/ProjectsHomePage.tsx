@@ -946,17 +946,18 @@ export default function ProjectsHomePage() {
                     <div style={s.emptyPanel}>
                         <div style={s.emptyIcon}><FolderOpen size={20} aria-hidden="true" /></div>
                         <div style={s.emptyTitle}>
-                            Espace cloud non connecté
+                            Utiliser ScoutRaider sans compte
                         </div>
                         <p style={s.emptyHint}>
-                            Connectez-vous pour retrouver vos raids enregistrés ou créez un nouveau projet local dès maintenant.
+                            Vous pouvez travailler en local et enregistrer vos carnets au format <strong>.srdoc</strong> sur cet ordinateur.
+                            Un compte sert uniquement à synchroniser vos projets et à les partager. Aucune obligation.
                         </p>
                         <div style={s.emptyActions}>
                             <button type="button" className="sr-btn-primary" onClick={handleGuestLogin}>
-                                <User size={13} aria-hidden="true" /> Se connecter
+                                <User size={13} aria-hidden="true" /> Créer un compte / Se connecter
                             </button>
                             <button type="button" className="sr-btn-secondary" onClick={handleNewProject}>
-                                <Plus size={13} aria-hidden="true" /> Créer en local
+                                <Plus size={13} aria-hidden="true" /> Continuer en local
                             </button>
                         </div>
                     </div>

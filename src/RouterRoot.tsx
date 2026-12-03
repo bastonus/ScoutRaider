@@ -47,14 +47,7 @@ export default function RouterRoot() {
     return (
         <Routes>
             {/* Root: redirect based on auth state */}
-            <Route
-                path="/"
-                element={
-                    isAuthenticated
-                        ? <Navigate to="/projects" replace />
-                        : <Navigate to="/login" replace />
-                }
-            />
+            <Route path="/" element={<Navigate to="/projects" replace />} />
 
             {/* Login / Register page */}
             <Route path="/login" element={<LoginPage />} />
