@@ -1247,6 +1247,10 @@ export function InactiveAnnexesPills({
     [activeSet, detectedSet],
   );
 
+  // Sans aucune annexe active ou détectée dans le carnet, on n'affiche pas
+  // l'entrée « Autres annexes non utilisées » : elle n'a pas de contexte.
+  const hasAnnexeContext = activeSet.size > 0 || detectedSet.size > 0;
+  if (!hasAnnexeContext) return null;
   if (inactiveUsedModules.length === 0 && inactiveUnusedModules.length === 0) return null;
 
   return (

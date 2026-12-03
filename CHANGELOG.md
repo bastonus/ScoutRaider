@@ -5,6 +5,20 @@ Tous les changements notables apportés à ce projet seront documentés dans ce 
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.1] - 2026-12-03
+
+### Compte & vérification email
+- **Lien de vérification robuste** : endpoint `GET /api/auth/verify-email/confirm` qui valide le token puis redirige vers `/#/verify-email?status=success|invalid`; la page affiche le bon état et redirige vers les projets après succès.
+- **Validation en temps réel** : disponibilité du pseudo et de l'email à l'inscription (`/api/auth/check-availability`), politique de mot de passe partagée et retours immédiats dans le formulaire de connexion.
+- **Interface compte** : champs visibles, en-tête de compte aligné sur la Marketplace et redirection post-vérification.
+
+### Carnet
+- **Annexes** : l'entrée « Autres annexes non utilisées » n'est plus affichée quand le carnet ne contient aucune annexe active ou détectée.
+
+### CI & backend
+- Tests de santé et de partage alignés sur la version réelle et les rôles normalisés (`viewer`) ; mots de passe de test conformes à la politique (majuscule + chiffre).
+- `pydyf==0.10.0` épinglé pour restaurer la génération PDF avec WeasyPrint 61.2.
+
 ## [0.7.0] - 2026-12-03
 
 ### Compte, vérification email & espace personnel
