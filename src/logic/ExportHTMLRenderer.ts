@@ -10,7 +10,7 @@
 
 import type { CarnetStep, ThemeData } from './types';
 import { ModuleLogic } from './ModuleLogic';
-import { calculateSmartMapDimensions } from '../components/textual/MiniMap';
+import { computeMapLayout, formatScaleLabel } from './mapLayout';
 import { MAP_LAYERS } from './MapConfig';
 
 import { calculatePolygonArea, formatArea } from './GeoUtils';
@@ -385,12 +385,31 @@ function generateStaticMapSvg(params: {
     layerId?: string;
     showRoute?: boolean;
     showEndpoints?: boolean;
+    showStart?: boolean;
+    showEnd?: boolean;
     showAnnotations?: boolean;
+    showPointAnnotations?: boolean;
+    showAreaAnnotations?: boolean;
+    routeColor?: string;
+    routeWeight?: number;
+    routeOpacity?: number;
+    routeDash?: 'solid' | 'dashed' | 'dotted';
+    startColor?: string;
+    endColor?: string;
+    startIcon?: string;
+    endIcon?: string;
     pointAnnotations?: any[];
     areaAnnotations?: any[];
     apiKeys?: { ign?: string; mapy?: string };
 }): { svg: string; formattedScale: string } {
-    const { latLngs, center, zoom, width, height, layerId, showRoute, showEndpoints, showAnnotations, pointAnnotations, areaAnnotations, apiKeys = {} } = params;
+    const {
+        latLngs, center, zoom, width, height, layerId,
+        showRoute, showEndpoints, showStart, showEnd, showAnnotations,
+        showPointAnnotations, showAreaAnnotations,
+        routeColor = '#6EC97E', routeWeight = 4.5, routeOpacity = 0.95, routeDash = 'solid',
+        startColor = '#22c55e', endColor = '#ef4444', startIcon, endIcon,
+        pointAnnotations, areaAnnotations, apiKeys = {},
+    } = params;
 
     const W = Math.round(width);
     const H = Math.round(height);
@@ -448,25 +467,34 @@ function generateStaticMapSvg(params: {
             const pos = latLngToWorldPixel(p[0], p[1], zProj);
             return `${Math.round(pos.x - originX)},${Math.round(pos.y - originY)}`;
         }).join(' ');
-        routeSvg = `    <polyline points="${pts}" fill="none" stroke="#6EC97E" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.95" />
+        const dashArray =
+            routeDash === 'dashed' ? ' stroke-dasharray="8 6"' :
+            routeDash === 'dotted' ? ' stroke-dasharray="1 6" stroke-linecap="round"' : '';
+        routeSvg = `    <polyline points="${pts}" fill="none" stroke="${routeColor}" stroke-width="${routeWeight}" stroke-linecap="round" stroke-linejoin="round" opacity="${routeOpacity}"${dashArray} />
 `;
     }
 
     // Points de départ (vert) et d'arrivée (rouge)
     let endpointsSvg = '';
     if (showEndpoints !== false && latLngs.length > 0) {
-        const pStart = latLngToWorldPixel(latLngs[0][0], latLngs[0][1], zProj);
-        const pEnd = latLngToWorldPixel(latLngs[latLngs.length - 1][0], latLngs[latLngs.length - 1][1], zProj);
-        endpointsSvg += `    <circle cx="${Math.round(pStart.x - originX)}" cy="${Math.round(pStart.y - originY)}" r="6" fill="#22c55e" stroke="#ffffff" stroke-width="2" />
-`;
-        endpointsSvg += `    <circle cx="${Math.round(pEnd.x - originX)}" cy="${Math.round(pEnd.y - originY)}" r="6" fill="#ef4444" stroke="#ffffff" stroke-width="2" />
-`;
+        const drawEndpoint = (point: [number, number], color: string, icon?: string) => {
+            const p = latLngToWorldPixel(point[0], point[1], zProj);
+            const x = Math.round(p.x - originX);
+            const y = Math.round(p.y - originY);
+            if (icon) {
+                return `    <circle cx="${x}" cy="${y}" r="9" fill="${color}" stroke="#ffffff" stroke-width="2" />\n` +
+                    `    <text x="${x}" y="${y + 3}" font-family="sans-serif" font-size="9px" text-anchor="middle">${icon}</text>\n`;
+            }
+            return `    <circle cx="${x}" cy="${y}" r="6" fill="${color}" stroke="#ffffff" stroke-width="2" />\n`;
+        };
+        if (showStart !== false) endpointsSvg += drawEndpoint(latLngs[0], startColor, startIcon);
+        if (showEnd !== false) endpointsSvg += drawEndpoint(latLngs[latLngs.length - 1], endColor, endIcon);
     }
 
     // Annotations (aires et repères)
     let annotationsSvg = '';
     if (showAnnotations !== false) {
-        if (areaAnnotations) {
+        if (showAreaAnnotations !== false && areaAnnotations) {
             for (const area of areaAnnotations) {
                 if (!area.coords || area.coords.length < 3) continue;
                 const pts = area.coords.map((c: any) => {
@@ -477,7 +505,7 @@ function generateStaticMapSvg(params: {
 `;
             }
         }
-        if (pointAnnotations) {
+        if (showPointAnnotations !== false && pointAnnotations) {
             for (const pt of pointAnnotations) {
                 if (!pt.coords) continue;
                 const pos = latLngToWorldPixel(pt.coords[0], pt.coords[1], zProj);
@@ -529,7 +557,7 @@ function generateStaticMapSvg(params: {
     </g>
     <g transform="translate(${W - 100}, ${H - 12})">
         <rect x="-4" y="-8" width="100" height="12" fill="rgba(255,255,255,0.75)" />
-        <text x="46" y="1" font-family="monospace" font-size="6.5px" fill="#475569" text-anchor="middle">IGN &bull; ${formattedScale}</text>
+        <text x="46" y="1" font-family="monospace" font-size="6.5px" fill="#475569" text-anchor="middle">${formattedScale}</text>
     </g>`;
 
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="display: block; width: 100%; max-width: ${W}px; height: auto; border: 1.5px solid #0f172a; background: #e2e8f0; overflow: hidden; margin: 0 auto;">
@@ -549,81 +577,65 @@ function renderStep(step: CarnetStep, stepNum: number, isSolution: boolean, expo
         visualContent = `<div style="margin: 4px 0; width: 100%; max-width: 100%; overflow: hidden;">${step.gilwellSvg}</div>`;
     } else if (['carte_ign', 'carte_simple', 'drapeaux'].includes(step.moduleId)) {
         const latLngs = (step.coords || []).map((c: any) => [c[1], c[0]] as [number, number]);
-        const midPoint = latLngs.length > 0 ? latLngs[Math.floor(latLngs.length / 2)] : [48.85, 2.35] as [number, number];
-        const center = step.mapPersist?.center || (step.mapCenter ? [step.mapCenter[0], step.mapCenter[1]] as [number, number] : midPoint);
-        const smartDims = calculateSmartMapDimensions(latLngs, 680, step.mapPersist?.scaleName || '1:25000');
-        const h = (step.mapPersist?.height && step.mapPersist.height !== 340) ? step.mapPersist.height : smartDims.height;
-        const w = step.mapPersist?.width ? step.mapPersist.width : smartDims.width;
+        const fallbackLat = latLngs.length > 0
+            ? (Math.min(...latLngs.map((p) => p[0])) + Math.max(...latLngs.map((p) => p[0]))) / 2
+            : 48.85;
+        const scaleName = step.mapPersist?.scaleName || '1:25000';
+        const manualZoom =
+            scaleName === 'custom' && step.mapPersist?.zoom !== undefined
+                ? step.mapPersist.zoom
+                : undefined;
+        const scaleNameForLayout = manualZoom !== undefined
+            ? `1:${Math.max(1, Math.round(591657550.5 * Math.cos((fallbackLat * Math.PI) / 180) / Math.pow(2, manualZoom)))}`
+            : scaleName;
 
-        // ─── Zoom pour l'export ───────────────────────────────────────────────
-        // Constante EPSG:3857 @ 96 DPI (identique à MiniMap.tsx)
-        const SCALE_CONSTANT_EXPORT = 591657550.5;
-        const centerLatRad = (center[0] * Math.PI) / 180;
-        const cosCenter = Math.cos(centerLatRad);
-
-        // 1. Zoom cible depuis l'échelle demandée (fractionnaire exact → préserve l'échelle au pixel près)
-        const scaleDenomMap: Record<string, number> = {
-            '1:10000': 10000, '1:25000': 25000, '1:50000': 50000, '1:100000': 100000,
-        };
-        const scaleNameKey = step.mapPersist?.scaleName || '1:25000';
-        const scaleDenom = scaleDenomMap[scaleNameKey] || 25000;
-        const scaleZoom = Math.log2((SCALE_CONSTANT_EXPORT * cosCenter) / scaleDenom);
-
-        // 2. Zoom anti-rognage minimal (garantit que tout le tracé rentre dans le cadre)
-        let antiClipZoom = scaleZoom; // par défaut on ne clippe pas
-        if (latLngs.length >= 2) {
-            let minLat = 90, maxLat = -90, minLng = 180, maxLng = -180;
-            for (const p of latLngs) {
-                if (p[0] < minLat) minLat = p[0];
-                if (p[0] > maxLat) maxLat = p[0];
-                if (p[1] < minLng) minLng = p[1];
-                if (p[1] > maxLng) maxLng = p[1];
-            }
-            const spanXMeters = (maxLng - minLng) * 111320 * cosCenter;
-            const spanYMeters = (maxLat - minLat) * 110540;
-            const reqMppX = spanXMeters / (w * 0.78);
-            const reqMppY = spanYMeters / (h * 0.78);
-            const maxReqMpp = Math.max(reqMppX, reqMppY);
-            if (maxReqMpp > 0) {
-                antiClipZoom = Math.log2((156543.03392 * cosCenter) / maxReqMpp);
-            }
-        }
-
-        // 3. Zoom effectif :
-        //    - Si l'utilisateur a verrouillé manuellement (cadenas), on respecte son zoom exact.
-        //    - Sinon, on prend le zoom de l'échelle choisie, mais pas plus zoomé que l'anti-rognage.
-        let effectiveZoom: number;
-        if (step.mapPersist?.zoom !== undefined && step.mapPersist.isLocked) {
-            // Carte verrouillée : zoom utilisateur exact (toujours entier pour les tuiles WMTS,
-            // mais ici on passe un float — generateStaticMapSvg gère zProj/zTile séparément)
-            effectiveZoom = step.mapPersist.zoom;
-        } else if (step.mapPersist?.scaleName && scaleNameKey !== 'auto') {
-            // Échelle explicitement choisie : on respecte scaleZoom, avec plancher anti-rognage
-            effectiveZoom = Math.min(scaleZoom, antiClipZoom + 0.5); // +0.5 de tolérance
-        } else if (step.mapPersist?.zoom !== undefined) {
-            // Zoom persisté sans échelle explicite
-            effectiveZoom = Math.min(step.mapPersist.zoom, antiClipZoom + 0.5);
-        } else {
-            // Aucune préférence : zoom anti-rognage (vue d'ensemble)
-            effectiveZoom = Math.min(antiClipZoom, scaleZoom);
-        }
-        // Bornes de sécurité
-        effectiveZoom = Math.min(18, Math.max(8, effectiveZoom));
-
-        const { svg: mapSvg, formattedScale } = generateStaticMapSvg({
-            latLngs,
-            center,
-            zoom: effectiveZoom,
-            width: w,
-            height: h,
-            layerId: step.mapPersist?.layerId,
-            showRoute: step.mapPersist?.showRoute,
-            showEndpoints: step.mapPersist?.showEndpoints,
-            showAnnotations: step.mapPersist?.showAnnotations,
-            pointAnnotations: exportOptions?.pointAnnotations,
-            areaAnnotations: exportOptions?.areaAnnotations,
-            apiKeys: exportOptions?.apiKeys,
+        // Un seul calcul partagé avec l'éditeur : échelle stricte + découpage en tronçons.
+        const layout = computeMapLayout(latLngs, {
+            scaleName: scaleNameForLayout,
+            width: step.mapPersist?.width,
+            height: step.mapPersist?.height,
+            availableWidth: 680,
+            split: step.mapPersist?.splitMode !== 'single',
+            latForScale: fallbackLat,
         });
+
+        const effectiveZoom = manualZoom !== undefined ? manualZoom : layout.zoom;
+        const scaleLabel = manualZoom !== undefined
+            ? formatScaleLabel(591657550.5 * Math.cos((fallbackLat * Math.PI) / 180) / Math.pow(2, manualZoom))
+            : layout.scaleLabel;
+
+        const mapsSvg = layout.chunks.map((chunk) => {
+            const { svg } = generateStaticMapSvg({
+                latLngs: chunk.latLngs,
+                center: chunk.center,
+                zoom: effectiveZoom,
+                width: layout.width,
+                height: layout.height,
+                layerId: step.mapPersist?.layerId,
+                showRoute: step.mapPersist?.showRoute,
+                showEndpoints: step.mapPersist?.showEndpoints,
+                showStart: chunk.index === 0 && step.mapPersist?.showStart !== false,
+                showEnd: chunk.index === layout.chunks.length - 1 && step.mapPersist?.showEnd !== false,
+                showAnnotations: step.mapPersist?.showAnnotations,
+                showPointAnnotations: step.mapPersist?.showPointAnnotations,
+                showAreaAnnotations: step.mapPersist?.showAreaAnnotations,
+                routeColor: step.mapPersist?.routeColor,
+                routeWeight: step.mapPersist?.routeWeight,
+                routeOpacity: step.mapPersist?.routeOpacity,
+                routeDash: step.mapPersist?.routeDash,
+                startColor: step.mapPersist?.startColor,
+                endColor: step.mapPersist?.endColor,
+                startIcon: step.mapPersist?.startIcon,
+                endIcon: step.mapPersist?.endIcon,
+                pointAnnotations: exportOptions?.pointAnnotations,
+                areaAnnotations: exportOptions?.areaAnnotations,
+                apiKeys: exportOptions?.apiKeys,
+            });
+            const chunkLabel = layout.chunks.length > 1
+                ? `<div style="font-size: 7.5pt; font-family: monospace; color: #64748b; margin: 2px 0;">Tronçon ${chunk.index + 1}/${layout.chunks.length}</div>`
+                : '';
+            return `${chunkLabel}<div style="width: 100%; max-width: 100%; overflow: hidden; display: flex; justify-content: flex-start; margin: 2px 0;">${svg}</div>`;
+        }).join('');
 
         const rawLabel = (step.fromLabel || '').trim();
         const fromLabelClean = (rawLabel && rawLabel.toLowerCase() !== 'none') ? rawLabel : '';
@@ -631,12 +643,10 @@ function renderStep(step: CarnetStep, stepNum: number, isSolution: boolean, expo
         visualContent = `
         <div class="step-map-card">
             <div style="font-size: 8pt; font-family: monospace; margin-bottom: 4px; display: flex; justify-content: space-between; color: #334155;">
-                <span>EXTRAIT CARTOGRAPHIQUE (${formattedScale}${fromLabelClean ? ' — ' + fromLabelClean : ''})</span>
+                <span>EXTRAIT CARTOGRAPHIQUE (${scaleLabel}${fromLabelClean ? ' — ' + fromLabelClean : ''})</span>
                 <span>Cap ${step.azimuth || 0}° &bull; ${step.distanceM || 0}m</span>
             </div>
-            <div style="width: 100%; max-width: 100%; overflow: hidden; display: flex; justify-content: flex-start; margin: 4px 0;">
-                ${mapSvg}
-            </div>
+            ${mapsSvg}
         </div>`;
     }
 

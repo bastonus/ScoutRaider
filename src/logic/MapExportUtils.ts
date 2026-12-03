@@ -63,12 +63,31 @@ export function generateStaticMapSvg(params: {
     layerId?: string;
     showRoute?: boolean;
     showEndpoints?: boolean;
+    showStart?: boolean;
+    showEnd?: boolean;
     showAnnotations?: boolean;
+    showPointAnnotations?: boolean;
+    showAreaAnnotations?: boolean;
+    routeColor?: string;
+    routeWeight?: number;
+    routeOpacity?: number;
+    routeDash?: 'solid' | 'dashed' | 'dotted';
+    startColor?: string;
+    endColor?: string;
+    startIcon?: string;
+    endIcon?: string;
     pointAnnotations?: any[];
     areaAnnotations?: any[];
     apiKeys?: { ign?: string; mapy?: string };
 }): { svg: string; formattedScale: string; tileUrls: string[] } {
-    const { latLngs, center, zoom, width, height, layerId, showRoute, showEndpoints, showAnnotations, pointAnnotations, areaAnnotations, apiKeys = {} } = params;
+    const {
+        latLngs, center, zoom, width, height, layerId,
+        showRoute, showEndpoints, showStart, showEnd, showAnnotations,
+        showPointAnnotations, showAreaAnnotations,
+        routeColor = '#6EC97E', routeWeight = 4.5, routeOpacity = 0.95, routeDash = 'solid',
+        startColor = '#22c55e', endColor = '#ef4444', startIcon, endIcon,
+        pointAnnotations, areaAnnotations, apiKeys = {},
+    } = params;
 
     const W = Math.round(width);
     const H = Math.round(height);
@@ -115,22 +134,33 @@ export function generateStaticMapSvg(params: {
             const pos = latLngToWorldPixel(p[0], p[1], zProj);
             return `${Math.round(pos.x - originX)},${Math.round(pos.y - originY)}`;
         }).join(' ');
-        routeSvg = `    <polyline points="${pts}" fill="none" stroke="#6EC97E" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.95" />\n`;
+        const dashArray =
+            routeDash === 'dashed' ? ' stroke-dasharray="8 6"' :
+            routeDash === 'dotted' ? ' stroke-dasharray="1 6" stroke-linecap="round"' : '';
+        routeSvg = `    <polyline points="${pts}" fill="none" stroke="${routeColor}" stroke-width="${routeWeight}" stroke-linecap="round" stroke-linejoin="round" opacity="${routeOpacity}"${dashArray} />\n`;
     }
 
     // Points de départ (vert) et d'arrivée (rouge)
     let endpointsSvg = '';
     if (showEndpoints !== false && latLngs.length > 0) {
-        const pStart = latLngToWorldPixel(latLngs[0][0], latLngs[0][1], zProj);
-        const pEnd = latLngToWorldPixel(latLngs[latLngs.length - 1][0], latLngs[latLngs.length - 1][1], zProj);
-        endpointsSvg += `    <circle cx="${Math.round(pStart.x - originX)}" cy="${Math.round(pStart.y - originY)}" r="6" fill="#22c55e" stroke="#ffffff" stroke-width="2" />\n`;
-        endpointsSvg += `    <circle cx="${Math.round(pEnd.x - originX)}" cy="${Math.round(pEnd.y - originY)}" r="6" fill="#ef4444" stroke="#ffffff" stroke-width="2" />\n`;
+        const drawEndpoint = (point: [number, number], color: string, icon?: string) => {
+            const p = latLngToWorldPixel(point[0], point[1], zProj);
+            const x = Math.round(p.x - originX);
+            const y = Math.round(p.y - originY);
+            if (icon) {
+                return `    <circle cx="${x}" cy="${y}" r="9" fill="${color}" stroke="#ffffff" stroke-width="2" />\n` +
+                    `    <text x="${x}" y="${y + 3}" font-family="sans-serif" font-size="9px" text-anchor="middle">${icon}</text>\n`;
+            }
+            return `    <circle cx="${x}" cy="${y}" r="6" fill="${color}" stroke="#ffffff" stroke-width="2" />\n`;
+        };
+        if (showStart !== false) endpointsSvg += drawEndpoint(latLngs[0], startColor, startIcon);
+        if (showEnd !== false) endpointsSvg += drawEndpoint(latLngs[latLngs.length - 1], endColor, endIcon);
     }
 
     // Annotations
     let annotationsSvg = '';
     if (showAnnotations !== false) {
-        if (areaAnnotations) {
+        if (showAreaAnnotations !== false && areaAnnotations) {
             for (const area of areaAnnotations) {
                 if (!area.coords || area.coords.length < 3) continue;
                 const pts = area.coords.map((c: any) => {
@@ -140,7 +170,7 @@ export function generateStaticMapSvg(params: {
                 annotationsSvg += `    <polygon points="${pts}" fill="${area.color || '#3b82f6'}" fill-opacity="${area.fillOpacity ?? 0.25}" stroke="${area.color || '#3b82f6'}" stroke-width="2" />\n`;
             }
         }
-        if (pointAnnotations) {
+        if (showPointAnnotations !== false && pointAnnotations) {
             for (const pt of pointAnnotations) {
                 if (!pt.coords) continue;
                 const pos = latLngToWorldPixel(pt.coords[0], pt.coords[1], zProj);
@@ -186,7 +216,7 @@ export function generateStaticMapSvg(params: {
     </g>
     <g transform="translate(${W - 100}, ${H - 12})">
         <rect x="-4" y="-8" width="100" height="12" fill="rgba(255,255,255,0.75)" />
-        <text x="46" y="1" font-family="monospace" font-size="6.5px" fill="#475569" text-anchor="middle">IGN &bull; ${formattedScale}</text>
+        <text x="46" y="1" font-family="monospace" font-size="6.5px" fill="#475569" text-anchor="middle">${formattedScale}</text>
     </g>`;
 
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="display: block; width: 100%; max-width: ${W}px; height: auto; border: 1.5px solid #0f172a; background: #e2e8f0; overflow: hidden; margin: 0 auto;">
@@ -255,7 +285,19 @@ export async function generateSelfContainedMapSvg(params: {
     scaleName?: string;
     showRoute?: boolean;
     showEndpoints?: boolean;
+    showStart?: boolean;
+    showEnd?: boolean;
     showAnnotations?: boolean;
+    showPointAnnotations?: boolean;
+    showAreaAnnotations?: boolean;
+    routeColor?: string;
+    routeWeight?: number;
+    routeOpacity?: number;
+    routeDash?: 'solid' | 'dashed' | 'dotted';
+    startColor?: string;
+    endColor?: string;
+    startIcon?: string;
+    endIcon?: string;
     pointAnnotations?: any[];
     areaAnnotations?: any[];
     apiKeys?: { ign?: string; mapy?: string };

@@ -155,6 +155,15 @@ export function uiReducer(state: AppState, action: AppAction, getInitialState: (
                 loading_text: '',
             };
 
+        case 'APPLY_REMOTE_STATE':
+            return {
+                ...state,
+                ...action.state,
+                notifications: state.notifications,
+                is_loading: state.is_loading,
+                loading_text: state.loading_text,
+            };
+
         case 'NEW_PROJECT':
             clearHistory();
             return { ...getInitialState() };

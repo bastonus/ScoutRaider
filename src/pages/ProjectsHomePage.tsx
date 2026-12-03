@@ -278,7 +278,33 @@ export default function ProjectsHomePage() {
     const [suggestionsCollapsed, setSuggestionsCollapsed] = useState<boolean>(() => {
         try { return localStorage.getItem('sr:projects-suggestions-collapsed') === '1'; } catch { return false; }
     });
-    const moduleById = useMemo(() => new Map(IMPLEMENTED_MODULES.map((m) => [m.id, m])), []);
+    const moduleById = useMemo(() => {
+        const managed = ModuleManagementService.getAllModules();
+        const managedById = new Map(managed.map((m) => [m.id, m]));
+        const overrides = new Map<string, ImplementedModuleInfo>();
+        for (const mod of IMPLEMENTED_MODULES) {
+            const custom = managedById.get(mod.id);
+            if (!custom) {
+                overrides.set(mod.id, mod);
+                continue;
+            }
+            const manifest = (custom.manifest || {}) as Record<string, any>;
+            const renderType: ImplementedModuleInfo['renderType'] = ['text', 'grid', 'svg', 'map'].includes(manifest.render_type)
+                ? manifest.render_type
+                : mod.renderType;
+            overrides.set(mod.id, {
+                ...mod,
+                label: custom.name || mod.label,
+                shortDesc: custom.description || mod.shortDesc,
+                accentColor: custom.color || mod.accentColor,
+                dataCapability: (custom.data_capability as typeof mod.dataCapability) || mod.dataCapability,
+                renderType,
+                ...(typeof manifest.fontClass === 'string' ? { fontClass: manifest.fontClass } : {}),
+                ...(typeof manifest.hasCustomFont === 'boolean' ? { hasCustomFont: manifest.hasCustomFont } : {}),
+            });
+        }
+        return overrides;
+    }, []);
 
     useEffect(() => {
         const timer = window.setInterval(() => setNowMs(Date.now()), 30000);
@@ -547,7 +573,7 @@ export default function ProjectsHomePage() {
 
         const codes = IMPLEMENTED_MODULES.filter((m) =>
             ['morse', 'vigenere', 'polybe', 'drapeaux'].includes(m.id)
-        ).slice(0, 2);
+        ).map((m) => moduleById.get(m.id) ?? m).slice(0, 2);
         for (const mod of codes) {
             items.push({
                 id: `code-${mod.id}`,
@@ -613,7 +639,7 @@ export default function ProjectsHomePage() {
         }
 
         return items.slice(0, 7);
-    }, [marketplaceReady, marketplaceConfigReady]);
+    }, [marketplaceReady, marketplaceConfigReady, moduleById]);
 
     // Filter projects
     const filteredProjects = projects.filter(p => {
@@ -1023,7 +1049,7 @@ export default function ProjectsHomePage() {
                                             </span>
                                         )}
                                         <span style={{ ...s.starterMeta, padding: '9px 10px' }}>
-                                            <span style={s.starterLabel}>{starter.label}</span>
+                                            <span style={s.starterLabel}>{mod?.label ?? starter.label}</span>
                                         </span>
                                     </button>
                                 );

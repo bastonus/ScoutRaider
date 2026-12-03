@@ -16,6 +16,7 @@ import CommandPalette from './components/layout/CommandPalette';
 import { useApp } from './AppContext';
 import { useAuth } from './AuthContext';
 import { useViewport, usePersistentState, useBottomSheetDrag } from './hooks';
+import { useCollabSync } from './collab/useCollabSync';
 
 export type ViewMode = 'map' | 'text' | 'split';
 
@@ -49,8 +50,11 @@ function App() {
     projectsModalOpen, 
     setProjectsModalOpen,
     shareModalOpen,
-    setShareModalOpen
+    setShareModalOpen,
+    currentProjectRole,
+    user,
   } = useAuth();
+  const isReadOnly = currentProjectRole === 'viewer';
 
   const [rightWidth, setRightWidth] = usePersistentState<number>('sr-right-width-v1', 460);
   const rightResizing = useRef(false);
@@ -123,6 +127,13 @@ function App() {
   }, []);
 
   const { state, dispatch } = useApp();
+  useCollabSync({
+    documentId: state.cloud_project_id,
+    state,
+    dispatch,
+    user,
+    role: currentProjectRole,
+  });
 
   // Keep document title synchronized with package version
   useEffect(() => {
@@ -315,8 +326,43 @@ function App() {
     return () => window.removeEventListener('keydown', h);
   }, [dispatch, state.carnet_view, handleViewModeChange]);
 
+  // En lecture seule, on neutralise les raccourcis d'édition et les champs
+  // éditables du carnet (les outils visibles sont déjà masqués par CSS).
+  useEffect(() => {
+    if (!isReadOnly) return;
+    const isEditable = (el: HTMLElement | null) =>
+      Boolean(el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable));
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (isEditable(target) && target?.closest('[data-textual-pane="true"]')) {
+        target.blur();
+        e.preventDefault();
+        return;
+      }
+      if (isEditable(target)) return;
+      const key = e.key.toLowerCase();
+      const modified = e.ctrlKey || e.metaKey || e.altKey;
+      if ((modified && key === 'i') || (!modified && ['p', 'h', 'n', 'a', 'r', 'z', 'x', 'b', 't'].includes(key))) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    const onFocusIn = (e: FocusEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (isEditable(target) && target?.closest('[data-textual-pane="true"]')) {
+        target.blur();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    document.addEventListener('focusin', onFocusIn, true);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown, true);
+      document.removeEventListener('focusin', onFocusIn, true);
+    };
+  }, [isReadOnly]);
+
   return (
-    <div className="app-shell" style={{ 
+    <div className={`app-shell${isReadOnly ? ' sr-read-only' : ''}`} style={{ 
       height: '100dvh', 
       minHeight: '100vh',
       display: 'flex', 

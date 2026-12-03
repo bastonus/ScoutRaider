@@ -254,6 +254,13 @@ async def save_project(
     raw_id = payload.get("id")
     title = (payload.get("title") or "").strip() or "Document sans titre"
     state = payload.get("state") or {}
+    expected_version_raw = payload.get("expected_version")
+    expected_version: Optional[int] = None
+    if expected_version_raw is not None:
+        try:
+            expected_version = int(expected_version_raw)
+        except (TypeError, ValueError):
+            raise HTTPException(status_code=400, detail="expected_version invalide.")
 
     # Refuse to auto-create empty ghost projects with default title
     if not raw_id and title == "Document sans titre" and _is_state_empty(state):
@@ -284,6 +291,16 @@ async def save_project(
                 )
 
     if document:
+        if expected_version is not None and document.version != expected_version:
+            raise HTTPException(
+                status_code=409,
+                detail={
+                    "error": "version_conflict",
+                    "message": "Le document a été modifié par un autre utilisateur.",
+                    "current_version": document.version,
+                    "updated_at": document.updated_at.isoformat() if document.updated_at else "",
+                },
+            )
         document.title = title
         document.json_data = state
         document.version += 1
@@ -326,7 +343,8 @@ async def save_project(
         "role": "owner",
         "is_owner": True,
         "created_at": document.created_at.isoformat() if document.created_at else "",
-        "updated_at": document.updated_at.isoformat() if document.updated_at else ""
+        "updated_at": document.updated_at.isoformat() if document.updated_at else "",
+        "version": document.version,
     }
 
 
@@ -400,7 +418,9 @@ async def access_shared_project(
         "state": document.json_data,
         "role": effective_role,
         "is_owner": is_owner,
-        "share_token": link.token if link else ""
+        "share_token": link.token if link else "",
+        "updated_at": document.updated_at.isoformat() if document.updated_at else "",
+        "version": document.version,
     }
 
 
@@ -453,7 +473,8 @@ async def get_project(
         "owner_username": document.owner.username if document.owner else "",
         "share_token": share_token,
         "created_at": document.created_at.isoformat() if document.created_at else "",
-        "updated_at": document.updated_at.isoformat() if document.updated_at else ""
+        "updated_at": document.updated_at.isoformat() if document.updated_at else "",
+        "version": document.version,
     }
 
 

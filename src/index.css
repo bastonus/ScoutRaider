@@ -5400,3 +5400,24 @@ button {
         height: 12px !important;
     }
 }
+
+/* ─── Mode lecture seule (viewer d'un document partagé) ─────────────────── */
+.sr-read-only [data-textual-pane="true"] * {
+    pointer-events: none !important;
+}
+
+.sr-read-only [data-textual-pane="true"] {
+    overflow: auto !important;
+    -webkit-overflow-scrolling: touch;
+}
+
+.sr-read-only .block-gutter,
+.sr-read-only .sr-doc-title-quick-actions,
+.sr-read-only #toolbar-container,
+.sr-read-only .sr-editor-pill,
+.sr-read-only button[aria-label^="Ouvrir les étapes"],
+.sr-read-only button[aria-label^="Étapes de"],
+.sr-read-only button[aria-label="Afficher les calques"],
+.sr-read-only [data-sr-card-controls="true"] {
+    display: none !important;
+}

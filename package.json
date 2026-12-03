@@ -8,6 +8,8 @@
   "main": "electron/main.js",
   "scripts": {
     "dev": "vite",
+    "dev:collab": "concurrently \"npm run collab\" \"npm run dev\"",
+    "collab": "node server/collab-server.mjs",
     "build": "vite build",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
@@ -103,7 +105,10 @@
     "react-dom": "^18.2.0",
     "react-leaflet": "^4.2.1",
     "react-quill": "^2.0.0",
-    "react-router-dom": "^7.18.5"
+    "react-router-dom": "^7.18.5",
+    "ws": "^8.23.1",
+    "y-websocket": "^2.1.0",
+    "yjs": "^13.6.33"
   },
   "devDependencies": {
     "@types/dompurify": "^3.0.5",

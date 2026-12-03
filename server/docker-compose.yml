@@ -1,0 +1,22 @@
+# Déploiement autonome du serveur Yjs ScoutRaider.
+# En production, préférer un domaine dédié en HTTPS/WSS et ne pas exposer 1234.
+services:
+  collab:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: scoutraider-collab
+    environment:
+      - COLLAB_PORT=1234
+      - COLLAB_HOST=0.0.0.0
+      - COLLAB_DATA_DIR=/data
+      - COLLAB_API_URL=${COLLAB_API_URL:-http://backend:8000}
+      - COLLAB_ALLOW_ANONYMOUS=${COLLAB_ALLOW_ANONYMOUS:-0}
+    volumes:
+      - collab_data:/data
+    ports:
+      - "1234:1234"
+    restart: unless-stopped
+
+volumes:
+  collab_data:

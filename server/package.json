@@ -1,0 +1,12 @@
+{
+  "name": "scoutraider-collab",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Serveur de synchronisation temps réel Yjs pour ScoutRaider",
+  "dependencies": {
+    "ws": "^8.18.0",
+    "y-websocket": "^2.1.0",
+    "yjs": "^13.6.33"
+  }
+}

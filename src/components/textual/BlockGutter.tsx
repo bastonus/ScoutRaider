@@ -9,6 +9,7 @@ import { ModuleManagementService } from '../../logic/ModuleManagementService';
 import UnifiedContextMenu from './UnifiedContextMenu';
 import { useViewport } from '../../hooks';
 import type { ModuleId, CarnetStep, NavLanguage } from '../../logic/types';
+import type { MiniMapPersist } from './MiniMap';
 
 // ─── Largeur fixe de la gouttière (Lot A : 40px) ──────────────────────────
 export const GUTTER_WIDTH = 40;
@@ -97,6 +98,7 @@ export interface BlockGutterProps {
     onChangeTextAlign?: (align: 'left' | 'center' | 'right') => void;
     onChangeMapSize?: (size: 'column' | 'wide' | 'full') => void;
     onToggleMapAutoFrame?: () => void;
+    onUpdateMap?: (patch: Partial<MiniMapPersist>) => void;
     onOpenOnMap?: () => void;
     isLocked?: boolean;
     isSolutionView?: boolean;
@@ -143,6 +145,7 @@ export default function BlockGutter({
     onChangeTextAlign,
     onChangeMapSize,
     onToggleMapAutoFrame,
+    onUpdateMap,
     onOpenOnMap,
     isLocked = false,
     isSolutionView = false,
@@ -329,6 +332,7 @@ export default function BlockGutter({
                 onChangeTextAlign={onChangeTextAlign}
                 onChangeMapSize={onChangeMapSize}
                 onToggleMapAutoFrame={onToggleMapAutoFrame}
+                onUpdateMap={onUpdateMap}
                 onOpenOnMap={onOpenOnMap}
                 isLocked={isLocked}
                 isSolutionView={isSolutionView}

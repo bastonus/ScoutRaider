@@ -40,8 +40,14 @@ export class CloudSyncService {
 
   /** Initialise le service avec la config */
   initialize(config: CloudSyncConfig) {
+    // Repartir d'une base propre à chaque changement de document.
+    if (this.autosaveTimer) {
+      clearInterval(this.autosaveTimer);
+      this.autosaveTimer = null;
+    }
     this.config = config;
     this.isInitialized = true;
+    this.lastSavedVersion = 0;
     initSyncService();
     this.startAutosave();
     console.log('[CloudSync] Service initialisé pour document:', config.documentId);
@@ -66,6 +72,8 @@ export class CloudSyncService {
       this.autosaveTimer = null;
     }
     this.isInitialized = false;
+    this.config = null;
+    this.lastSavedVersion = 0;
   }
 
   /** Vérifie si on doit autosave (état dirty + autosave activé + connecté) */
@@ -83,21 +91,28 @@ export class CloudSyncService {
     if (!this.config) return;
 
     const state = this.config.getState();
+    const documentId = this.config.documentId;
+    // Garde-fou : l'état de l'éditeur doit appartenir au document configuré.
+    // Sinon on attend que le chargement du projet courant soit terminé.
+    if (state.cloud_project_id && state.cloud_project_id !== documentId) {
+      console.warn('[CloudSync] Autosave ignoré : document courant différent de', documentId);
+      return;
+    }
     if (state.version === this.lastSavedVersion) return; // Pas de changement
 
     try {
       this.config.dispatch({ type: 'SET_CLOUD_SYNC_STATUS', status: 'pending' });
 
       // Construire le document V2 depuis l'état actuel (async pour pré-rendre les cartes)
-      const document = await this.buildDocumentV2(state);
+      const document = await this.buildDocumentV2(state, documentId);
 
       // Sauvegarder localement d'abord
       await saveDocumentLocal(document);
 
       // Puis sauvegarder vers le cloud
-      if (state.cloud_project_id && authApi.isAuthenticated() && navigator.onLine) {
+      if (documentId && authApi.isAuthenticated() && navigator.onLine) {
         try {
-          const saved = await documentsApi.update(document.id, document, document.version - 1);
+          const saved = await documentsApi.update(documentId, document, document.version - 1);
           await markDocumentSynced(document.id, saved.version);
           this.lastSavedVersion = saved.version;
           this.config.dispatch({
@@ -126,9 +141,9 @@ export class CloudSyncService {
   }
 
   /** Construit un DocumentV2 depuis l'AppState actuel (async pour pré-rendre les cartes) */
-  private async buildDocumentV2(state: any): Promise<DocumentV2> {
+  private async buildDocumentV2(state: any, documentId?: string): Promise<DocumentV2> {
     const now = new Date().toISOString();
-    const docId = state.cloud_project_id || `doc_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+    const docId = documentId || state.cloud_project_id || `doc_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
 
     // Extraire les assets de base (polices, etc.)
     const assets = this.extractAssetsFromState(state);
@@ -217,7 +232,19 @@ export class CloudSyncService {
           scaleName,
           showRoute,
           showEndpoints,
+          showStart: step.mapPersist?.showStart !== false,
+          showEnd: step.mapPersist?.showEnd !== false,
           showAnnotations,
+          showPointAnnotations: step.mapPersist?.showPointAnnotations,
+          showAreaAnnotations: step.mapPersist?.showAreaAnnotations,
+          routeColor: step.mapPersist?.routeColor,
+          routeWeight: step.mapPersist?.routeWeight,
+          routeOpacity: step.mapPersist?.routeOpacity,
+          routeDash: step.mapPersist?.routeDash,
+          startColor: step.mapPersist?.startColor,
+          endColor: step.mapPersist?.endColor,
+          startIcon: step.mapPersist?.startIcon,
+          endIcon: step.mapPersist?.endIcon,
           pointAnnotations: state.point_annotations,
           areaAnnotations: state.area_annotations,
           apiKeys

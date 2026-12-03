@@ -44,3 +44,6 @@ build-activity.log
 app-design-of-marketplace.zip
 
 
+
+# Persistance locale du serveur Yjs
+.collab-data/

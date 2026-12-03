@@ -134,6 +134,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [shareToken, setShareToken] = useState<string | null>(null);
     const [accessDenied, setAccessDenied] = useState<AccessDeniedInfo | null>(null);
 
+    // Suivi de la parité serveur pour la synchro multi-comptes.
+    const stateRef = useRef(state);
+    stateRef.current = state;
+    const syncStatusRef = useRef(cloudSyncStatus);
+    syncStatusRef.current = cloudSyncStatus;
+    const remoteVersionRef = useRef<number | null>(null);
+    const remoteUpdatedAtRef = useRef<string | null>(null);
+    const pollBusyRef = useRef(false);
+
     const clearAccessDenied = useCallback(() => setAccessDenied(null), []);
 
     const [authModalOpen, setAuthModalOpen] = useState(false);
@@ -146,6 +155,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // confirmé un rôle supérieur : évite tout autosave écrasant le document.
         setCurrentProjectRole('viewer');
         setCloudProjectId(null);
+        dispatch({ type: 'SET_CLOUD_PROJECT_ID', projectId: null });
         setShareToken(null);
         setAccessDenied(null);
 
@@ -163,6 +173,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 if (parsed.title) cachedState.document_title = parsed.title;
                 restoreEditorDraft(parsed.id || identifier, parsed.state ?? parsed);
                 dispatch({ type: 'LOAD_PROJECT', state: cachedState });
+                dispatch({ type: 'SET_CLOUD_PROJECT_ID', projectId: parsed.id || null });
+                remoteVersionRef.current = null;
+                remoteUpdatedAtRef.current = parsed.updated_at || null;
                 if (parsed.id) setCloudProjectId(parsed.id);
             }
         } catch (_) { /* ignore corrupt cache */ }
@@ -197,12 +210,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
             const role = normalizeProjectRole(data.role);
             dispatch({ type: 'LOAD_PROJECT', state: loaded });
+            dispatch({ type: 'SET_CLOUD_PROJECT_ID', projectId: data.id });
             setCloudProjectId(data.id);
             setCurrentProjectRole(role);
             setShareToken(data.share_token);
             setCloudSyncStatus(role === 'viewer' ? 'idle' : 'saved');
             if (role !== 'viewer') scheduleSharingPrefetch(data.id);
             setLastSavedTime(new Date());
+            remoteVersionRef.current = typeof (data as any).version === 'number' ? (data as any).version : null;
+            remoteUpdatedAtRef.current = (data as any).updated_at || null;
             setAccessDenied(null);
 
             if (role === 'viewer') {
@@ -317,6 +333,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             /* stockage indisponible */
         }
         dispatch({ type: 'NEW_PROJECT' });
+        dispatch({ type: 'SET_CLOUD_PROJECT_ID', projectId: null });
+        dispatch({ type: 'SET_CLOUD_SHARE_TOKEN', token: null });
         setCloudProjectId(presetId || null);
         setCurrentProjectRole('owner');
         setShareToken(null);
@@ -364,6 +382,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         CloudAuthService.invalidateAllSharingDetails();
         setUser(null);
         setIsGuest(true);
+        setCloudProjectId(null);
+        dispatch({ type: 'SET_CLOUD_PROJECT_ID', projectId: null });
         setCloudSyncStatus('guest');
         setAuthModalOpen(false);
         dispatch({ type: 'ADD_NOTIFICATION', message: 'Mode Invité activé. Sauvegarde cloud désactivée.', notifType: 'info' });
@@ -375,9 +395,33 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setUser(null);
         setIsGuest(true);
         setCloudProjectId(null);
+        dispatch({ type: 'SET_CLOUD_PROJECT_ID', projectId: null });
+        dispatch({ type: 'SET_CLOUD_SHARE_TOKEN', token: null });
         setCloudSyncStatus('guest');
         dispatch({ type: 'ADD_NOTIFICATION', message: 'Déconnexion effectuée.', notifType: 'info' });
     };
+
+    // Applique un projet reçu du serveur (chargement initial, conflit ou polling).
+    const applyRemoteProject = useCallback((data: any) => {
+        const loaded = StateManager.deserializeFromLoad(JSON.stringify({
+            _scoutproj: true,
+            _version: '5.0.0',
+            state: data.state,
+        }));
+        loaded.document_title = data.title;
+        restoreEditorDraft(data.id, data.state);
+        dispatch({ type: 'LOAD_PROJECT', state: loaded });
+        dispatch({ type: 'SET_CLOUD_PROJECT_ID', projectId: data.id });
+        setCloudProjectId(data.id);
+        const role = normalizeProjectRole(data.role);
+        setCurrentProjectRole(role);
+        setShareToken(data.share_token || null);
+        setCloudSyncStatus(role === 'viewer' ? 'idle' : 'saved');
+        setLastSavedTime(new Date());
+        setAccessDenied(null);
+        remoteVersionRef.current = typeof data.version === 'number' ? data.version : null;
+        remoteUpdatedAtRef.current = data.updated_at || null;
+    }, [dispatch]);
 
     const saveToCloudNow = useCallback(async (): Promise<CloudProjectSummary | null> => {
         if (isGuest || !user) {
@@ -410,10 +454,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             }
 
             const stateForSave = editorDoc ? { ...state, editor_doc: editorDoc } : state;
-            const saved = await CloudAuthService.saveProject(docTitle, stateForSave, cloudProjectId);
+            const baseVersion = (typeof window !== 'undefined' && (window as any).__srCollabActive)
+                ? null
+                : remoteVersionRef.current;
+            const saved = await CloudAuthService.saveProject(
+                docTitle,
+                stateForSave,
+                cloudProjectId,
+                baseVersion,
+            );
             setCloudProjectId(saved.id);
+            dispatch({ type: 'SET_CLOUD_PROJECT_ID', projectId: saved.id });
+            remoteVersionRef.current = typeof saved.version === 'number' ? saved.version : remoteVersionRef.current;
+            remoteUpdatedAtRef.current = saved.updated_at || remoteUpdatedAtRef.current;
             if (saved.share_token) {
                 setShareToken(saved.share_token);
+                dispatch({ type: 'SET_CLOUD_SHARE_TOKEN', token: saved.share_token });
             }
             if (!currentProjectRole) {
                 setCurrentProjectRole('owner');
@@ -441,17 +497,34 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
             return saved;
         } catch (e) {
+            if ((e as any)?.code === 'version_conflict' && cloudProjectId) {
+                // Un autre compte a sauvegardé entre-temps : on récupère la
+                // version serveur et on met l'affichage à jour immédiatement.
+                try {
+                    const latest = await CloudAuthService.getProject(cloudProjectId);
+                    applyRemoteProject(latest);
+                    dispatch({
+                        type: 'ADD_NOTIFICATION',
+                        message: 'Document mis à jour depuis un autre compte. Affichage synchronisé.',
+                        notifType: 'warning',
+                    });
+                    return null;
+                } catch (refreshError) {
+                    console.error('Cloud sync conflict refresh error:', refreshError);
+                }
+            }
             console.error('Cloud auto-save error:', e);
             setCloudSyncStatus('error');
             return null;
         }
-    }, [isGuest, user, state, cloudProjectId, currentProjectRole]);
+    }, [isGuest, user, state, cloudProjectId, currentProjectRole, applyRemoteProject]);
 
     const loadFromCloud = async (projectId: string) => {
         // Évite qu'un autosave parte vers le document précédent pendant le
         // chargement : lecture seule jusqu'à confirmation du rôle serveur.
         setCurrentProjectRole('viewer');
         setCloudProjectId(null);
+        dispatch({ type: 'SET_CLOUD_PROJECT_ID', projectId: null });
         setShareToken(null);
         setAccessDenied(null);
 
@@ -469,6 +542,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 if (parsed.title) cachedState.document_title = parsed.title;
                 restoreEditorDraft(parsed.id || projectId, parsed.state ?? parsed);
                 dispatch({ type: 'LOAD_PROJECT', state: cachedState });
+                dispatch({ type: 'SET_CLOUD_PROJECT_ID', projectId: parsed.id || projectId });
+                remoteVersionRef.current = null;
+                remoteUpdatedAtRef.current = parsed.updated_at || null;
                 if (parsed.id) setCloudProjectId(parsed.id);
             }
         } catch (_) { /* ignore corrupt cache */ }
@@ -501,12 +577,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
             const role = normalizeProjectRole(data.role || (data.owner_id === user?.id ? 'owner' : 'viewer'));
             dispatch({ type: 'LOAD_PROJECT', state: loaded });
+            dispatch({ type: 'SET_CLOUD_PROJECT_ID', projectId: data.id });
             setCloudProjectId(data.id);
             setCurrentProjectRole(role);
             setShareToken(data.share_token || null);
             setCloudSyncStatus(role === 'viewer' ? 'idle' : 'saved');
             if (role !== 'viewer') scheduleSharingPrefetch(data.id);
             setLastSavedTime(new Date());
+            remoteVersionRef.current = typeof (data as any).version === 'number' ? (data as any).version : null;
+            remoteUpdatedAtRef.current = (data as any).updated_at || null;
             setProjectsModalOpen(false);
         } catch (e: any) {
             if (e instanceof AccessDeniedError) {
@@ -591,6 +670,87 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         cloudProjectId,
         saveToCloudNow
     ]);
+
+    // ─── Synchronisation multi-comptes (polling de version) ───────────────────
+    useEffect(() => {
+        if (isGuest || !user || !cloudProjectId) return;
+        const isDocumentRoute = typeof window !== 'undefined'
+            && /^#\/d(\/|$)/.test(window.location.hash || '');
+        if (!isDocumentRoute) return;
+
+        let cancelled = false;
+        let warnedDirty = false;
+
+        const poll = async () => {
+            if (cancelled || pollBusyRef.current) return;
+            if ((window as any).__srCollabActive) return;
+            if (typeof document !== 'undefined' && document.hidden) return;
+            pollBusyRef.current = true;
+            try {
+                const data = await CloudAuthService.getProject(cloudProjectId);
+                if (cancelled) return;
+
+                const incomingVersion = typeof (data as any).version === 'number'
+                    ? (data as any).version
+                    : null;
+                const incomingUpdatedAt = (data as any).updated_at || null;
+                const knownVersion = remoteVersionRef.current;
+                const knownUpdatedAt = remoteUpdatedAtRef.current;
+                const remoteChanged =
+                    (incomingVersion !== null && knownVersion !== null && incomingVersion !== knownVersion) ||
+                    (incomingVersion === null && incomingUpdatedAt && knownUpdatedAt && incomingUpdatedAt !== knownUpdatedAt);
+
+                if (!remoteChanged) {
+                    remoteVersionRef.current = incomingVersion ?? remoteVersionRef.current;
+                    remoteUpdatedAtRef.current = incomingUpdatedAt ?? remoteUpdatedAtRef.current;
+                    warnedDirty = false;
+                    return;
+                }
+
+                const localDirty =
+                    syncStatusRef.current === 'saving' ||
+                    syncStatusRef.current === 'error';
+
+                if (localDirty) {
+                    if (!warnedDirty) {
+                        warnedDirty = true;
+                        dispatch({
+                            type: 'ADD_NOTIFICATION',
+                            message: 'Modification reçue d’un autre compte. Vos changements locaux sont en cours d’enregistrement.',
+                            notifType: 'warning',
+                        });
+                    }
+                    return;
+                }
+
+                // Aucun changement local en attente : on adopte la version serveur.
+                applyRemoteProject(data);
+                warnedDirty = false;
+                dispatch({
+                    type: 'ADD_NOTIFICATION',
+                    message: 'Document actualisé depuis un autre compte.',
+                    notifType: 'info',
+                });
+            } catch {
+                /* réseau indisponible / accès révoqué : on réessaiera */
+            } finally {
+                pollBusyRef.current = false;
+            }
+        };
+
+        const interval = window.setInterval(poll, 4000);
+        const onVisible = () => { if (typeof document !== 'undefined' && !document.hidden) void poll(); };
+        document.addEventListener('visibilitychange', onVisible);
+        window.addEventListener('focus', onVisible);
+        void poll();
+
+        return () => {
+            cancelled = true;
+            window.clearInterval(interval);
+            document.removeEventListener('visibilitychange', onVisible);
+            window.removeEventListener('focus', onVisible);
+        };
+    }, [isGuest, user, cloudProjectId, applyRemoteProject, dispatch]);
 
     return (
         <AuthContext.Provider value={{

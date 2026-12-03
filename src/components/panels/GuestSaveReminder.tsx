@@ -7,8 +7,8 @@ import { StateManager } from '../../logic/StateManager';
 const STORAGE_KEY = 'sr-guest-save-reminder-disabled';
 const PENDING_SYNC_KEY = 'sr:pending-guest-sync';
 const PENDING_DOC_KEY = 'sr:pending-guest-doc';
-const FIRST_DELAY_MS = 1500;
-const EDIT_REMINDER_THRESHOLD = 15;
+const EDIT_REMINDER_DELAY_MS = 60_000;
+const EDIT_REMINDER_MIN_EDITS = 5;
 
 /**
  * Rappel de sauvegarde pour les documents créés sans compte.
@@ -35,22 +35,34 @@ export default function GuestSaveReminder() {
       return;
     }
     editCountRef.current = 0;
+    let editTimer: number | undefined;
     const canShow = () =>
       !document.querySelector('[role="dialog"]:not(#sr-guest-reminder)');
-    const first = window.setTimeout(() => {
-      if (canShow()) setOpen(true);
-    }, FIRST_DELAY_MS);
+    const showReminder = () => {
+      if (editTimer !== undefined) {
+        window.clearTimeout(editTimer);
+        editTimer = undefined;
+      }
+      editCountRef.current = 0;
+      setOpen(true);
+    };
     const onEdit = () => {
       if (!isGuest || disabled) return;
       editCountRef.current += 1;
-      if (editCountRef.current >= EDIT_REMINDER_THRESHOLD && canShow()) {
-        editCountRef.current = 0;
-        setOpen(true);
-      }
+      // Pas de popup à l'ouverture : on attend un vrai temps d'édition.
+      if (editTimer !== undefined) return;
+      editTimer = window.setTimeout(() => {
+        editTimer = undefined;
+        if (editCountRef.current < EDIT_REMINDER_MIN_EDITS) {
+          editCountRef.current = 0;
+          return;
+        }
+        if (canShow()) showReminder();
+      }, EDIT_REMINDER_DELAY_MS);
     };
     window.addEventListener('scoutraider:document-edited', onEdit);
     return () => {
-      window.clearTimeout(first);
+      if (editTimer !== undefined) window.clearTimeout(editTimer);
       window.removeEventListener('scoutraider:document-edited', onEdit);
     };
   }, [isGuest, disabled]);

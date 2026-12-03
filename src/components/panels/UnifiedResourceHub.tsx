@@ -28,6 +28,7 @@ import { useAuth } from '../../AuthContext';
 import { CloudAuthService, MarketplaceModule, UserLibraryItem } from '../../logic/CloudAuthService';
 import { MAP_LAYERS, PROVIDERS } from '../../logic/MapConfig';
 import { ALL_MODULE_IDS } from '../../logic/ModuleRegistry';
+import { ModuleManagementService } from '../../logic/ModuleManagementService';
 import { IMPLEMENTED_MODULES, type EncodeOptions, type ImplementedModuleId } from '../../logic/ModuleEngine';
 import {
   MODULE_HISTORY_CATALOG,
@@ -1639,6 +1640,10 @@ export default function UnifiedResourceHub({
   const isDockedDisposition =
     effectiveDisposition === 'sidebar' || effectiveDisposition === 'panel' || effectiveDisposition === 'embedded';
   const compactMode = false;
+  const managedModuleOverrides = useMemo(
+    () => new Map(ModuleManagementService.getAllModules().map((m) => [m.id, m])),
+    [],
+  );
 
   const dockedDefaultTitle =
     lockedCategory === 'code'
@@ -2112,17 +2117,19 @@ export default function UnifiedResourceHub({
     return IMPLEMENTED_MODULES.map((mod) => {
       const mId = mod.id;
       const profile = MODULE_HISTORY_CATALOG[mId];
+      const custom = managedModuleOverrides.get(mId);
+      const label = custom?.name || mod.label;
       return {
         id: mId,
-        name: mod.label,
+        name: label,
         category: 'code',
         categoryLabel: 'Codes & énigmes',
         subtitle: profile?.era.split('·')[0].trim(),
-        description: profile?.shortHistory || mod.shortDesc || 'Module de chiffrement ou d’énigme.',
+        description: custom?.description || profile?.shortHistory || mod.shortDesc || 'Module de chiffrement ou d’énigme.',
         isActive: installedSet.has(mId),
         isBuiltIn: true,
         isInLibrary: !disabledLibraryIds.has(mId) && installedSet.has(mId),
-        onApply: () => openQuickTester(mId, mod.label, profile?.sampleClear),
+        onApply: () => openQuickTester(mId, label, profile?.sampleClear),
         onEdit: ALL_MODULE_IDS.includes(mId as (typeof ALL_MODULE_IDS)[number])
           ? () => {
               setActiveEditingId(mId);
@@ -2136,16 +2143,16 @@ export default function UnifiedResourceHub({
             JSON.stringify({
               kind: 'code',
               id: mId,
-              name: mod.label,
+              name: label,
               sampleClear: profile?.sampleClear || 'SCOUT',
             }),
           );
-          e.dataTransfer.setData('text/plain', mod.label);
+          e.dataTransfer.setData('text/plain', label);
           e.dataTransfer.effectAllowed = 'copy';
         },
       };
     });
-  }, [disabledLibraryIds, installedModuleIds, openQuickTester]);
+  }, [disabledLibraryIds, installedModuleIds, openQuickTester, managedModuleOverrides]);
 
   // ── 3. Routage & Traces (no fake SVG drawings) ─────────────────────────────
   const [activeRoutingEngine, setActiveRoutingEngine] = useState<string>(() => {
@@ -2544,10 +2551,27 @@ export default function UnifiedResourceHub({
     [installedModuleIds],
   );
 
-  const implementedModuleMap = useMemo(
-    () => new Map(IMPLEMENTED_MODULES.map((m) => [m.id, m])),
-    [],
-  );
+  const implementedModuleMap = useMemo(() => {
+    const map = new Map(IMPLEMENTED_MODULES.map((m) => [m.id, m]));
+    for (const [id, custom] of managedModuleOverrides) {
+      const base = map.get(id);
+      if (!base) continue;
+      const manifest = (custom.manifest || {}) as Record<string, any>;
+      const renderType: typeof base.renderType = ['text', 'grid', 'svg', 'map'].includes(manifest.render_type)
+        ? manifest.render_type
+        : base.renderType;
+      map.set(id, {
+        ...base,
+        label: custom.name || base.label,
+        shortDesc: custom.description || base.shortDesc,
+        accentColor: custom.color || base.accentColor,
+        renderType,
+        ...(typeof manifest.fontClass === 'string' ? { fontClass: manifest.fontClass } : {}),
+        ...(typeof manifest.hasCustomFont === 'boolean' ? { hasCustomFont: manifest.hasCustomFont } : {}),
+      });
+    }
+    return map;
+  }, [managedModuleOverrides]);
 
   const categories = useMemo(
     () => [

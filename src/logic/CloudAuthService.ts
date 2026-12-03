@@ -27,6 +27,7 @@ export interface CloudProjectSummary {
     preview_text?: string;
     created_at: string;
     updated_at: string;
+    version?: number;
 }
 
 export interface Collaborator {
@@ -411,7 +412,7 @@ export class CloudAuthService {
         return await res.json();
     }
 
-    static async getProject(projectId: string): Promise<{ id: string; title: string; state: AppState; role?: ProjectRole; is_owner?: boolean; share_token?: string | null }> {
+    static async getProject(projectId: string): Promise<{ id: string; title: string; state: AppState; role?: ProjectRole; is_owner?: boolean; share_token?: string | null; updated_at?: string; version?: number }> {
         const res = await fetch(`${this.getBaseUrl()}/api/projects/${projectId}`, {
             headers: this.getHeaders()
         });
@@ -425,7 +426,7 @@ export class CloudAuthService {
         return { ...data, role: normalizeProjectRole(data.role) };
     }
 
-    static async saveProject(title: string, state: AppState, projectId?: string | null): Promise<CloudProjectSummary> {
+    static async saveProject(title: string, state: AppState, projectId?: string | null, expectedVersion?: number | null): Promise<CloudProjectSummary> {
         // Strip transient/local fields
         const cleanState: any = { ...state };
         delete cleanState.is_loading;
@@ -439,12 +440,23 @@ export class CloudAuthService {
             body: JSON.stringify({
                 id: projectId || undefined,
                 title: title.trim() || 'Document sans titre',
-                state: cleanState
+                state: cleanState,
+                ...(expectedVersion !== undefined && expectedVersion !== null
+                    ? { expected_version: expectedVersion }
+                    : {}),
             })
         });
 
         if (!res.ok) {
             const err = await res.json().catch(() => ({ detail: 'Erreur lors de la sauvegarde cloud' }));
+            if (res.status === 409) {
+                const detail = err?.detail && typeof err.detail === 'object' ? err.detail : {};
+                const conflict: any = new Error(detail.message || 'Le document a été modifié par un autre utilisateur.');
+                conflict.code = 'version_conflict';
+                conflict.currentVersion = detail.current_version;
+                conflict.updatedAt = detail.updated_at;
+                throw conflict;
+            }
             throw new Error(err.detail || 'Erreur lors de la sauvegarde cloud');
         }
 
@@ -583,7 +595,7 @@ export class CloudAuthService {
         });
     }
 
-    static async getSharedProject(identifier: string): Promise<{ id: string; title: string; state: AppState; role: ProjectRole; is_owner: boolean; share_token: string }> {
+    static async getSharedProject(identifier: string): Promise<{ id: string; title: string; state: AppState; role: ProjectRole; is_owner: boolean; share_token: string; updated_at?: string; version?: number }> {
         const res = await fetch(`${this.getBaseUrl()}/api/projects/shared/${encodeURIComponent(identifier)}`, {
             headers: this.getHeaders()
         });

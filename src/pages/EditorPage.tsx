@@ -95,8 +95,18 @@ export default function EditorPage() {
         // pouvait réécrire le document cloud avec l'état local.
         if (currentProjectRole !== 'owner' && currentProjectRole !== 'editor') return;
 
-        const docId = state.cloud_project_id || state.current_filepath || identifier;
+        // Sur une route /d/<projectId>, l'URL est la source de vérité. On attend
+        // que l'état chargé concerne bien ce projet avant d'initialiser l'autosave.
+        const routeDocId = identifier && identifier !== 'new' && !identifier.startsWith('doc_')
+            ? identifier
+            : null;
+        if (routeDocId && state.cloud_project_id !== routeDocId) return;
+
+        const docId = routeDocId || state.cloud_project_id || state.current_filepath || identifier;
         if (docId && docId !== 'new' && syncInitialized.current !== docId) {
+            // Un changement de document ne doit jamais réutiliser la config
+            // d'autosave du projet précédent.
+            cloudSync.destroy();
             syncInitialized.current = docId;
             cloudSync.initialize({
                 documentId: docId,
@@ -107,6 +117,14 @@ export default function EditorPage() {
             console.log('[EditorPage] CloudSync initialisé pour:', docId);
         }
     }, [state.cloud_project_id, state.current_filepath, identifier, dispatch, currentProjectRole]);
+
+    // Arrête l'autosave quand on quitte l'éditeur.
+    useEffect(() => {
+        return () => {
+            cloudSync.destroy();
+            syncInitialized.current = null;
+        };
+    }, []);
 
     // ── After first save on /d/new: redirect to /d/<projectId> ───────────────
     useEffect(() => {

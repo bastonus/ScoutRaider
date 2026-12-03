@@ -276,6 +276,28 @@ export interface CarnetStep {
         showRoute?: boolean; // Afficher ou masquer l'itinéraire
         showEndpoints?: boolean; // Afficher ou masquer les points de début et fin
         showAnnotations?: boolean; // Afficher ou masquer les repères, aires et dessins
+        /** Cadrage automatique sur l'emprise complète du tracé (défaut : true). */
+        autoFrame?: boolean;
+        /** Découpage automatique en tronçons si l'échelle ne tient pas (défaut : 'auto'). */
+        splitMode?: 'auto' | 'single';
+
+        // ── Apparence du tracé ──
+        routeColor?: string;
+        routeWeight?: number;
+        routeOpacity?: number;
+        routeDash?: 'solid' | 'dashed' | 'dotted';
+        showStart?: boolean;
+        showEnd?: boolean;
+        startColor?: string;
+        endColor?: string;
+        startIcon?: string;
+        endIcon?: string;
+        showScaleBadge?: boolean;
+
+        // ── Calques d'annotations ──
+        showPointAnnotations?: boolean;
+        showAreaAnnotations?: boolean;
+        showDrawAnnotations?: boolean;
     };
     /** Indices of polygonal segments that this step encompasses */
     segmentIndices?: number[];

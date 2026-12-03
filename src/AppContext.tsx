@@ -151,6 +151,22 @@ export type AppAction =
         showRoute?: boolean;
         showEndpoints?: boolean;
         showAnnotations?: boolean;
+        autoFrame?: boolean;
+        splitMode?: 'auto' | 'single';
+        routeColor?: string;
+        routeWeight?: number;
+        routeOpacity?: number;
+        routeDash?: 'solid' | 'dashed' | 'dotted';
+        showStart?: boolean;
+        showEnd?: boolean;
+        startColor?: string;
+        endColor?: string;
+        startIcon?: string;
+        endIcon?: string;
+        showScaleBadge?: boolean;
+        showPointAnnotations?: boolean;
+        showAreaAnnotations?: boolean;
+        showDrawAnnotations?: boolean;
     }
 
     // POI persistence
@@ -171,6 +187,7 @@ export type AppAction =
     | { type: 'SET_DOCUMENT_TITLE'; title: string }
     | { type: 'SET_CURRENT_FILEPATH'; filepath: string | null }
     | { type: 'LOAD_PROJECT'; state: AppState }
+    | { type: 'APPLY_REMOTE_STATE'; state: Partial<AppState> }
     | { type: 'NEW_PROJECT' }
 
     // ☁️ Cloud Sync

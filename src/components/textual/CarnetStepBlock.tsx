@@ -369,8 +369,8 @@ export default function CarnetStepBlock({
     }
 
     // Blocs visuels (carte, gilwell, drapeaux)
-    const isVisual = ['carte_ign', 'gilwell', 'drapeaux'].includes(step.moduleId);
-    const hasMap = ['carte_ign', 'drapeaux'].includes(step.moduleId) && step.coords && step.coords.length > 0;
+    const isVisual = ['carte_ign', 'carte_simple', 'gilwell', 'drapeaux'].includes(step.moduleId);
+    const hasMap = ['carte_ign', 'carte_simple', 'drapeaux'].includes(step.moduleId) && step.coords && step.coords.length > 0;
     const hasGilwell = step.moduleId === 'gilwell' && step.gilwellSvg;
 
     const encodedLines = (step.encodedText || '').split('\n').filter(Boolean);
@@ -1606,7 +1606,7 @@ function ComputedStepLine({
     const bodyRef = useRef<HTMLDivElement>(null);
     const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-    const hasMap = ['carte_ign', 'drapeaux'].includes(step.moduleId) && step.coords && step.coords.length > 0;
+    const hasMap = ['carte_ign', 'carte_simple', 'drapeaux'].includes(step.moduleId) && step.coords && step.coords.length > 0;
     const hasGilwell = step.moduleId === 'gilwell' && step.gilwellSvg;
 
     const meta = MODULE_META[step.moduleId as keyof typeof MODULE_META];
@@ -1747,8 +1747,11 @@ function ComputedStepLine({
                 onDetach={() => dispatch({ type: 'DETACH_COMPUTED_STEP', stepId: step.id })}
                 onRestoreGenerated={() => dispatch({ type: 'RESTORE_COMPUTED_STEP', stepId: step.id })}
                 onChangeMapSize={(size) => {
-                    const pct = size === 'column' ? 100 : size === 'wide' ? 115 : 130;
+                    const pct = size === 'column' ? 100 : size === 'wide' ? 100 : 100;
                     dispatch({ type: 'PERSIST_MAP_STATE', stepId: step.id, widthPercent: pct });
+                }}
+                onUpdateMap={(patch) => {
+                    dispatch({ type: 'PERSIST_MAP_STATE', stepId: step.id, ...patch });
                 }}
                 onOpenOnMap={onLineClick}
                 onLockToggle={() => {

@@ -17,9 +17,17 @@ import { ModuleManagementService } from '../../logic/ModuleManagementService';
 import { themeManager } from '../../logic/ThemeManager';
 import { useApp } from '../../AppContext';
 import { useViewport, useBottomSheetDrag } from '../../hooks';
-import { CipherPickerSubmenu } from '../ui/ContextMenuLibrary';
+import {
+    CipherPickerSubmenu,
+    SrMenuRow,
+    SrMenuDivider,
+    SrModuleSettingsForm,
+} from '../ui/ContextMenuLibrary';
 import type { ImplementedModuleId } from '../../logic/ModuleEngine';
 import type { ModuleId, NavLanguage } from '../../logic/types';
+import type { ModuleSettingField } from '../../modules/utils';
+import { computeMapLayout, MAP_SCALE_OPTIONS, DEFAULT_MAP_SCALE } from '../../logic/mapLayout';
+import type { MiniMapPersist } from './MiniMap';
 
 export interface UnifiedContextMenuProps {
     blockType: 'html' | 'code' | 'computed' | 'map' | 'annexe' | 'title' | 'generic';
@@ -58,6 +66,8 @@ export interface UnifiedContextMenuProps {
     onChangeTextAlign?: (align: 'left' | 'center' | 'right') => void;
     onChangeMapSize?: (size: 'column' | 'wide' | 'full') => void;
     onToggleMapAutoFrame?: () => void;
+    /** Patch unifié des paramètres de carte (échelle, dimensions, cadrage…). */
+    onUpdateMap?: (patch: Partial<MiniMapPersist>) => void;
     onOpenOnMap?: () => void;
     isComputedBlock?: boolean;
     onClose?: () => void;
@@ -70,6 +80,117 @@ const NAV_LANGUAGES: { id: NavLanguage; label: string }[] = [
     { id: 'Cardinaux', label: 'N-E' },
     { id: 'Azimut', label: 'Azimut' },
     { id: 'Tournant', label: 'Tournant' },
+];
+
+const MAP_SWATCHES = [
+    '#ABF1BA', '#22c55e', '#ef4444', '#f59e0b',
+    '#3b82f6', '#a855f7', '#ffffff', '#0f172a',
+];
+
+const MAP_ICONS = ['', '🚩', '⛺', '🏁', '📍', '🥾', '🔥', '⭐'];
+
+const MAP_SETTINGS_SCHEMA: ModuleSettingField[] = [
+    {
+        key: 'scaleName', label: 'Échelle', type: 'select', defaultValue: DEFAULT_MAP_SCALE,
+        group: 'Échelle & dimensions',
+        options: [
+            ...MAP_SCALE_OPTIONS.map((scale) => ({ value: scale.id, label: scale.label })),
+            { value: 'auto', label: 'Automatique (ajustée)' },
+            { value: 'custom', label: 'Personnalisée (zoom manuel)' },
+        ],
+    },
+    {
+        key: 'width', label: 'Largeur', type: 'select', defaultValue: 0,
+        group: 'Échelle & dimensions',
+        options: [
+            { value: 0, label: 'Auto (pleine colonne)' },
+            { value: 480, label: '480 px' },
+            { value: 600, label: '600 px' },
+            { value: 720, label: '720 px' },
+        ],
+    },
+    {
+        key: 'height', label: 'Hauteur', type: 'select', defaultValue: 0,
+        group: 'Échelle & dimensions',
+        options: [
+            { value: 0, label: 'Auto (selon la page)' },
+            { value: 280, label: '280 px' },
+            { value: 400, label: '400 px' },
+            { value: 560, label: '560 px' },
+        ],
+    },
+    {
+        key: 'alignment', label: 'Alignement', type: 'select', defaultValue: 'left',
+        group: 'Échelle & dimensions',
+        options: [
+            { value: 'left', label: 'Gauche' },
+            { value: 'center', label: 'Centre' },
+            { value: 'right', label: 'Droite' },
+        ],
+    },
+    {
+        key: 'autoFrame', label: 'Cadrer automatiquement', type: 'toggle', defaultValue: true,
+        group: 'Cadrage',
+        hint: 'Centre chaque tronçon sur l’emprise complète du tracé.',
+    },
+    {
+        key: 'splitMode', label: 'Découper en tronçons', type: 'select', defaultValue: 'auto',
+        group: 'Cadrage',
+        options: [
+            { value: 'auto', label: 'Automatique (selon la page)' },
+            { value: 'single', label: 'Bloc unique' },
+        ],
+    },
+    {
+        key: 'routeDash', label: 'Style du chemin', type: 'select', defaultValue: 'solid',
+        group: 'Tracé',
+        options: [
+            { value: 'solid', label: 'Plein' },
+            { value: 'dashed', label: 'Tirets' },
+            { value: 'dotted', label: 'Pointillés' },
+        ],
+    },
+    {
+        key: 'routeWeight', label: 'Épaisseur', type: 'number', defaultValue: 4.5,
+        group: 'Tracé', min: 1, max: 12, step: 0.5,
+    },
+    {
+        key: 'routeOpacity', label: 'Opacité', type: 'select', defaultValue: 1,
+        group: 'Tracé',
+        options: [
+            { value: 1, label: '100 %' },
+            { value: 0.75, label: '75 %' },
+            { value: 0.5, label: '50 %' },
+        ],
+    },
+    {
+        key: 'showRoute', label: 'Afficher le chemin', type: 'toggle', defaultValue: true,
+        group: 'Visibilité',
+    },
+    {
+        key: 'showStart', label: 'Afficher le départ', type: 'toggle', defaultValue: true,
+        group: 'Visibilité',
+    },
+    {
+        key: 'showEnd', label: 'Afficher l’arrivée', type: 'toggle', defaultValue: true,
+        group: 'Visibilité',
+    },
+    {
+        key: 'showScaleBadge', label: 'Afficher l’échelle', type: 'toggle', defaultValue: true,
+        group: 'Visibilité',
+    },
+    {
+        key: 'showPointAnnotations', label: 'Repères', type: 'toggle', defaultValue: true,
+        group: 'Calques',
+    },
+    {
+        key: 'showAreaAnnotations', label: 'Aires', type: 'toggle', defaultValue: true,
+        group: 'Calques',
+    },
+    {
+        key: 'showDrawAnnotations', label: 'Dessins', type: 'toggle', defaultValue: true,
+        group: 'Calques',
+    },
 ];
 
 export default function UnifiedContextMenu({
@@ -106,6 +227,7 @@ export default function UnifiedContextMenu({
     onChangeTextAlign,
     onChangeMapSize,
     onToggleMapAutoFrame,
+    onUpdateMap,
     onOpenOnMap,
     isComputedBlock = false,
     onClose
@@ -114,11 +236,111 @@ export default function UnifiedContextMenu({
     const { isMobile } = useViewport();
     const [isOpen, setIsOpen] = useState(false);
     const [showAdvancedCodes, setShowAdvancedCodes] = useState(false);
+    const [showMapSettings, setShowMapSettings] = useState(false);
     const [menuCoords, setMenuCoords] = useState<{ x: number; y: number } | null>(null);
     const menuRef = useRef<HTMLDivElement>(null);
     const triggerButtonRef = useRef<HTMLButtonElement>(null);
 
     const currentCipher = blockData?.moduleId as ModuleId | undefined;
+    const mapPersist: MiniMapPersist = blockData?.mapPersist || {};
+    const mapScaleName = mapPersist.scaleName || DEFAULT_MAP_SCALE;
+    const mapChunkCount = useMemo(() => {
+        if (blockType !== 'map') return 1;
+        const coords: [number, number][] = Array.isArray(blockData?.coords) ? blockData.coords : [];
+        const latLngs = coords.map((c) => [c[1], c[0]] as [number, number]);
+        if (latLngs.length < 2) return 1;
+        const layout = computeMapLayout(latLngs, {
+            scaleName: mapScaleName,
+            width: mapPersist.width,
+            height: mapPersist.height,
+            availableWidth: 720,
+            split: mapPersist.splitMode !== 'single',
+        });
+        return layout.chunks.length;
+    }, [blockType, blockData?.coords, mapScaleName, mapPersist.width, mapPersist.height, mapPersist.splitMode]);
+
+    const mapScaleLabel =
+        mapScaleName === 'auto'
+            ? 'Auto'
+            : mapScaleName === 'custom'
+                ? 'Personnalisée'
+                : MAP_SCALE_OPTIONS.find((scale) => scale.id === mapScaleName)?.label || mapScaleName;
+
+    const mapSettingValues: Record<string, string | number | boolean | undefined> = {
+        scaleName: mapScaleName,
+        width: mapPersist.width || 0,
+        height: mapPersist.height || 0,
+        alignment: mapPersist.alignment || 'left',
+        autoFrame: mapPersist.autoFrame !== false,
+        splitMode: mapPersist.splitMode === 'single' ? 'single' : 'auto',
+        routeDash: mapPersist.routeDash || 'solid',
+        routeWeight: mapPersist.routeWeight ?? 4.5,
+        routeOpacity: mapPersist.routeOpacity ?? 0.95,
+        showRoute: mapPersist.showRoute !== false,
+        showStart: mapPersist.showStart !== false,
+        showEnd: mapPersist.showEnd !== false,
+        showScaleBadge: mapPersist.showScaleBadge !== false,
+        showPointAnnotations: mapPersist.showPointAnnotations !== false,
+        showAreaAnnotations: mapPersist.showAreaAnnotations !== false,
+        showDrawAnnotations: mapPersist.showDrawAnnotations !== false,
+    };
+
+    const handleMapSettingChange = (key: string, value: string | number | boolean) => {
+        if (!onUpdateMap) return;
+        switch (key) {
+            case 'scaleName':
+                onUpdateMap({ scaleName: String(value) });
+                break;
+            case 'width':
+                onUpdateMap({ width: Number(value) || 0 });
+                break;
+            case 'height':
+                onUpdateMap({ height: Number(value) || 0 });
+                break;
+            case 'alignment':
+                onUpdateMap({ alignment: value as 'left' | 'center' | 'right' });
+                break;
+            case 'autoFrame':
+                onUpdateMap({ autoFrame: Boolean(value) });
+                break;
+            case 'splitMode':
+                onUpdateMap({ splitMode: value === 'single' ? 'single' : 'auto' });
+                break;
+            case 'routeDash':
+                onUpdateMap({ routeDash: value as 'solid' | 'dashed' | 'dotted' });
+                break;
+            case 'routeWeight':
+                onUpdateMap({ routeWeight: Number(value) });
+                break;
+            case 'routeOpacity':
+                onUpdateMap({ routeOpacity: Number(value) });
+                break;
+            case 'showRoute':
+                onUpdateMap({ showRoute: Boolean(value) });
+                break;
+            case 'showStart':
+                onUpdateMap({ showStart: Boolean(value) });
+                break;
+            case 'showEnd':
+                onUpdateMap({ showEnd: Boolean(value) });
+                break;
+            case 'showScaleBadge':
+                onUpdateMap({ showScaleBadge: Boolean(value) });
+                break;
+            case 'showPointAnnotations':
+                onUpdateMap({ showPointAnnotations: Boolean(value) });
+                break;
+            case 'showAreaAnnotations':
+                onUpdateMap({ showAreaAnnotations: Boolean(value) });
+                break;
+            case 'showDrawAnnotations':
+                onUpdateMap({ showDrawAnnotations: Boolean(value) });
+                break;
+            default:
+                break;
+        }
+    };
+
     const themeIds = useMemo(() => {
         try {
             return themeManager.getThemeIds();
@@ -547,58 +769,190 @@ export default function UnifiedContextMenu({
                             </div>
                         )}
 
-                        {/* Entrées propres : Carte (Taille, Cadrage, Ouvrir) */}
+                        {/* Entrées propres : Carte (paramètres custom via le même menu que les codes) */}
                         {blockType === 'map' && (
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                                {onChangeMapSize && (
-                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '2px 4px' }}>
-                                        <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Taille</span>
-                                        <div style={{ display: 'flex', gap: '3px' }}>
-                                            {([
-                                                { id: 'column', label: 'Colonne' },
-                                                { id: 'wide', label: 'Large' },
-                                                { id: 'full', label: 'Plein' },
-                                            ] as const).map(sz => (
-                                                <button
-                                                    key={sz.id}
-                                                    role="menuitem"
-                                                    type="button"
-                                                    onClick={() => { onChangeMapSize(sz.id); handleClose(); }}
-                                                    style={{
-                                                        padding: '2px 7px', borderRadius: '5px', fontSize: '12px',
-                                                        border: '1px solid var(--border-subtle)',
-                                                        background: 'transparent', color: 'var(--text-primary)', cursor: 'pointer',
-                                                    }}
+                            <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                                {onUpdateMap && (
+                                    <>
+                                        <SrMenuRow
+                                            highlighted
+                                            active={showMapSettings}
+                                            hasSubmenu
+                                            icon={<MapPin size={14} />}
+                                            label="Paramètres de la carte"
+                                            detail={`${mapScaleLabel}${mapChunkCount > 1 ? ` · ${mapChunkCount} tr.` : ''}`}
+                                            onClick={() => setShowMapSettings(v => !v)}
+                                        />
+                                        {showMapSettings && (
+                                            <div
+                                                role="menu"
+                                                aria-label="Paramètres de la carte"
+                                                className="sr-role-submenu"
+                                                style={{
+                                                    position: 'static',
+                                                    marginTop: '2px',
+                                                    width: '100%',
+                                                    maxHeight: 'none',
+                                                    boxSizing: 'border-box',
+                                                }}
+                                            >
+                                                <div
+                                                    style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}
+                                                    onClick={(e) => e.stopPropagation()}
+                                                    onMouseDown={(e) => e.stopPropagation()}
                                                 >
-                                                    {sz.label}
-                                                </button>
-                                            ))}
-                                        </div>
-                                    </div>
-                                )}
-                                {onToggleMapAutoFrame && (
-                                    <button
-                                        role="menuitem"
-                                        type="button"
-                                        onClick={() => { onToggleMapAutoFrame(); handleClose(); }}
-                                        style={rowItemStyle}
-                                        onMouseEnter={e => (e.currentTarget.style.background = 'var(--bg-hover)')}
-                                        onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
-                                    >
-                                        <span style={{ fontSize: '12px', color: 'var(--text-primary)' }}>Cadrage : auto sur l'étape / libre</span>
-                                    </button>
+                                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', padding: '0 2px' }}>
+                                                        <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-dim)' }}>
+                                                            Carte · {mapScaleLabel}
+                                                        </span>
+                                                        <span className="font-mono" style={{ fontSize: '10.5px', color: 'var(--text-dim)' }}>
+                                                            {mapChunkCount > 1 ? `${mapChunkCount} tronçons` : 'Bloc unique'}
+                                                        </span>
+                                                    </div>
+
+                                                    <SrModuleSettingsForm
+                                                        schema={MAP_SETTINGS_SCHEMA}
+                                                        values={mapSettingValues}
+                                                        onChange={handleMapSettingChange}
+                                                        compact
+                                                    />
+
+                                                    <SrMenuDivider />
+
+                                                    {/* Couleurs du tracé et des bornes */}
+                                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                                                        <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-dim)', padding: '0 2px' }}>
+                                                            Couleurs
+                                                        </div>
+                                                        {([
+                                                            { key: 'routeColor' as const, label: 'Chemin', fallback: '#ABF1BA' },
+                                                            { key: 'startColor' as const, label: 'Départ', fallback: '#22c55e' },
+                                                            { key: 'endColor' as const, label: 'Arrivée', fallback: '#ef4444' },
+                                                        ]).map((row) => {
+                                                            const current = (mapPersist[row.key] || row.fallback).toLowerCase();
+                                                            return (
+                                                                <div key={row.key} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', padding: '0 2px' }}>
+                                                                    <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>{row.label}</span>
+                                                                    <div style={{ display: 'flex', gap: '3px' }}>
+                                                                        {MAP_SWATCHES.map((color) => {
+                                                                            const isActive = current === color.toLowerCase();
+                                                                            return (
+                                                                                <button
+                                                                                    key={`${row.key}-${color}`}
+                                                                                    role="menuitem"
+                                                                                    type="button"
+                                                                                    aria-label={`${row.label} ${color}`}
+                                                                                    onClick={() => onUpdateMap({ [row.key]: color } as Partial<MiniMapPersist>)}
+                                                                                    style={{
+                                                                                        width: '14px', height: '14px', borderRadius: '50%',
+                                                                                        background: color, padding: 0, cursor: 'pointer',
+                                                                                        border: isActive ? '2px solid var(--accent-default)' : '1px solid var(--border-strong)',
+                                                                                    }}
+                                                                                />
+                                                                            );
+                                                                        })}
+                                                                    </div>
+                                                                </div>
+                                                            );
+                                                        })}
+                                                    </div>
+
+                                                    <SrMenuDivider />
+
+                                                    {/* Icônes de départ / arrivée */}
+                                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                                                        <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-dim)', padding: '0 2px' }}>
+                                                            Icônes
+                                                        </div>
+                                                        {([
+                                                            { key: 'startIcon' as const, label: 'Départ' },
+                                                            { key: 'endIcon' as const, label: 'Arrivée' },
+                                                        ]).map((row) => {
+                                                            const current = mapPersist[row.key] || '';
+                                                            return (
+                                                                <div key={row.key} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', padding: '0 2px' }}>
+                                                                    <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>{row.label}</span>
+                                                                    <div style={{ display: 'flex', gap: '2px' }}>
+                                                                        {MAP_ICONS.map((icon, idx) => {
+                                                                            const value = icon || '';
+                                                                            const isActive = current === value;
+                                                                            return (
+                                                                                <button
+                                                                                    key={`${row.key}-${idx}`}
+                                                                                    role="menuitem"
+                                                                                    type="button"
+                                                                                    aria-label={value ? `Icône ${value}` : 'Aucune icône'}
+                                                                                    onClick={() => onUpdateMap({ [row.key]: value } as Partial<MiniMapPersist>)}
+                                                                                    style={{
+                                                                                        width: '24px', height: '22px', borderRadius: '5px', padding: 0,
+                                                                                        display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                                                                                        fontSize: '12px', lineHeight: 1,
+                                                                                        border: isActive ? '1px solid var(--accent-default)' : '1px solid var(--border-subtle)',
+                                                                                        background: isActive ? 'var(--accent-transparent)' : 'transparent',
+                                                                                        color: 'var(--text-primary)', cursor: 'pointer',
+                                                                                    }}
+                                                                                >
+                                                                                    {value || '∅'}
+                                                                                </button>
+                                                                            );
+                                                                        })}
+                                                                    </div>
+                                                                </div>
+                                                            );
+                                                        })}
+                                                    </div>
+
+                                                    <SrMenuDivider />
+
+                                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                                                        <button
+                                                            role="menuitem"
+                                                            type="button"
+                                                            className="sr-role-menuitem"
+                                                            onClick={() => {
+                                                                onUpdateMap({
+                                                                    zoom: undefined,
+                                                                    center: undefined,
+                                                                    scaleName: DEFAULT_MAP_SCALE,
+                                                                    width: 0,
+                                                                    height: 0,
+                                                                    alignment: 'left',
+                                                                    autoFrame: true,
+                                                                    splitMode: 'auto',
+                                                                    routeColor: '',
+                                                                    routeWeight: 4.5,
+                                                                    routeOpacity: 0.95,
+                                                                    routeDash: 'solid',
+                                                                    showRoute: true,
+                                                                    showEndpoints: true,
+                                                                    showStart: true,
+                                                                    showEnd: true,
+                                                                    startColor: '#22c55e',
+                                                                    endColor: '#ef4444',
+                                                                    startIcon: '',
+                                                                    endIcon: '',
+                                                                    showScaleBadge: true,
+                                                                    showAnnotations: true,
+                                                                    showPointAnnotations: true,
+                                                                    showAreaAnnotations: true,
+                                                                    showDrawAnnotations: true,
+                                                                });
+                                                            }}
+                                                        >
+                                                            <span>Réinitialiser la carte (1:25 000)</span>
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        )}
+                                    </>
                                 )}
                                 {onOpenOnMap && (
-                                    <button
-                                        role="menuitem"
-                                        type="button"
+                                    <SrMenuRow
+                                        icon={<MapPin size={14} />}
+                                        label="Ouvrir sur la carte"
                                         onClick={() => { onOpenOnMap(); handleClose(); }}
-                                        style={rowItemStyle}
-                                        onMouseEnter={e => (e.currentTarget.style.background = 'var(--bg-hover)')}
-                                        onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
-                                    >
-                                        <span style={{ fontSize: '12px', color: 'var(--accent-hover)' }}>Ouvrir sur la carte</span>
-                                    </button>
+                                    />
                                 )}
                             </div>
                         )}
