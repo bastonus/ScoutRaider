@@ -6,6 +6,7 @@ import ssl
 from email.message import EmailMessage
 from email.utils import formataddr
 from typing import Optional
+from urllib.parse import quote
 import structlog
 
 from app.config import settings
@@ -57,7 +58,9 @@ async def send_email(to: str, subject: str, text: str, html: Optional[str] = Non
 
 def verification_url(token: str) -> str:
     base = settings.FRONTEND_URL.rstrip("/")
-    return f"{base}/#/verify-email?token={token}"
+    # Lien « chemin + query » plutôt qu'un fragment : mieux préservé par les
+    # relais email et les systèmes de suivi de clics (Brevo, Gmail, etc.).
+    return f"{base}/api/auth/verify-email/confirm?token={quote(token)}"
 
 
 def _layout(title: str, body_html: str) -> str:

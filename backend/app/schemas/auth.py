@@ -1,8 +1,20 @@
 # app/schemas/auth.py - Auth schemas
-from pydantic import BaseModel, EmailStr, Field, model_validator, ConfigDict
+from pydantic import BaseModel, EmailStr, Field, model_validator, field_validator, ConfigDict
 from datetime import datetime
 from typing import Optional
 import uuid
+
+
+def validate_password_strength(password: str) -> str:
+    if len(password) < 8:
+        raise ValueError("Le mot de passe doit contenir au moins 8 caractères.")
+    if not any(c.islower() for c in password):
+        raise ValueError("Le mot de passe doit contenir au moins une minuscule.")
+    if not any(c.isupper() for c in password):
+        raise ValueError("Le mot de passe doit contenir au moins une majuscule.")
+    if not any(c.isdigit() for c in password):
+        raise ValueError("Le mot de passe doit contenir au moins un chiffre.")
+    return password
 
 
 class UserBase(BaseModel):
@@ -12,6 +24,11 @@ class UserBase(BaseModel):
 
 class UserCreate(UserBase):
     password: str = Field(..., min_length=8, max_length=128)
+
+    @field_validator("password")
+    @classmethod
+    def password_strength(cls, value: str) -> str:
+        return validate_password_strength(value)
 
 
 class UserLogin(BaseModel):
@@ -61,6 +78,11 @@ class UserUpdate(BaseModel):
 class PasswordChange(BaseModel):
     current_password: str = Field(..., max_length=128)
     new_password: str = Field(..., min_length=8, max_length=128)
+
+    @field_validator("new_password")
+    @classmethod
+    def password_strength(cls, value: str) -> str:
+        return validate_password_strength(value)
 
 
 class Token(BaseModel):

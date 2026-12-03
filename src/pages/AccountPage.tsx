@@ -4,6 +4,7 @@ import { CheckCircle2, MailCheck, ShieldCheck, UserRound, KeyRound, AlertCircle 
 import { useAuth } from '../AuthContext';
 import { useApp } from '../AppContext';
 import { CloudAuthService } from '../logic/CloudAuthService';
+import { getPasswordChecks, isStrongPassword } from '../logic/passwordPolicy';
 import MarketplaceLogoIcon from '../components/marketplace/MarketplaceLogoIcon';
 import AccountButton from '../components/layout/AccountButton';
 import AppFooter from '../components/layout/AppFooter';
@@ -151,8 +152,8 @@ export default function AccountPage() {
   const handlePasswordSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (newPassword.length < 8) {
-      setError('Le nouveau mot de passe doit contenir au moins 8 caractères.');
+    if (!isStrongPassword(newPassword)) {
+      setError('Le mot de passe doit contenir 8 caractères, une minuscule, une majuscule et un chiffre.');
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -280,6 +281,13 @@ export default function AccountPage() {
               Confirmer
               <input style={inputStyle} type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} autoComplete="new-password" />
             </label>
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 10px' }}>
+            {getPasswordChecks(newPassword).map((check) => (
+              <span key={check.id} style={{ fontSize: '10.5px', color: check.ok ? 'var(--semantic-green)' : 'var(--text-dim)' }}>
+                {check.ok ? '✓' : '✕'} {check.label}
+              </span>
+            ))}
           </div>
           <div>
             <button type="submit" style={secondaryButton} disabled={busy === 'password'}>

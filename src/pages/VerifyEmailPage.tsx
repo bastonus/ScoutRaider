@@ -11,12 +11,24 @@ export default function VerifyEmailPage() {
   const navigate = useNavigate();
   const { isAuthenticated, refreshUser } = useAuth();
   const token = params.get('token') || '';
+  const statusParam = params.get('status') || '';
   const [state, setState] = useState<'loading' | 'success' | 'error'>('loading');
   const [message, setMessage] = useState('Vérification de votre adresse email…');
 
   useEffect(() => {
     let active = true;
     const run = async () => {
+      if (statusParam === 'success') {
+        setState('success');
+        setMessage('Votre adresse email est vérifiée.');
+        if (isAuthenticated) await refreshUser();
+        return;
+      }
+      if (statusParam === 'invalid') {
+        setState('error');
+        setMessage('Lien de vérification invalide ou expiré. Demandez un nouvel email depuis votre compte.');
+        return;
+      }
       if (!token) {
         setState('error');
         setMessage('Lien de vérification incomplet.');
@@ -36,7 +48,7 @@ export default function VerifyEmailPage() {
     };
     void run();
     return () => { active = false; };
-  }, [token, isAuthenticated, refreshUser]);
+  }, [token, statusParam, isAuthenticated, refreshUser]);
 
   return (
     <div style={{ minHeight: '100dvh', background: 'var(--bg-base)', color: 'var(--text-default)', fontFamily: 'var(--font-ui)', display: 'flex', flexDirection: 'column' }}>

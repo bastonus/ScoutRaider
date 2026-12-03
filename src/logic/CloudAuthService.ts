@@ -242,6 +242,19 @@ export class CloudAuthService {
 
     // ─── Authentication ───────────────────────────────────────────────────────
 
+    static async checkAvailability(params: { username?: string; email?: string }): Promise<{
+        username_available?: boolean;
+        username_valid?: boolean;
+        email_available?: boolean;
+    }> {
+        const query = new URLSearchParams();
+        if (params.username) query.set('username', params.username);
+        if (params.email) query.set('email', params.email);
+        const res = await fetch(`${this.getBaseUrl()}/api/auth/availability?${query.toString()}`);
+        if (!res.ok) throw new Error('Vérification indisponible');
+        return await res.json();
+    }
+
     static async register(username: string, password: string, email?: string): Promise<{ user: UserProfile; token: string }> {
         const res = await fetch(`${this.getBaseUrl()}/api/auth/register`, {
             method: 'POST',
@@ -251,7 +264,8 @@ export class CloudAuthService {
 
         if (!res.ok) {
             const err = await res.json().catch(() => ({ detail: 'Échec de l\'inscription' }));
-            throw new Error(err.detail || 'Échec de l\'inscription');
+            const detail = Array.isArray(err.detail) ? (err.detail[0]?.msg || 'Échec de l\'inscription') : err.detail;
+            throw new Error(detail || 'Échec de l\'inscription');
         }
 
         // Connexion automatique après inscription réussie
@@ -320,7 +334,8 @@ export class CloudAuthService {
             body: JSON.stringify(payload),
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Impossible de modifier le profil.');
+        const detail = Array.isArray(data.detail) ? data.detail[0]?.msg : data.detail;
+        if (!res.ok) throw new Error(typeof detail === 'string' ? detail : 'Impossible de modifier le profil.');
         return data;
     }
 
@@ -331,7 +346,8 @@ export class CloudAuthService {
             body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Impossible de modifier le mot de passe.');
+        const detail = Array.isArray(data.detail) ? data.detail[0]?.msg : data.detail;
+        if (!res.ok) throw new Error(typeof detail === 'string' ? detail : 'Impossible de modifier le mot de passe.');
         return data;
     }
 

@@ -9,8 +9,12 @@ import { useAuth } from '../AuthContext';
 import FleurDeLysLogo from '../components/layout/FleurDeLysLogo';
 import AppFooter from '../components/layout/AppFooter';
 import { version } from '../../package.json';
+import { CloudAuthService } from '../logic/CloudAuthService';
+import { getPasswordChecks, isStrongPassword } from '../logic/passwordPolicy';
+import { Check, X, Loader2 } from 'lucide-react';
 
 type Tab = 'login' | 'register';
+type CheckStatus = 'idle' | 'checking' | 'available' | 'taken' | 'invalid' | 'error';
 
 /** Map raw error messages / HTTP status hints to user-friendly French messages */
 function parseAuthError(raw: string, tab: Tab): { message: string; hint?: string } {
@@ -86,6 +90,20 @@ export default function LoginPage() {
     const [error, setError] = useState<{ message: string; hint?: string } | null>(null);
     const [fieldErrors, setFieldErrors] = useState<{ username?: string; password?: string; email?: string }>({});
     const [submitting, setSubmitting] = useState(false);
+    const [usernameStatus, setUsernameStatus] = useState<CheckStatus>('idle');
+    const [emailStatus, setEmailStatus] = useState<CheckStatus>('idle');
+
+    const usernameTrimmed = username.trim();
+    const emailTrimmed = email.trim();
+    const usernameFormatValid = /^[a-zA-Z0-9_-]{3,50}$/.test(usernameTrimmed);
+    const emailFormatValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailTrimmed);
+    const passwordChecks = getPasswordChecks(password);
+    const passwordStrong = isStrongPassword(password);
+    const registerBlocked = tab === 'register' && (
+        !usernameFormatValid || usernameStatus !== 'available'
+        || !emailFormatValid || emailStatus !== 'available'
+        || !passwordStrong
+    );
 
     // Redirect if already authenticated
     useEffect(() => {
@@ -94,23 +112,83 @@ export default function LoginPage() {
         }
     }, [isAuthenticated, isLoading, navigate, redirectTo]);
 
+    useEffect(() => {
+        if (tab !== 'register') {
+            setUsernameStatus('idle');
+            return;
+        }
+        if (!usernameTrimmed) {
+            setUsernameStatus('idle');
+            return;
+        }
+        if (!usernameFormatValid) {
+            setUsernameStatus('invalid');
+            return;
+        }
+        let cancelled = false;
+        setUsernameStatus('checking');
+        const timer = window.setTimeout(async () => {
+            try {
+                const res = await CloudAuthService.checkAvailability({ username: usernameTrimmed });
+                if (!cancelled) setUsernameStatus(res.username_available === false ? 'taken' : 'available');
+            } catch {
+                if (!cancelled) setUsernameStatus('error');
+            }
+        }, 500);
+        return () => { cancelled = true; window.clearTimeout(timer); };
+    }, [tab, usernameTrimmed, usernameFormatValid]);
+
+    useEffect(() => {
+        if (tab !== 'register') {
+            setEmailStatus('idle');
+            return;
+        }
+        if (!emailTrimmed) {
+            setEmailStatus('idle');
+            return;
+        }
+        if (!emailFormatValid) {
+            setEmailStatus('invalid');
+            return;
+        }
+        let cancelled = false;
+        setEmailStatus('checking');
+        const timer = window.setTimeout(async () => {
+            try {
+                const res = await CloudAuthService.checkAvailability({ email: emailTrimmed });
+                if (!cancelled) setEmailStatus(res.email_available === false ? 'taken' : 'available');
+            } catch {
+                if (!cancelled) setEmailStatus('error');
+            }
+        }, 600);
+        return () => { cancelled = true; window.clearTimeout(timer); };
+    }, [tab, emailTrimmed, emailFormatValid]);
+
     /** Client-side validation before hitting the API */
     const validate = (): boolean => {
         const errs: typeof fieldErrors = {};
         if (!username.trim()) {
             errs.username = 'Le nom d\'utilisateur est requis.';
-        } else if (tab === 'register' && username.trim().length < 3) {
-            errs.username = 'Minimum 3 caractères.';
+        } else if (tab === 'register' && !usernameFormatValid) {
+            errs.username = '3 à 50 caractères : lettres, chiffres, tirets et underscores.';
+        } else if (tab === 'register' && usernameStatus === 'taken') {
+            errs.username = 'Ce nom d\'utilisateur est déjà pris.';
+        } else if (tab === 'register' && usernameStatus !== 'available') {
+            errs.username = 'Vérification du nom d\'utilisateur en cours…';
         }
         if (!password) {
             errs.password = 'Le mot de passe est requis.';
-        } else if (tab === 'register' && password.length < 8) {
-            errs.password = 'Minimum 8 caractères.';
+        } else if (tab === 'register' && !passwordStrong) {
+            errs.password = 'Le mot de passe doit contenir 8 caractères, une minuscule, une majuscule et un chiffre.';
         }
-        if (tab === 'register' && !email.trim()) {
+        if (tab === 'register' && !emailTrimmed) {
             errs.email = 'L\'adresse e-mail est requise pour vérifier le compte.';
-        } else if (tab === 'register' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        } else if (tab === 'register' && !emailFormatValid) {
             errs.email = 'Adresse e-mail invalide.';
+        } else if (tab === 'register' && emailStatus === 'taken') {
+            errs.email = 'Cette adresse e-mail est déjà associée à un compte.';
+        } else if (tab === 'register' && emailStatus !== 'available') {
+            errs.email = 'Vérification de l\'adresse e-mail en cours…';
         }
         setFieldErrors(errs);
         return Object.keys(errs).length === 0;
@@ -213,12 +291,21 @@ export default function LoginPage() {
                         {fieldErrors.username && (
                             <span id="login-username-error" style={styles.fieldError}>{fieldErrors.username}</span>
                         )}
+                        {tab === 'register' && usernameStatus !== 'idle' && !fieldErrors.username && (
+                            <span style={{ ...styles.fieldStatus, ...(usernameStatus === 'available' ? styles.fieldStatusOk : styles.fieldStatusBad) }}>
+                                {usernameStatus === 'checking' && <><Loader2 size={11} className="spin" /> Vérification…</>}
+                                {usernameStatus === 'available' && <><Check size={12} /> Disponible</>}
+                                {usernameStatus === 'taken' && <><X size={12} /> Déjà pris</>}
+                                {usernameStatus === 'invalid' && <><X size={12} /> 3 à 50 caractères, lettres/chiffres/_/-</>}
+                                {usernameStatus === 'error' && <><X size={12} /> Vérification indisponible</>}
+                            </span>
+                        )}
                     </div>
 
                     {tab === 'register' && (
                         <div style={styles.fieldGroup}>
                             <label htmlFor="login-email" style={styles.label}>
-                                E-mail <span style={styles.optional}>(optionnel)</span>
+                                E-mail
                             </label>
                             <input
                                 id="login-email"
@@ -236,6 +323,15 @@ export default function LoginPage() {
                             />
                             {fieldErrors.email && (
                                 <span id="login-email-error" style={styles.fieldError}>{fieldErrors.email}</span>
+                            )}
+                            {tab === 'register' && emailStatus !== 'idle' && !fieldErrors.email && (
+                                <span style={{ ...styles.fieldStatus, ...(emailStatus === 'available' ? styles.fieldStatusOk : styles.fieldStatusBad) }}>
+                                    {emailStatus === 'checking' && <><Loader2 size={11} className="spin" /> Vérification…</>}
+                                    {emailStatus === 'available' && <><Check size={12} /> Adresse valide et disponible</>}
+                                    {emailStatus === 'taken' && <><X size={12} /> Déjà associée à un compte</>}
+                                    {emailStatus === 'invalid' && <><X size={12} /> Format d’adresse invalide</>}
+                                    {emailStatus === 'error' && <><X size={12} /> Vérification indisponible</>}
+                                </span>
                             )}
                         </div>
                     )}
@@ -257,6 +353,15 @@ export default function LoginPage() {
                         />
                         {fieldErrors.password && (
                             <span id="login-password-error" style={styles.fieldError}>{fieldErrors.password}</span>
+                        )}
+                        {tab === 'register' && (
+                            <div style={styles.passwordRules} aria-label="Exigences du mot de passe">
+                                {passwordChecks.map((check) => (
+                                    <span key={check.id} style={{ ...styles.passwordRule, ...(check.ok ? styles.passwordRuleOk : null) }}>
+                                        {check.ok ? <Check size={11} /> : <X size={11} />} {check.label}
+                                    </span>
+                                ))}
+                            </div>
                         )}
                     </div>
 
@@ -286,7 +391,7 @@ export default function LoginPage() {
                         className="sr-submit"
                         style={{ ...styles.submitBtn, opacity: submitting ? 0.65 : 1 }}
                         type="submit"
-                        disabled={submitting}
+                        disabled={submitting || registerBlocked}
                     >
                         {submitting
                             ? (tab === 'login' ? 'Connexion…' : 'Inscription…')
@@ -480,6 +585,35 @@ const styles: Record<string, React.CSSProperties> = {
         color: '#fca5a5',
         marginTop: '-2px',
         display: 'block',
+    },
+    fieldStatus: {
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: '4px',
+        fontSize: '11px',
+        marginTop: '-2px',
+    },
+    fieldStatusOk: {
+        color: 'var(--semantic-green)',
+    },
+    fieldStatusBad: {
+        color: '#fca5a5',
+    },
+    passwordRules: {
+        display: 'flex',
+        flexWrap: 'wrap',
+        gap: '4px 10px',
+        marginTop: '2px',
+    },
+    passwordRule: {
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: '3px',
+        fontSize: '10.5px',
+        color: '#71717a',
+    },
+    passwordRuleOk: {
+        color: 'var(--semantic-green)',
     },
     submitBtn: {
         background: 'var(--accent-primary)',

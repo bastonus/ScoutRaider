@@ -157,8 +157,8 @@ async def verify_email_token(db: AsyncSession, raw_token: str) -> User | None:
         await db.commit()
         return None
     user.email_verified = True
-    user.verification_token_hash = None
-    user.verification_expires = None
+    # Le token reste valide jusqu'à son expiration : un double clic ou un
+    # préchargement par un filtre anti-spam ne casse pas la vérification.
     await db.commit()
     await db.refresh(user)
     return user

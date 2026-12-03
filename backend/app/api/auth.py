@@ -1,5 +1,8 @@
 # app/api/auth.py - Routes d'authentification
 from fastapi import APIRouter, Depends, HTTPException, status, Response, Header, Body, Query, Cookie
+from fastapi.responses import RedirectResponse
+from pydantic import EmailStr
+import re
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import Annotated
 
@@ -193,12 +196,43 @@ async def logout(response: Response):
     return {"message": "Déconnecté"}
 
 
+@router.get("/availability")
+async def check_availability(
+    username: str | None = Query(None, min_length=1, max_length=50),
+    email: EmailStr | None = Query(None),
+    db: AsyncSession = Depends(get_db),
+):
+    """Vérifie en direct la disponibilité d'un pseudo ou d'un email à l'inscription."""
+    response: dict[str, object] = {}
+    if username is not None:
+        if len(username) < 3 or not re.fullmatch(r"[a-zA-Z0-9_-]+", username):
+            response["username_available"] = False
+            response["username_valid"] = False
+        else:
+            existing = await get_user_by_username(db, username)
+            response["username_available"] = existing is None
+            response["username_valid"] = True
+    if email is not None:
+        existing = await get_user_by_email(db, str(email))
+        response["email_available"] = existing is None
+    return response
+
+
 @router.get("/me", response_model=UserResponse)
 async def get_current_user(
     current_user: User = Depends(get_current_user_dependency)
 ):
     """Récupère le profil de l'utilisateur connecté."""
     return current_user
+
+
+@router.get("/verify-email/confirm")
+async def confirm_email_from_link(token: str = Query(..., min_length=16), db: AsyncSession = Depends(get_db)):
+    """Confirme l'email depuis le lien reçu, puis redirige vers l'application."""
+    user = await verify_email_token(db, token)
+    status_value = "success" if user else "invalid"
+    base = settings.FRONTEND_URL.rstrip("/")
+    return RedirectResponse(url=f"{base}/#/verify-email?status={status_value}", status_code=302)
 
 
 @router.post("/verify-email")
