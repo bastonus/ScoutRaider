@@ -589,7 +589,7 @@ function MiniMapBlock({
                                 eventHandlers={{ click: () => setInspecting('start') }}
                                 icon={L.divIcon({
                                     className: 'sr-map-icon-marker',
-                                    html: `<span style="display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:9999px;background:rgba(255,255,255,0.95);border:${flagStrokeWidth}px solid ${startColor};box-sizing:border-box;font-size:13px;line-height:1;filter:drop-shadow(0 1px 1px rgba(0,0,0,0.35));">${startIcon}</span>`,
+                                    html: `<span style="display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:9999px;background:rgba(255,255,255,0.95);border:${flagStrokeWidth}px solid ${startColor};box-sizing:border-box;font-size:13px;line-height:1;">${startIcon}</span>`,
                                     iconSize: [22, 22],
                                     iconAnchor: [11, 22],
                                 })}
@@ -609,7 +609,7 @@ function MiniMapBlock({
                                 eventHandlers={{ click: () => setInspecting('end') }}
                                 icon={L.divIcon({
                                     className: 'sr-map-icon-marker',
-                                    html: `<span style="display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:9999px;background:rgba(255,255,255,0.95);border:${flagStrokeWidth}px solid ${endColor};box-sizing:border-box;font-size:13px;line-height:1;filter:drop-shadow(0 1px 1px rgba(0,0,0,0.35));">${endIcon}</span>`,
+                                    html: `<span style="display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:9999px;background:rgba(255,255,255,0.95);border:${flagStrokeWidth}px solid ${endColor};box-sizing:border-box;font-size:13px;line-height:1;">${endIcon}</span>`,
                                     iconSize: [22, 22],
                                     iconAnchor: [11, 22],
                                 })}

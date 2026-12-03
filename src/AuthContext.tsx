@@ -720,7 +720,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (!isDocumentRoute) return;
 
         let cancelled = false;
-        let warnedDirty = false;
 
         const poll = async () => {
             if (cancelled || pollBusyRef.current) return;
@@ -744,7 +743,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 if (!remoteChanged) {
                     remoteVersionRef.current = incomingVersion ?? remoteVersionRef.current;
                     remoteUpdatedAtRef.current = incomingUpdatedAt ?? remoteUpdatedAtRef.current;
-                    warnedDirty = false;
                     return;
                 }
 
@@ -753,25 +751,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                     syncStatusRef.current === 'error';
 
                 if (localDirty) {
-                    if (!warnedDirty) {
-                        warnedDirty = true;
-                        dispatch({
-                            type: 'ADD_NOTIFICATION',
-                            message: 'Modification reçue d’un autre compte. Vos changements locaux sont en cours d’enregistrement.',
-                            notifType: 'warning',
-                        });
-                    }
+                    // On attend que la sauvegarde locale se termine ; pas de
+                    // notification répétitive à chaque polling.
                     return;
                 }
 
                 // Aucun changement local en attente : on adopte la version serveur.
                 applyRemoteProject(data);
-                warnedDirty = false;
-                dispatch({
-                    type: 'ADD_NOTIFICATION',
-                    message: 'Document actualisé depuis un autre compte.',
-                    notifType: 'info',
-                });
             } catch {
                 /* réseau indisponible / accès révoqué : on réessaiera */
             } finally {

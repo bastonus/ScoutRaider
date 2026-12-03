@@ -509,7 +509,9 @@ async function renderHtmlToPdfWithChromium(html, outputPath) {
     printWin = new BrowserWindow({
       show: false,
       webPreferences: {
-        offscreen: true,
+        // Pas d'offscreen : le rendu offscreen d'Electron produit des images
+        // moins nettes dans printToPDF (compression/redimensionnement).
+        backgroundThrottling: false,
         sandbox: false,
       },
     });

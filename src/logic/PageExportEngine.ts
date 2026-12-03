@@ -1795,7 +1795,7 @@ export async function exportCarnetPixelPerfectFromHtml(
     if (api?.showSaveDialog && api?.convertHtmlToPdf) {
       const outPath = await api.showSaveDialog(`${safeName}.pdf`, 'pdf');
       if (!outPath) return false;
-      // Toujours utiliser le moteur Chromium (`electron`) pour le rendu pixel-par-pixel identique
+      // Chromium printToPDF : conserve le texte et les SVG vectoriels dans le PDF.
       const res = await api.convertHtmlToPdf(fullHtml, outPath, 'electron');
       if (!res?.success) {
         throw new Error(res?.error || 'Échec export PDF Chromium');
