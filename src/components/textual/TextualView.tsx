@@ -52,6 +52,7 @@ import {
     ZoomIn, ZoomOut,
     Lightbulb, ArrowRight,
     Smile, Image as ImageIcon, Mountain, Lock, FileText, MoreHorizontal, Sparkles,
+    Map as MapIcon,
 } from 'lucide-react';
 function createBlankCarnetDocument(title = ''): CarnetDocument {
     return {
@@ -2148,6 +2149,27 @@ export default function TextualView({ viewMode = 'split', onViewModeChange, onTo
                                         <FileText size={14} color="var(--text-dim)" />
                                         <span>Texte libre</span>
                                     </button>
+
+                                    {viewMode === 'text' && onViewModeChange && (
+                                        <button
+                                            type="button"
+                                            onClick={() => onViewModeChange('split')}
+                                            aria-label="Ajouter une carte à ce document"
+                                            style={{
+                                                display: 'inline-flex', alignItems: 'center', gap: '7px',
+                                                height: '32px', padding: '0 13px', borderRadius: '9999px',
+                                                background: 'var(--bg-surface)',
+                                                border: '1px solid var(--border-subtle)',
+                                                color: 'var(--text-primary)', fontSize: '13px', fontWeight: 500,
+                                                cursor: 'pointer', transition: 'background 100ms ease',
+                                            }}
+                                            onMouseEnter={e => (e.currentTarget.style.background = 'var(--bg-hover)')}
+                                            onMouseLeave={e => (e.currentTarget.style.background = 'var(--bg-surface)')}
+                                        >
+                                            <MapIcon size={14} color="var(--text-dim)" />
+                                            <span>Ajouter une carte</span>
+                                        </button>
+                                    )}
 
                                     {([
                                         { id: 'vigenere', label: 'Vigenère', Icon: KeyRound },

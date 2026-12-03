@@ -50,11 +50,14 @@ import {
     ArrowRight,
     Cloud,
     CloudUpload,
-    ExternalLink
+    ExternalLink,
+    KeyRound,
+    Shield,
+    ChevronDown,
+    ChevronUp
 } from 'lucide-react';
 import { ModuleManagementService, ManagedModule } from '../logic/ModuleManagementService';
 import { IMPLEMENTED_MODULES, type ImplementedModuleInfo } from '../logic/ModuleEngine';
-import { MAP_LAYERS } from '../logic/MapConfig';
 import { presetsManager } from '../logic/PresetsManager';
 import { themeManager } from '../logic/ThemeManager';
 import { MODULE_HISTORY_CATALOG } from '../logic/moduleHistoryCatalog';
@@ -88,6 +91,133 @@ function getGreeting(username: string): string {
     if (hour < 18) return `Bon après-midi, ${name} 👋`;
     return `Bonsoir, ${name} 👋`;
 }
+
+// ── Démarrage direct sur un code ─────────────────────────────────────────
+type StarterInsert = {
+    kind: 'cipher' | 'tool';
+    moduleId: string;
+    sampleText?: string;
+    vigenereKey?: string;
+};
+
+const CODE_STARTERS: Array<{
+    id: string;
+    label: string;
+    description: string;
+    sample: string;
+    vigenereKey?: string;
+    icon: React.ReactNode;
+}> = [
+    {
+        id: 'morse',
+        label: 'Morse',
+        description: 'Points, traits et espaces.',
+        sample: 'RENDEZ-VOUS AU VIEUX MOULIN',
+        icon: <Code size={18} aria-hidden="true" />,
+    },
+    {
+        id: 'vigenere',
+        label: 'Vigenère',
+        description: 'Chiffrement à clé secrète.',
+        sample: 'CHERCHER LA BALISE SOUS LE GRAND HETRE',
+        vigenereKey: 'MOUSTACHE',
+        icon: <KeyRound size={18} aria-hidden="true" />,
+    },
+    {
+        id: 'polybe',
+        label: 'Carré de Polybe',
+        description: 'Coordonnées en grille.',
+        sample: 'ALTITUDE 1420 BIVOUAC 04',
+        icon: <LayoutGrid size={18} aria-hidden="true" />,
+    },
+    {
+        id: 'templier',
+        label: 'Templier',
+        description: 'Alphabet des croix.',
+        sample: 'FOI COURAGE',
+        icon: <Shield size={18} aria-hidden="true" />,
+    },
+];
+
+const ENIGMA_TEMPLATES: Array<{
+    id: string;
+    badge: string;
+    title: string;
+    description: string;
+    inserts: StarterInsert[];
+}> = [
+    {
+        id: 'jeu-de-piste',
+        badge: 'Jeu de piste',
+        title: 'Jeu de piste — 5 balises',
+        description: 'Un parcours complet prêt à personnaliser, avec Morse, Polybe et Vigenère.',
+        inserts: [
+            {
+                kind: 'tool',
+                moduleId: 'texte_clair',
+                sampleText: '# Jeu de piste — 5 balises\n\nRemplacez ce brief par les consignes de votre patrouille. Chaque balise est encodée ci-dessous : modifiez le texte clair pour régénérer le code.',
+            },
+            { kind: 'cipher', moduleId: 'morse', sampleText: 'PREMIERE BALISE SOUS LE GRAND HETRE' },
+            { kind: 'cipher', moduleId: 'polybe', sampleText: 'DEUXIEME BALISE PRES DE LA FONTAINE' },
+            { kind: 'cipher', moduleId: 'vigenere', sampleText: 'TROISIEME BALISE DANS LA TOUR', vigenereKey: 'MOUSTACHE' },
+            { kind: 'cipher', moduleId: 'morse', sampleText: 'BALISE FINALE AU VIEUX PONT' },
+        ],
+    },
+    {
+        id: 'chasse-au-tresor',
+        badge: 'Chasse au trésor',
+        title: 'Chasse au trésor — 3 étapes',
+        description: 'Un enchaînement court pour une veillée ou un après-midi.',
+        inserts: [
+            {
+                kind: 'tool',
+                moduleId: 'texte_clair',
+                sampleText: '# Chasse au trésor — 3 étapes\n\nAdaptez les lieux et le trésor à votre terrain. Les indices se déchiffrent dans l’ordre.',
+            },
+            { kind: 'cipher', moduleId: 'templier', sampleText: 'LE TRESOR EST ENTERRE AU PIED DU CHENE' },
+            { kind: 'cipher', moduleId: 'polybe', sampleText: 'CREUSER A TROIS PAS VERS LE NORD' },
+            { kind: 'cipher', moduleId: 'morse', sampleText: 'SIGNAL LUMINEUX A MINUIT' },
+        ],
+    },
+    {
+        id: 'enigme-finale',
+        badge: 'Énigme finale',
+        title: 'Énigme finale — Vigenère & Morse',
+        description: 'Deux codes à chaîner pour révéler le mot de passe final.',
+        inserts: [
+            {
+                kind: 'tool',
+                moduleId: 'texte_clair',
+                sampleText: '# Énigme finale\n\nLe premier message donne le lieu, le second donne l’heure. Le mot de passe final se cache dans les deux réponses.',
+            },
+            { kind: 'cipher', moduleId: 'vigenere', sampleText: 'LE DERNIER INDICE EST DANS LA TOUR', vigenereKey: 'MOUSTACHE' },
+            { kind: 'cipher', moduleId: 'morse', sampleText: 'RENDEZ-VOUS A LA NUIT TOMBEE' },
+        ],
+    },
+];
+
+// Les modèles sont présentés comme de vrais projets : même carte, même aperçu.
+// L'aperçu est généré une fois à partir des blocs clairs, avant tout rendu.
+const TEMPLATE_CARDS = ENIGMA_TEMPLATES.map((template) => {
+    const previewText = template.inserts
+        .map((insert) => insert.sampleText || '')
+        .join(' ')
+        .replace(/#+\s*/g, '')
+        .replace(/[*_`]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 420);
+    const project = {
+        id: `template-${template.id}`,
+        title: template.title,
+        created_at: '',
+        updated_at: '',
+        is_owner: true,
+        role: 'owner',
+    } as CloudProjectSummary;
+    return { template, project, previewText };
+});
+
 
 function parseServerDate(dateStr: string): Date {
     const value = (dateStr || '').trim();
@@ -157,6 +287,10 @@ export default function ProjectsHomePage() {
     const [viewMode, setViewMode] = useState<'grid' | 'list'>(() => {
         try { return localStorage.getItem('sr:projects-view') === 'list' ? 'list' : 'grid'; } catch { return 'grid'; }
     });
+    const [suggestionsCollapsed, setSuggestionsCollapsed] = useState<boolean>(() => {
+        try { return localStorage.getItem('sr:projects-suggestions-collapsed') === '1'; } catch { return false; }
+    });
+    const moduleById = useMemo(() => new Map(IMPLEMENTED_MODULES.map((m) => [m.id, m])), []);
 
     useEffect(() => {
         const timer = window.setInterval(() => setNowMs(Date.now()), 30000);
@@ -166,6 +300,10 @@ export default function ProjectsHomePage() {
     useEffect(() => {
         try { localStorage.setItem('sr:projects-view', viewMode); } catch { /* stockage indisponible */ }
     }, [viewMode]);
+
+    useEffect(() => {
+        try { localStorage.setItem('sr:projects-suggestions-collapsed', suggestionsCollapsed ? '1' : '0'); } catch { /* stockage indisponible */ }
+    }, [suggestionsCollapsed]);
     const previewAccountKey = user?.id || user?.username || 'guest';
     const [loadingProjects, setLoadingProjects] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -366,7 +504,7 @@ export default function ProjectsHomePage() {
 
     // Charge la sélection Marketplace après les projets pour ne pas bloquer l'affichage.
     useEffect(() => {
-        if (marketplaceReady || isGuest || loadingProjects) return;
+        if (marketplaceReady || loadingProjects) return;
         const reveal = () => setMarketplaceReady(true);
         const idle = (window as any).requestIdleCallback;
         if (typeof idle === 'function') {
@@ -375,7 +513,7 @@ export default function ProjectsHomePage() {
         }
         const id = window.setTimeout(reveal, 350);
         return () => window.clearTimeout(id);
-    }, [marketplaceReady, isGuest, loadingProjects]);
+    }, [marketplaceReady, loadingProjects]);
 
     // Wait for the async theme/preset catalogues so the theme mini-preview is
     // not skipped when the project list becomes ready first.
@@ -434,20 +572,6 @@ export default function ProjectsHomePage() {
                     moduleId: mod.id,
                     sampleText: (MODULE_HISTORY_CATALOG as any)[mod.id]?.sampleClear || mod.label,
                 },
-            });
-        }
-
-        for (const id of ['PLAN.IGN', 'SAT.IGN']) {
-            const layer = MAP_LAYERS[id];
-            if (!layer) continue;
-            items.push({
-                id: `map-${id}`,
-                title: id === 'PLAN.IGN' ? 'Plan IGN' : 'Orthophoto IGN',
-                author: 'IGN France',
-                category: 'Carte',
-                preview: layer.preview,
-                icon: <Compass size={22} aria-hidden="true" />,
-                action: { kind: 'map', layerId: id },
             });
         }
 
@@ -589,9 +713,41 @@ export default function ProjectsHomePage() {
 
     const selectedOwnedCount = projects.filter((p) => selectedIds.has(p.id) && p.is_owner).length;
 
-    const handleNewProject = () => {
+    // Ouvre un document neuf, en texte seul : la carte n'est ajoutée que si
+    // l'utilisateur la demande. Les blocs de code sont insérés dès que
+    // l'éditeur est monté.
+    const openFreshDocument = useCallback((inserts: StarterInsert[] = [], title?: string) => {
         newProject();
         navigate('/d/new');
+        window.setTimeout(() => {
+            if (title) {
+                dispatch({ type: 'SET_DOCUMENT_TITLE', title });
+            }
+            window.dispatchEvent(new CustomEvent('scoutraider:set-view-mode', { detail: { mode: 'text' } }));
+        }, 260);
+        inserts.forEach((detail, index) => {
+            window.setTimeout(() => {
+                window.dispatchEvent(new CustomEvent('scoutraider:insert-carnet-block', { detail }));
+            }, 460 + index * 260);
+        });
+    }, [newProject, navigate, dispatch]);
+
+    const handleNewProject = () => openFreshDocument();
+
+    const startWithCode = (starter: typeof CODE_STARTERS[number]) => {
+        openFreshDocument(
+            [{
+                kind: 'cipher',
+                moduleId: starter.id,
+                sampleText: starter.sample,
+                vigenereKey: starter.vigenereKey,
+            }],
+            `Énigme ${starter.label}`,
+        );
+    };
+
+    const startWithTemplate = (template: typeof ENIGMA_TEMPLATES[number]) => {
+        openFreshDocument(template.inserts, template.title);
     };
 
     const handleOpen = (p: CloudProjectSummary) => {
@@ -822,9 +978,26 @@ export default function ProjectsHomePage() {
                         <h1 className="sr-home-title" style={s.pageTitle}>
                             {isGuest ? 'Bienvenue en mode invité' : getGreeting(user?.username || '')}
                         </h1>
+                        <p style={s.pageSubtitle}>
+                            {isGuest
+                                ? 'Créez un code ou une énigme tout de suite, sans compte. La carte est optionnelle.'
+                                : 'Créez un code, une énigme ou un carnet de raid. La carte est optionnelle.'}
+                        </p>
                     </div>
 
-                    <div style={s.pageHeadActions}>
+                    <div className="sr-home-pagehead-actions" style={s.pageHeadActions}>
+                        <button
+                            type="button"
+                            className="sr-btn-ghost"
+                            onClick={() => setSuggestionsCollapsed((v) => !v)}
+                            aria-expanded={!suggestionsCollapsed}
+                            aria-controls="sr-projects-suggestions"
+                            title={suggestionsCollapsed ? 'Afficher les suggestions de codes et de modèles' : 'Masquer les suggestions pour ne garder que les projets'}
+                            style={{ height: '30px', padding: '0 8px', fontSize: '11.5px', gap: '5px' }}
+                        >
+                            {suggestionsCollapsed ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronUp size={14} aria-hidden="true" />}
+                            <span>{suggestionsCollapsed ? 'Afficher les suggestions' : 'Masquer les suggestions'}</span>
+                        </button>
                         {projects.length > 0 && (
                             <button
                                 type="button"
@@ -833,11 +1006,119 @@ export default function ProjectsHomePage() {
                                 style={{ height: '32px', padding: '0 14px', fontSize: '12px' }}
                             >
                                 <Plus size={14} aria-hidden="true" />
-                                <span>Nouveau projet</span>
+                                <span>Nouveau document</span>
                             </button>
                         )}
                     </div>
                 </div>
+
+                {!suggestionsCollapsed && (
+                <div id="sr-projects-suggestions" style={s.suggestions}>
+                    {/* ── Créer un code : entrée principale du produit ── */}
+                    <section className="sr-home-quickstart" style={s.quickStart} aria-label="Créer un code">
+                        <div className="sr-home-section-head" style={s.quickStartHead}>
+                            <div style={{ minWidth: 0 }}>
+                                <h2 style={s.quickStartTitle}>Créer un code</h2>
+                                <p style={s.quickStartSub}>
+                                    Choisissez un code : il s'ouvre directement dans un document d'énigmes. Aucune carte requise.
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                className="sr-btn-ghost"
+                                onClick={() => navigate('/marketplace')}
+                                style={{ height: '28px', padding: '0 6px', flexShrink: 0 }}
+                            >
+                                Tous les codes <ArrowRight size={13} aria-hidden="true" />
+                            </button>
+                        </div>
+                        <div className="sr-home-starter-grid" style={s.starterGrid}>
+                            {CODE_STARTERS.map((starter) => {
+                                const mod = moduleById.get(starter.id);
+                                return (
+                                    <button
+                                        key={starter.id}
+                                        type="button"
+                                        className="sr-starter-card" style={s.starterCard}
+                                        onClick={() => startWithCode(starter)}
+                                        aria-label={`Créer un document avec un code ${starter.label}`}
+                                    >
+                                        {mod && (
+                                            <span className="sr-starter-preview" style={s.starterPreview}>
+                                                <EncodedSpecimenPreview
+                                                    mod={mod}
+                                                    sampleText={starter.sample}
+                                                    isDark={isDark}
+                                                    maxScale={0.9}
+                                                />
+                                            </span>
+                                        )}
+                                        <span style={s.starterMeta}>
+                                            <span style={s.starterIcon}>{starter.icon}</span>
+                                            <span style={s.starterLabel}>{starter.label}</span>
+                                        </span>
+                                        <span className="sr-starter-desc" style={s.starterDesc}>{starter.description}</span>
+                                    </button>
+                                );
+                            })}
+                            <button
+                                type="button"
+                                className="sr-starter-card sr-starter-card--blank" style={s.starterCard}
+                                onClick={() => openFreshDocument()}
+                                aria-label="Créer un document vierge"
+                            >
+                                <span className="sr-starter-preview sr-starter-preview--empty" style={s.starterPreviewEmpty}>
+                                    <FileText size={20} aria-hidden="true" />
+                                </span>
+                                <span style={s.starterMeta}>
+                                    <span style={s.starterIcon}><FileText size={18} aria-hidden="true" /></span>
+                                    <span style={s.starterLabel}>Document vierge</span>
+                                </span>
+                                <span className="sr-starter-desc" style={s.starterDesc}>Écrire librement, sans carte.</span>
+                            </button>
+                        </div>
+                    </section>
+
+                    {/* ── Modèles d'énigmes prêts à l'emploi ── */}
+                    <section className="sr-home-templates" style={s.templateSection} aria-label="Modèles d'énigmes">
+                        <div className="sr-home-section-head" style={s.quickStartHead}>
+                            <div style={{ minWidth: 0 }}>
+                                <h2 style={s.quickStartTitle}>Partir d'un modèle</h2>
+                                <p style={s.quickStartSub}>
+                                    Des jeux de piste prêts à personnaliser, avec un aperçu généré à l'avance.
+                                </p>
+                            </div>
+                        </div>
+                        <div
+                            className={`sr-home-templates-row ${viewMode === 'grid' ? 'sr-projects-grid' : 'sr-project-list'}`}
+                            style={viewMode === 'list'
+                                ? { ...s.list, ['--sr-list-height' as any]: `${Math.max(listRowHeight, 64)}px` }
+                                : { ...s.grid, ['--sr-card-height' as any]: `${Math.max(gridCardHeight, 260)}px` }}
+                        >
+                            {TEMPLATE_CARDS.map(({ template, project, previewText }) => (
+                                <ProjectCard
+                                    key={template.id}
+                                    project={project}
+                                    onOpen={() => startWithTemplate(template)}
+                                    onShare={() => {}}
+                                    onCopyLink={() => {}}
+                                    onDelete={() => {}}
+                                    copied={false}
+                                    previewText={previewText}
+                                    selected={false}
+                                    onSelect={() => startWithTemplate(template)}
+                                    nowMs={nowMs}
+                                    variant={viewMode}
+                                    onToggleSelection={() => {}}
+                                    mode="template"
+                                    templateBadge={template.badge}
+                                    onUseTemplate={() => startWithTemplate(template)}
+                                />
+                            ))}
+                        </div>
+                    </section>
+                </div>
+                )}
 
                 {/* Filter Tabs & Search Row */}
                 <div className="sr-home-toolbar" style={s.toolbar}>
@@ -944,14 +1225,14 @@ export default function ProjectsHomePage() {
                 {/* Guest state */}
                 {isGuest && !loadingProjects && (
                     <div style={s.emptyPanel}>
-                        <div style={s.emptyIcon}><FolderOpen size={20} aria-hidden="true" /></div>
+                        <div style={s.emptyIcon}><Code size={20} aria-hidden="true" /></div>
                         <div style={s.emptyTitle}>
-                            Bienvenue sur ScoutRaider
+                            Aucun compte requis pour créer
                         </div>
                         <p style={s.emptyHint}>
-                            Vous pouvez commencer tout de suite, sans créer de compte.
-                            Vos carnets peuvent toujours être enregistrés dans un fichier.
-                            Un compte sert seulement à les retrouver en ligne et à les partager.
+                            {suggestionsCollapsed
+                                ? "Partez d'un document vierge. Tout se sauvegarde en local et peut être exporté dans un fichier. Un compte sert seulement à retrouver vos documents en ligne et à les partager."
+                                : "Choisissez un code ou un modèle ci-dessus, ou partez d'un document vierge. Tout se sauvegarde en local et peut être exporté dans un fichier. Un compte sert seulement à retrouver vos documents en ligne et à les partager."}
                         </p>
                         <div style={s.emptyActions}>
                             <button type="button" className="sr-btn-primary" onClick={handleNewProject}>
@@ -1052,12 +1333,12 @@ export default function ProjectsHomePage() {
                     </div>
                 )}
 
-                {!isGuest && !loadingProjects && marketplaceMiniItems.length > 0 && (
+                {!loadingProjects && marketplaceMiniItems.length > 0 && (
                     <section style={s.mktSection} aria-label="Sélection Marketplace">
                         <div style={s.mktSectionHead}>
                             <div style={{ minWidth: 0 }}>
                                 <div style={s.mktSectionTitle}>Marketplace</div>
-                                <p style={s.mktSectionSub}>Codes, cartes, routages, trames et thèmes à ajouter à vos raids.</p>
+                                <p style={s.mktSectionSub}>Codes, trames et thèmes à ajouter à vos documents.</p>
                             </div>
                             <button
                                 type="button"
@@ -1094,7 +1375,7 @@ export default function ProjectsHomePage() {
                                                     maxScale={1.05}
                                                 />
                                             </div>
-                                        ) : item.preview || item.theme || item.routing || item.preset ? (
+                                        ) : item.preview || item.theme || item.preset ? (
                                             <MarketplaceThumbPreview
                                                 previewImage={item.preview}
                                                 theme={item.theme}
@@ -1254,44 +1535,74 @@ export default function ProjectsHomePage() {
             <style>{`
                 @keyframes spin { to { transform: rotate(360deg); } }
                 @keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+
+                /* Case à cocher de sélection : positionnée sur la carte, quel que soit
+                   le périphérique. La règle était auparavant enfermée dans
+                   @media (hover: hover), ce qui la laissait dans le flux sur mobile. */
+                .project-card .project-select-checkbox {
+                    position: absolute;
+                    top: 10px;
+                    right: 10px;
+                    z-index: 5;
+                    width: 18px;
+                    height: 18px;
+                    margin: 0;
+                    cursor: pointer;
+                    accent-color: var(--accent-default);
+                    opacity: 0;
+                    pointer-events: none;
+                    transition: opacity 100ms ease;
+                }
+                .project-card .project-select-checkbox.project-select-checkbox--list {
+                    position: absolute;
+                    left: 12px;
+                    top: 50%;
+                    right: auto;
+                    transform: translateY(-50%);
+                }
+                .project-card[data-selected="true"] .project-select-checkbox,
+                .project-selection-active .project-select-checkbox {
+                    opacity: 1;
+                    pointer-events: auto;
+                }
+
                 @media (hover: hover) {
-                    .project-card:hover { border-color: var(--border-strong) !important; }
+                    .sr-starter-card:hover { background: var(--bg-hover) !important; }
+                    .project-card:hover { background: var(--bg-hover) !important; }
                     .proj-action-btn:hover { background: var(--bg-hover) !important; color: var(--text-primary) !important; }
                     .proj-action-btn--danger { color: var(--text-dim); }
-                    .proj-action-btn--danger { color: var(--text-dim); }
                     .proj-action-btn--danger:hover { background: var(--semantic-danger-bg) !important; color: var(--semantic-red) !important; }
-                    .project-card .project-select-checkbox {
-                        position: absolute;
-                        top: 10px;
-                        right: 10px;
-                        z-index: 5;
-                        width: 16px;
-                        height: 16px;
-                        margin: 0;
-                        cursor: pointer;
-                        accent-color: var(--accent-default);
-                        opacity: 0;
-                        pointer-events: none;
-                        transition: opacity 100ms ease;
-                    }
                     .project-card:hover .project-select-checkbox,
-                    .project-card:focus-within .project-select-checkbox,
-                    .project-card[data-selected="true"] .project-select-checkbox,
-                    .project-selection-active .project-select-checkbox {
+                    .project-card:focus-within .project-select-checkbox {
                         opacity: 1;
                         pointer-events: auto;
-                    }
-                    .project-card .project-select-checkbox.project-select-checkbox--list {
-                        position: absolute;
-                        left: 12px;
-                        top: 50%;
-                        right: auto;
-                        transform: translateY(-50%);
                     }
                     .project-card:hover .list-doc-icon {
                         opacity: 0;
                     }
                 }
+
+                /* Tactile / petits écrans : la case doit rester accessible sans survol. */
+                @media (hover: none), (max-width: 767px) {
+                    .project-card .project-select-checkbox {
+                        opacity: 1;
+                        pointer-events: auto;
+                        width: 24px;
+                        height: 24px;
+                    }
+                    .project-card .project-select-checkbox.project-select-checkbox--list {
+                        left: 8px;
+                        top: 15px;
+                        transform: none;
+                    }
+                    .project-card .list-doc-icon {
+                        opacity: 0;
+                    }
+                    .sr-project-list > .sr-project-row .sr-project-main {
+                        padding-left: 22px !important;
+                    }
+                }
+
                 .project-card[data-selected="true"] .list-doc-icon,
                 .project-selection-active .list-doc-icon {
                     opacity: 0;
@@ -1360,9 +1671,15 @@ interface CardProps {
     nowMs: number;
     variant: 'grid' | 'list';
     onToggleSelection: () => void;
+    /** Carte de modèle : même cadre et aperçu qu'un vrai projet, action « Utiliser ». */
+    mode?: 'project' | 'template';
+    templateBadge?: string;
+    onUseTemplate?: () => void;
 }
 
-function ProjectCard({ project: p, onOpen, onCopyLink, onDelete, copied, previewText, selected, onSelect, nowMs, variant, onToggleSelection }: CardProps) {
+function ProjectCard({ project: p, onOpen, onCopyLink, onDelete, copied, previewText, selected, onSelect, nowMs, variant, onToggleSelection, mode = 'project', templateBadge, onUseTemplate }: CardProps) {
+    const isTemplate = mode === 'template';
+    const displayDate = isTemplate ? 'Modèle' : formatRelativeDate(p.updated_at, nowMs);
     const longPressTimerRef = useRef<number | null>(null);
     const longPressTriggeredRef = useRef(false);
 
@@ -1374,6 +1691,7 @@ function ProjectCard({ project: p, onOpen, onCopyLink, onDelete, copied, preview
     };
 
     const handlePointerDown = (e: React.PointerEvent) => {
+        if (isTemplate) return;
         const target = e.target as HTMLElement;
         if (target.closest('.proj-action-btn, .project-select-checkbox')) return;
         clearLongPress();
@@ -1397,7 +1715,7 @@ function ProjectCard({ project: p, onOpen, onCopyLink, onDelete, copied, preview
     if (variant === 'list') {
         return (
             <article
-                className="sr-marketplace-card project-card sr-project-row"
+                className={`sr-marketplace-card project-card sr-project-row${isTemplate ? ' sr-project-card--template' : ''}`}
                 style={{ ...s.listRow, ...(selected ? { outline: '2px solid var(--accent-default)', outlineOffset: '-2px' } : null) }}
                 aria-selected={selected}
                 data-selected={selected ? 'true' : undefined}
@@ -1410,6 +1728,7 @@ function ProjectCard({ project: p, onOpen, onCopyLink, onDelete, copied, preview
                     handleCardClick(e);
                 }}
             >
+                {!isTemplate && (
                 <input
                     type="checkbox"
                     className="project-select-checkbox project-select-checkbox--list"
@@ -1419,6 +1738,7 @@ function ProjectCard({ project: p, onOpen, onCopyLink, onDelete, copied, preview
                     onPointerDown={(e) => e.stopPropagation()}
                     aria-label={`Sélectionner ${p.title}`}
                 />
+                )}
 
                 <button type="button" onClick={handleCardClick} className="sr-project-main" style={s.listMain} title={p.title}>
                     <span className="list-doc-icon" style={{ display: 'inline-flex', flexShrink: 0 }}>
@@ -1435,53 +1755,79 @@ function ProjectCard({ project: p, onOpen, onCopyLink, onDelete, copied, preview
                 </button>
 
                 <div className="sr-project-meta" style={s.listMeta}>
-                    <span style={s.listSlot}>
-                        {p.is_public && (
-                            <span style={s.listBadge}>
-                                <Globe size={9} aria-hidden="true" /> Public
+                    {isTemplate ? (
+                        <>
+                            <span style={s.listSlot}>
+                                <span className="sr-template-badge" style={{ ...s.badge, ...s.badgeRole }}>{templateBadge || 'Modèle'}</span>
                             </span>
-                        )}
-                    </span>
-                    <span style={s.listSlot}>
-                        {p.role && p.role !== 'owner' && (
-                            <span style={{ ...s.badge, ...s.badgeRole }}>
-                                {p.role === 'editor' ? 'Éditeur' : <><Eye size={9} aria-hidden="true" /> Lecteur</>}
+                            <span style={s.listSlot} />
+                            <span className="sr-project-owner" style={s.listSlotOwner} />
+                            <span className="sr-project-date tabular-nums" style={s.listDate}>Modèle</span>
+                            <div className="sr-project-actions" style={s.listActions}>
+                                <button
+                                    type="button"
+                                    className="proj-action-btn"
+                                    style={{ ...s.actionBtn, color: 'var(--accent-default)' }}
+                                    title="Utiliser ce modèle"
+                                    aria-label={`Utiliser le modèle ${p.title}`}
+                                    onClick={(e) => { e.stopPropagation(); onUseTemplate?.(); }}
+                                >
+                                    <Sparkles size={14} aria-hidden="true" />
+                                    <span className="sr-project-action-label" style={s.actionLabel}>Utiliser</span>
+                                </button>
+                            </div>
+                        </>
+                    ) : (
+                        <>
+                            <span style={s.listSlot}>
+                                {p.is_public && (
+                                    <span style={s.listBadge}>
+                                        <Globe size={9} aria-hidden="true" /> Public
+                                    </span>
+                                )}
                             </span>
-                        )}
-                    </span>
-                    <span className="sr-project-owner" style={s.listSlotOwner}>
-                        {!p.is_owner && p.owner_username && (
-                            <span style={s.listOwner}>
-                                <User size={10} aria-hidden="true" /> {p.owner_username}
+                            <span style={s.listSlot}>
+                                {p.role && p.role !== 'owner' && (
+                                    <span style={{ ...s.badge, ...s.badgeRole }}>
+                                        {p.role === 'editor' ? 'Éditeur' : <><Eye size={9} aria-hidden="true" /> Lecteur</>}
+                                    </span>
+                                )}
                             </span>
-                        )}
-                    </span>
-                    <span className="sr-project-date tabular-nums" style={s.listDate}>{formatRelativeDate(p.updated_at, nowMs)}</span>
-                    <div className="sr-project-actions" style={s.listActions}>
-                        <button
-                            type="button"
-                            className="proj-action-btn"
-                            style={s.actionBtn}
-                            title={copied ? 'Lien copié' : 'Copier le lien de partage'}
-                            aria-label={copied ? 'Lien copié' : `Copier le lien de ${p.title}`}
-                            onClick={onCopyLink}
-                        >
-                            {copied ? <Check size={14} aria-hidden="true" style={{ color: 'var(--semantic-green)' }} /> : <CopyPlus size={14} aria-hidden="true" />}
-                            <span className="sr-project-action-label" style={s.actionLabel}>{copied ? 'Copié' : 'Dupliquer'}</span>
-                        </button>
-                        {p.is_owner && (
-                            <button
-                                type="button"
-                                className="proj-action-btn proj-action-btn--danger"
-                                style={s.actionBtn}
-                                title="Supprimer le projet"
-                                aria-label={`Supprimer ${p.title}`}
-                                onClick={onDelete}
-                            >
-                                <Trash size={15} aria-hidden="true" />
-                            </button>
-                        )}
-                    </div>
+                            <span className="sr-project-owner" style={s.listSlotOwner}>
+                                {!p.is_owner && p.owner_username && (
+                                    <span style={s.listOwner}>
+                                        <User size={10} aria-hidden="true" /> {p.owner_username}
+                                    </span>
+                                )}
+                            </span>
+                            <span className="sr-project-date tabular-nums" style={s.listDate}>{formatRelativeDate(p.updated_at, nowMs)}</span>
+                            <div className="sr-project-actions" style={s.listActions}>
+                                <button
+                                    type="button"
+                                    className="proj-action-btn"
+                                    style={s.actionBtn}
+                                    title={copied ? 'Lien copié' : 'Copier le lien de partage'}
+                                    aria-label={copied ? 'Lien copié' : `Copier le lien de ${p.title}`}
+                                    onClick={onCopyLink}
+                                >
+                                    {copied ? <Check size={14} aria-hidden="true" style={{ color: 'var(--semantic-green)' }} /> : <CopyPlus size={14} aria-hidden="true" />}
+                                    <span className="sr-project-action-label" style={s.actionLabel}>{copied ? 'Copié' : 'Dupliquer'}</span>
+                                </button>
+                                {p.is_owner && (
+                                    <button
+                                        type="button"
+                                        className="proj-action-btn proj-action-btn--danger"
+                                        style={s.actionBtn}
+                                        title="Supprimer le projet"
+                                        aria-label={`Supprimer ${p.title}`}
+                                        onClick={onDelete}
+                                    >
+                                        <Trash size={15} aria-hidden="true" />
+                                    </button>
+                                )}
+                            </div>
+                        </>
+                    )}
                 </div>
             </article>
         );
@@ -1489,7 +1835,7 @@ function ProjectCard({ project: p, onOpen, onCopyLink, onDelete, copied, preview
 
     return (
         <article
-            className="sr-marketplace-card project-card"
+            className={`sr-marketplace-card project-card${isTemplate ? ' sr-project-card--template' : ''}`}
             style={{
                 ...s.card,
                 ...(selected ? { outline: '2px solid var(--accent-default)', outlineOffset: '-2px' } : null),
@@ -1505,6 +1851,7 @@ function ProjectCard({ project: p, onOpen, onCopyLink, onDelete, copied, preview
                 handleCardClick(e);
             }}
         >
+            {!isTemplate && (
             <input
                 type="checkbox"
                 className="project-select-checkbox"
@@ -1514,18 +1861,25 @@ function ProjectCard({ project: p, onOpen, onCopyLink, onDelete, copied, preview
                 onPointerDown={(e) => e.stopPropagation()}
                 aria-label={`Sélectionner ${p.title}`}
             />
+            )}
             {/* Card preview + open action */}
             <button
                 type="button"
                 onClick={handleCardClick}
-                aria-label={`Ouvrir le projet ${p.title}`}
+                aria-label={isTemplate ? `Utiliser le modèle ${p.title}` : `Ouvrir le projet ${p.title}`}
                 style={s.cardPreview}
             >
-                {p.is_public && (
+                {isTemplate ? (
+                    templateBadge ? (
+                        <span style={s.previewPrivacy} aria-hidden="true">
+                            <Sparkles size={9} /> {templateBadge}
+                        </span>
+                    ) : null
+                ) : p.is_public ? (
                     <span style={s.previewPrivacy} aria-hidden="true">
                         <Globe size={9} /> Public
                     </span>
-                )}
+                ) : null}
                 {previewText ? (
                     <span style={s.previewText}>
                         {stripLeadingTitle(previewText, p.title)}
@@ -1540,12 +1894,12 @@ function ProjectCard({ project: p, onOpen, onCopyLink, onDelete, copied, preview
             </button>
 
             {/* Card body */}
-            <div style={s.cardBody}>
-                <span style={s.cardBodyLogo}>
+            <div className={isTemplate ? 'sr-template-body' : undefined} style={s.cardBody}>
+                <span className={isTemplate ? 'sr-template-logo' : undefined} style={s.cardBodyLogo}>
                     <SrdocFileIcon size={36} />
                 </span>
-                <span className="tabular-nums" style={s.cardBodyDate}>
-                    {formatRelativeDate(p.updated_at, nowMs)}
+                <span className={`tabular-nums${isTemplate ? ' sr-template-date' : ''}`} style={s.cardBodyDate}>
+                    {displayDate}
                 </span>
                 <div style={s.cardBodyContent}>
                 <div style={s.cardTop}>
@@ -1558,45 +1912,65 @@ function ProjectCard({ project: p, onOpen, onCopyLink, onDelete, copied, preview
                         {p.title}
                     </button>
                     <div style={s.badgeRow}>
-                        {p.role && p.role !== 'owner' && (
+                        {isTemplate ? (
+                            templateBadge ? (
+                                <span className="sr-template-badge" style={{ ...s.badge, ...s.badgeRole }}>{templateBadge}</span>
+                            ) : null
+                        ) : p.role && p.role !== 'owner' ? (
                             <span style={{ ...s.badge, ...s.badgeRole }}>
                                 {p.role === 'editor' ? 'Éditeur' : <><Eye size={9} aria-hidden="true" /> Lecteur</>}
                             </span>
-                        )}
+                        ) : null}
                     </div>
                 </div>
 
-                {!p.is_owner && p.owner_username && (
+                {!isTemplate && !p.is_owner && p.owner_username && (
                     <p style={s.ownerLine}>
                         <User size={10} aria-hidden="true" />
                         {p.owner_username}
                     </p>
                 )}
 
-                <div style={s.cardFooter}>
+                <div className={isTemplate ? 'sr-template-actions' : undefined} style={s.cardFooter}>
                     <div style={s.actionRow}>
-                        <button
-                            type="button"
-                            className="proj-action-btn"
-                            style={s.actionBtn}
-                            title={copied ? 'Lien copié' : 'Copier le lien de partage'}
-                            aria-label={copied ? 'Lien copié' : `Copier le lien de ${p.title}`}
-                            onClick={onCopyLink}
-                        >
-                            {copied ? <Check size={14} aria-hidden="true" style={{ color: 'var(--semantic-green)' }} /> : <CopyPlus size={14} aria-hidden="true" />}
-                            <span style={s.actionLabel}>{copied ? 'Copié' : 'Dupliquer'}</span>
-                        </button>
-                        {p.is_owner && (
+                        {isTemplate ? (
                             <button
                                 type="button"
-                                className="proj-action-btn proj-action-btn--danger"
-                                style={s.actionBtn}
-                                title="Supprimer le projet"
-                                aria-label={`Supprimer ${p.title}`}
-                                onClick={onDelete}
+                                className="proj-action-btn"
+                                style={{ ...s.actionBtn, color: 'var(--accent-default)' }}
+                                title="Utiliser ce modèle"
+                                aria-label={`Utiliser le modèle ${p.title}`}
+                                onClick={(e) => { e.stopPropagation(); onUseTemplate?.(); }}
                             >
-                                <Trash size={15} aria-hidden="true" />
+                                <Sparkles size={14} aria-hidden="true" />
+                                <span style={s.actionLabel}>Utiliser</span>
                             </button>
+                        ) : (
+                            <>
+                                <button
+                                    type="button"
+                                    className="proj-action-btn"
+                                    style={s.actionBtn}
+                                    title={copied ? 'Lien copié' : 'Copier le lien de partage'}
+                                    aria-label={copied ? 'Lien copié' : `Copier le lien de ${p.title}`}
+                                    onClick={onCopyLink}
+                                >
+                                    {copied ? <Check size={14} aria-hidden="true" style={{ color: 'var(--semantic-green)' }} /> : <CopyPlus size={14} aria-hidden="true" />}
+                                    <span style={s.actionLabel}>{copied ? 'Copié' : 'Dupliquer'}</span>
+                                </button>
+                                {p.is_owner && (
+                                    <button
+                                        type="button"
+                                        className="proj-action-btn proj-action-btn--danger"
+                                        style={s.actionBtn}
+                                        title="Supprimer le projet"
+                                        aria-label={`Supprimer ${p.title}`}
+                                        onClick={onDelete}
+                                    >
+                                        <Trash size={15} aria-hidden="true" />
+                                    </button>
+                                )}
+                            </>
                         )}
                     </div>
                 </div>
@@ -1981,6 +2355,120 @@ const s: Record<string, React.CSSProperties> = {
         letterSpacing: '-0.03em',
         lineHeight: 1.15,
     },
+    pageSubtitle: {
+        margin: 0,
+        fontSize: '13px',
+        color: 'var(--text-dim)',
+        lineHeight: 1.45,
+        maxWidth: '640px',
+        textWrap: 'balance',
+    },
+
+    // ── Création de code (entrée principale) ──
+    suggestions: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '22px',
+    },
+    quickStart: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '12px',
+        padding: '18px 0',
+    },
+    quickStartHead: {
+        display: 'flex',
+        alignItems: 'flex-end',
+        justifyContent: 'space-between',
+        gap: '12px',
+    },
+    quickStartTitle: {
+        margin: 0,
+        fontSize: '15px',
+        fontWeight: 700,
+        color: 'var(--text-primary)',
+        letterSpacing: '-0.01em',
+    },
+    quickStartSub: {
+        margin: '3px 0 0',
+        fontSize: '12px',
+        color: 'var(--text-dim)',
+        lineHeight: 1.45,
+        textWrap: 'balance',
+    },
+    starterGrid: {
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+        gap: '8px',
+    },
+    starterCard: {
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'stretch',
+        gap: '6px',
+        padding: '9px',
+        borderRadius: '12px',
+        background: 'var(--bg-surface)',
+        border: 'none',
+        color: 'var(--text-primary)',
+        textAlign: 'left',
+        cursor: 'pointer',
+        fontFamily: 'inherit',
+        overflow: 'hidden',
+        transition: 'background 120ms ease',
+    },
+    starterPreview: {
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        height: '66px',
+        borderRadius: '8px',
+        background: 'var(--bg-dark)',
+        overflow: 'hidden',
+        padding: '6px 8px',
+    },
+    starterPreviewEmpty: {
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        height: '66px',
+        borderRadius: '8px',
+        background: 'var(--bg-dark)',
+        color: 'var(--text-dim)',
+    },
+    starterMeta: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '7px',
+        minWidth: 0,
+    },
+    starterIcon: {
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        width: '24px',
+        height: '24px',
+        flexShrink: 0,
+        borderRadius: '7px',
+        background: 'rgba(171, 241, 186, 0.12)',
+        color: 'var(--accent-default)',
+    },
+    starterLabel: {
+        fontSize: '12.5px',
+        fontWeight: 650,
+    },
+    starterDesc: {
+        fontSize: '11px',
+        color: 'var(--text-dim)',
+        lineHeight: 1.35,
+    },
+
+    // ── Modèles d'énigmes ──
+    templateSection: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '12px',
+    },
 
     // ── Toolbar ──
     toolbar: {
@@ -2266,12 +2754,12 @@ const s: Record<string, React.CSSProperties> = {
         position: 'relative',
         height: '100%',
         background: 'var(--bg-surface)',
-        border: '1px solid var(--border-subtle)',
+        border: 'none',
         borderRadius: '12px',
         overflow: 'hidden',
         display: 'flex',
         flexDirection: 'column',
-        transition: 'border-color 120ms ease, background-color 120ms ease',
+        transition: 'background-color 120ms ease',
     },
     cardPreview: {
         position: 'relative',

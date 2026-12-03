@@ -17,7 +17,7 @@ export default function InfoPills({ centerOffsetPx = 0 }: { centerOffsetPx?: num
       style={{
         position: 'absolute',
         bottom: isMobile
-          ? 'calc(max(8px, env(safe-area-inset-bottom, 8px)) + 118px)'
+          ? 'calc(max(12px, env(safe-area-inset-bottom, 12px)) + 52px)'
           : 'calc(max(16px, env(safe-area-inset-bottom, 16px)) + 52px)',
         left: centerOffsetPx ? `calc(50% + ${centerOffsetPx}px)` : '50%',
         transform: 'translateX(-50%)',

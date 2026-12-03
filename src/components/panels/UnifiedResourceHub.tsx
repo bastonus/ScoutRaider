@@ -79,7 +79,7 @@ export type UnifiedCategory =
   | 'code'
   | 'orchestration'
   | 'theme';
-export type MarketplaceDisposition = 'page' | 'modal' | 'sidebar' | 'panel';
+export type MarketplaceDisposition = 'page' | 'modal' | 'sidebar' | 'panel' | 'embedded';
 
 export interface UnifiedResourceItem {
   id: string;
@@ -1637,7 +1637,7 @@ export default function UnifiedResourceHub({
   const effectiveDisposition: MarketplaceDisposition =
     disposition ?? (lockedCategory ? 'panel' : isCompact ? 'sidebar' : 'page');
   const isDockedDisposition =
-    effectiveDisposition === 'sidebar' || effectiveDisposition === 'panel';
+    effectiveDisposition === 'sidebar' || effectiveDisposition === 'panel' || effectiveDisposition === 'embedded';
   const compactMode = false;
 
   const dockedDefaultTitle =
@@ -2825,17 +2825,28 @@ export default function UnifiedResourceHub({
       {/* ── STANDARDIZED TOP HEADER BAR (Docked Sidebar/Panel vs Modal/Page) ── */}
       {hasHubTopBar && isDockedDisposition && (
         <div
+          className="sr-mkt-docked-head"
+          data-disposition={effectiveDisposition}
           style={{
-            padding: '12px',
-            borderBottom: '1px solid var(--border-subtle)',
-            background: 'var(--bg-dark)',
+            padding: effectiveDisposition === 'embedded' ? '6px 14px 8px' : '12px',
+            borderBottom: effectiveDisposition === 'embedded' ? 'none' : '1px solid var(--border-subtle)',
+            background: effectiveDisposition === 'embedded' ? 'transparent' : 'var(--bg-dark)',
             flexShrink: 0,
             display: 'flex',
             flexDirection: 'column',
-            gap: '8px',
+            gap: effectiveDisposition === 'embedded' ? '8px' : '8px',
           }}
         >
+          {/* Titre en contenu pour la vue intégrée à l'éditeur (sans barre d'en-tête). */}
+          {effectiveDisposition === 'embedded' && (
+            <div className="sr-mkt-embedded-title">
+              <MarketplaceLogoIcon size={18} />
+              <span>Marketplace</span>
+            </div>
+          )}
+
           {/* Docked Row 1: Title + Maximize / Close aligned top-right */}
+          {effectiveDisposition !== 'embedded' && (
           <div
             style={{
               display: 'flex',
@@ -2909,6 +2920,7 @@ export default function UnifiedResourceHub({
               </div>
             )}
           </div>
+          )}
 
           {/* Docked Row 2: Category tabs on left + Enregistrés checkbox on right */}
           {!lockedCategory && (

@@ -13,7 +13,6 @@ import {
   RectangleHorizontal,
   BookOpen,
   ScrollText,
-  Maximize2,
   Minimize2,
   Bold,
   Italic,
@@ -21,6 +20,7 @@ import {
   Strikethrough,
   Code,
   Boxes,
+  Map as MapIcon,
 } from 'lucide-react';
 import type { ViewMode } from '../../App';
 import {
@@ -313,14 +313,17 @@ export default function PageModeToolbar({
               type="button"
               aria-pressed={viewMode === 'text'}
               onClick={() => onViewModeChange(viewMode === 'text' ? 'split' : 'text')}
-              title={viewMode === 'text' ? 'Réduire le carnet (Mode partagé)' : 'Agrandir le carnet (Plein écran)'}
-              aria-label={viewMode === 'text' ? 'Réduire le carnet' : 'Agrandir le carnet'}
-              className="sr-page-expand-btn"
+              title={viewMode === 'text' ? 'Ajouter une carte (la carte reste à gauche du texte)' : 'Masquer la carte et agrandir le carnet'}
+              aria-label={viewMode === 'text' ? 'Ajouter une carte' : 'Masquer la carte'}
+              className={`sr-page-expand-btn${viewMode === 'text' ? ' sr-page-add-map-btn' : ''}`}
             >
               {viewMode === 'text' ? (
-                <Minimize2 size={15} strokeWidth={2.2} aria-hidden="true" />
+                <MapIcon size={15} strokeWidth={2.2} aria-hidden="true" />
               ) : (
-                <Maximize2 size={15} strokeWidth={2.2} aria-hidden="true" />
+                <Minimize2 size={15} strokeWidth={2.2} aria-hidden="true" />
+              )}
+              {viewMode === 'text' && (
+                <span className="sr-page-mode-label">Ajouter une carte</span>
               )}
             </button>
           </>

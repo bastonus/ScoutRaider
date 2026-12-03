@@ -74,6 +74,7 @@ export default function FloatingSearch({
     const itinCtxRef = useRef<HTMLDivElement>(null);
     const itinLongPressRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const itinTouchOriginRef = useRef<{ x: number; y: number } | null>(null);
+    const itinPillLongPressFired = useRef(false);
 
     const clearItinLongPress = useCallback(() => {
         if (itinLongPressRef.current) {
@@ -110,6 +111,8 @@ export default function FloatingSearch({
     const expandedBodyRef = useRef<HTMLDivElement>(null);
     const [mobileSnap, setMobileSnap] = useState<'collapsed' | 'half' | 'full'>('collapsed');
     const [sheetDragHeight, setSheetDragHeight] = useState<number | null>(null);
+    const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+    const [mobileItinOpen, setMobileItinOpen] = useState(false);
     const [isMobile, setIsMobile] = useState(typeof window !== 'undefined' ? window.innerWidth < 768 : false);
 
     const searchTimeout = useRef<ReturnType<typeof setTimeout>>();
@@ -125,6 +128,13 @@ export default function FloatingSearch({
         window.addEventListener('resize', handleResize);
         return () => window.removeEventListener('resize', handleResize);
     }, []);
+
+    // Le bouton recherche mobile se déploie en barre : on donne le focus au champ.
+    useEffect(() => {
+        if (!isMobile || !mobileSearchOpen) return;
+        const id = window.setTimeout(() => searchInputRef.current?.focus(), 40);
+        return () => window.clearTimeout(id);
+    }, [isMobile, mobileSearchOpen]);
 
     useEffect(() => {
         const handleToggle = () => {
@@ -258,7 +268,7 @@ export default function FloatingSearch({
         const update = () => {
             const rect = searchBarRef.current?.getBoundingClientRect() || cardRef.current?.getBoundingClientRect();
             if (!rect) return;
-            const openUpward = isMobile || rect.bottom + 200 > window.innerHeight;
+            const openUpward = rect.bottom + 240 > window.innerHeight;
             setDropdownRect(
                 openUpward
                     ? { bottom: window.innerHeight - rect.top + 6, left: rect.left, width: rect.width }
@@ -319,6 +329,7 @@ export default function FloatingSearch({
             setIsFocused(false);
             mapRef.current?.flyTo([r.lat, r.lon], 15, { duration: 1 });
         }
+        if (isMobile) setMobileSearchOpen(false);
     };
 
     const handlePickOnMap = () => {
@@ -471,7 +482,9 @@ export default function FloatingSearch({
     const showItinColorDot = Boolean(activeItin && !['#2d8ceb', '#abf1ba'].includes(activeItin.color.toLowerCase()));
 
     // Top search bar row (always stays at the top; Étapes toggle button switches icon between Route and ChevronUp)
-    const effectiveExpanded = isMobile ? mobileSnap !== 'collapsed' : isRouteExpanded;
+    // Sur mobile l'itinéraire vit dans son propre panneau en haut à gauche ;
+    // la barre de recherche du bas ne se déploie plus en bottom sheet.
+    const effectiveExpanded = isMobile ? false : isRouteExpanded;
 
     // Desktop bottom drag-to-resize handle
     const handleDesktopResizeStart = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
@@ -751,8 +764,37 @@ export default function FloatingSearch({
                 </button>
             )}
 
-            {/* Itinerary toggle button — hidden when docked (info shown in header instead) */}
-            {!docked && (
+            {isMobile && !docked && (
+                <button
+                    type="button"
+                    aria-label="Fermer la recherche"
+                    onClick={() => {
+                        setMobileSearchOpen(false);
+                        setShowResults(false);
+                        setIsFocused(false);
+                        searchInputRef.current?.blur();
+                    }}
+                    style={{
+                        background: 'transparent',
+                        border: 'none',
+                        cursor: 'pointer',
+                        color: 'var(--text-secondary)',
+                        width: '34px',
+                        height: '34px',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                        borderRadius: '9px',
+                    }}
+                >
+                    <X size={17} />
+                </button>
+            )}
+
+            {/* Itinerary toggle button — desktop/mobile: l'itinéraire est déplacé
+                dans un panneau haut-gauche sur mobile. */}
+            {!docked && !isMobile && (
             <button
                 type="button"
                 aria-expanded={effectiveExpanded}
@@ -881,11 +923,11 @@ export default function FloatingSearch({
                       }
                     : isMobile
                       ? {
-                            position: 'fixed',
-                            left: '8px',
-                            right: '8px',
-                            bottom: 'max(8px, env(safe-area-inset-bottom, 8px))',
-                            zIndex: 1200,
+                            position: 'absolute',
+                            top: '12px',
+                            left: '12px',
+                            right: '12px',
+                            zIndex: 1300,
                             display: 'flex',
                             flexDirection: 'column',
                             pointerEvents: 'none',
@@ -903,12 +945,137 @@ export default function FloatingSearch({
                         }
             }
         >
+            {isMobile && !docked && (
+                <>
+                    <button
+                        type="button"
+                        aria-expanded={mobileItinOpen}
+                        aria-label={activeItin
+                            ? `Étapes de ${activeItin.name}, ${stages.length} étape${stages.length > 1 ? 's' : ''}`
+                            : 'Ouvrir les étapes et itinéraires'}
+                        title={activeItin ? `${activeItin.name} · appui long pour changer d'itinéraire` : 'Étapes · appui long pour créer un itinéraire'}
+                        onClick={() => {
+                            if (itinPillLongPressFired.current) {
+                                itinPillLongPressFired.current = false;
+                                return;
+                            }
+                            setMobileSearchOpen(false);
+                            setMobileItinOpen((prev) => !prev);
+                        }}
+                        onContextMenu={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            setItinCtxMenu({ x: e.clientX, y: e.clientY });
+                        }}
+                        onTouchStart={(e) => {
+                            if (e.touches.length !== 1) return;
+                            itinPillLongPressFired.current = false;
+                            const t = e.touches[0];
+                            itinTouchOriginRef.current = { x: t.clientX, y: t.clientY };
+                            clearItinLongPress();
+                            itinLongPressRef.current = setTimeout(() => {
+                                itinLongPressRef.current = null;
+                                itinTouchOriginRef.current = null;
+                                itinPillLongPressFired.current = true;
+                                setItinCtxMenu({ x: t.clientX, y: t.clientY });
+                            }, 500);
+                        }}
+                        onTouchMove={(e) => {
+                            if (!itinLongPressRef.current || !itinTouchOriginRef.current || e.touches.length !== 1) return;
+                            const dx = e.touches[0].clientX - itinTouchOriginRef.current.x;
+                            const dy = e.touches[0].clientY - itinTouchOriginRef.current.y;
+                            if (Math.hypot(dx, dy) > 8) clearItinLongPress();
+                        }}
+                        onTouchEnd={clearItinLongPress}
+                        onTouchCancel={clearItinLongPress}
+                        style={{
+                            position: 'fixed',
+                            left: 'max(12px, env(safe-area-inset-left, 12px))',
+                            bottom: 'max(12px, env(safe-area-inset-bottom, 12px))',
+                            zIndex: 1300,
+                            width: '48px',
+                            height: '48px',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            borderRadius: '15px',
+                            border: mobileItinOpen ? '1px solid var(--accent-default)' : '1px solid var(--border-subtle)',
+                            background: 'var(--bg-elevated)',
+                            color: 'var(--text-primary)',
+                            boxShadow: 'var(--shadow-md)',
+                            cursor: 'pointer',
+                            pointerEvents: 'all',
+                        }}
+                    >
+                        <MapPin size={19} strokeWidth={2.1} aria-hidden="true" />
+                        {stages.length > 0 && (
+                            <span className="tabular-nums" style={{
+                                position: 'absolute',
+                                top: '-4px',
+                                right: '-4px',
+                                minWidth: '18px',
+                                height: '18px',
+                                padding: '0 4px',
+                                borderRadius: '999px',
+                                background: 'var(--accent-default)',
+                                color: 'var(--accent-primary-text)',
+                                fontSize: '10px',
+                                fontWeight: 800,
+                                lineHeight: '18px',
+                                fontFamily: 'var(--font-mono)',
+                                textAlign: 'center',
+                                boxShadow: '0 1px 4px rgba(0,0,0,0.35)',
+                            }}>
+                                {stages.length}
+                            </span>
+                        )}
+                    </button>
+
+                    {mobileItinOpen && createPortal(
+                        <>
+                            <div
+                                className="bottom-sheet-backdrop"
+                                style={{ zIndex: 2500 }}
+                                onClick={() => setMobileItinOpen(false)}
+                                aria-hidden="true"
+                            />
+                            <div
+                                className="bottom-sheet-panel"
+                                role="dialog"
+                                aria-modal="true"
+                                aria-label="Étapes et itinéraire"
+                                style={{ height: '68dvh', maxHeight: '82dvh', zIndex: 2600 }}
+                            >
+                                <button
+                                    type="button"
+                                    className="bottom-sheet-handle-zone"
+                                    onClick={() => setMobileItinOpen(false)}
+                                    aria-label="Replier le panneau des étapes"
+                                    style={{ width: '100%', background: 'transparent', border: 'none' }}
+                                >
+                                    <div className="bottom-sheet-handle-bar" />
+                                </button>
+                                <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+                                    <RoutePanel
+                                        embedded={true}
+                                        isMobile={true}
+                                        onClose={() => setMobileItinOpen(false)}
+                                        onStageSelected={() => setMobileItinOpen(false)}
+                                    />
+                                </div>
+                            </div>
+                        </>,
+                        document.body,
+                    )}
+                </>
+            )}
+
             <div
                 style={{
                     display: 'flex',
                     gap: '8px',
                     pointerEvents: 'none',
-                    alignItems: docked ? 'stretch' : 'flex-start',
+                    alignItems: docked ? 'stretch' : isMobile ? 'center' : 'flex-start',
                     width: '100%',
                     flex: docked ? 1 : undefined,
                     minHeight: docked ? 0 : undefined,
@@ -920,15 +1087,23 @@ export default function FloatingSearch({
                     style={{
                         display: 'flex',
                         flexDirection: 'column',
-                        background: 'var(--bg-elevated)',
-                        border: docked ? 'none' : '1px solid var(--border-subtle)',
+                        background: isMobile && !mobileSearchOpen ? 'transparent' : 'var(--bg-elevated)',
+                        border: docked
+                            ? 'none'
+                            : isMobile && !mobileSearchOpen
+                              ? 'none'
+                              : '1px solid var(--border-subtle)',
                         borderRadius: docked ? 0 : (isMobile ? '16px' : '14px'),
-                        boxShadow: docked ? 'none' : (effectiveExpanded ? 'var(--shadow-lg)' : 'var(--shadow-md)'),
+                        boxShadow: docked
+                            ? 'none'
+                            : isMobile && !mobileSearchOpen
+                              ? 'none'
+                              : (effectiveExpanded ? 'var(--shadow-lg)' : 'var(--shadow-md)'),
                         pointerEvents: 'all',
                         position: 'relative',
-                        width: docked ? '100%' : (isMobile ? '100%' : 'var(--panel-width)'),
+                        width: docked ? '100%' : (isMobile ? (mobileSearchOpen ? '100%' : 'auto') : 'var(--panel-width)'),
                         height: docked ? '100%' : undefined,
-                        flex: (docked || isMobile) ? 1 : '0 0 auto',
+                        flex: (docked || (isMobile && mobileSearchOpen)) ? 1 : '0 0 auto',
                         minWidth: 0,
                         minHeight: docked ? 0 : undefined,
                         overflow: docked ? 'hidden' : 'visible',
@@ -945,39 +1120,42 @@ export default function FloatingSearch({
                             : {}),
                     }}
                 >
-                    {/* Mobile-only real drag handle at top of bottom sheet */}
-                    {isMobile && (
-                        <div
-                            role="separator"
-                            aria-orientation="horizontal"
-                            aria-label="Glisser pour redimensionner le panneau"
-                            onPointerDown={handleSheetDragStart}
+                    {isMobile && !docked && !mobileSearchOpen ? (
+                        <button
+                            type="button"
+                            aria-label="Rechercher un lieu"
+                            title="Rechercher un lieu"
+                            onClick={() => {
+                                setMobileItinOpen(false);
+                                setMobileSearchOpen(true);
+                            }}
                             style={{
-                                height: '18px',
-                                display: 'flex',
+                                width: '48px',
+                                height: '48px',
+                                display: 'inline-flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                cursor: 'ns-resize',
-                                touchAction: 'none',
-                                flexShrink: 0,
+                                borderRadius: '15px',
+                                border: '1px solid var(--border-subtle)',
+                                background: 'var(--bg-elevated)',
+                                color: 'var(--text-primary)',
+                                boxShadow: 'var(--shadow-md)',
+                                cursor: 'pointer',
+                                pointerEvents: 'all',
                             }}
                         >
-                            <div
-                                style={{
-                                    width: '36px',
-                                    height: '4px',
-                                    borderRadius: '999px',
-                                    background: 'rgba(255, 255, 255, 0.25)',
-                                }}
-                            />
-                        </div>
+                            <Search size={20} strokeWidth={2.1} />
+                        </button>
+                    ) : (
+                      <>
+                        {/* Search Bar stays pinned at the TOP */}
+                        {searchRow}
+                      </>
                     )}
 
-                    {/* Search Bar stays pinned at the TOP */}
-                    {searchRow}
-
-                    {/* Expanded Stages Body: fills column when docked; fits content on floating desktop; fills sheet on mobile */}
-                    {effectiveExpanded && (
+                    {/* Expanded Stages Body: desktop only ; sur mobile l'itinéraire
+                        est rendu dans le panneau haut-gauche. */}
+                    {effectiveExpanded && !isMobile && (
                         <>
                             <div
                                 ref={expandedBodyRef}
@@ -1354,8 +1532,8 @@ export default function FloatingSearch({
                     )}
                 </div>
 
-                {/* Satellite + Geolocate Pill — hidden when docked (shown in map zone via MapSatGeoBar) */}
-                {!docked && !isMobile && <div style={toolbarStyle}>
+                {/* Satellite + Geolocate Pill — always beside the search bar, including mobile. */}
+                {!docked && <div style={toolbarStyle}>
                     <button
                         type="button"
                         onClick={handleSatellite}

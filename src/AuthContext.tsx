@@ -297,6 +297,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // ─── Actions ──────────────────────────────────────────────────────────────
 
     const newProject = (presetId?: string) => {
+        // L'éditeur conserve un brouillon local keyé sur « default » : sans ce
+        // nettoyage, un nouveau document réouvre le contenu précédent.
+        try {
+            window.localStorage.removeItem('scoutraider_carnet_doc_v1_default');
+        } catch {
+            /* stockage indisponible */
+        }
         dispatch({ type: 'NEW_PROJECT' });
         setCloudProjectId(presetId || null);
         setCurrentProjectRole('owner');

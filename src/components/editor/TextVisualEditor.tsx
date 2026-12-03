@@ -424,6 +424,16 @@ export default function TextVisualEditor({
     | { kind: 'md-cipher'; blockId: string; occIndex: number; x: number; y: number }
     | null
   >(null);
+  // Appui long tactile → menu contextuel du bloc (mobile).
+  const blockLongPressRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const blockTouchOriginRef = useRef<{ x: number; y: number } | null>(null);
+  const cancelBlockLongPress = useCallback(() => {
+    if (blockLongPressRef.current) {
+      clearTimeout(blockLongPressRef.current);
+      blockLongPressRef.current = null;
+    }
+    blockTouchOriginRef.current = null;
+  }, []);
   const contextMenuAnchor = useMemo(
     () => (contextMenuState ? { x: contextMenuState.x, y: contextMenuState.y } : null),
     [contextMenuState?.x, contextMenuState?.y],
@@ -2765,6 +2775,26 @@ export default function TextVisualEditor({
                     setSelectedBlockId(block.id);
                     setContextMenuState({ kind: 'block', blockId: block.id, x: e.clientX, y: e.clientY });
                   }}
+                  onTouchStart={(e) => {
+                    if (e.touches.length !== 1) return;
+                    cancelBlockLongPress();
+                    const t = e.touches[0];
+                    blockTouchOriginRef.current = { x: t.clientX, y: t.clientY };
+                    blockLongPressRef.current = setTimeout(() => {
+                      blockLongPressRef.current = null;
+                      blockTouchOriginRef.current = null;
+                      setSelectedBlockId(block.id);
+                      setContextMenuState({ kind: 'block', blockId: block.id, x: t.clientX, y: t.clientY });
+                    }, 500);
+                  }}
+                  onTouchMove={(e) => {
+                    if (!blockLongPressRef.current || !blockTouchOriginRef.current || e.touches.length !== 1) return;
+                    const dx = e.touches[0].clientX - blockTouchOriginRef.current.x;
+                    const dy = e.touches[0].clientY - blockTouchOriginRef.current.y;
+                    if (Math.hypot(dx, dy) > 8) cancelBlockLongPress();
+                  }}
+                  onTouchEnd={cancelBlockLongPress}
+                  onTouchCancel={cancelBlockLongPress}
                   style={{
                     display: 'flex',
                     alignItems: 'flex-start',

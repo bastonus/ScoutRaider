@@ -101,9 +101,11 @@ function ParamLabel({ children }: { children: React.ReactNode }) {
 
 interface ExportModalProps {
   onClose: () => void;
+  /** Rendu intégré dans une autre vue (fenêtre partage) : pas d'overlay. */
+  embedded?: boolean;
 }
 
-export default function ExportModal({ onClose }: ExportModalProps) {
+export default function ExportModal({ onClose, embedded = false }: ExportModalProps) {
   const { state } = useApp();
 
   const [isNarrow, setIsNarrow] = useState(
@@ -503,31 +505,18 @@ html, body {
     boxSizing: 'border-box',
   };
 
-  return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 999999,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: 'rgba(0, 0, 0, 0.78)',
-        backdropFilter: 'blur(6px)',
-      }}
-      onClick={onClose}
-    >
+  const content = (
       <div
         onClick={(e) => e.stopPropagation()}
         style={{
-          width: isNarrow ? '100%' : '1240px',
-          maxWidth: isNarrow ? '100vw' : '96vw',
-          height: isNarrow ? '100%' : '820px',
-          maxHeight: isNarrow ? '100dvh' : '94vh',
-          borderRadius: isNarrow ? 0 : '14px',
+          width: embedded ? '100%' : isNarrow ? '100%' : '1240px',
+          maxWidth: embedded ? '100%' : isNarrow ? '100vw' : '96vw',
+          height: embedded ? '100%' : isNarrow ? '100%' : '820px',
+          maxHeight: embedded ? '100%' : isNarrow ? '100dvh' : '94vh',
+          borderRadius: embedded || isNarrow ? 0 : '14px',
           background: 'var(--bg-elevated)',
-          border: isNarrow ? 'none' : '1px solid var(--border-subtle)',
-          boxShadow: 'var(--shadow-xl)',
+          border: embedded || isNarrow ? 'none' : '1px solid var(--border-subtle)',
+          boxShadow: embedded ? 'none' : 'var(--shadow-xl)',
           display: 'flex',
           flexDirection: 'column',
           overflow: 'hidden',
@@ -567,23 +556,25 @@ html, body {
             )}
             {!isNarrow && <kbd style={{ fontSize: '9.5px', padding: '1px 5px' }}>Ctrl E</kbd>}
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Fermer"
-            style={{
-              background: 'transparent',
-              border: 'none',
-              color: 'var(--text-dim)',
-              cursor: 'pointer',
-              padding: '6px',
-              borderRadius: '6px',
-              display: 'flex',
-              alignItems: 'center',
-            }}
-          >
-            <X size={18} />
-          </button>
+          {!embedded && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Fermer"
+              style={{
+                background: 'transparent',
+                border: 'none',
+                color: 'var(--text-dim)',
+                cursor: 'pointer',
+                padding: '6px',
+                borderRadius: '6px',
+                display: 'flex',
+                alignItems: 'center',
+              }}
+            >
+              <X size={18} />
+            </button>
+          )}
         </div>
 
         {/* Mobile Tab Switcher */}
@@ -1315,7 +1306,7 @@ html, body {
                 fontWeight: 500,
               }}
             >
-              Annuler
+              {embedded ? 'Retour au partage' : 'Annuler'}
             </button>
             <button
               type="button"
@@ -1342,6 +1333,25 @@ html, body {
           </div>
         </div>
       </div>
+  );
+
+  if (embedded) return content;
+
+  return (
+    <div
+      style={{
+        position: 'fixed',
+        inset: 0,
+        zIndex: 999999,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        background: 'rgba(0, 0, 0, 0.78)',
+        backdropFilter: 'blur(6px)',
+      }}
+      onClick={onClose}
+    >
+      {content}
     </div>
   );
 }

@@ -300,7 +300,7 @@ export default function LoginPage() {
                         <span style={styles.wordRaider}>Raider</span>
                         <span style={styles.versionBadge}>v{version}</span>
                     </div>
-                    <p style={styles.tagline}>Suite de cartographie tactique</p>
+                    <p style={styles.tagline}>Créateur d'énigmes & carnets de raid</p>
                 </div>
 
                 {/* ── Tabs ── */}

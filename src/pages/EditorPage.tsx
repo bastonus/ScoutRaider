@@ -45,6 +45,13 @@ export default function EditorPage() {
         if (identifier === 'new') {
             if (loadedIdentifier.current !== 'new') {
                 loadedIdentifier.current = 'new';
+                // Un nouveau document doit repartir vierge : l'éditeur conserve
+                // sinon le brouillon local de la dernière création.
+                try {
+                    window.localStorage.removeItem('scoutraider_carnet_doc_v1_default');
+                } catch {
+                    /* storage indisponible */
+                }
                 newProject();
             }
             return;

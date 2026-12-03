@@ -1,15 +1,17 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-    X, UserPlus, Link, Check, Shield, Globe, Lock, Trash2, Inbox, RefreshCw,
+    X, UserPlus, Link, Check, Shield, Globe, Lock, Trash2, Inbox, RefreshCw, GripVertical, Download,
 } from 'lucide-react';
 import { CloudAuthService, type ProjectSharingDetails } from '../../logic/CloudAuthService';
 import { getDocumentUrl } from '../../logic/documentLink';
 import { useAuth } from '../../AuthContext';
-import { useUI } from '../../hooks';
+import { useUI, useViewport } from '../../hooks';
+import ExportModal from './ExportModal';
 
 interface ShareModalProps {
     projectId?: string | null;
     projectTitle?: string;
+    initialTab?: 'share' | 'export';
     onClose: () => void;
 }
 
@@ -195,7 +197,7 @@ function initials(name: string): string {
     return (name || '?').trim().charAt(0).toUpperCase() || '?';
 }
 
-export default function ShareModal({ projectId: propProjectId, projectTitle: propProjectTitle, onClose }: ShareModalProps) {
+export default function ShareModal({ projectId: propProjectId, projectTitle: propProjectTitle, initialTab = 'share', onClose }: ShareModalProps) {
     const { cloudProjectId, saveToCloudNow } = useAuth();
     const { documentTitle: uiDocumentTitle, dispatch } = useUI();
 
@@ -213,6 +215,55 @@ export default function ShareModal({ projectId: propProjectId, projectTitle: pro
     const [updatingGeneralAccess, setUpdatingGeneralAccess] = useState(false);
     const [respondingRequestId, setRespondingRequestId] = useState<string | null>(null);
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
+    const [activeTab, setActiveTab] = useState<'share' | 'export'>(initialTab);
+    const { isMobile } = useViewport();
+    const [winPos, setWinPos] = useState(() => {
+        const w = typeof window !== 'undefined' ? window.innerWidth : 1280;
+        const h = typeof window !== 'undefined' ? window.innerHeight : 900;
+        const panelW = Math.min(620, w - 32);
+        const panelH = Math.min(780, h - 40);
+        return { x: Math.max(16, (w - panelW) / 2), y: Math.max(16, (h - panelH) / 2) };
+    });
+    const dragRef = useRef<{ startX: number; startY: number; origX: number; origY: number } | null>(null);
+
+    const startWindowDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+        if (isMobile) return;
+        if ((e.target as HTMLElement).closest('button, input, select, textarea, a')) return;
+        e.preventDefault();
+        dragRef.current = { startX: e.clientX, startY: e.clientY, origX: winPos.x, origY: winPos.y };
+        (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+        document.body.style.userSelect = 'none';
+    };
+    const moveWindowDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+        const drag = dragRef.current;
+        if (!drag) return;
+        const maxX = Math.max(8, window.innerWidth - 160);
+        const maxY = Math.max(8, window.innerHeight - 80);
+        setWinPos({
+            x: Math.max(8, Math.min(maxX, drag.origX + e.clientX - drag.startX)),
+            y: Math.max(8, Math.min(maxY, drag.origY + e.clientY - drag.startY)),
+        });
+    };
+    const endWindowDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+        if (!dragRef.current) return;
+        dragRef.current = null;
+        document.body.style.userSelect = '';
+        if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+            e.currentTarget.releasePointerCapture(e.pointerId);
+        }
+    };
+
+    useEffect(() => {
+        setActiveTab(initialTab);
+    }, [initialTab]);
+
+    useEffect(() => {
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') onClose();
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [onClose]);
 
     const notify = (message: string, notifType: 'info' | 'success' | 'warning' | 'error' = 'info') =>
         dispatch({ type: 'ADD_NOTIFICATION', message, notifType });
@@ -346,23 +397,73 @@ export default function ShareModal({ projectId: propProjectId, projectTitle: pro
     const pendingRequests = (sharingDetails?.access_requests || []).filter((r) => r.status === 'pending');
     const showSkeleton = loading && !sharingDetails;
 
+    const isExportTab = activeTab === 'export';
+    const viewportW = typeof window !== 'undefined' ? window.innerWidth : 1280;
+    const viewportH = typeof window !== 'undefined' ? window.innerHeight : 900;
+    const panelWidthPx = isMobile
+        ? viewportW
+        : isExportTab
+            ? Math.min(1180, viewportW - 32)
+            : Math.min(620, viewportW - 32);
+    const panelHeightPx = isMobile
+        ? viewportH
+        : isExportTab
+            ? Math.min(820, viewportH - 32)
+            : Math.min(780, viewportH - 40);
+    const panelLeft = isMobile ? 0 : Math.min(winPos.x, Math.max(8, viewportW - panelWidthPx - 8));
+    const panelTop = isMobile ? 0 : winPos.y;
+
     return (
-        <div style={s.overlay} className="sr-share-overlay" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+        <div style={{ position: 'fixed', inset: 0, zIndex: 10000, pointerEvents: 'none', fontFamily: FONT }}>
             <style>{css}</style>
-            <div style={s.card} role="dialog" aria-modal="true" aria-labelledby="share-modal-title">
+            <div
+                style={{
+                    ...s.card,
+                    position: 'fixed',
+                    left: `${panelLeft}px`,
+                    top: `${panelTop}px`,
+                    width: `${panelWidthPx}px`,
+                    maxWidth: 'none',
+                    height: isExportTab ? `${panelHeightPx}px` : 'auto',
+                    maxHeight: `${viewportH - 24}px`,
+                    borderRadius: isMobile ? 0 : '18px',
+                    pointerEvents: 'auto',
+                }}
+                role="dialog"
+                aria-modal={isMobile || undefined}
+                aria-labelledby="share-modal-title"
+            >
                 {/* Header */}
-                <div style={s.header}>
+                <div
+                    style={{ ...s.header, cursor: isMobile ? 'default' : 'grab', touchAction: 'none' }}
+                    onPointerDown={startWindowDrag}
+                    onPointerMove={moveWindowDrag}
+                    onPointerUp={endWindowDrag}
+                    onPointerCancel={endWindowDrag}
+                    title={isMobile ? undefined : 'Glisser pour déplacer la fenêtre'}
+                >
                     <div style={s.headerLeft}>
-                        <div style={s.iconCircle}><Shield size={19} /></div>
+                        {!isMobile && (
+                            <div style={{ display: 'flex', alignItems: 'center', color: '#52525B', flexShrink: 0, marginTop: '2px' }}>
+                                <GripVertical size={16} aria-hidden="true" />
+                            </div>
+                        )}
+                        <div style={s.iconCircle}>
+                            {isExportTab ? <Download size={19} /> : <Shield size={19} />}
+                        </div>
                         <div style={{ minWidth: 0 }}>
                             <h2 id="share-modal-title" style={s.title} title={documentTitle}>
-                                Partager « {documentTitle} »
+                                {isExportTab ? `Exporter « ${documentTitle} »` : `Partager « ${documentTitle} »`}
                             </h2>
-                            <p style={s.subtitle}>Collaborateurs et autorisations de consultation ou d'édition</p>
+                            <p style={s.subtitle}>
+                                {isExportTab
+                                    ? 'Export du carnet avec aperçu et paramètres de page'
+                                    : 'Collaborateurs et autorisations de consultation ou d\'édition'}
+                            </p>
                         </div>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                        {refreshing && (
+                        {refreshing && !isExportTab && (
                             <span
                                 aria-label="Actualisation des permissions"
                                 style={{ display: 'flex', color: '#71717A', padding: '4px' }}
@@ -376,6 +477,41 @@ export default function ShareModal({ projectId: propProjectId, projectTitle: pro
                     </div>
                 </div>
 
+                {/* Onglets Partage / Export dans la même vue flottante */}
+                <div style={{ display: 'flex', gap: '4px', padding: '8px 20px', borderBottom: '1px solid #27272A', flexShrink: 0 }}>
+                    {([
+                        { id: 'share' as const, label: 'Partage', icon: <Shield size={14} /> },
+                        { id: 'export' as const, label: 'Export', icon: <Download size={14} /> },
+                    ]).map((tab) => (
+                        <button
+                            key={tab.id}
+                            type="button"
+                            onClick={() => setActiveTab(tab.id)}
+                            aria-selected={activeTab === tab.id}
+                            role="tab"
+                            style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '6px',
+                                height: '32px',
+                                padding: '0 12px',
+                                borderRadius: '8px',
+                                border: 'none',
+                                background: activeTab === tab.id ? 'rgba(171,241,186,.12)' : 'transparent',
+                                color: activeTab === tab.id ? 'var(--accent-primary)' : '#9CA3AF',
+                                fontSize: '12.5px',
+                                fontWeight: 600,
+                                cursor: 'pointer',
+                            }}
+                        >
+                            {tab.icon}
+                            {tab.label}
+                        </button>
+                    ))}
+                </div>
+
+                {activeTab === 'share' ? (
+                <>
                 {/* Body */}
                 <div style={s.body} className="sr-share-scroll">
                     {errorMsg && <div role="alert" style={s.error}>{errorMsg}</div>}
@@ -662,6 +798,12 @@ export default function ShareModal({ projectId: propProjectId, projectTitle: pro
                         Terminé
                     </button>
                 </div>
+                </>
+                ) : (
+                    <div style={{ flex: 1, minHeight: 0, display: 'flex', overflow: 'hidden' }}>
+                        <ExportModal embedded onClose={() => setActiveTab('share')} />
+                    </div>
+                )}
             </div>
         </div>
     );

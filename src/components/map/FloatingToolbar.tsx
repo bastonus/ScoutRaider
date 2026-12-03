@@ -257,7 +257,7 @@ export default function FloatingToolbar({ activeTool, onToolChange, centerOffset
         style={{
           position: 'absolute',
           bottom: isMobile
-            ? 'calc(max(8px, env(safe-area-inset-bottom, 8px)) + 66px)'
+            ? 'max(12px, env(safe-area-inset-bottom, 12px))'
             : 'max(16px, env(safe-area-inset-bottom, 16px))',
           left: centerOffsetPx ? `calc(50% + ${centerOffsetPx}px)` : '50%',
           transform: 'translateX(-50%)',

@@ -55,9 +55,10 @@ interface MenuBarProps {
     onSetRightSection?: (id: SectionId) => void;
     onOpenCommandPalette?: () => void;
     onOpenMarketplace?: () => void;
+    marketplaceActive?: boolean;
 }
 
-export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 'map', onViewModeChange, onExport, onPreferencesOpen, onSetRightSection, onOpenCommandPalette, onOpenMarketplace }: MenuBarProps) {
+export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 'map', onViewModeChange, onExport, onPreferencesOpen, onSetRightSection, onOpenCommandPalette, onOpenMarketplace, marketplaceActive = false }: MenuBarProps) {
     const { state, dispatch } = useApp();
     const { 
         user, 
@@ -605,11 +606,11 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                                 style={{
                                     flex: '1 1 0', minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
                                     gap: '5px', height: '30px', borderRadius: '9px', border: 'none',
-                                    background: viewMode === 'map' && !rightSidebarOpen ? 'var(--accent-default)' : 'transparent',
-                                    color: viewMode === 'map' && !rightSidebarOpen ? 'var(--accent-primary-text)' : 'var(--text-dim)',
-                                    fontSize: '11.5px', fontWeight: viewMode === 'map' && !rightSidebarOpen ? 700 : 500,
+                                    background: viewMode === 'map' && !rightSidebarOpen && !marketplaceActive ? 'var(--accent-default)' : 'transparent',
+                                    color: viewMode === 'map' && !rightSidebarOpen && !marketplaceActive ? 'var(--accent-primary-text)' : 'var(--text-dim)',
+                                    fontSize: '11.5px', fontWeight: viewMode === 'map' && !rightSidebarOpen && !marketplaceActive ? 700 : 500,
                                     cursor: 'pointer', transition: 'all 120ms ease',
-                                    boxShadow: viewMode === 'map' && !rightSidebarOpen ? '0 2px 8px var(--accent-glow)' : 'none'
+                                    boxShadow: viewMode === 'map' && !rightSidebarOpen && !marketplaceActive ? '0 2px 8px var(--accent-glow)' : 'none'
                                 }}
                             >
                                 <MapIcon size={13} strokeWidth={2.2} style={{ flexShrink: 0 }} />
@@ -620,11 +621,11 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                                 style={{
                                     flex: '1 1 0', minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
                                     gap: '5px', height: '30px', borderRadius: '9px', border: 'none',
-                                    background: viewMode === 'text' && !rightSidebarOpen ? 'var(--accent-default)' : 'transparent',
-                                    color: viewMode === 'text' && !rightSidebarOpen ? 'var(--accent-primary-text)' : 'var(--text-dim)',
-                                    fontSize: '11.5px', fontWeight: viewMode === 'text' && !rightSidebarOpen ? 700 : 500,
+                                    background: viewMode === 'text' && !rightSidebarOpen && !marketplaceActive ? 'var(--accent-default)' : 'transparent',
+                                    color: viewMode === 'text' && !rightSidebarOpen && !marketplaceActive ? 'var(--accent-primary-text)' : 'var(--text-dim)',
+                                    fontSize: '11.5px', fontWeight: viewMode === 'text' && !rightSidebarOpen && !marketplaceActive ? 700 : 500,
                                     cursor: 'pointer', transition: 'all 120ms ease',
-                                    boxShadow: viewMode === 'text' && !rightSidebarOpen ? '0 2px 8px var(--accent-glow)' : 'none'
+                                    boxShadow: viewMode === 'text' && !rightSidebarOpen && !marketplaceActive ? '0 2px 8px var(--accent-glow)' : 'none'
                                 }}
                             >
                                 <FileText size={13} strokeWidth={2.2} style={{ flexShrink: 0 }} />
@@ -638,11 +639,11 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                                 style={{
                                     flex: '1 1 0', minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
                                     gap: '5px', height: '30px', borderRadius: '9px', border: 'none',
-                                    background: rightSidebarOpen ? 'var(--accent-default)' : 'transparent',
-                                    color: rightSidebarOpen ? 'var(--accent-primary-text)' : 'var(--text-dim)',
-                                    fontSize: '11.5px', fontWeight: rightSidebarOpen ? 700 : 500,
+                                    background: (marketplaceActive || rightSidebarOpen) ? 'var(--accent-default)' : 'transparent',
+                                    color: (marketplaceActive || rightSidebarOpen) ? 'var(--accent-primary-text)' : 'var(--text-dim)',
+                                    fontSize: '11.5px', fontWeight: (marketplaceActive || rightSidebarOpen) ? 700 : 500,
                                     cursor: 'pointer', transition: 'all 120ms ease',
-                                    boxShadow: rightSidebarOpen ? '0 2px 8px var(--accent-glow)' : 'none'
+                                    boxShadow: (marketplaceActive || rightSidebarOpen) ? '0 2px 8px var(--accent-glow)' : 'none'
                                 }}
                             >
                                 <Boxes size={13} strokeWidth={2.2} style={{ flexShrink: 0 }} />

@@ -4,10 +4,10 @@ import MenuBar from './components/layout/MenuBar';
 import ProjectWorkspace from './components/layout/ProjectWorkspace';
 import RightSidebar from './components/layout/RightSidebar';
 import NotificationOverlay from './components/map/NotificationOverlay';
-import ExportModal from './components/panels/ExportModal';
 import PreferencesModal from './components/panels/PreferencesModal';
 import MarketplaceModal from './components/panels/MarketplaceModal';
 import CodeCatalogModal from './components/panels/CodeCatalogModal';
+import UnifiedResourceHub from './components/panels/UnifiedResourceHub';
 import AuthModal from './components/panels/AuthModal';
 import ProjectsDashboardModal from './components/panels/ProjectsDashboardModal';
 import ShareModal from './components/panels/ShareModal';
@@ -26,10 +26,13 @@ function App() {
 
   const [rightSidebarOpen, setRightSidebarOpen] = usePersistentState<boolean>('sr-right-sidebar-open-v1', false);
   const [, setActiveRightSection] = useState<SectionId>('layers');
-  const [viewMode, setViewMode] = usePersistentState<ViewMode>('sr-view-mode-v1', 'split');
-  const [mobilePane, setMobilePane] = usePersistentState<'map' | 'text'>('sr-mobile-pane-v1', 'map');
+  // L'éditeur d'énigmes est l'entrée principale : un nouveau document s'ouvre
+  // sur le texte, la carte restant disponible à la demande (et toujours à
+  // gauche du texte en vue scindée).
+  const [viewMode, setViewMode] = usePersistentState<ViewMode>('sr-view-mode-v1', 'text');
+  const [mobilePane, setMobilePane] = usePersistentState<'map' | 'text' | 'market'>('sr-mobile-pane-v1', 'text');
   const [lastSingleView, setLastSingleView] = usePersistentState<'map' | 'text'>('sr-last-single-view-v1', 'text');
-  const [exportModalOpen, setExportModalOpen] = useState(false);
+  const [shareInitialTab, setShareInitialTab] = useState<'share' | 'export'>('share');
   const [preferencesModalOpen, setPreferencesModalOpen] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [marketplaceModalOpen, setMarketplaceModalOpen] = useState(false);
@@ -50,8 +53,11 @@ function App() {
   const [rightWidth, setRightWidth] = usePersistentState<number>('sr-right-width-v1', 460);
   const rightResizing = useRef(false);
 
-  // Toujours un seul écran sur mobile : la carte et le carnet ne s'affichent jamais ensemble.
-  const effectiveViewMode: ViewMode = isMobile ? mobilePane : viewMode;
+  // Toujours un seul écran sur mobile : carte, carnet ou marketplace.
+  const mobileMarketActive = isMobile && mobilePane === 'market';
+  const effectiveViewMode: ViewMode = isMobile
+    ? (mobilePane === 'market' ? 'map' : mobilePane)
+    : viewMode;
 
   const handleViewModeChange = useCallback((mode: ViewMode) => {
     if (isMobile) {
@@ -66,6 +72,19 @@ function App() {
     if (mode !== 'split') setLastSingleView(mode);
     setViewMode(mode);
   }, [isMobile, lastSingleView, setLastSingleView, setMobilePane, setViewMode]);
+
+  // Permet aux raccourcis « Créer un code » de l'accueil d'ouvrir un document
+  // sans carte, sans dépendre de l'état local de la page d'accueil.
+  useEffect(() => {
+    const handleSetViewMode = (e: Event) => {
+      const mode = (e as CustomEvent)?.detail?.mode;
+      if (mode === 'map' || mode === 'text' || mode === 'split') {
+        handleViewModeChange(mode);
+      }
+    };
+    window.addEventListener('scoutraider:set-view-mode', handleSetViewMode);
+    return () => window.removeEventListener('scoutraider:set-view-mode', handleSetViewMode);
+  }, [handleViewModeChange]);
 
   // Ferme automatiquement le panneau Marketplace desktop quand la zone
   // principale devient trop étroite. Sur mobile/tablette, le panneau est une
@@ -157,27 +176,36 @@ function App() {
     };
   }, [isMobile, handleViewModeChange]);
 
-  const handleExportRequest = useCallback(() => {
-    setExportModalOpen(true);
-  }, []);
+  const openSharePanel = useCallback((tab: 'share' | 'export') => {
+    setShareInitialTab(tab);
+    setShareModalOpen(true);
+  }, [setShareModalOpen]);
 
   useEffect(() => {
-    const h = () => setExportModalOpen(true);
+    if (!shareModalOpen) setShareInitialTab('share');
+  }, [shareModalOpen]);
+
+  const handleExportRequest = useCallback(() => {
+    openSharePanel('export');
+  }, [openSharePanel]);
+
+  useEffect(() => {
+    const h = () => openSharePanel('export');
     window.addEventListener('scoutraider:open-export', h);
     return () => window.removeEventListener('scoutraider:open-export', h);
-  }, []);
+  }, [openSharePanel]);
 
   // Global Ctrl+E
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'e') {
         e.preventDefault();
-        setExportModalOpen(true);
+        openSharePanel('export');
       }
     };
     window.addEventListener('keydown', h);
     return () => window.removeEventListener('keydown', h);
-  }, []);
+  }, [openSharePanel]);
 
   // Global Ctrl+, (Preferences)
   useEffect(() => {
@@ -196,12 +224,13 @@ function App() {
     const h = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'm') {
         e.preventDefault();
-        navigate('/marketplace');
+        if (isMobile) setMobilePane('market');
+        else navigate('/marketplace');
       }
     };
     window.addEventListener('keydown', h);
     return () => window.removeEventListener('keydown', h);
-  }, [navigate]);
+  }, [navigate, isMobile, setMobilePane]);
 
   // Global Ctrl+K (Command Palette)
   useEffect(() => {
@@ -302,20 +331,38 @@ function App() {
         onPreferencesOpen={() => setPreferencesModalOpen(true)}
         onSetRightSection={setActiveRightSection}
         onOpenCommandPalette={() => setCommandPaletteOpen(true)}
-        onOpenMarketplace={() => navigate('/marketplace')}
+        marketplaceActive={mobileMarketActive}
+        onOpenMarketplace={() => {
+          if (isMobile) {
+            setRightSidebarOpen(false);
+            setMobilePane('market');
+          } else {
+            navigate('/marketplace');
+          }
+        }}
       />
       
       <div style={{ flex: 1, display: 'flex', minHeight: 0, overflow: 'hidden' }}>
 
         {/* MAIN WORKSPACE */}
         <main style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, overflow: 'hidden', position: 'relative' }}>
-          <ProjectWorkspace 
-            onExport={handleExportRequest} 
-            viewMode={effectiveViewMode} 
-            onViewModeChange={handleViewModeChange}
-            onToggleSidebar={toggleSidebar} 
-            rightSidebarOpen={rightSidebarOpen} 
-          />
+          {mobileMarketActive ? (
+            <div className="sr-mkt-mobile-page">
+              <UnifiedResourceHub
+                disposition="embedded"
+                isCompact={false}
+                onPreferencesOpen={() => setPreferencesModalOpen(true)}
+              />
+            </div>
+          ) : (
+            <ProjectWorkspace 
+              onExport={handleExportRequest} 
+              viewMode={effectiveViewMode} 
+              onViewModeChange={handleViewModeChange}
+              onToggleSidebar={toggleSidebar} 
+              rightSidebarOpen={rightSidebarOpen} 
+            />
+          )}
         </main>
 
         {/* DESKTOP RIGHT SIDEBAR: Marketplace & Ressources */}
@@ -352,7 +399,7 @@ function App() {
       </div>
 
       {/* MOBILE / TABLET BOTTOM SHEET (CALQUES PURE: NO TITLES, NO BUTTONS, NO DIVIDERS ABOVE) */}
-      {isMobileOrTablet && rightSidebarOpen && (
+      {isMobileOrTablet && rightSidebarOpen && !mobileMarketActive && (
         <>
           <div className="bottom-sheet-backdrop" onClick={() => setRightSidebarOpen(false)} aria-hidden="true" />
           <div className="bottom-sheet-panel" role="dialog" aria-modal="true" aria-label="Marketplace et Ressources">
@@ -388,7 +435,13 @@ function App() {
       )}
 
       {/* Export Modal */}
-      {exportModalOpen && <ExportModal onClose={() => setExportModalOpen(false)} />}
+      {/* Export accessible via la fenêtre Partage/Export draggable */}
+      {shareModalOpen && (
+        <ShareModal
+          initialTab={shareInitialTab}
+          onClose={() => setShareModalOpen(false)}
+        />
+      )}
 
       {/* Preferences Modal */}
       {preferencesModalOpen && <PreferencesModal onClose={() => setPreferencesModalOpen(false)} />}
@@ -405,7 +458,6 @@ function App() {
       {/* Cloud Auth, Workspace, Access Control & Share Modals */}
       {authModalOpen && <AuthModal onClose={() => setAuthModalOpen(false)} />}
       {projectsModalOpen && <ProjectsDashboardModal onClose={() => setProjectsModalOpen(false)} />}
-      {shareModalOpen && <ShareModal onClose={() => setShareModalOpen(false)} />}
     </div>
   );
 }

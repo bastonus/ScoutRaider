@@ -1296,8 +1296,6 @@ path.leaflet-interactive:focus {
     position: fixed;
     inset: 0;
     background: rgba(0, 0, 0, 0.65);
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
     z-index: 2500;
     opacity: 0;
     animation: fadeInBackdrop 180ms ease forwards;
@@ -3078,6 +3076,25 @@ div.sr-decode-dashed {
   padding: 0;
 }
 
+/* « Ajouter une carte » : libellé explicite quand la largeur le permet.
+   La carte reste à gauche du texte en vue scindée. */
+.sr-page-expand-btn.sr-page-add-map-btn {
+  width: auto;
+  padding: 0 7px;
+  flex-shrink: 0;
+}
+
+@container (max-width: 760px) {
+  .sr-page-add-map-btn .sr-page-mode-label {
+    display: none;
+  }
+
+  .sr-page-expand-btn.sr-page-add-map-btn {
+    width: 28px;
+    padding: 0;
+  }
+}
+
 .sr-page-mode-btn:hover,
 .sr-page-expand-btn:hover {
   background: var(--bg-hover);
@@ -3606,7 +3623,7 @@ div.sr-decode-dashed {
   }
 }
 @media (max-width: 700px) {
-  .sr-mkt-header-title {
+  .sr-mkt-header-bar[data-disposition="modal"] .sr-mkt-header-title {
     display: none !important;
   }
 }
@@ -4425,6 +4442,8 @@ button {
         scrollbar-width: none;
         -webkit-overflow-scrolling: touch;
         overscroll-behavior-x: contain;
+        mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent);
+        -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent);
     }
 
     .app-footer-nav::-webkit-scrollbar {
@@ -4453,18 +4472,17 @@ button {
     justify-content: center;
     gap: 7px;
     padding: 24px;
-    border: 1.5px dashed var(--border-strong) !important;
+    border: none;
     border-radius: 12px;
-    background: transparent;
+    background: var(--bg-dark);
     color: var(--text-secondary);
     font-family: var(--font-ui);
     text-align: left;
     cursor: pointer;
-    transition: border-color 120ms ease, background-color 120ms ease, color 120ms ease;
+    transition: background-color 120ms ease, color 120ms ease;
 }
 
 .sr-project-ghost:hover {
-    border-color: var(--accent-default) !important;
     background: var(--bg-surface);
     color: var(--text-primary);
 }
@@ -4509,8 +4527,7 @@ button {
 }
 
 .sr-project-ghost--static:hover {
-    border-color: var(--border-strong) !important;
-    background: transparent;
+    background: var(--bg-dark);
     color: var(--text-secondary);
 }
 
@@ -4541,6 +4558,128 @@ button {
     .sr-home-pagehead {
         align-items: flex-start !important;
         gap: 10px !important;
+    }
+
+    /* Actions alignées à droite, bouton de création en premier. */
+    .sr-home-pagehead-actions {
+        flex-direction: row-reverse;
+        width: 100%;
+        justify-content: flex-start;
+        gap: 6px !important;
+    }
+
+    .sr-home-section-head {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center !important;
+        gap: 2px 8px !important;
+    }
+
+    .sr-home-section-head > div {
+        display: contents !important;
+    }
+
+    .sr-home-section-head h2 {
+        grid-column: 1;
+        grid-row: 1;
+    }
+
+    .sr-home-section-head p {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        margin: 0 !important;
+    }
+
+    .sr-home-section-head > button {
+        grid-column: 2;
+        grid-row: 1;
+        align-self: center;
+        justify-self: end;
+    }
+
+    /* Suggestions : une seule ligne, scrollable horizontalement. */
+    .sr-home-starter-grid {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        align-items: stretch;
+        gap: 8px !important;
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        scroll-snap-type: x mandatory;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 4px;
+        scrollbar-width: none;
+    }
+
+    .sr-home-starter-grid::-webkit-scrollbar,
+    .sr-home-templates-row::-webkit-scrollbar {
+        display: none;
+    }
+
+    .sr-home-starter-grid > * {
+        flex: 0 0 136px !important;
+        width: 136px !important;
+        min-width: 136px !important;
+        height: auto !important;
+        min-height: 0 !important;
+        scroll-snap-align: start;
+    }
+
+    .sr-home-starter-grid .sr-starter-preview {
+        height: 52px !important;
+        padding: 4px !important;
+    }
+
+    .sr-home-starter-grid .sr-starter-desc {
+        display: none !important;
+    }
+
+    /* Le document vierge passe en premier sur mobile. */
+    .sr-home-starter-grid > .sr-starter-card--blank {
+        order: -1;
+    }
+
+    /* Modèles : même carte que les projets, en version compacte scrollable. */
+    .sr-home-templates-row.sr-projects-grid {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        align-items: stretch;
+        gap: 8px !important;
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        scroll-snap-type: x mandatory;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 4px;
+        scrollbar-width: none;
+    }
+
+    .sr-home-templates-row.sr-projects-grid > .project-card {
+        flex: 0 0 180px !important;
+        width: 180px !important;
+        min-width: 180px !important;
+        min-height: 0 !important;
+        height: auto !important;
+        scroll-snap-align: start;
+    }
+
+    .sr-home-templates-row .sr-project-card--template > button:first-of-type {
+        height: 76px !important;
+        padding: 8px !important;
+        border-bottom: none !important;
+    }
+
+    .sr-home-templates-row .sr-project-card--template .sr-template-logo,
+    .sr-home-templates-row .sr-project-card--template .sr-template-date,
+    .sr-home-templates-row .sr-project-card--template .sr-template-badge,
+    .sr-home-templates-row .sr-project-card--template .sr-template-actions {
+        display: none !important;
+    }
+
+    .sr-home-templates-row .sr-project-card--template .sr-template-body {
+        padding: 8px 10px !important;
+        gap: 0 !important;
     }
 
     .sr-home-title {
@@ -4616,7 +4755,7 @@ button {
     }
 
     .sr-project-list > .sr-project-row .sr-project-main {
-        flex: 1 1 100%;
+        flex: 1 1 100% !important;
         order: 2;
     }
 
@@ -4810,4 +4949,25 @@ button {
     max-height: 46dvh !important;
     margin-top: 4px;
     box-shadow: none;
+}
+
+/* Marketplace intégrée à l'éditeur mobile (sous les onglets Carte/Carnet/Market) */
+.sr-mkt-mobile-page {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--bg-base);
+}
+
+.sr-mkt-embedded-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 2px 2px 4px;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
 }

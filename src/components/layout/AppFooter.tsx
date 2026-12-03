@@ -18,7 +18,7 @@ export default function AppFooter({ style }: AppFooterProps) {
         <MarketplaceLogoIcon size={18} />
         <span className="app-footer-name">ScoutRaider</span>
         <span className="app-footer-version font-mono tabular-nums">v{version}</span>
-        <span className="app-footer-tagline">— Suite de cartographie tactique</span>
+        <span className="app-footer-tagline">— Créateur d'énigmes & carnets de raid</span>
       </div>
 
       <nav className="app-footer-nav" aria-label="Liens utiles">

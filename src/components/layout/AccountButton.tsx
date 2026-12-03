@@ -7,7 +7,7 @@ import { useViewport } from '../../hooks';
 
 /** Bouton de compte + menu déroulant, identique sur toutes les pages hors éditeur. */
 export default function AccountButton() {
-  const { user, isGuest, setAuthModalOpen, logout } = useAuth();
+  const { user, isGuest, logout } = useAuth();
   const { dispatch } = useApp();
   const { isMobile } = useViewport();
   const navigate = useNavigate();
@@ -73,7 +73,7 @@ export default function AccountButton() {
         <button
           type="button"
           className="sr-btn-neutral"
-          onClick={() => setAuthModalOpen(true)}
+          onClick={() => navigate('/login')}
           style={{ height: '30px', padding: '0 12px' }}
         >
           <User size={14} aria-hidden="true" />
