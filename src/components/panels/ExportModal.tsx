@@ -15,12 +15,15 @@ import {
   Image as ImageIcon,
   Sun,
   Moon,
-  RotateCw,
+  ChevronLeft,
+  ChevronRight,
   Type,
   Download,
+  Save,
 } from 'lucide-react';
 import { ExportService, CSV_COLUMNS } from '../../logic/ExportService';
 import type { CsvColumnKey, ExportPipelineOptions } from '../../logic/ExportService';
+import { StateManager } from '../../logic/StateManager';
 import {
   buildContinuousHtmlPage,
   buildPixelPerfectHtmlPages,
@@ -41,7 +44,7 @@ import {
 import { IGNClient } from '../../logic/IGNClient';
 import { useApp } from '../../AppContext';
 
-type ExportFormatId = 'pdf' | 'png' | 'html' | 'csv' | 'tsv';
+type ExportFormatId = 'pdf' | 'png' | 'html' | 'csv' | 'tsv' | 'srdoc';
 
 interface FormatDef {
   id: ExportFormatId;
@@ -56,7 +59,39 @@ const FORMATS: FormatDef[] = [
   { id: 'html', label: 'HTML', description: 'Page autonome + polices', icon: <Globe size={14} /> },
   { id: 'csv', label: 'CSV', description: 'Tableur (point-virgule)', icon: <Table2 size={14} /> },
   { id: 'tsv', label: 'TSV', description: 'Tableur (tabulation)', icon: <Table2 size={14} /> },
+  { id: 'srdoc', label: 'SRDOC', description: 'Document éditable ScoutRaider', icon: <Save size={14} /> },
 ];
+
+/** Parse « 1,3,5 » ou « 4-7 » en numéros de pages (1-based). */
+function parsePageSelection(input: string, totalPages: number): number[] {
+  if (!input.trim() || totalPages <= 0) return [];
+  const pages = new Set<number>();
+  for (const part of input.split(/[,\s;]+/)) {
+    const m = part.trim().match(/^(\d+)(?:\s*-\s*(\d+))?$/);
+    if (!m) continue;
+    const a = Number(m[1]);
+    const b = m[2] ? Number(m[2]) : a;
+    if (!Number.isFinite(a) || !Number.isFinite(b)) continue;
+    const from = Math.max(1, Math.min(a, b));
+    const to = Math.min(totalPages, Math.max(a, b));
+    for (let page = from; page <= to; page += 1) pages.add(page);
+  }
+  return Array.from(pages).sort((x, y) => x - y);
+}
+
+/** Ne garde que les feuilles de pages demandées dans un HTML paginé. */
+function filterHtmlPages(html: string, selectedPages: number[]): string {
+  if (!html || selectedPages.length === 0) return html;
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(html, 'text/html');
+  const sheets = Array.from(doc.querySelectorAll('.sr-page-sheet'));
+  if (selectedPages.length >= sheets.length) return html;
+  const keep = new Set(selectedPages);
+  sheets.forEach((sheet, index) => {
+    if (!keep.has(index + 1)) sheet.remove();
+  });
+  return '<!DOCTYPE html>' + doc.documentElement.outerHTML;
+}
 
 function parseCSV(text: string, sep: string): string[][] {
   const rows: string[][] = [];
@@ -86,12 +121,10 @@ function ParamLabel({ children }: { children: React.ReactNode }) {
   return (
     <div
       style={{
-        fontSize: '10px',
-        fontWeight: 700,
-        color: 'var(--text-dim)',
-        textTransform: 'uppercase',
-        letterSpacing: '0.06em',
-        marginBottom: '6px',
+        fontSize: '11.5px',
+        fontWeight: 600,
+        color: 'var(--text-secondary)',
+        marginBottom: '7px',
       }}
     >
       {children}
@@ -106,7 +139,7 @@ interface ExportModalProps {
 }
 
 export default function ExportModal({ onClose, embedded = false }: ExportModalProps) {
-  const { state } = useApp();
+  const { state, dispatch } = useApp();
 
   const [isNarrow, setIsNarrow] = useState(
     typeof window !== 'undefined' ? window.innerWidth < 900 : false,
@@ -139,11 +172,9 @@ export default function ExportModal({ onClose, embedded = false }: ExportModalPr
 
   const [layout, setLayout] = useState<CarnetPageLayout>(initialLayout);
   const [hfTab, setHfTab] = useState<'header' | 'footer'>('footer');
-
-  const updateLayout = (next: CarnetPageLayout) => {
-    setLayout(next);
-    window.dispatchEvent(new CustomEvent('scoutraider:update-page-layout', { detail: next }));
-  };
+  const [hfSlot, setHfSlot] = useState<'left' | 'center' | 'right'>('center');
+  const [pageSelectionMode, setPageSelectionMode] = useState<'all' | 'custom'>('all');
+  const [pageSelectionInput, setPageSelectionInput] = useState('');
 
   const liveCarnetRoot =
     typeof window !== 'undefined'
@@ -156,6 +187,9 @@ export default function ExportModal({ onClose, embedded = false }: ExportModalPr
   const [previewPageCount, setPreviewPageCount] = useState<number>(0);
   const [previewLoading, setPreviewLoading] = useState<boolean>(false);
   const previewWrapRef = useRef<HTMLDivElement>(null);
+  const previewIframeRef = useRef<HTMLIFrameElement>(null);
+  const previewPageIndexRef = useRef(0);
+  const [previewPageIndex, setPreviewPageIndex] = useState(0);
   const [previewScale, setPreviewScale] = useState<number>(0.75);
   const [previewDims, setPreviewDims] = useState<ComputedPageDimensions>(dims);
 
@@ -165,7 +199,17 @@ export default function ExportModal({ onClose, embedded = false }: ExportModalPr
   useEffect(() => {
     if (!liveCarnetRoot || typeof MutationObserver === 'undefined') return;
     let timer: number | undefined;
-    const mo = new MutationObserver(() => {
+    const isRelevant = (record: MutationRecord) => {
+      const target = record.target;
+      const element = target.nodeType === Node.ELEMENT_NODE
+        ? (target as HTMLElement)
+        : (target.parentElement as HTMLElement | null);
+      // Ignore tout ce qui n'est pas exporté (menus, sélections, contrôles…).
+      if (element?.closest?.('[data-no-export="true"]')) return false;
+      return record.type === 'characterData' || record.type === 'childList';
+    };
+    const mo = new MutationObserver((records) => {
+      if (!records.some(isRelevant)) return;
       window.clearTimeout(timer);
       timer = window.setTimeout(() => setContentVersion((v) => v + 1), 350);
     });
@@ -176,7 +220,23 @@ export default function ExportModal({ onClose, embedded = false }: ExportModalPr
     };
   }, [liveCarnetRoot]);
 
-  const buildKey = `${docTitle}\u0000${contentVersion}\u0000${JSON.stringify(layout)}`;
+  // Le titre ne doit relancer la mise en page que s'il est réellement affiché
+  // dans l'en-tête ou le pied de page.
+  const titleHeader = layout.header ?? DEFAULT_PAGE_HEADER;
+  const titleFooter = layout.footer ?? {
+    ...DEFAULT_PAGE_FOOTER,
+    enabled: layout.showPageNumbers !== false,
+  };
+  const titleIsDisplayed =
+    (titleHeader.enabled && [titleHeader.left, titleHeader.center, titleHeader.right].some((t) => t.includes('{{title}}'))) ||
+    (titleFooter.enabled && [titleFooter.left, titleFooter.center, titleFooter.right].some((t) => t.includes('{{title}}')));
+  const titleKey = titleIsDisplayed ? docTitle : '';
+  const layoutForKey = {
+    ...layout,
+    header: titleHeader.enabled ? titleHeader : { enabled: false },
+    footer: titleFooter.enabled ? titleFooter : { enabled: false },
+  };
+  const buildKey = `${titleKey}\u0000${contentVersion}\u0000${JSON.stringify(layoutForKey)}`;
   const paginatedRef = useRef<{
     key: string;
     promise: Promise<{
@@ -202,6 +262,26 @@ export default function ExportModal({ onClose, embedded = false }: ExportModalPr
     paginatedFull?: string;
     paginatedPages?: string[];
   } | null>(null);
+
+  const updateLayout = (next: CarnetPageLayout) => {
+    const needsDomSync =
+      next.orientation !== layout.orientation || next.format !== layout.format;
+    // L'éditeur applique la nouvelle pagination au prochain rendu : on vide
+    // les caches et on relance une fois son DOM stabilisé.
+    paginatedRef.current = null;
+    continuousRef.current = null;
+    assetCacheRef.current = null;
+    setLayout(next);
+    window.dispatchEvent(new CustomEvent('scoutraider:update-page-layout', { detail: next }));
+    if (needsDomSync) {
+      window.setTimeout(() => {
+        paginatedRef.current = null;
+        continuousRef.current = null;
+        assetCacheRef.current = null;
+        setContentVersion((v) => v + 1);
+      }, 500);
+    }
+  };
 
   // La mise en page est calculée une seule fois par configuration : l'aperçu,
   // le redimensionnement et l'export réutilisent le même résultat.
@@ -328,12 +408,14 @@ export default function ExportModal({ onClose, embedded = false }: ExportModalPr
       '</style>',
       `
 html, body {
-  background: #141418 !important;
+  background: transparent !important;
   padding: 20px 12px !important;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 20px;
+  overflow-x: hidden !important;
+  max-width: 100% !important;
 }
 .sr-page-sheet {
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
@@ -344,6 +426,43 @@ html, body {
 </style>`,
     );
   }, [rawPreviewHtml, previewScale, previewDims, continuousPreview]);
+
+  const goToPage = (delta: number) => {
+    const iframe = previewIframeRef.current;
+    const doc = iframe?.contentDocument;
+    if (!doc) return;
+    const pages = Array.from(doc.querySelectorAll<HTMLElement>('.sr-page-sheet'));
+    if (pages.length === 0) return;
+    const next = Math.max(0, Math.min(pages.length - 1, previewPageIndex + delta));
+    previewPageIndexRef.current = next;
+    pages[next]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setPreviewPageIndex(next);
+  };
+
+  // Changement d'orientation, de format ou de mode d'aperçu : on repart de la
+  // première page, comme le fait le bouton de pagination.
+  useEffect(() => {
+    previewPageIndexRef.current = 0;
+    setPreviewPageIndex(0);
+    const win = previewIframeRef.current?.contentWindow;
+    win?.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, [layout.orientation, layout.format, activeFormat, pageSelectionMode, pageSelectionInput]);
+
+  // Après un rafraîchissement de contenu, on reste sur la page consultée.
+  const handlePreviewLoad = useCallback(() => {
+    const iframe = previewIframeRef.current;
+    const doc = iframe?.contentDocument;
+    if (!doc) return;
+    const pages = Array.from(doc.querySelectorAll<HTMLElement>('.sr-page-sheet'));
+    if (pages.length === 0) return;
+    const current = previewPageIndexRef.current;
+    const safe = Math.max(0, Math.min(pages.length - 1, current));
+    if (safe !== current) {
+      previewPageIndexRef.current = safe;
+      setPreviewPageIndex(safe);
+    }
+    pages[safe]?.scrollIntoView({ block: 'start' });
+  }, []);
 
   // CSV / TSV
   const [csvColumns, setCsvColumns] = useState<CsvColumnKey[]>(CSV_COLUMNS.map((c) => c.key));
@@ -399,6 +518,19 @@ html, body {
   const handleExport = async () => {
     setExporting(true);
     try {
+      if (activeFormat === 'srdoc') {
+        const result = await StateManager.saveProject(state);
+        const ok = result === true || (typeof result === 'object' && result !== null && (result as any).success);
+        dispatch({
+          type: 'ADD_NOTIFICATION',
+          message: ok
+            ? 'Document .srdoc téléchargé.'
+            : 'Téléchargement du document annulé.',
+          notifType: ok ? 'success' : 'info',
+        });
+        return;
+      }
+
       if (activeFormat === 'csv' || activeFormat === 'tsv') {
         const opts: ExportPipelineOptions = {
           title: docTitle,
@@ -435,6 +567,13 @@ html, body {
       // La mise en page a déjà été calculée par l'aperçu : on réutilise
       // directement les pages construites, sans relancer la pagination.
       const built = await ensurePaginated();
+      const selectedPagesForExport = pageSelectionActive
+        ? parsePageSelection(pageSelectionInput, built.pageHtmlList.length)
+        : [];
+      if (pageSelectionActive && selectedPagesForExport.length === 0) {
+        alert('Indiquez au moins une page valide (par exemple 1,3 ou 4-7).');
+        return;
+      }
       const inlinedFull =
         assetCache.paginatedFull ??
         (assetCache.paginatedFull = await inlinePageHtmlAssets(built.fullHtml));
@@ -454,8 +593,11 @@ html, body {
           'png',
         );
       } else {
+        const fullForExport = selectedPagesForExport.length > 0
+          ? filterHtmlPages(inlinedFull, selectedPagesForExport)
+          : inlinedFull;
         await exportCarnetPixelPerfectFromHtml(
-          inlinedFull,
+          fullForExport,
           built.pageHtmlList,
           built.dims,
           docTitle,
@@ -477,6 +619,19 @@ html, body {
   };
 
   const isCsvLike = activeFormat === 'csv' || activeFormat === 'tsv';
+  const paginatedFormat = activeFormat === 'pdf';
+  const pageSelectionActive = paginatedFormat && pageSelectionMode === 'custom';
+  const selectedPages = useMemo(
+    () => (pageSelectionActive ? parsePageSelection(pageSelectionInput, previewPageCount) : []),
+    [pageSelectionActive, pageSelectionInput, previewPageCount],
+  );
+  const pageSelectionInvalid = pageSelectionActive && selectedPages.length === 0;
+  const displayPageCount =
+    pageSelectionActive && selectedPages.length > 0 ? selectedPages.length : previewPageCount;
+  const previewHtmlForDisplay = useMemo(() => {
+    if (!pageSelectionActive || selectedPages.length === 0) return previewHtml;
+    return filterHtmlPages(previewHtml, selectedPages);
+  }, [pageSelectionActive, selectedPages, previewHtml]);
   const headerCfg: PageHeaderFooterConfig = layout.header ?? DEFAULT_PAGE_HEADER;
   const footerCfg: PageHeaderFooterConfig = layout.footer ?? {
     ...DEFAULT_PAGE_FOOTER,
@@ -495,18 +650,20 @@ html, body {
 
   const inputStyle: React.CSSProperties = {
     width: '100%',
-    height: '28px',
-    padding: '0 8px',
-    borderRadius: '6px',
+    height: '30px',
+    padding: '0 10px',
+    borderRadius: '8px',
     border: '1px solid var(--border-subtle)',
-    background: 'var(--bg-surface)',
+    background: 'var(--bg-base)',
     color: 'var(--text-primary)',
-    fontSize: '11.5px',
+    fontSize: '12px',
     boxSizing: 'border-box',
+    outline: 'none',
   };
 
   const content = (
       <div
+        className="sr-export-root"
         onClick={(e) => e.stopPropagation()}
         style={{
           width: embedded ? '100%' : isNarrow ? '100%' : '1240px',
@@ -514,7 +671,7 @@ html, body {
           height: embedded ? '100%' : isNarrow ? '100%' : '820px',
           maxHeight: embedded ? '100%' : isNarrow ? '100dvh' : '94vh',
           borderRadius: embedded || isNarrow ? 0 : '14px',
-          background: 'var(--bg-elevated)',
+          background: embedded ? 'transparent' : 'var(--bg-elevated)',
           border: embedded || isNarrow ? 'none' : '1px solid var(--border-subtle)',
           boxShadow: embedded ? 'none' : 'var(--shadow-xl)',
           display: 'flex',
@@ -522,7 +679,9 @@ html, body {
           overflow: 'hidden',
         }}
       >
-        {/* Header */}
+        <style>{`.sr-export-root input::placeholder, .sr-export-root textarea::placeholder { color: var(--text-secondary) !important; opacity: 1; }`}</style>
+        {/* Header (uniquement en mode fenêtre autonome) */}
+        {!embedded && (
         <div
           style={{
             display: 'flex',
@@ -576,14 +735,16 @@ html, body {
             </button>
           )}
         </div>
+        )}
 
         {/* Mobile Tab Switcher */}
         {isNarrow && (
           <div
             style={{
               display: 'flex',
-              borderBottom: '1px solid var(--border-subtle)',
-              background: 'var(--bg-panel)',
+              gap: '4px',
+              margin: '8px 12px',
+              padding: 0,
               flexShrink: 0,
             }}
           >
@@ -594,21 +755,19 @@ html, body {
                 onClick={() => setMobileTab(tab)}
                 style={{
                   flex: 1,
-                  padding: '9px 4px',
-                  background: mobileTab === tab ? 'var(--bg-hover)' : 'transparent',
+                  height: '30px',
+                  background: mobileTab === tab ? 'var(--bg-surface)' : 'transparent',
                   border: 'none',
-                  borderBottom:
-                    mobileTab === tab
-                      ? '2px solid var(--accent-default)'
-                      : '2px solid transparent',
+                  borderRadius: '8px',
                   color: mobileTab === tab ? 'var(--text-primary)' : 'var(--text-dim)',
-                  fontSize: '11px',
-                  fontWeight: 600,
+                  fontSize: '11.5px',
+                  fontWeight: mobileTab === tab ? 700 : 500,
                   cursor: 'pointer',
+                  transition: 'background-color 120ms ease, color 120ms ease',
                 }}
               >
                 {tab === 'format'
-                  ? `Format (${activeFormat.toUpperCase()})`
+                  ? `Format · ${activeFormat.toUpperCase()}`
                   : tab === 'preview'
                     ? 'Aperçu'
                     : 'Paramètres'}
@@ -618,29 +777,39 @@ html, body {
         )}
 
         {/* Body */}
-        <div style={{ flex: 1, display: 'flex', minHeight: 0 }}>
+        <div
+          style={{
+            flex: 1,
+            display: 'flex',
+            minHeight: 0,
+            gap: isNarrow ? 0 : '10px',
+            padding: isNarrow ? 0 : '12px',
+            background: 'transparent',
+          }}
+        >
           {/* Left: Format selector */}
           {(!isNarrow || mobileTab === 'format') && (
             <div
               style={{
-                width: isNarrow ? '100%' : '185px',
+                width: isNarrow ? '100%' : '196px',
                 flexShrink: 0,
-                borderRight: isNarrow ? 'none' : '1px solid var(--border-subtle)',
                 display: 'flex',
                 flexDirection: 'column',
-                padding: '10px 8px',
-                gap: '4px',
-                background: 'var(--bg-panel)',
+                padding: isNarrow ? '10px' : '0 10px 10px 0',
+                gap: '5px',
+                overflow: 'visible',
               }}
             >
               <div
                 style={{
-                  fontSize: '10px',
+                  height: '26px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  fontSize: '12.5px',
                   fontWeight: 700,
-                  color: 'var(--text-dim)',
-                  padding: '2px 8px 6px',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.06em',
+                  color: 'var(--text-primary)',
+                  padding: '0 6px 8px 0',
+                  letterSpacing: '-0.01em',
                 }}
               >
                 Format
@@ -658,62 +827,49 @@ html, body {
                     style={{
                       display: 'flex',
                       alignItems: 'center',
-                      gap: '9px',
+                      gap: '10px',
                       padding: '8px 10px',
-                      borderRadius: '8px',
-                      border: active
-                        ? '1px solid rgba(171, 241, 186, 0.35)'
-                        : '1px solid transparent',
+                      borderRadius: '9px',
+                      border: 'none',
                       background: active ? 'var(--accent-transparent)' : 'transparent',
-                      color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
+                      color: active ? 'var(--accent-hover)' : 'var(--text-secondary)',
                       cursor: 'pointer',
                       textAlign: 'left',
-                      transition: 'all 100ms ease',
+                      transition: 'background-color 120ms ease, color 120ms ease',
                     }}
                   >
                     <div style={{ color: active ? 'var(--accent-hover)' : 'var(--text-dim)' }}>
                       {fmt.icon}
                     </div>
                     <div style={{ minWidth: 0 }}>
-                      <div style={{ fontSize: '12px', fontWeight: active ? 600 : 500 }}>
+                      <div style={{ fontSize: '12.5px', fontWeight: active ? 700 : 500 }}>
                         {fmt.label}
-                      </div>
-                      <div
-                        style={{
-                          fontSize: '10px',
-                          color: 'var(--text-dim)',
-                          whiteSpace: 'nowrap',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                        }}
-                      >
-                        {fmt.description}
                       </div>
                     </div>
                   </button>
                 );
               })}
 
-              {!isCsvLike && (
+              {!isCsvLike && activeFormat !== 'srdoc' && (
                 <div
+                  title={`${loadedFontsCount} polices actives inlinées en Base64`}
                   style={{
                     marginTop: 'auto',
-                    padding: '8px 10px',
-                    borderRadius: '8px',
-                    background: 'var(--bg-surface)',
-                    border: '1px solid var(--border-subtle)',
+                    padding: '8px 0 0',
                     fontSize: '10.5px',
-                    color: 'var(--text-dim)',
+                    color: 'var(--text-secondary)',
                     display: 'flex',
-                    flexDirection: 'column',
-                    gap: '4px',
+                    alignItems: 'center',
+                    gap: '5px',
+                    fontWeight: 600,
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '5px', color: 'var(--text-secondary)', fontWeight: 600 }}>
-                    <Type size={12} />
-                    <span>Polices embarquées</span>
-                  </div>
-                  <span>{loadedFontsCount} polices actives inlinées en Base64</span>
+                  <Type size={12} />
+                  <span>
+                    {activeFormat === 'pdf'
+                      ? 'Polices incluses dans le PDF ✓'
+                      : 'Polices incluses dans l’export ✓'}
+                  </span>
                 </div>
               )}
             </div>
@@ -727,41 +883,118 @@ html, body {
                 display: 'flex',
                 flexDirection: 'column',
                 minWidth: 0,
-                borderRight: isNarrow ? 'none' : '1px solid var(--border-subtle)',
-                background: '#141418',
+                borderLeft: '1px solid var(--border-subtle)',
+                padding: '0 12px 12px 12px',
+                overflow: 'hidden',
               }}
             >
               <div
                 style={{
-                  padding: '8px 14px',
-                  borderBottom: '1px solid var(--border-subtle)',
-                  fontSize: '11px',
-                  fontWeight: 500,
-                  color: 'var(--text-dim)',
+                  height: '26px',
+                  padding: '0 0 8px',
+                  fontSize: '12.5px',
+                  fontWeight: 700,
+                  color: 'var(--text-primary)',
                   flexShrink: 0,
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',
-                  background: 'var(--bg-panel)',
+                  gap: '10px',
                 }}
               >
-                <span>
+                <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {isCsvLike
                     ? `Aperçu tableau (${activeFormat.toUpperCase()})`
-                    : 'Aperçu exact du carnet'}
+                    : 'Aperçu du carnet'}
                 </span>
-                {!isCsvLike && (
-                  <span style={{ fontSize: '10.5px', fontFamily: 'var(--font-mono)' }}>
-                    {previewLoading
-                      ? 'Mise en page…'
-                      : continuousPreview
-                        ? `Flux continu • ${Math.round(previewScale * 100)}% • ${Math.round(dims.widthPx)} px de large`
-                        : `${previewPageCount} page${previewPageCount > 1 ? 's' : ''} • ${Math.round(previewScale * 100)}% • ${Math.round(dims.widthPx)} × ${Math.round(dims.heightPx)} px`}
-                  </span>
-                )}
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                  {!isCsvLike && (
+                    <span
+                      style={{
+                        fontSize: '10.5px',
+                        fontFamily: 'var(--font-mono)',
+                        color: 'var(--text-secondary)',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {layout.format} · {layout.orientation === 'portrait' ? 'Portrait' : 'Paysage'}
+                    </span>
+                  )}
+                  {!isCsvLike && !continuousPreview && displayPageCount > 0 ? (
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '2px', flexShrink: 0 }}>
+                      <button
+                        type="button"
+                        onClick={() => goToPage(-1)}
+                        disabled={previewLoading || previewPageIndex <= 0}
+                        aria-label="Page précédente"
+                        style={{
+                          width: '22px',
+                          height: '22px',
+                          padding: 0,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          background: 'transparent',
+                          border: 'none',
+                          borderRadius: '6px',
+                          color: 'var(--text-secondary)',
+                          cursor: previewLoading || previewPageIndex <= 0 ? 'default' : 'pointer',
+                          opacity: previewLoading || previewPageIndex <= 0 ? 0.35 : 1,
+                        }}
+                      >
+                        <ChevronLeft size={14} />
+                      </button>
+                      <span
+                        style={{
+                          fontSize: '10.5px',
+                          fontFamily: 'var(--font-mono)',
+                          color: 'var(--text-secondary)',
+                          minWidth: '38px',
+                          textAlign: 'center',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {previewLoading ? '…' : `${previewPageIndex + 1} / ${displayPageCount}`}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => goToPage(1)}
+                        disabled={previewLoading || previewPageIndex >= displayPageCount - 1}
+                        aria-label="Page suivante"
+                        style={{
+                          width: '22px',
+                          height: '22px',
+                          padding: 0,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          background: 'transparent',
+                          border: 'none',
+                          borderRadius: '6px',
+                          color: 'var(--text-secondary)',
+                          cursor: previewLoading || previewPageIndex >= displayPageCount - 1 ? 'default' : 'pointer',
+                          opacity: previewLoading || previewPageIndex >= displayPageCount - 1 ? 0.35 : 1,
+                        }}
+                      >
+                        <ChevronRight size={14} />
+                      </button>
+                      <span style={{ fontSize: '10.5px', fontFamily: 'var(--font-mono)', color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
+                        {Math.round(previewScale * 100)}%
+                      </span>
+                    </span>
+                  ) : (
+                    <span style={{ fontSize: '10.5px', fontFamily: 'var(--font-mono)', color: 'var(--text-dim)', whiteSpace: 'nowrap' }}>
+                      {previewLoading
+                        ? 'Mise en page…'
+                        : continuousPreview
+                          ? `Flux continu • ${Math.round(previewScale * 100)}%`
+                          : `${previewPageCount} page${previewPageCount > 1 ? 's' : ''} • ${Math.round(previewScale * 100)}%`}
+                    </span>
+                  )}
+                </span>
               </div>
 
-              <div ref={previewWrapRef} style={{ flex: 1, overflow: 'auto', minHeight: 0 }}>
+              <div ref={previewWrapRef} style={{ flex: 1, overflow: isCsvLike ? 'auto' : 'hidden', minHeight: 0, padding: 0, boxSizing: 'border-box', background: 'transparent', WebkitOverflowScrolling: 'touch' }}>
                 {isCsvLike ? (
                   tableData.length > 4 ? (
                     <table
@@ -842,12 +1075,15 @@ html, body {
                   )
                 ) : liveCarnetRoot ? (
                   <iframe
-                    srcDoc={previewHtml}
+                    ref={previewIframeRef}
+                    srcDoc={previewHtmlForDisplay}
+                    onLoad={handlePreviewLoad}
                     style={{
                       width: '100%',
                       height: '100%',
                       border: 'none',
-                      background: '#141418',
+                      display: 'block',
+                      background: 'transparent',
                     }}
                     title="Aperçu exact du carnet"
                   />
@@ -875,34 +1111,37 @@ html, body {
           {(!isNarrow || mobileTab === 'params') && (
             <div
               style={{
-                width: isNarrow ? '100%' : '290px',
+                width: isNarrow ? '100%' : '300px',
                 flexShrink: 0,
                 display: 'flex',
                 flexDirection: 'column',
-                background: 'var(--bg-panel)',
+                borderLeft: '1px solid var(--border-subtle)',
+                padding: '0 0 10px 12px',
+                overflow: 'visible',
               }}
             >
               <div
                 style={{
-                  padding: '8px 14px',
-                  borderBottom: '1px solid var(--border-subtle)',
-                  fontSize: '10px',
+                  height: '26px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  padding: '0 0 8px',
+                  fontSize: '12.5px',
                   fontWeight: 700,
-                  color: 'var(--text-dim)',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.06em',
+                  color: 'var(--text-primary)',
                   flexShrink: 0,
+                  letterSpacing: '-0.01em',
                 }}
               >
-                Mise en page & Paramètres
+                Mise en page
               </div>
 
               <div
                 style={{
-                  padding: '12px 14px',
+                  padding: '10px 0 0',
                   display: 'flex',
                   flexDirection: 'column',
-                  gap: '14px',
+                  gap: '10px',
                   flex: 1,
                   overflowY: 'auto',
                 }}
@@ -937,36 +1176,110 @@ html, body {
                             </option>
                           ))}
                         </select>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            updateLayout({
-                              ...layout,
-                              orientation:
-                                layout.orientation === 'portrait' ? 'landscape' : 'portrait',
-                            })
-                          }
-                          title="Basculer Portrait / Paysage"
+                        <div
+                          role="group"
+                          aria-label="Orientation de la page"
                           style={{
-                            height: '28px',
-                            padding: '0 8px',
-                            borderRadius: '6px',
-                            border: '1px solid var(--border-subtle)',
+                            display: 'flex',
+                            gap: '2px',
                             background: 'var(--bg-surface)',
-                            color: 'var(--text-primary)',
-                            fontSize: '11px',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                            cursor: 'pointer',
+                            borderRadius: '8px',
+                            padding: '2px',
                             flexShrink: 0,
                           }}
                         >
-                          <RotateCw size={12} />
-                          <span>{layout.orientation === 'portrait' ? 'Portrait' : 'Paysage'}</span>
-                        </button>
+                          {(['portrait', 'landscape'] as const).map((orientation) => (
+                            <button
+                              key={orientation}
+                              type="button"
+                              onClick={() => updateLayout({ ...layout, orientation })}
+                              aria-pressed={layout.orientation === orientation}
+                              style={{
+                                height: '28px',
+                                padding: '0 9px',
+                                borderRadius: '6px',
+                                border: 'none',
+                                background:
+                                  layout.orientation === orientation ? 'var(--bg-base)' : 'transparent',
+                                color:
+                                  layout.orientation === orientation
+                                    ? 'var(--text-primary)'
+                                    : 'var(--text-secondary)',
+                                fontSize: '11px',
+                                fontWeight: layout.orientation === orientation ? 700 : 500,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              {orientation === 'portrait' ? 'Portrait' : 'Paysage'}
+                            </button>
+                          ))}
+                        </div>
                       </div>
                     </div>
+
+                    {/* Pages à exporter */}
+                    {paginatedFormat && (
+                      <div>
+                        <ParamLabel>Pages à exporter</ParamLabel>
+                        <div style={{ display: 'flex', gap: '4px', marginBottom: '6px' }}>
+                          {([
+                            { id: 'all' as const, label: 'Toutes les pages' },
+                            { id: 'custom' as const, label: 'Sélection' },
+                          ]).map((mode) => (
+                            <button
+                              key={mode.id}
+                              type="button"
+                              aria-pressed={pageSelectionMode === mode.id}
+                              onClick={() => setPageSelectionMode(mode.id)}
+                              style={{
+                                flex: 1,
+                                height: '30px',
+                                borderRadius: '8px',
+                                border: 'none',
+                                background:
+                                  pageSelectionMode === mode.id ? 'var(--bg-surface)' : 'transparent',
+                                color:
+                                  pageSelectionMode === mode.id
+                                    ? 'var(--text-primary)'
+                                    : 'var(--text-secondary)',
+                                fontSize: '11px',
+                                fontWeight: pageSelectionMode === mode.id ? 700 : 500,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              {mode.label}
+                            </button>
+                          ))}
+                        </div>
+                        {pageSelectionMode === 'custom' && (
+                          <>
+                            <input
+                              type="text"
+                              value={pageSelectionInput}
+                              onChange={(e) => setPageSelectionInput(e.target.value)}
+                              placeholder="1,2,3 ou 4-7"
+                              aria-label="Pages à exporter"
+                              className="sr-export-input"
+                              style={{ ...inputStyle, height: '30px', fontSize: '11.5px' }}
+                            />
+                            <div
+                              style={{
+                                marginTop: '4px',
+                                fontSize: '10.5px',
+                                lineHeight: 1.35,
+                                color: pageSelectionInvalid
+                                  ? 'var(--semantic-red)'
+                                  : 'var(--text-secondary)',
+                              }}
+                            >
+                              {pageSelectionInvalid
+                                ? 'Indiquez des pages valides, par ex. 1,3 ou 4-7.'
+                                : `${selectedPages.length} page${selectedPages.length > 1 ? 's' : ''} sélectionnée${selectedPages.length > 1 ? 's' : ''} sur ${previewPageCount}.`}
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    )}
 
                     {/* Thème de page */}
                     <div>
@@ -977,19 +1290,16 @@ html, body {
                           onClick={() => updateLayout({ ...layout, paperTheme: 'paper' })}
                           style={{
                             flex: 1,
-                            height: '28px',
-                            borderRadius: '6px',
-                            border:
-                              layout.paperTheme === 'paper'
-                                ? '1px solid var(--accent-default)'
-                                : '1px solid var(--border-subtle)',
+                            height: '32px',
+                            borderRadius: '8px',
+                            border: 'none',
                             background:
                               layout.paperTheme === 'paper'
-                                ? 'var(--accent-transparent)'
-                                : 'var(--bg-surface)',
+                                ? 'var(--bg-surface)'
+                                : 'transparent',
                             color:
                               layout.paperTheme === 'paper'
-                                ? 'var(--accent-hover)'
+                                ? 'var(--text-primary)'
                                 : 'var(--text-secondary)',
                             fontSize: '11.5px',
                             fontWeight: 500,
@@ -1008,19 +1318,16 @@ html, body {
                           onClick={() => updateLayout({ ...layout, paperTheme: 'app' })}
                           style={{
                             flex: 1,
-                            height: '28px',
-                            borderRadius: '6px',
-                            border:
-                              layout.paperTheme === 'app'
-                                ? '1px solid var(--accent-default)'
-                                : '1px solid var(--border-subtle)',
+                            height: '32px',
+                            borderRadius: '8px',
+                            border: 'none',
                             background:
                               layout.paperTheme === 'app'
-                                ? 'var(--accent-transparent)'
-                                : 'var(--bg-surface)',
+                                ? 'var(--bg-surface)'
+                                : 'transparent',
                             color:
                               layout.paperTheme === 'app'
-                                ? 'var(--accent-hover)'
+                                ? 'var(--text-primary)'
                                 : 'var(--text-secondary)',
                             fontSize: '11.5px',
                             fontWeight: 500,
@@ -1073,30 +1380,39 @@ html, body {
                           { label: '10 mm', mm: 10 },
                           { label: '18 mm', mm: 18 },
                           { label: '25 mm', mm: 25 },
-                        ].map((p) => (
-                          <button
-                            key={p.mm}
-                            type="button"
-                            onClick={() =>
-                              updateLayout({
-                                ...layout,
-                                marginsMm: { top: p.mm, right: p.mm, bottom: p.mm, left: p.mm },
-                              })
-                            }
-                            style={{
-                              flex: 1,
-                              height: '24px',
-                              borderRadius: '5px',
-                              border: '1px solid var(--border-subtle)',
-                              background: 'var(--bg-surface)',
-                              color: 'var(--text-secondary)',
-                              fontSize: '10.5px',
-                              cursor: 'pointer',
-                            }}
-                          >
-                            {p.label}
-                          </button>
-                        ))}
+                        ].map((p) => {
+                          const activePreset =
+                            layout.marginsMm.top === p.mm &&
+                            layout.marginsMm.right === p.mm &&
+                            layout.marginsMm.bottom === p.mm &&
+                            layout.marginsMm.left === p.mm;
+                          return (
+                            <button
+                              key={p.mm}
+                              type="button"
+                              aria-pressed={activePreset}
+                              onClick={() =>
+                                updateLayout({
+                                  ...layout,
+                                  marginsMm: { top: p.mm, right: p.mm, bottom: p.mm, left: p.mm },
+                                })
+                              }
+                              style={{
+                                flex: 1,
+                                height: '30px',
+                                borderRadius: '7px',
+                                border: 'none',
+                                background: activePreset ? 'var(--bg-surface)' : 'transparent',
+                                color: activePreset ? 'var(--text-primary)' : 'var(--text-secondary)',
+                                fontSize: '11px',
+                                fontWeight: activePreset ? 700 : 500,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              {p.label}
+                            </button>
+                          );
+                        })}
                       </div>
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
                         {(['top', 'bottom', 'left', 'right'] as const).map((side) => {
@@ -1126,7 +1442,7 @@ html, body {
                                     marginsMm: { ...layout.marginsMm, [side]: v },
                                   });
                                 }}
-                                style={{ ...inputStyle, width: '62px', height: '24px', textAlign: 'right' }}
+                                style={{ ...inputStyle, width: '62px', height: '28px', textAlign: 'right' }}
                               />
                             </label>
                           );
@@ -1145,13 +1461,13 @@ html, body {
                             onClick={() => setHfTab(tab)}
                             style={{
                               flex: 1,
-                              height: '26px',
-                              borderRadius: '6px',
-                              border: '1px solid var(--border-subtle)',
+                              height: '30px',
+                              borderRadius: '8px',
+                              border: 'none',
                               background:
-                                hfTab === tab ? 'var(--accent-transparent)' : 'var(--bg-surface)',
+                                hfTab === tab ? 'var(--bg-surface)' : 'transparent',
                               color:
-                                hfTab === tab ? 'var(--accent-hover)' : 'var(--text-secondary)',
+                                hfTab === tab ? 'var(--text-primary)' : 'var(--text-secondary)',
                               fontSize: '11px',
                               fontWeight: 600,
                               cursor: 'pointer',
@@ -1184,37 +1500,57 @@ html, body {
 
                       {activeHfCfg.enabled && (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
-                          {(['left', 'center', 'right'] as const).map((slot) => {
-                            const labels = { left: 'Gauche', center: 'Centre', right: 'Droite' };
-                            return (
-                              <input
-                                key={slot}
-                                type="text"
-                                value={activeHfCfg[slot]}
-                                placeholder={`${labels[slot]} ({{title}}, {{page}}/{{pages}})`}
-                                onChange={(e) => updateHf({ [slot]: e.target.value })}
-                                style={{ ...inputStyle, height: '25px', fontSize: '11px' }}
-                              />
-                            );
-                          })}
+                          <div style={{ display: 'flex', gap: '4px' }}>
+                            {(['left', 'center', 'right'] as const).map((slot) => {
+                              const labels = { left: 'Gauche', center: 'Centre', right: 'Droite' };
+                              return (
+                                <button
+                                  key={slot}
+                                  type="button"
+                                  aria-pressed={hfSlot === slot}
+                                  onClick={() => setHfSlot(slot)}
+                                  style={{
+                                    flex: 1,
+                                    height: '28px',
+                                    borderRadius: '7px',
+                                    border: 'none',
+                                    background: hfSlot === slot ? 'var(--bg-surface)' : 'transparent',
+                                    color: hfSlot === slot ? 'var(--text-primary)' : 'var(--text-secondary)',
+                                    fontSize: '11px',
+                                    fontWeight: hfSlot === slot ? 700 : 500,
+                                    cursor: 'pointer',
+                                  }}
+                                >
+                                  {labels[slot]}
+                                </button>
+                              );
+                            })}
+                          </div>
+                          <input
+                            type="text"
+                            value={activeHfCfg[hfSlot]}
+                            placeholder="Texte ({{title}}, {{page}}/{{pages}})"
+                            onChange={(e) => updateHf({ [hfSlot]: e.target.value })}
+                            style={{ ...inputStyle, height: '30px', fontSize: '11.5px' }}
+                          />
                           <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginTop: '2px' }}>
-                            <label style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '10.5px', color: 'var(--text-secondary)', cursor: 'pointer' }}>
+                            <label style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '11px', color: 'var(--text-secondary)', cursor: 'pointer' }}>
                               <input
                                 type="checkbox"
                                 checked={Boolean(activeHfCfg.showBorder)}
                                 onChange={(e) => updateHf({ showBorder: e.target.checked })}
                                 style={{ accentColor: 'var(--accent-default)' }}
                               />
-                              <span>Bordure</span>
+                              <span>Ligne de séparation</span>
                             </label>
-                            <label style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '10.5px', color: 'var(--text-secondary)', cursor: 'pointer' }}>
+                            <label style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '11px', color: 'var(--text-secondary)', cursor: 'pointer' }}>
                               <input
                                 type="checkbox"
                                 checked={activeHfCfg.showOnFirstPage !== false}
                                 onChange={(e) => updateHf({ showOnFirstPage: e.target.checked })}
                                 style={{ accentColor: 'var(--accent-default)' }}
                               />
-                              <span>Page 1</span>
+                              <span>Afficher sur la page 1</span>
                             </label>
                           </div>
                         </div>
@@ -1242,7 +1578,7 @@ html, body {
                 {isCsvLike && (
                   <div>
                     <ParamLabel>Colonnes incluses</ParamLabel>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', maxHeight: '220px', overflowY: 'auto' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px 8px' }}>
                       {CSV_COLUMNS.map((col) => (
                         <label
                           key={col.key}
@@ -1268,70 +1604,37 @@ html, body {
                   </div>
                 )}
               </div>
+              <div style={{ paddingTop: '10px', flexShrink: 0 }}>
+                <button
+                  type="button"
+                  onClick={handleExport}
+                  disabled={exporting || pageSelectionInvalid}
+                  style={{
+                    width: '100%',
+                    height: '36px',
+                    padding: '0 14px',
+                    background: 'var(--accent-default)',
+                    border: 'none',
+                    borderRadius: '9px',
+                    color: 'var(--accent-primary-text)',
+                    cursor: exporting ? 'wait' : pageSelectionInvalid ? 'not-allowed' : 'pointer',
+                    opacity: pageSelectionInvalid ? 0.5 : 1,
+                    fontSize: '12.5px',
+                    fontWeight: 700,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '6px',
+                  }}
+                >
+                  <Download size={14} />
+                  <span>{exporting ? 'Export en cours…' : activeFormat === 'srdoc' ? 'Télécharger (SRDOC)' : `Exporter (${activeFormat.toUpperCase()})`}</span>
+                </button>
+              </div>
             </div>
           )}
         </div>
 
-        {/* Footer */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '8px',
-            padding: '10px 18px',
-            borderTop: '1px solid var(--border-subtle)',
-            flexShrink: 0,
-            background: 'var(--bg-panel)',
-          }}
-        >
-          <div style={{ fontSize: '11px', color: 'var(--text-dim)' }}>
-            {isCsvLike
-              ? `${tableData.length > 4 ? tableData.length - 4 : 0} lignes prêtes`
-              : 'Rendu identique au carnet (polices, blocs, couleurs et marges)'}
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <button
-              type="button"
-              onClick={onClose}
-              style={{
-                padding: '0 14px',
-                height: '30px',
-                background: 'transparent',
-                border: '1px solid var(--border-subtle)',
-                borderRadius: '8px',
-                color: 'var(--text-dim)',
-                cursor: 'pointer',
-                fontSize: '12px',
-                fontWeight: 500,
-              }}
-            >
-              {embedded ? 'Retour au partage' : 'Annuler'}
-            </button>
-            <button
-              type="button"
-              onClick={handleExport}
-              disabled={exporting}
-              style={{
-                padding: '0 16px',
-                height: '30px',
-                background: 'var(--accent-default)',
-                border: 'none',
-                borderRadius: '8px',
-                color: 'var(--accent-primary-text)',
-                cursor: exporting ? 'wait' : 'pointer',
-                fontSize: '12px',
-                fontWeight: 600,
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-              }}
-            >
-              <Download size={13} />
-              <span>{exporting ? 'Export en cours…' : `Exporter (${activeFormat.toUpperCase()})`}</span>
-            </button>
-          </div>
-        </div>
       </div>
   );
 

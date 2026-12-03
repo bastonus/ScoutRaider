@@ -4,7 +4,7 @@ import { Search, Loader2, MapPin, Plus, ChevronUp, ChevronDown, Check, X } from 
 import { mapRef } from './MapComponent';
 import L from 'leaflet';
 import { useApp } from '../../AppContext';
-import { useRoutes, useUI } from '../../hooks';
+import { useRoutes, useUI, useBottomSheetDrag } from '../../hooks';
 import { MAP_LAYERS } from '../../logic/MapConfig';
 import { backgroundEngine } from '../../logic/BackgroundEngine';
 import { SearchResult, searchIGNWithBias, parseCoords } from '../../logic/geocoding';
@@ -113,6 +113,11 @@ export default function FloatingSearch({
     const [sheetDragHeight, setSheetDragHeight] = useState<number | null>(null);
     const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
     const [mobileItinOpen, setMobileItinOpen] = useState(false);
+    const [itinQuery, setItinQuery] = useState('');
+    const [itinResults, setItinResults] = useState<SearchResult[]>([]);
+    const [itinSearching, setItinSearching] = useState(false);
+    const itinSheetDrag = useBottomSheetDrag(() => setMobileItinOpen(false));
+    const itinPickerDrag = useBottomSheetDrag(() => setItinCtxMenu(null));
     const [isMobile, setIsMobile] = useState(typeof window !== 'undefined' ? window.innerWidth < 768 : false);
 
     const searchTimeout = useRef<ReturnType<typeof setTimeout>>();
@@ -280,6 +285,40 @@ export default function FloatingSearch({
         return () => window.removeEventListener('resize', update);
     }, [showResults, results.length, isFocused, isRouteExpanded, mobileSnap, isMobile, stages.length]);
 
+    useEffect(() => {
+        if (!isMobile || !mobileItinOpen) return;
+        const trimmed = itinQuery.trim();
+        if (parseCoords(trimmed) || trimmed.length < 3) {
+            setItinResults([]);
+            setItinSearching(false);
+            return;
+        }
+        setItinSearching(true);
+        const t = setTimeout(async () => {
+            try {
+                const map = mapRef.current;
+                const bias = map
+                    ? { lat: map.getCenter().lat, lon: map.getCenter().lng }
+                    : undefined;
+                const res = await searchIGNWithBias(trimmed, bias, 5);
+                setItinResults(res);
+            } catch {
+                setItinResults([]);
+            } finally {
+                setItinSearching(false);
+            }
+        }, 300);
+        return () => clearTimeout(t);
+    }, [itinQuery, isMobile, mobileItinOpen]);
+
+    useEffect(() => {
+        if (!mobileItinOpen) {
+            setItinQuery('');
+            setItinResults([]);
+            setItinSearching(false);
+        }
+    }, [mobileItinOpen]);
+
     const addStageFromResult = useCallback(
         (r: SearchResult) => {
             const anchorIdx =
@@ -330,6 +369,27 @@ export default function FloatingSearch({
             mapRef.current?.flyTo([r.lat, r.lon], 15, { duration: 1 });
         }
         if (isMobile) setMobileSearchOpen(false);
+    };
+
+    const addStageFromItinSearch = (r: SearchResult) => {
+        addStageFromResult(r);
+        setItinQuery('');
+        setItinResults([]);
+    };
+
+    const submitItinSearch = () => {
+        const trimmed = itinQuery.trim();
+        if (!trimmed) return;
+        const coords = parseCoords(trimmed);
+        if (coords) {
+            dispatch({ type: 'ADD_STAGE', lat: coords.lat, lon: coords.lon, label: '-', address: '' });
+            dispatch({ type: 'SET_ACTIVE_TOOL', tool: 'route' });
+            mapRef.current?.flyTo([coords.lat, coords.lon], Math.max(mapRef.current?.getZoom() ?? 13, 14), { duration: 0.7 });
+            setItinQuery('');
+            setItinResults([]);
+            return;
+        }
+        if (itinResults[0]) addStageFromItinSearch(itinResults[0]);
     };
 
     const handlePickOnMap = () => {
@@ -991,7 +1051,7 @@ export default function FloatingSearch({
                         style={{
                             position: 'fixed',
                             left: 'max(12px, env(safe-area-inset-left, 12px))',
-                            bottom: 'max(12px, env(safe-area-inset-bottom, 12px))',
+                            bottom: 'calc(32px + env(safe-area-inset-bottom, 0px))',
                             zIndex: 1300,
                             width: '48px',
                             height: '48px',
@@ -1044,7 +1104,7 @@ export default function FloatingSearch({
                                 role="dialog"
                                 aria-modal="true"
                                 aria-label="Étapes et itinéraire"
-                                style={{ height: '68dvh', maxHeight: '82dvh', zIndex: 2600 }}
+                                style={{ ...itinSheetDrag.sheetStyle, height: '68dvh', maxHeight: '82dvh', zIndex: 2600 }}
                             >
                                 <button
                                     type="button"
@@ -1052,9 +1112,101 @@ export default function FloatingSearch({
                                     onClick={() => setMobileItinOpen(false)}
                                     aria-label="Replier le panneau des étapes"
                                     style={{ width: '100%', background: 'transparent', border: 'none' }}
+                                    {...itinSheetDrag.handleProps}
                                 >
                                     <div className="bottom-sheet-handle-bar" />
                                 </button>
+
+                                {/* Recherche dédiée à l'édition d'itinéraire : ajoute une étape. */}
+                                <div style={{ padding: '0 12px 10px', flexShrink: 0 }}>
+                                    <div
+                                        className="sr-mkt-search"
+                                        style={{ height: '38px', paddingRight: '6px' }}
+                                    >
+                                        <Search size={15} color="var(--text-dim)" aria-hidden="true" style={{ flexShrink: 0 }} />
+                                        <input
+                                            type="text"
+                                            aria-label="Ajouter une étape par lieu ou coordonnées"
+                                            placeholder="Ajouter une étape…"
+                                            value={itinQuery}
+                                            onChange={(e) => setItinQuery(e.target.value)}
+                                            onKeyDown={(e) => {
+                                                if (e.key === 'Enter') {
+                                                    e.preventDefault();
+                                                    submitItinSearch();
+                                                }
+                                            }}
+                                        />
+                                        {itinQuery && (
+                                            <button
+                                                type="button"
+                                                aria-label="Effacer la recherche d’étape"
+                                                onClick={() => {
+                                                    setItinQuery('');
+                                                    setItinResults([]);
+                                                }}
+                                                style={{
+                                                    background: 'transparent',
+                                                    border: 'none',
+                                                    color: 'var(--text-dim)',
+                                                    cursor: 'pointer',
+                                                    padding: '2px',
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    flexShrink: 0,
+                                                }}
+                                            >
+                                                <X size={13} />
+                                            </button>
+                                        )}
+                                        {itinSearching && (
+                                            <Loader2 size={13} className="spin" color="var(--text-dim)" style={{ flexShrink: 0 }} />
+                                        )}
+                                    </div>
+                                    {itinResults.length > 0 && (
+                                        <div
+                                            style={{
+                                                marginTop: '6px',
+                                                maxHeight: '174px',
+                                                overflowY: 'auto',
+                                                borderRadius: '10px',
+                                                border: '1px solid var(--border-subtle)',
+                                                background: 'var(--bg-surface)',
+                                                overscrollBehavior: 'contain',
+                                            }}
+                                        >
+                                            {itinResults.map((r, i) => (
+                                                <button
+                                                    key={`${r.label}-${i}`}
+                                                    type="button"
+                                                    onClick={() => addStageFromItinSearch(r)}
+                                                    style={{
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        gap: '9px',
+                                                        width: '100%',
+                                                        minHeight: '40px',
+                                                        padding: '7px 10px',
+                                                        background: 'transparent',
+                                                        border: 'none',
+                                                        borderBottom: i < itinResults.length - 1 ? '1px solid var(--border-subtle)' : 'none',
+                                                        color: 'var(--text-primary)',
+                                                        fontSize: '12px',
+                                                        textAlign: 'left',
+                                                        cursor: 'pointer',
+                                                    }}
+                                                >
+                                                    <MapPin size={14} color="var(--text-dim)" style={{ flexShrink: 0 }} aria-hidden="true" />
+                                                    <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                                        {r.label}
+                                                    </span>
+                                                    <Plus size={14} color="var(--accent-hover)" style={{ flexShrink: 0 }} aria-hidden="true" />
+                                                </button>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+
                                 <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
                                     <RoutePanel
                                         embedded={true}
@@ -1406,6 +1558,7 @@ export default function FloatingSearch({
                                 flexDirection: 'column',
                                 gap: 2,
                                 animation: 'slideUpSheet 220ms cubic-bezier(0.16, 1, 0.3, 1)',
+                                ...itinPickerDrag.sheetStyle,
                             } : {
                                 position: 'fixed',
                                 left: Math.max(8, Math.min(itinCtxMenu.x, window.innerWidth - 230)),
@@ -1427,7 +1580,16 @@ export default function FloatingSearch({
                         >
                             {isMobile && (
                                 <div className="sr-context-sheet-head">
-                                    <div className="bottom-sheet-handle-bar" aria-hidden="true" />
+                                    <button
+                                        type="button"
+                                        className="bottom-sheet-handle-zone"
+                                        onClick={() => setItinCtxMenu(null)}
+                                        aria-label="Fermer le menu des itinéraires"
+                                        style={{ width: '100%', background: 'transparent', border: 'none' }}
+                                        {...itinPickerDrag.handleProps}
+                                    >
+                                        <div className="bottom-sheet-handle-bar" aria-hidden="true" />
+                                    </button>
                                     <div className="sr-context-sheet-title-row">
                                         <span className="sr-context-sheet-title">Itinéraire actif</span>
                                         <button

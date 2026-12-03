@@ -5,6 +5,27 @@ Tous les changements notables apportés à ce projet seront documentés dans ce 
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.0] - 2026-12-03
+
+### Mode invité & sauvegarde locale
+- **Démarrage direct en invité** : l'application ouvre l'espace de travail sans compte, avec un badge « Mode invité » et la création de documents locaux mise en avant.
+- **Rappel de sauvegarde** : panneau `GuestSaveReminder` à l'ouverture et après édition, avec synchronisation cloud, connexion et option « Ne plus me rappeler ».
+- **Brouillons locaux** : le document de l'éditeur est conservé dans `localStorage` et réinjecté dans la sauvegarde cloud (`saveToCloudNow`) pour ne rien perdre.
+
+### Inscription & vérification
+- **Inscription fiable** : écran d'attente de vérification email, renvoi du lien et gestion des erreurs.
+- **Connexion** : le bouton Connexion ouvre bien la page de connexion ; message d'accueil simplifié pour les utilisateurs sans compte.
+
+### Export & partage
+- **Fenêtre d'export refondue** : aperçu paginé pixel-par-pixel, formats PDF/PNG/HTML/CSV/TSV, réglages de page, marges, en-tête/pied et polices embarquées.
+- **Partage refondu** : onglets Partage/Export, rôles et permissions, lien de partage, invitations et gestion des accès.
+- **Ressources** : ajustements du hub Marketplace et des panneaux associés.
+
+### Mobile & interface
+- **Bottom sheets** : nouveau hook `useBottomSheetDrag` pour fermer les panneaux en les faisant glisser vers le bas.
+- **Recherche & carte** : recherche flottante et panneaux améliorés, meilleure ergonomie mobile.
+- **Page d'accueil** : section « Modèles » / quickstart, badge invité, cartes et états simplifiés.
+
 ## [0.7.1] - 2026-12-03
 
 ### Compte & vérification email

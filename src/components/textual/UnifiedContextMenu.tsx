@@ -16,7 +16,7 @@ import {
 import { ModuleManagementService } from '../../logic/ModuleManagementService';
 import { themeManager } from '../../logic/ThemeManager';
 import { useApp } from '../../AppContext';
-import { useViewport } from '../../hooks';
+import { useViewport, useBottomSheetDrag } from '../../hooks';
 import { CipherPickerSubmenu } from '../ui/ContextMenuLibrary';
 import type { ImplementedModuleId } from '../../logic/ModuleEngine';
 import type { ModuleId, NavLanguage } from '../../logic/types';
@@ -165,6 +165,7 @@ export default function UnifiedContextMenu({
         setMenuCoords(null);
         onClose?.();
     };
+    const sheetDrag = useBottomSheetDrag(handleClose);
 
     // Clic extérieur, Échap, défilement, ou ouverture d'un autre menu
     useEffect(() => {
@@ -292,7 +293,7 @@ export default function UnifiedContextMenu({
                     role="menu"
                     aria-label={`Options du bloc (${blockType})`}
                     style={isMobile
-                        ? { position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 99999 }
+                        ? { position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 99999, ...sheetDrag.sheetStyle }
                         : { ...getComputedPosition(), zIndex: 99999 }}
                     onMouseDown={e => e.stopPropagation()}
                     onTouchStart={e => e.stopPropagation()}
@@ -323,7 +324,16 @@ export default function UnifiedContextMenu({
                     }}>
                         {isMobile && (
                             <div className="sr-context-sheet-head">
-                                <div className="bottom-sheet-handle-bar" aria-hidden="true" />
+                                <button
+                                    type="button"
+                                    className="bottom-sheet-handle-zone"
+                                    onClick={handleClose}
+                                    aria-label="Fermer le menu"
+                                    style={{ width: '100%', background: 'transparent', border: 'none' }}
+                                    {...sheetDrag.handleProps}
+                                >
+                                    <div className="bottom-sheet-handle-bar" aria-hidden="true" />
+                                </button>
                                 <div className="sr-context-sheet-title-row">
                                     <span className="sr-context-sheet-title">
                                         {blockType === 'html' ? 'Options du texte'

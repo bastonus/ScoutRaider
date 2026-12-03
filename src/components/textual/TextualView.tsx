@@ -9,6 +9,7 @@ import React, { useCallback, useState, useMemo, useRef, useEffect } from 'react'
 import { createPortal } from 'react-dom';
 import type { ModuleId, NavLanguage } from '../../logic/types';
 import { useApp } from '../../AppContext';
+import { useViewport } from '../../hooks';
 import { MODULE_META, ALL_MODULE_IDS } from '../../logic/ModuleRegistry';
 import CarnetStepBlock, { StageHeaderBlock } from './CarnetStepBlock';
 import CodeBlockPicker from './CodeBlockPicker';
@@ -664,6 +665,7 @@ const PAGE_ICONS = ['🧭', '🏕️', '🗺️', '🥾', '🌲', '🔥'];
 
 function CarnetDocumentTitle({ onEnterToBody }: { onEnterToBody?: () => void }) {
     const { state, dispatch } = useApp();
+    const { isMobile } = useViewport();
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const [title, setTitle] = useState(state.document_title === 'Document sans titre' ? '' : (state.document_title || ''));
     const [hovered, setHovered] = useState(false);
@@ -751,7 +753,7 @@ function CarnetDocumentTitle({ onEnterToBody }: { onEnterToBody?: () => void }) 
                     border: '1px solid var(--border-subtle)',
                     position: 'relative',
                 }}>
-                    {hovered && (
+                    {(hovered || isMobile) && (
                         <button
                             type="button"
                             onClick={() => setShowCover(false)}
@@ -770,6 +772,7 @@ function CarnetDocumentTitle({ onEnterToBody }: { onEnterToBody?: () => void }) 
 
             <div
                 data-no-export="true"
+                className="sr-doc-title-quick-actions"
                 style={{
                 paddingLeft: `${EDITOR_GUTTER_OFFSET}px`,
                 display: 'flex',
@@ -777,8 +780,8 @@ function CarnetDocumentTitle({ onEnterToBody }: { onEnterToBody?: () => void }) 
                 gap: '6px',
                 height: '24px',
                 marginBottom: '4px',
-                opacity: hovered ? 1 : 0,
-                pointerEvents: hovered ? 'auto' : 'none',
+                opacity: (hovered || isMobile) ? 1 : 0,
+                pointerEvents: (hovered || isMobile) ? 'auto' : 'none',
                 transition: 'opacity 120ms ease',
             }}>
                 <button
@@ -961,7 +964,21 @@ export default function TextualView({ viewMode = 'split', onViewModeChange, onTo
     const prevStorageKeyRef = useRef(storageKey);
     useEffect(() => {
         if (prevStorageKeyRef.current !== storageKey) {
+            const previousKey = prevStorageKeyRef.current;
             prevStorageKeyRef.current = storageKey;
+            // Un document invité non enregistré passe de la clé « default » à
+            // l'identifiant cloud après connexion : on migre le brouillon pour
+            // ne pas recharger un document vide.
+            if (previousKey === 'scoutraider_carnet_doc_v1_default') {
+                try {
+                    const currentDraft = localStorage.getItem(previousKey);
+                    if (currentDraft && !localStorage.getItem(storageKey)) {
+                        localStorage.setItem(storageKey, currentDraft);
+                    }
+                } catch {
+                    /* stockage indisponible */
+                }
+            }
             setHistory({
                 past: [],
                 present: loadDocForKey(storageKey, state.document_title || ''),
@@ -1037,6 +1054,7 @@ export default function TextualView({ viewMode = 'split', onViewModeChange, onTo
                     future: [],
                 };
             });
+            window.dispatchEvent(new CustomEvent('scoutraider:document-edited'));
         },
         [],
     );

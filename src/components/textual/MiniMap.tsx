@@ -18,6 +18,7 @@ import { ZoomIn, ZoomOut } from 'lucide-react';
 import { useApp } from '../../AppContext';
 import { MODULE_META } from '../../logic/ModuleRegistry';
 import { MAP_LAYERS } from '../../logic/MapConfig';
+import { useViewport } from '../../hooks';
 
 // ── Calculs cartographiques d'échelle (EPSG:3857 @ 96 DPI) ───────────────────
 const SCALE_CONSTANT = 591657550.5;
@@ -384,6 +385,7 @@ export default function MiniMap({ stepId, moduleId, coords, initialPersist }: Mi
     const wrapperRef = useRef<HTMLDivElement>(null);
     const [wrapperAvailableWidth, setWrapperAvailableWidth] = useState<number>(750);
     const [isHovered, setIsHovered] = useState(false);
+    const { isMobile } = useViewport();
 
     // Observe la largeur disponible réelle du conteneur parent
     useEffect(() => {
@@ -567,7 +569,7 @@ export default function MiniMap({ stepId, moduleId, coords, initialPersist }: Mi
     }, [canonicalWidth, canonicalHeight, scaleFactor, wrapperAvailableWidth, dispatch, stepId]);
 
     // Style des 4 poignées aux coins
-    const showControls = isHovered || Boolean(isDragging);
+    const showControls = isHovered || Boolean(isDragging) || isMobile;
 
     const handleDotStyle: React.CSSProperties = {
         position: 'absolute',

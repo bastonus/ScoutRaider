@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { MessageSquarePlus, Code2 } from 'lucide-react';
+import { useViewport } from '../../hooks';
 
 interface StepSeparatorProps {
     index: number;
@@ -10,6 +11,8 @@ interface StepSeparatorProps {
 
 export default function StepSeparator({ afterStepId, onAddHtml, onAddCode }: StepSeparatorProps) {
     const [hovered, setHovered] = useState(false);
+    const { isMobile } = useViewport();
+    const show = hovered || isMobile;
 
     return (
         <div
@@ -19,7 +22,7 @@ export default function StepSeparator({ afterStepId, onAddHtml, onAddCode }: Ste
                 height: '28px',
                 margin: '2px 0',
                 alignItems: 'center',
-                zIndex: hovered ? 30 : 5
+                zIndex: show ? 30 : 5
             }}
             onMouseEnter={() => setHovered(true)}
             onMouseLeave={() => setHovered(false)}
@@ -61,7 +64,7 @@ export default function StepSeparator({ afterStepId, onAddHtml, onAddCode }: Ste
                     right: 0,
                     top: '50%',
                     height: '1px',
-                    background: hovered ? 'var(--border-strong)' : 'rgba(255,255,255,0.03)',
+                    background: show ? 'var(--border-strong)' : 'rgba(255,255,255,0.03)',
                     transition: 'background 150ms ease',
                 }} />
 
@@ -75,20 +78,20 @@ export default function StepSeparator({ afterStepId, onAddHtml, onAddCode }: Ste
                         gap: '5px',
                         padding: '2px 9px',
                         borderRadius: 'var(--radius-pill)',
-                        border: `1px solid ${hovered ? 'var(--border-strong)' : 'transparent'}`,
-                        background: hovered ? 'var(--bg-elevated)' : 'transparent',
-                        color: hovered ? 'var(--text-primary)' : 'transparent',
+                        border: `1px solid ${show ? 'var(--border-strong)' : 'transparent'}`,
+                        background: show ? 'var(--bg-elevated)' : 'transparent',
+                        color: show ? 'var(--text-primary)' : 'transparent',
                         cursor: 'pointer',
                         fontSize: '10px',
                         fontWeight: 600,
                         transition: 'all 150ms ease',
-                        boxShadow: hovered ? 'var(--shadow-sm)' : 'none',
+                        boxShadow: show ? 'var(--shadow-sm)' : 'none',
                         whiteSpace: 'nowrap',
                     }}
                     title="Insérer un commentaire ou consigne"
                 >
-                    <MessageSquarePlus size={11} strokeWidth={2.2} color={hovered ? 'var(--accent-hover)' : 'transparent'} />
-                    {hovered && <span>Commentaire</span>}
+                    <MessageSquarePlus size={11} strokeWidth={2.2} color={show ? 'var(--accent-hover)' : 'transparent'} />
+                    {show && <span>Commentaire</span>}
                 </button>
 
                 <button
@@ -101,20 +104,20 @@ export default function StepSeparator({ afterStepId, onAddHtml, onAddCode }: Ste
                         gap: '5px',
                         padding: '2px 9px',
                         borderRadius: 'var(--radius-pill)',
-                        border: `1px solid ${hovered ? 'var(--border-strong)' : 'transparent'}`,
-                        background: hovered ? 'var(--bg-elevated)' : 'transparent',
-                        color: hovered ? 'var(--text-primary)' : 'transparent',
+                        border: `1px solid ${show ? 'var(--border-strong)' : 'transparent'}`,
+                        background: show ? 'var(--bg-elevated)' : 'transparent',
+                        color: show ? 'var(--text-primary)' : 'transparent',
                         cursor: 'pointer',
                         fontSize: '10px',
                         fontWeight: 600,
                         transition: 'all 150ms ease',
-                        boxShadow: hovered ? 'var(--shadow-sm)' : 'none',
+                        boxShadow: show ? 'var(--shadow-sm)' : 'none',
                         whiteSpace: 'nowrap',
                     }}
                     title="Insérer un bloc textuel chiffré"
                 >
-                    <Code2 size={11} strokeWidth={2.2} color={hovered ? 'var(--semantic-orange)' : 'transparent'} />
-                    {hovered && <span>Bloc encodé</span>}
+                    <Code2 size={11} strokeWidth={2.2} color={show ? 'var(--semantic-orange)' : 'transparent'} />
+                    {show && <span>Bloc encodé</span>}
                 </button>
             </div>
         </div>

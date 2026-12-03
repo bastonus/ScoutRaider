@@ -2,7 +2,9 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { MapContainer, TileLayer, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { Github } from 'lucide-react';
 import { useApp } from '../../AppContext';
+import { useViewport } from '../../hooks';
 import { backgroundEngine } from '../../logic/BackgroundEngine';
 import ActiveRouteLayer from './ActiveRouteLayer';
 import InteractiveStages from './InteractiveStages';
@@ -132,10 +134,58 @@ function DynamicTileLayer() {
 }
 
 // ── Custom Attribution ───────────────────────────────────────────────────────
-function CustomAttribution({ side = 'left' }: { side?: 'left' | 'right' }) {
+function CustomAttribution({ side = 'left', mobileFooter = false }: { side?: 'left' | 'right'; mobileFooter?: boolean }) {
     const { state } = useApp();
     const layerId = state.active_ign_layer || 'PLAN.IGN';
     const layer = MAP_LAYERS[layerId] || MAP_LAYERS['PLAN.IGN'];
+
+    if (mobileFooter) {
+        return (
+            <div style={{
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                bottom: 0,
+                zIndex: 1100,
+                height: 'calc(22px + env(safe-area-inset-bottom, 0px))',
+                padding: '0 10px env(safe-area-inset-bottom, 0px)',
+                boxSizing: 'border-box',
+                background: 'var(--bg-dark)',
+                borderTop: '1px solid var(--border-subtle)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '8px',
+                fontSize: '9px',
+                fontWeight: 600,
+                color: 'var(--text-dim)',
+                letterSpacing: '0.02em',
+                pointerEvents: 'none',
+            }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', minWidth: 0, overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>
+                    <span style={{ color: 'var(--text-secondary)', opacity: 0.8 }}>DATA</span>
+                    <span>{layer.attribution}</span>
+                </span>
+                <a
+                    href="https://github.com/bastonus/ScoutRaider"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        color: 'var(--text-dim)',
+                        textDecoration: 'none',
+                        pointerEvents: 'auto',
+                        flexShrink: 0,
+                    }}
+                >
+                    <Github size={11} aria-hidden="true" />
+                    <span>GitHub</span>
+                </a>
+            </div>
+        );
+    }
 
     return (
         <div style={{
@@ -389,6 +439,7 @@ function MapEvents({ setCursorPos }: { setCursorPos: (pos: [number, number] | nu
 
 export default function MapComponent({ attributionSide = 'left' }: { attributionSide?: 'left' | 'right' }) {
     const { state, dispatch } = useApp();
+    const { isMobile } = useViewport();
     const [cursorPos, setCursorPos] = React.useState<[number, number] | null>(null);
     const [isSatellite, setIsSatellite] = React.useState(false);
     const position: [number, number] = [48.8566, 2.3522];
@@ -467,7 +518,7 @@ export default function MapComponent({ attributionSide = 'left' }: { attribution
             >
                 <MapCursorManager activeTool={state.active_tool} />
                 <DynamicTileLayer />
-                <CustomAttribution side={attributionSide} />
+                <CustomAttribution side={attributionSide} mobileFooter={isMobile} />
                 <MapRefCapture />
                 <MapResizer />
                 <MapTooltipManager />

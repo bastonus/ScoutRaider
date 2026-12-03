@@ -7,7 +7,7 @@ import FloatingToolbar from './FloatingToolbar';
 import InfoPills from './InfoPills';
 import LayerManagerPanel, { LayerAddButtons } from '../panels/LayerManagerPanel';
 import { useApp } from '../../AppContext';
-import { useViewport, usePersistentState } from '../../hooks';
+import { useViewport, usePersistentState, useBottomSheetDrag } from '../../hooks';
 import { usePanelDock } from '../../hooks/usePanelDock';
 import MetroTimeline from '../layout/MetroTimeline';
 import type { ViewMode } from '../../App';
@@ -68,6 +68,7 @@ export default function MapWorkspace({ isSplitMode = false, onViewModeChange }: 
 
     // ── Mobile layers bottom sheet ──────────────────────────────────────────
     const [mobileLayersOpen, setMobileLayersOpen] = useState(false);
+    const layersSheetDrag = useBottomSheetDrag(() => setMobileLayersOpen(false));
 
     // ── Column resize drag ──────────────────────────────────────────────────
     const [isResizingLeftCol, setIsResizingLeftCol] = useState(false);
@@ -599,9 +600,10 @@ export default function MapWorkspace({ isSplitMode = false, onViewModeChange }: 
                     <>
                         <div className="bottom-sheet-backdrop" onClick={() => setMobileLayersOpen(false)} />
                         <div id="layers-panel-dialog" className="bottom-sheet-panel" role="dialog" aria-modal="true" aria-label="Calques"
-                            style={{ maxHeight: '75dvh', zIndex: 2600, background: 'var(--bg-elevated)' }}>
+                            style={{ ...layersSheetDrag.sheetStyle, maxHeight: '75dvh', zIndex: 2600, background: 'var(--bg-elevated)' }}>
                             <button type="button" className="bottom-sheet-handle-zone" onClick={() => setMobileLayersOpen(false)}
-                                aria-label="Replier le panneau des calques" style={{ width: '100%', background: 'transparent', border: 'none' }}>
+                                aria-label="Replier le panneau des calques" style={{ width: '100%', background: 'transparent', border: 'none' }}
+                                {...layersSheetDrag.handleProps}>
                                 <div className="bottom-sheet-handle-bar" />
                             </button>
                             <div style={{ flex: 1, minHeight: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
@@ -616,7 +618,7 @@ export default function MapWorkspace({ isSplitMode = false, onViewModeChange }: 
                     <div ref={calquesBarRef} style={{
                         position: 'absolute',
                         ...(isMobile
-                            ? { bottom: 'max(12px, env(safe-area-inset-bottom, 12px))', top: 'auto' }
+                            ? { bottom: 'calc(32px + env(safe-area-inset-bottom, 0px))', top: 'auto' }
                             : { bottom: 'max(16px, env(safe-area-inset-bottom, 16px))' }),
                         ...(isMobile || calquesFloatSide === 'right'
                             ? { right: isMobile ? 'max(12px, env(safe-area-inset-right, 12px))' : 'max(16px, env(safe-area-inset-right, 16px))' }
@@ -624,9 +626,11 @@ export default function MapWorkspace({ isSplitMode = false, onViewModeChange }: 
                         zIndex: 1200, pointerEvents: 'all',
                         display: 'flex', alignItems: 'center', gap: 4,
                         flexDirection: !isMobile && calquesFloatSide === 'left' ? 'row-reverse' : 'row',
-                        padding: 4,
-                        background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)',
-                        borderRadius: 14, boxShadow: 'var(--shadow-md)',
+                        padding: isMobile ? 0 : 4,
+                        background: isMobile ? 'transparent' : 'var(--bg-elevated)',
+                        border: isMobile ? 'none' : '1px solid var(--border-subtle)',
+                        borderRadius: isMobile ? 0 : 14,
+                        boxShadow: isMobile ? 'none' : 'var(--shadow-md)',
                     }}>
                         {!isMobile && calquesOpen && (
                             <>
@@ -647,31 +651,60 @@ export default function MapWorkspace({ isSplitMode = false, onViewModeChange }: 
                             onMouseLeave={() => setCalquesBtnHover(false)}
                             title={(isMobile ? mobileLayersOpen : calquesOpen) ? 'Replier les calques · maintenir pour déplacer' : 'Afficher les calques · maintenir pour déplacer'}
                             style={{
-                                height: 32,
-                                padding: isMobile ? '0 8px' : '0 10px',
-                                border: 'none', borderRadius: 10,
-                                background: (isMobile ? mobileLayersOpen : calquesOpen) ? 'rgba(255,255,255,0.12)' : 'transparent',
+                                position: 'relative',
+                                width: isMobile ? 48 : undefined,
+                                height: isMobile ? 48 : 32,
+                                padding: isMobile ? 0 : '0 10px',
+                                border: isMobile ? '1px solid var(--border-subtle)' : 'none',
+                                borderRadius: isMobile ? 15 : 10,
+                                background: isMobile
+                                    ? 'var(--bg-elevated)'
+                                    : (calquesOpen ? 'rgba(255,255,255,0.12)' : 'transparent'),
                                 color: (isMobile ? mobileLayersOpen : calquesOpen) || totalLayersCount > 0 ? 'var(--text-primary)' : 'var(--text-secondary)',
                                 cursor: !isMobile ? 'grab' : 'pointer',
                                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
                                 fontSize: 12, fontWeight: 600,
-                                transition: 'background 100ms, color 100ms',
+                                transition: 'background 100ms, color 100ms, border-color 100ms',
                                 userSelect: 'none',
+                                boxShadow: isMobile ? 'var(--shadow-md)' : 'none',
+                                borderColor: isMobile && mobileLayersOpen ? 'var(--accent-default)' : undefined,
                             }}
                         >
                             {/* Icon: 6-dots on hover (drag hint), Layers icon otherwise */}
                             {!isMobile && calquesBtnHover
                                 ? <SixDots size={15} />
-                                : <Layers size={15} strokeWidth={2.2} aria-hidden="true" />
+                                : <Layers size={isMobile ? 19 : 15} strokeWidth={2.2} aria-hidden="true" />
                             }
                             {!isMobile && <span>Calques</span>}
                             {totalLayersCount > 0 && (
-                                <span className="tabular-nums" style={{
-                                    ...badgeStyle,
-                                    background: (isMobile ? mobileLayersOpen : calquesOpen) ? 'rgba(255,255,255,0.24)' : 'rgba(255,255,255,0.14)',
-                                }}>
-                                    {totalLayersCount}
-                                </span>
+                                isMobile ? (
+                                    <span className="tabular-nums" style={{
+                                        position: 'absolute',
+                                        top: '-4px',
+                                        right: '-4px',
+                                        minWidth: '18px',
+                                        height: '18px',
+                                        padding: '0 4px',
+                                        borderRadius: '999px',
+                                        background: 'var(--accent-default)',
+                                        color: 'var(--accent-primary-text)',
+                                        fontSize: '10px',
+                                        fontWeight: 800,
+                                        lineHeight: '18px',
+                                        fontFamily: 'var(--font-mono)',
+                                        textAlign: 'center',
+                                        boxShadow: '0 1px 4px rgba(0,0,0,0.35)',
+                                    }}>
+                                        {totalLayersCount}
+                                    </span>
+                                ) : (
+                                    <span className="tabular-nums" style={{
+                                        ...badgeStyle,
+                                        background: calquesOpen ? 'rgba(255,255,255,0.24)' : 'rgba(255,255,255,0.14)',
+                                    }}>
+                                        {totalLayersCount}
+                                    </span>
+                                )
                             )}
                         </button>
                     </div>

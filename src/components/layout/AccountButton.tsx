@@ -41,18 +41,18 @@ export default function AccountButton() {
       {!isGuest && user ? (
         <button
           type="button"
-          className="sr-btn-secondary"
+          className={isMobile ? 'sr-header-action is-avatar' : 'sr-btn-secondary'}
           onClick={() => setOpen((prev) => !prev)}
           aria-haspopup="menu"
           aria-expanded={open}
           title={`Connecté en tant que ${user.username}`}
-          style={{ padding: '0 10px 0 6px', height: '30px' }}
+          style={isMobile ? { width: '32px', height: '32px', padding: 0 } : { padding: '0 10px 0 6px', height: '30px' }}
         >
           <span
             aria-hidden="true"
             style={{
-              width: '20px',
-              height: '20px',
+              width: isMobile ? '18px' : '20px',
+              height: isMobile ? '18px' : '20px',
               borderRadius: '50%',
               background: 'var(--bg-hover)',
               border: '1px solid var(--border-subtle)',
@@ -60,7 +60,7 @@ export default function AccountButton() {
               alignItems: 'center',
               justifyContent: 'center',
               color: 'var(--text-primary)',
-              fontSize: '11px',
+              fontSize: isMobile ? '10.5px' : '11px',
               fontWeight: 700,
               flexShrink: 0,
             }}
@@ -72,12 +72,14 @@ export default function AccountButton() {
       ) : (
         <button
           type="button"
-          className="sr-btn-neutral"
+          className={isMobile ? 'sr-header-action is-avatar' : 'sr-btn-neutral sr-account-connect-btn'}
           onClick={() => navigate('/login')}
-          style={{ height: '30px', padding: '0 12px' }}
+          title="Se connecter"
+          aria-label="Se connecter"
+          style={isMobile ? { width: '32px', height: '32px', padding: 0 } : { height: '30px', padding: '0 12px' }}
         >
-          <User size={14} aria-hidden="true" />
-          <span>Connexion</span>
+          <User size={isMobile ? 15 : 14} aria-hidden="true" />
+          {!isMobile && <span>Connexion</span>}
         </button>
       )}
 

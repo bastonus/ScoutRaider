@@ -11,7 +11,6 @@ import {
     PanelBottom,
     Map as MapIcon,
     Type,
-    Columns,
     Cloud,
     CloudOff,
     Loader2,
@@ -274,14 +273,12 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                 const loaded = await StateManager.loadProject();
                 if (loaded) {
                     dispatch({ type: 'LOAD_PROJECT', state: loaded });
-                    dispatch({ type: 'ADD_NOTIFICATION', message: 'Projet chargé.', notifType: 'info' });
                 }
             }},
             { label: 'Importer Projet...', action: async () => {
                 const loaded = await StateManager.loadProject();
                 if (loaded) {
                     dispatch({ type: 'LOAD_PROJECT', state: loaded });
-                    dispatch({ type: 'ADD_NOTIFICATION', message: 'Projet importé.', notifType: 'info' });
                 }
             }},
             { divider: true },
@@ -559,14 +556,23 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                             </div>
                         </div>
 
-                        {/* Droite: Partage + Profil */}
+                        {/* Droite: Partage + Téléchargement + Profil */}
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
                             <button
                                 onClick={() => { if (isGuest) setAuthModalOpen(true); else setShareModalOpen(true); }}
                                 title="Partager ce document"
+                                aria-label="Partager ce document"
                                 className="sr-header-action"
                             >
                                 <Share2 size={15} aria-hidden="true" />
+                            </button>
+                            <button
+                                onClick={() => onExport?.()}
+                                title="Télécharger / exporter le carnet"
+                                aria-label="Télécharger / exporter le carnet"
+                                className="sr-header-action"
+                            >
+                                <Download size={15} aria-hidden="true" />
                             </button>
                             <button
                                 onClick={() => setMobileMenuOpen(true)}
@@ -597,9 +603,7 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                     } as any}>
                         <div style={{
                             display: 'flex', alignItems: 'center', width: '100%',
-                            background: 'var(--bg-elevated)', borderRadius: '12px',
-                            padding: '3px', border: '1px solid var(--border-subtle)',
-                            boxShadow: 'var(--shadow-sm, 0 2px 8px rgba(0,0,0,0.25))', gap: '3px'
+                            gap: '4px'
                         }}>
                             <button
                                 onClick={() => onViewModeChange?.('map')}
@@ -1199,93 +1203,6 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                                     <span>Exporter le carnet de raid</span>
                                 </button>
                             )}
-
-                            {/* VIEW MODE SWITCHER */}
-                            <div style={{
-                                display: 'flex',
-                                gap: '4px',
-                                marginBottom: '14px',
-                                background: 'var(--bg-elevated)',
-                                padding: '3px',
-                                borderRadius: '14px',
-                                border: '1px solid var(--border-subtle)'
-                            }}>
-                                <button
-                                    onClick={() => {
-                                        onViewModeChange?.('map');
-                                        setMobileMenuOpen(false);
-                                    }}
-                                    style={{
-                                        flex: 1,
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                        gap: '6px',
-                                        padding: '7px 4px',
-                                        borderRadius: '10px',
-                                        border: 'none',
-                                        background: viewMode === 'map' ? 'var(--accent-default)' : 'transparent',
-                                        color: viewMode === 'map' ? 'var(--accent-primary-text)' : 'var(--text-dim)',
-                                        fontSize: '11.5px',
-                                        fontWeight: 600,
-                                        cursor: 'pointer',
-                                        boxShadow: 'none'
-                                    }}
-                                >
-                                    <MapIcon size={13} strokeWidth={2.2} />
-                                    <span>Carte Topo</span>
-                                </button>
-                                <button
-                                    onClick={() => {
-                                        onViewModeChange?.('text');
-                                        setMobileMenuOpen(false);
-                                    }}
-                                    style={{
-                                        flex: 1,
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                        gap: '6px',
-                                        padding: '7px 4px',
-                                        borderRadius: '10px',
-                                        border: 'none',
-                                        background: viewMode === 'text' ? 'var(--accent-default)' : 'transparent',
-                                        color: viewMode === 'text' ? 'var(--accent-primary-text)' : 'var(--text-dim)',
-                                        fontSize: '11.5px',
-                                        fontWeight: 600,
-                                        cursor: 'pointer',
-                                        boxShadow: 'none'
-                                    }}
-                                >
-                                    <FileText size={13} strokeWidth={2.2} />
-                                    <span>Carnet</span>
-                                </button>
-                                <button
-                                    onClick={() => {
-                                        onViewModeChange?.('split');
-                                        setMobileMenuOpen(false);
-                                    }}
-                                    style={{
-                                        flex: 1,
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                        gap: '6px',
-                                        padding: '7px 4px',
-                                        borderRadius: '10px',
-                                        border: 'none',
-                                        background: viewMode === 'split' ? 'var(--accent-default)' : 'transparent',
-                                        color: viewMode === 'split' ? 'var(--accent-primary-text)' : 'var(--text-dim)',
-                                        fontSize: '11.5px',
-                                        fontWeight: 600,
-                                        cursor: 'pointer',
-                                        boxShadow: 'none'
-                                    }}
-                                >
-                                    <Columns size={13} strokeWidth={2.2} />
-                                    <span>Scindée</span>
-                                </button>
-                            </div>
 
                             {/* MENUS ACCORDION */}
                             {Object.entries(menus).map(([name, items]) => {

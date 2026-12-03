@@ -51,8 +51,6 @@ import {
     Cloud,
     CloudUpload,
     ExternalLink,
-    KeyRound,
-    Shield,
     ChevronDown,
     ChevronUp
 } from 'lucide-react';
@@ -92,7 +90,7 @@ function getGreeting(username: string): string {
     return `Bonsoir, ${name} 👋`;
 }
 
-// ── Démarrage direct sur un code ─────────────────────────────────────────
+// ── Démarrage direct sur un modèle ───────────────────────────────────────
 type StarterInsert = {
     kind: 'cipher' | 'tool';
     moduleId: string;
@@ -103,39 +101,29 @@ type StarterInsert = {
 const CODE_STARTERS: Array<{
     id: string;
     label: string;
-    description: string;
     sample: string;
     vigenereKey?: string;
-    icon: React.ReactNode;
 }> = [
     {
         id: 'morse',
         label: 'Morse',
-        description: 'Points, traits et espaces.',
-        sample: 'RENDEZ-VOUS AU VIEUX MOULIN',
-        icon: <Code size={18} aria-hidden="true" />,
+        sample: 'CAP NORD',
     },
     {
         id: 'vigenere',
         label: 'Vigenère',
-        description: 'Chiffrement à clé secrète.',
-        sample: 'CHERCHER LA BALISE SOUS LE GRAND HETRE',
+        sample: 'TROUVER LA SOURCE',
         vigenereKey: 'MOUSTACHE',
-        icon: <KeyRound size={18} aria-hidden="true" />,
     },
     {
         id: 'polybe',
         label: 'Carré de Polybe',
-        description: 'Coordonnées en grille.',
-        sample: 'ALTITUDE 1420 BIVOUAC 04',
-        icon: <LayoutGrid size={18} aria-hidden="true" />,
+        sample: 'COL 1420',
     },
     {
         id: 'templier',
         label: 'Templier',
-        description: 'Alphabet des croix.',
-        sample: 'FOI COURAGE',
-        icon: <Shield size={18} aria-hidden="true" />,
+        sample: 'SECRET DU TEMPLE',
     },
 ];
 
@@ -149,13 +137,13 @@ const ENIGMA_TEMPLATES: Array<{
     {
         id: 'jeu-de-piste',
         badge: 'Jeu de piste',
-        title: 'Jeu de piste — 5 balises',
+        title: 'Jeu de piste',
         description: 'Un parcours complet prêt à personnaliser, avec Morse, Polybe et Vigenère.',
         inserts: [
             {
                 kind: 'tool',
                 moduleId: 'texte_clair',
-                sampleText: '# Jeu de piste — 5 balises\n\nRemplacez ce brief par les consignes de votre patrouille. Chaque balise est encodée ci-dessous : modifiez le texte clair pour régénérer le code.',
+                sampleText: '# Jeu de piste\n\nRemplacez ce brief par les consignes de votre patrouille. Chaque balise est encodée ci-dessous : modifiez le texte clair pour régénérer le code.',
             },
             { kind: 'cipher', moduleId: 'morse', sampleText: 'PREMIERE BALISE SOUS LE GRAND HETRE' },
             { kind: 'cipher', moduleId: 'polybe', sampleText: 'DEUXIEME BALISE PRES DE LA FONTAINE' },
@@ -166,13 +154,13 @@ const ENIGMA_TEMPLATES: Array<{
     {
         id: 'chasse-au-tresor',
         badge: 'Chasse au trésor',
-        title: 'Chasse au trésor — 3 étapes',
+        title: 'Chasse au trésor',
         description: 'Un enchaînement court pour une veillée ou un après-midi.',
         inserts: [
             {
                 kind: 'tool',
                 moduleId: 'texte_clair',
-                sampleText: '# Chasse au trésor — 3 étapes\n\nAdaptez les lieux et le trésor à votre terrain. Les indices se déchiffrent dans l’ordre.',
+                sampleText: '# Chasse au trésor\n\nAdaptez les lieux et le trésor à votre terrain. Les indices se déchiffrent dans l’ordre.',
             },
             { kind: 'cipher', moduleId: 'templier', sampleText: 'LE TRESOR EST ENTERRE AU PIED DU CHENE' },
             { kind: 'cipher', moduleId: 'polybe', sampleText: 'CREUSER A TROIS PAS VERS LE NORD' },
@@ -182,7 +170,7 @@ const ENIGMA_TEMPLATES: Array<{
     {
         id: 'enigme-finale',
         badge: 'Énigme finale',
-        title: 'Énigme finale — Vigenère & Morse',
+        title: 'Énigme finale',
         description: 'Deux codes à chaîner pour révéler le mot de passe final.',
         inserts: [
             {
@@ -304,6 +292,7 @@ export default function ProjectsHomePage() {
     useEffect(() => {
         try { localStorage.setItem('sr:projects-suggestions-collapsed', suggestionsCollapsed ? '1' : '0'); } catch { /* stockage indisponible */ }
     }, [suggestionsCollapsed]);
+
     const previewAccountKey = user?.id || user?.username || 'guest';
     const [loadingProjects, setLoadingProjects] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -734,6 +723,10 @@ export default function ProjectsHomePage() {
 
     const handleNewProject = () => openFreshDocument();
 
+    const startWithTemplate = (template: typeof ENIGMA_TEMPLATES[number]) => {
+        openFreshDocument(template.inserts, template.title);
+    };
+
     const startWithCode = (starter: typeof CODE_STARTERS[number]) => {
         openFreshDocument(
             [{
@@ -744,10 +737,6 @@ export default function ProjectsHomePage() {
             }],
             `Énigme ${starter.label}`,
         );
-    };
-
-    const startWithTemplate = (template: typeof ENIGMA_TEMPLATES[number]) => {
-        openFreshDocument(template.inserts, template.title);
     };
 
     const handleOpen = (p: CloudProjectSummary) => {
@@ -856,37 +845,6 @@ export default function ProjectsHomePage() {
         });
     };
 
-    const openMarketplaceItem = (item: (typeof marketplaceMiniItems)[number]) => {
-        const action = item.action;
-        if (action.kind === 'code') {
-            dispatch({
-                type: 'SET_MARKETPLACE_NAV',
-                patch: { activeCategory: 'code', selectedCodeId: action.moduleId, selectedResourceKey: null },
-            });
-        } else if (action.kind === 'map') {
-            dispatch({
-                type: 'SET_MARKETPLACE_NAV',
-                patch: { activeCategory: 'maps', selectedCodeId: null, selectedResourceKey: `maps:${action.layerId}` },
-            });
-        } else if (action.kind === 'routing') {
-            dispatch({
-                type: 'SET_MARKETPLACE_NAV',
-                patch: { activeCategory: 'routing', selectedCodeId: null, selectedResourceKey: `routing:${action.engineId}` },
-            });
-        } else if (action.kind === 'preset') {
-            dispatch({
-                type: 'SET_MARKETPLACE_NAV',
-                patch: { activeCategory: 'orchestration', selectedCodeId: null, selectedResourceKey: `orchestration:${action.presetId}` },
-            });
-        } else {
-            dispatch({
-                type: 'SET_MARKETPLACE_NAV',
-                patch: { activeCategory: 'theme', selectedCodeId: null, selectedResourceKey: `theme:${action.themeId}` },
-            });
-        }
-        navigate('/marketplace');
-    };
-
     const handleUseMarketplaceItem = (item: (typeof marketplaceMiniItems)[number]) => {
         newProject();
         const action = item.action;
@@ -975,126 +933,55 @@ export default function ProjectsHomePage() {
                 {/* Workspace Title & Primary Action */}
                 <div className="sr-home-pagehead" style={s.pageHead}>
                     <div style={s.pageHeadText}>
-                        <h1 className="sr-home-title" style={s.pageTitle}>
-                            {isGuest ? 'Bienvenue en mode invité' : getGreeting(user?.username || '')}
-                        </h1>
-                        <p style={s.pageSubtitle}>
-                            {isGuest
-                                ? 'Créez un code ou une énigme tout de suite, sans compte. La carte est optionnelle.'
-                                : 'Créez un code, une énigme ou un carnet de raid. La carte est optionnelle.'}
-                        </p>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                            <h1 className="sr-home-title" style={s.pageTitle}>
+                                {isGuest ? 'Que voulez-vous créer ?' : getGreeting(user?.username || '')}
+                            </h1>
+                            {isGuest && <span className="sr-guest-badge">Mode invité</span>}
+                        </div>
                     </div>
 
                     <div className="sr-home-pagehead-actions" style={s.pageHeadActions}>
                         <button
                             type="button"
-                            className="sr-btn-ghost"
-                            onClick={() => setSuggestionsCollapsed((v) => !v)}
-                            aria-expanded={!suggestionsCollapsed}
-                            aria-controls="sr-projects-suggestions"
-                            title={suggestionsCollapsed ? 'Afficher les suggestions de codes et de modèles' : 'Masquer les suggestions pour ne garder que les projets'}
-                            style={{ height: '30px', padding: '0 8px', fontSize: '11.5px', gap: '5px' }}
+                            className="sr-btn-primary sr-pressable sr-home-new-doc-btn"
+                            onClick={handleNewProject}
+                            style={{ height: '32px', padding: '0 14px', fontSize: '12px' }}
                         >
-                            {suggestionsCollapsed ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronUp size={14} aria-hidden="true" />}
-                            <span>{suggestionsCollapsed ? 'Afficher les suggestions' : 'Masquer les suggestions'}</span>
+                            <Plus size={14} aria-hidden="true" />
+                            <span>Nouveau document</span>
                         </button>
-                        {projects.length > 0 && (
-                            <button
-                                type="button"
-                                className="sr-btn-primary sr-pressable"
-                                onClick={handleNewProject}
-                                style={{ height: '32px', padding: '0 14px', fontSize: '12px' }}
-                            >
-                                <Plus size={14} aria-hidden="true" />
-                                <span>Nouveau document</span>
-                            </button>
-                        )}
                     </div>
                 </div>
 
-                {!suggestionsCollapsed && (
                 <div id="sr-projects-suggestions" style={s.suggestions}>
-                    {/* ── Créer un code : entrée principale du produit ── */}
-                    <section className="sr-home-quickstart" style={s.quickStart} aria-label="Créer un code">
-                        <div className="sr-home-section-head" style={s.quickStartHead}>
-                            <div style={{ minWidth: 0 }}>
-                                <h2 style={s.quickStartTitle}>Créer un code</h2>
-                                <p style={s.quickStartSub}>
-                                    Choisissez un code : il s'ouvre directement dans un document d'énigmes. Aucune carte requise.
-                                </p>
-                            </div>
-                            <button
-                                type="button"
-                                className="sr-btn-ghost"
-                                onClick={() => navigate('/marketplace')}
-                                style={{ height: '28px', padding: '0 6px', flexShrink: 0 }}
-                            >
-                                Tous les codes <ArrowRight size={13} aria-hidden="true" />
-                            </button>
-                        </div>
-                        <div className="sr-home-starter-grid" style={s.starterGrid}>
-                            {CODE_STARTERS.map((starter) => {
-                                const mod = moduleById.get(starter.id);
-                                return (
-                                    <button
-                                        key={starter.id}
-                                        type="button"
-                                        className="sr-starter-card" style={s.starterCard}
-                                        onClick={() => startWithCode(starter)}
-                                        aria-label={`Créer un document avec un code ${starter.label}`}
-                                    >
-                                        {mod && (
-                                            <span className="sr-starter-preview" style={s.starterPreview}>
-                                                <EncodedSpecimenPreview
-                                                    mod={mod}
-                                                    sampleText={starter.sample}
-                                                    isDark={isDark}
-                                                    maxScale={0.9}
-                                                />
-                                            </span>
-                                        )}
-                                        <span style={s.starterMeta}>
-                                            <span style={s.starterIcon}>{starter.icon}</span>
-                                            <span style={s.starterLabel}>{starter.label}</span>
-                                        </span>
-                                        <span className="sr-starter-desc" style={s.starterDesc}>{starter.description}</span>
-                                    </button>
-                                );
-                            })}
-                            <button
-                                type="button"
-                                className="sr-starter-card sr-starter-card--blank" style={s.starterCard}
-                                onClick={() => openFreshDocument()}
-                                aria-label="Créer un document vierge"
-                            >
-                                <span className="sr-starter-preview sr-starter-preview--empty" style={s.starterPreviewEmpty}>
-                                    <FileText size={20} aria-hidden="true" />
-                                </span>
-                                <span style={s.starterMeta}>
-                                    <span style={s.starterIcon}><FileText size={18} aria-hidden="true" /></span>
-                                    <span style={s.starterLabel}>Document vierge</span>
-                                </span>
-                                <span className="sr-starter-desc" style={s.starterDesc}>Écrire librement, sans carte.</span>
-                            </button>
-                        </div>
-                    </section>
-
-                    {/* ── Modèles d'énigmes prêts à l'emploi ── */}
-                    <section className="sr-home-templates" style={s.templateSection} aria-label="Modèles d'énigmes">
-                        <div className="sr-home-section-head" style={s.quickStartHead}>
-                            <div style={{ minWidth: 0 }}>
-                                <h2 style={s.quickStartTitle}>Partir d'un modèle</h2>
-                                <p style={s.quickStartSub}>
-                                    Des jeux de piste prêts à personnaliser, avec un aperçu généré à l'avance.
-                                </p>
-                            </div>
-                        </div>
+                    <section className="sr-home-quickstart" style={s.quickStart} aria-label="Modèles et codes pour démarrer">
                         <div
-                            className={`sr-home-templates-row ${viewMode === 'grid' ? 'sr-projects-grid' : 'sr-project-list'}`}
-                            style={viewMode === 'list'
-                                ? { ...s.list, ['--sr-list-height' as any]: `${Math.max(listRowHeight, 64)}px` }
-                                : { ...s.grid, ['--sr-card-height' as any]: `${Math.max(gridCardHeight, 260)}px` }}
+                            className="sr-home-section-head sr-home-section-head--clickable"
+                            style={s.quickStartHead}
+                            role="button"
+                            tabIndex={0}
+                            aria-expanded={!suggestionsCollapsed}
+                            aria-controls="sr-home-suggestion-row"
+                            aria-label={suggestionsCollapsed ? 'Afficher les modèles' : 'Replier les modèles'}
+                            title={suggestionsCollapsed ? 'Afficher les modèles' : 'Replier les modèles'}
+                            onClick={() => setSuggestionsCollapsed((v) => !v)}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter' || e.key === ' ') {
+                                    e.preventDefault();
+                                    setSuggestionsCollapsed((v) => !v);
+                                }
+                            }}
                         >
+                            <div className="sr-home-section-title">
+                                <h2 style={s.quickStartTitle}>Modèles</h2>
+                                <span className="sr-home-suggest-chevron" aria-hidden="true">
+                                    {suggestionsCollapsed ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
+                                </span>
+                            </div>
+                        </div>
+                        {!suggestionsCollapsed && (
+                        <div id="sr-home-suggestion-row" className="sr-home-suggestion-row" aria-label="Suggestions de documents">
                             {TEMPLATE_CARDS.map(({ template, project, previewText }) => (
                                 <ProjectCard
                                     key={template.id}
@@ -1108,19 +995,62 @@ export default function ProjectsHomePage() {
                                     selected={false}
                                     onSelect={() => startWithTemplate(template)}
                                     nowMs={nowMs}
-                                    variant={viewMode}
+                                    variant="grid"
                                     onToggleSelection={() => {}}
                                     mode="template"
                                     templateBadge={template.badge}
                                     onUseTemplate={() => startWithTemplate(template)}
                                 />
                             ))}
+                            {CODE_STARTERS.map((starter) => {
+                                const mod = moduleById.get(starter.id);
+                                return (
+                                    <button
+                                        key={starter.id}
+                                        type="button"
+                                        className="sr-starter-card sr-code-starter-card" style={s.starterCard}
+                                        onClick={() => startWithCode(starter)}
+                                        aria-label={`Créer un document avec un code ${starter.label}`}
+                                    >
+                                        {mod && (
+                                            <span className="sr-starter-preview sr-code-starter-preview" style={s.starterPreview}>
+                                                <EncodedSpecimenPreview
+                                                    mod={mod}
+                                                    sampleText={starter.sample}
+                                                    isDark={isDark}
+                                                    maxScale={0.9}
+                                                />
+                                            </span>
+                                        )}
+                                        <span style={{ ...s.starterMeta, padding: '9px 10px' }}>
+                                            <span style={s.starterLabel}>{starter.label}</span>
+                                        </span>
+                                    </button>
+                                );
+                            })}
+                            <button
+                                type="button"
+                                className="sr-starter-card sr-starter-card--blank sr-code-starter-card" style={s.starterCard}
+                                onClick={() => openFreshDocument()}
+                                aria-label="Créer un document vierge"
+                            >
+                                <span
+                                    className="sr-starter-preview sr-code-starter-preview sr-blank-starter-preview"
+                                    style={{ ...s.starterPreview, padding: 0, borderRadius: 0, background: '#f7f6f1' }}
+                                >
+                                    <SrdocFileIcon size={36} />
+                                </span>
+                                <span style={{ ...s.starterMeta, padding: '9px 10px' }}>
+                                    <span style={s.starterLabel}>Document vierge</span>
+                                </span>
+                            </button>
                         </div>
+                        )}
                     </section>
                 </div>
-                )}
 
-                {/* Filter Tabs & Search Row */}
+                {/* Filter Tabs & Search Row — masqué tant qu'il n'y a pas de documents */}
+                {!isGuest && (
                 <div className="sr-home-toolbar" style={s.toolbar}>
                     {!isGuest ? (
                         <div className="sr-mkt-tabs-scroll sr-home-tabs" role="tablist" aria-label="Filtrer les projets" style={s.tabRow}>
@@ -1146,6 +1076,7 @@ export default function ProjectsHomePage() {
                         </div>
                     ) : <div />}
 
+                    {projects.length > 0 && (
                     <div className="sr-home-toolbar-right" style={s.toolbarRight}>
                     <div style={s.viewToggle} role="group" aria-label="Mode d'affichage des projets">
                         <button
@@ -1204,7 +1135,9 @@ export default function ProjectsHomePage() {
                         )}
                     </div>
                     </div>
+                    )}
                 </div>
+                )}
 
                 {/* Error */}
                 {error && (
@@ -1224,24 +1157,21 @@ export default function ProjectsHomePage() {
 
                 {/* Guest state */}
                 {isGuest && !loadingProjects && (
-                    <div style={s.emptyPanel}>
-                        <div style={s.emptyIcon}><Code size={20} aria-hidden="true" /></div>
-                        <div style={s.emptyTitle}>
-                            Aucun compte requis pour créer
+                    <div className="sr-guest-panel">
+                        <div className="sr-guest-panel-icon" aria-hidden="true">
+                            <SrdocFileIcon size={26} />
                         </div>
-                        <p style={s.emptyHint}>
-                            {suggestionsCollapsed
-                                ? "Partez d'un document vierge. Tout se sauvegarde en local et peut être exporté dans un fichier. Un compte sert seulement à retrouver vos documents en ligne et à les partager."
-                                : "Choisissez un code ou un modèle ci-dessus, ou partez d'un document vierge. Tout se sauvegarde en local et peut être exporté dans un fichier. Un compte sert seulement à retrouver vos documents en ligne et à les partager."}
-                        </p>
-                        <div style={s.emptyActions}>
-                            <button type="button" className="sr-btn-primary" onClick={handleNewProject}>
-                                <Plus size={13} aria-hidden="true" /> Commencer sans compte
-                            </button>
-                            <button type="button" className="sr-btn-secondary" onClick={handleGuestLogin}>
-                                <User size={13} aria-hidden="true" /> Créer un compte / Se connecter
-                            </button>
+                        <div className="sr-guest-panel-text">
+                            <div style={s.emptyTitle}>Aucun compte requis pour créer.</div>
+                            <p className="sr-guest-panel-hint">
+                                Il ne sert qu'à{' '}
+                                <span className="sr-guest-panel-underline">synchroniser</span>{' '}
+                                votre travail.
+                            </p>
                         </div>
+                        <button type="button" className="sr-btn-ghost sr-guest-panel-link" onClick={handleGuestLogin}>
+                            <User size={13} aria-hidden="true" /> Se connecter
+                        </button>
                     </div>
                 )}
 
@@ -1250,22 +1180,11 @@ export default function ProjectsHomePage() {
                     <div style={s.emptyPanel}>
                         <div style={s.emptyIcon}><SrdocFileIcon size={24} /></div>
                         <div style={s.emptyTitle}>
-                            {search ? `Aucun résultat pour « ${search} »` : 'Aucun carnet de raid pour le moment'}
+                            Aucun résultat pour « {search} »
                         </div>
-                        <p style={s.emptyHint}>
-                            {search
-                                ? 'Essayez un autre mot-clé ou réinitialisez la recherche.'
-                                : 'Créez votre premier itinéraire pour tracer votre parcours et générer le carnet.'}
-                        </p>
-                        {search ? (
-                            <button type="button" className="sr-btn-secondary" onClick={() => setSearch('')}>
-                                Effacer la recherche
-                            </button>
-                        ) : (
-                            <button type="button" className="sr-btn-primary" onClick={handleNewProject}>
-                                <Plus size={13} aria-hidden="true" /> Nouveau projet
-                            </button>
-                        )}
+                        <button type="button" className="sr-btn-secondary" onClick={() => setSearch('')}>
+                            Effacer la recherche
+                        </button>
                     </div>
                 )}
 
@@ -1338,7 +1257,6 @@ export default function ProjectsHomePage() {
                         <div style={s.mktSectionHead}>
                             <div style={{ minWidth: 0 }}>
                                 <div style={s.mktSectionTitle}>Marketplace</div>
-                                <p style={s.mktSectionSub}>Codes, trames et thèmes à ajouter à vos documents.</p>
                             </div>
                             <button
                                 type="button"
@@ -1353,15 +1271,16 @@ export default function ProjectsHomePage() {
                             {marketplaceMiniItems.map((item) => (
                                 <article
                                     key={item.id}
+                                    className="sr-home-mkt-card"
                                     style={s.mktCard}
                                     role="button"
                                     tabIndex={0}
-                                    aria-label={`Ouvrir l'aperçu de ${item.title}`}
-                                    onClick={() => openMarketplaceItem(item)}
+                                    aria-label={`Utiliser ${item.title}`}
+                                    onClick={() => handleUseMarketplaceItem(item)}
                                     onKeyDown={(e) => {
                                         if (e.key === 'Enter' || e.key === ' ') {
                                             e.preventDefault();
-                                            openMarketplaceItem(item);
+                                            handleUseMarketplaceItem(item);
                                         }
                                     }}
                                 >
@@ -1395,13 +1314,12 @@ export default function ProjectsHomePage() {
                                         <div style={s.mktAuthor}>{item.author}</div>
                                         <button
                                             type="button"
-                                            className="sr-btn-secondary"
+                                            className="sr-btn-secondary sr-home-mkt-use"
                                             onClick={(e) => { e.stopPropagation(); handleUseMarketplaceItem(item); }}
                                             style={{
                                                 height: '27px',
                                                 fontSize: '11px',
                                                 padding: '0 10px',
-                                                alignSelf: 'flex-start',
                                                 background: 'rgba(171, 241, 186, 0.12)',
                                                 color: 'var(--accent-default)',
                                                 fontWeight: 600,
@@ -1529,6 +1447,19 @@ export default function ProjectsHomePage() {
                 )}
             </main>
 
+            {selectedIds.size === 0 && createPortal(
+                <button
+                    type="button"
+                    className="sr-new-doc-fab"
+                    onClick={handleNewProject}
+                    aria-label="Nouveau document"
+                    title="Nouveau document"
+                >
+                    <Plus size={26} strokeWidth={2.4} aria-hidden="true" />
+                </button>,
+                document.body,
+            )}
+
             <AppFooter />
 
             {/* CSS */}
@@ -1623,7 +1554,6 @@ function GhostProjectCard({ onCreate, variant }: { onCreate: () => void; variant
         >
             <span className="sr-project-ghost-plus"><Plus size={22} aria-hidden="true" /></span>
             <span className="sr-project-ghost-title">Nouveau projet</span>
-            <span className="sr-project-ghost-hint">Créer un carnet, une carte ou une trame.</span>
         </button>
     );
 }
@@ -1636,9 +1566,6 @@ function SharedEmptyCard({ onGoMine, variant }: { onGoMine: () => void; variant:
         >
             <span className="sr-project-ghost-plus"><Share2 size={20} aria-hidden="true" /></span>
             <span className="sr-project-ghost-title">Aucun document partagé avec vous</span>
-            <span className="sr-project-ghost-hint">
-                Les documents partagés explicitement ou ouverts via un lien apparaîtront ici.
-            </span>
             <button
                 type="button"
                 className="sr-btn-secondary"
@@ -1869,19 +1796,13 @@ function ProjectCard({ project: p, onOpen, onCopyLink, onDelete, copied, preview
                 aria-label={isTemplate ? `Utiliser le modèle ${p.title}` : `Ouvrir le projet ${p.title}`}
                 style={s.cardPreview}
             >
-                {isTemplate ? (
-                    templateBadge ? (
-                        <span style={s.previewPrivacy} aria-hidden="true">
-                            <Sparkles size={9} /> {templateBadge}
-                        </span>
-                    ) : null
-                ) : p.is_public ? (
+                {isTemplate ? null : p.is_public ? (
                     <span style={s.previewPrivacy} aria-hidden="true">
                         <Globe size={9} /> Public
                     </span>
                 ) : null}
                 {previewText ? (
-                    <span style={s.previewText}>
+                    <span className={isTemplate ? 'sr-template-preview-text' : undefined} style={s.previewText}>
                         {stripLeadingTitle(previewText, p.title)}
                     </span>
                 ) : (
@@ -1912,11 +1833,7 @@ function ProjectCard({ project: p, onOpen, onCopyLink, onDelete, copied, preview
                         {p.title}
                     </button>
                     <div style={s.badgeRow}>
-                        {isTemplate ? (
-                            templateBadge ? (
-                                <span className="sr-template-badge" style={{ ...s.badge, ...s.badgeRole }}>{templateBadge}</span>
-                            ) : null
-                        ) : p.role && p.role !== 'owner' ? (
+                        {!isTemplate && p.role && p.role !== 'owner' ? (
                             <span style={{ ...s.badge, ...s.badgeRole }}>
                                 {p.role === 'editor' ? 'Éditeur' : <><Eye size={9} aria-hidden="true" /> Lecteur</>}
                             </span>
@@ -2355,14 +2272,6 @@ const s: Record<string, React.CSSProperties> = {
         letterSpacing: '-0.03em',
         lineHeight: 1.15,
     },
-    pageSubtitle: {
-        margin: 0,
-        fontSize: '13px',
-        color: 'var(--text-dim)',
-        lineHeight: 1.45,
-        maxWidth: '640px',
-        textWrap: 'balance',
-    },
 
     // ── Création de code (entrée principale) ──
     suggestions: {
@@ -2388,18 +2297,6 @@ const s: Record<string, React.CSSProperties> = {
         fontWeight: 700,
         color: 'var(--text-primary)',
         letterSpacing: '-0.01em',
-    },
-    quickStartSub: {
-        margin: '3px 0 0',
-        fontSize: '12px',
-        color: 'var(--text-dim)',
-        lineHeight: 1.45,
-        textWrap: 'balance',
-    },
-    starterGrid: {
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
-        gap: '8px',
     },
     starterCard: {
         display: 'flex',
@@ -2456,18 +2353,6 @@ const s: Record<string, React.CSSProperties> = {
     starterLabel: {
         fontSize: '12.5px',
         fontWeight: 650,
-    },
-    starterDesc: {
-        fontSize: '11px',
-        color: 'var(--text-dim)',
-        lineHeight: 1.35,
-    },
-
-    // ── Modèles d'énigmes ──
-    templateSection: {
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '12px',
     },
 
     // ── Toolbar ──
@@ -2618,15 +2503,22 @@ const s: Record<string, React.CSSProperties> = {
         fontSize: '14px',
         fontWeight: 650,
         color: 'var(--text-primary)',
+        lineHeight: 1.3,
     },
-    emptyHint: {
-        margin: 0,
-        fontSize: '12.5px',
-        color: 'var(--text-dim)',
-        maxWidth: '440px',
-        lineHeight: 1.5,
-        textAlign: 'left',
-        textWrap: 'balance',
+    guestHeader: {
+        display: 'flex',
+        alignItems: 'flex-start',
+        gap: '12px',
+        minWidth: 0,
+    },
+    guestTitleBlock: {
+        minWidth: 0,
+    },
+    guestTitleStrong: {
+        fontSize: '14px',
+        fontWeight: 700,
+        color: 'var(--accent-default)',
+        lineHeight: 1.3,
     },
     emptyActions: {
         display: 'flex',
@@ -2989,11 +2881,6 @@ const s: Record<string, React.CSSProperties> = {
         fontSize: '14px',
         fontWeight: 700,
         color: 'var(--text-primary)',
-    },
-    mktSectionSub: {
-        margin: '2px 0 0',
-        fontSize: '11.5px',
-        color: 'var(--text-dim)',
     },
     mktRow: {
         display: 'flex',

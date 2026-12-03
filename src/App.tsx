@@ -11,10 +11,11 @@ import UnifiedResourceHub from './components/panels/UnifiedResourceHub';
 import AuthModal from './components/panels/AuthModal';
 import ProjectsDashboardModal from './components/panels/ProjectsDashboardModal';
 import ShareModal from './components/panels/ShareModal';
+import GuestSaveReminder from './components/panels/GuestSaveReminder';
 import CommandPalette from './components/layout/CommandPalette';
 import { useApp } from './AppContext';
 import { useAuth } from './AuthContext';
-import { useViewport, usePersistentState } from './hooks';
+import { useViewport, usePersistentState, useBottomSheetDrag } from './hooks';
 
 export type ViewMode = 'map' | 'text' | 'split';
 
@@ -25,6 +26,7 @@ function App() {
   const { isMobile, isTablet: isMobileOrTablet } = useViewport();
 
   const [rightSidebarOpen, setRightSidebarOpen] = usePersistentState<boolean>('sr-right-sidebar-open-v1', false);
+  const resourcesSheetDrag = useBottomSheetDrag(() => setRightSidebarOpen(false));
   const [, setActiveRightSection] = useState<SectionId>('layers');
   // L'éditeur d'énigmes est l'entrée principale : un nouveau document s'ouvre
   // sur le texte, la carte restant disponible à la demande (et toujours à
@@ -402,13 +404,14 @@ function App() {
       {isMobileOrTablet && rightSidebarOpen && !mobileMarketActive && (
         <>
           <div className="bottom-sheet-backdrop" onClick={() => setRightSidebarOpen(false)} aria-hidden="true" />
-          <div className="bottom-sheet-panel" role="dialog" aria-modal="true" aria-label="Marketplace et Ressources">
+          <div className="bottom-sheet-panel" role="dialog" aria-modal="true" aria-label="Marketplace et Ressources" style={resourcesSheetDrag.sheetStyle}>
             <button
               type="button"
               className="bottom-sheet-handle-zone"
               onClick={() => setRightSidebarOpen(false)}
               aria-label="Fermer le volet"
               style={{ width: '100%', background: 'transparent', border: 'none' }}
+              {...resourcesSheetDrag.handleProps}
             >
               <div className="bottom-sheet-handle-bar" />
             </button>
@@ -458,6 +461,9 @@ function App() {
       {/* Cloud Auth, Workspace, Access Control & Share Modals */}
       {authModalOpen && <AuthModal onClose={() => setAuthModalOpen(false)} />}
       {projectsModalOpen && <ProjectsDashboardModal onClose={() => setProjectsModalOpen(false)} />}
+
+      {/* Rappel de sauvegarde pour les documents créés sans compte */}
+      <GuestSaveReminder />
     </div>
   );
 }

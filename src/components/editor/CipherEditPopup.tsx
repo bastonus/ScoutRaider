@@ -42,7 +42,7 @@ import type { CarnetViewMode } from '../../logic/carnetTypes';
 import { CipherPickerSubmenu, SrModuleSettingsForm } from '../ui/ContextMenuLibrary';
 import { BlockDropIndicator } from '../textual/BlockGutter';
 import { ensureModuleInstalled, isCodeDrag, readDraggedCode } from '../../logic/codeDrag';
-import { useViewport } from '../../hooks';
+import { useViewport, useBottomSheetDrag } from '../../hooks';
 
 export interface CipherEditPopupAction {
   label: string;
@@ -130,6 +130,7 @@ export default function CipherEditPopup({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const undoTimerRef = useRef<number | null>(null);
   const { isMobile } = useViewport();
+  const sheetDrag = useBottomSheetDrag(onClose);
   // Mémorise l'étape réellement dépliée pour la conserver après un ajout,
   // une suppression ou un réordonnancement de la chaîne.
   const expandedStepRef = useRef<CipherStackStepInput | null>(null);
@@ -1146,6 +1147,7 @@ export default function CipherEditPopup({
           boxSizing: 'border-box',
           visibility: hasPositioned ? 'visible' : 'hidden',
           animation: 'slideUpSheet 220ms cubic-bezier(0.16, 1, 0.3, 1)',
+          ...sheetDrag.sheetStyle,
         } : {
           position: 'fixed',
           visibility: hasPositioned ? 'visible' : 'hidden',
@@ -1165,7 +1167,16 @@ export default function CipherEditPopup({
       >
         {isMobile && (
           <div className="sr-cipher-sheet-header">
-            <div className="bottom-sheet-handle-bar" aria-hidden="true" />
+            <button
+              type="button"
+              className="bottom-sheet-handle-zone"
+              onClick={onClose}
+              aria-label="Fermer l'édition du code"
+              style={{ width: '100%', background: 'transparent', border: 'none' }}
+              {...sheetDrag.handleProps}
+            >
+              <div className="bottom-sheet-handle-bar" aria-hidden="true" />
+            </button>
             <div className="sr-cipher-sheet-title-row">
               <span className="sr-cipher-sheet-title">
                 {isStacked ? `Chaîne de ${normalizedStack.length} codes` : 'Modifier le code'}

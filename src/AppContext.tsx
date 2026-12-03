@@ -596,7 +596,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                         const loaded = await StateManager.loadProject();
                         if (loaded) {
                             dispatch({ type: 'LOAD_PROJECT', state: loaded });
-                            dispatch({ type: 'ADD_NOTIFICATION', message: 'Projet chargé avec succès.', notifType: 'info' });
                         }
                         break;
                     }
@@ -626,7 +625,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                     const loaded = StateManager.deserializeFromLoad(data);
                     if (loaded) {
                         dispatch({ type: 'LOAD_PROJECT', state: loaded });
-                        dispatch({ type: 'ADD_NOTIFICATION', message: 'Projet chargé par association de fichier.', notifType: 'info' });
                     }
                 } catch (e) {
                     console.error('Failed to open file via association:', e);

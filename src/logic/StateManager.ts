@@ -736,7 +736,21 @@ export class StateManager {
      * Save project via Electron IPC or browser fallback.
      */
     static async saveProject(state: AppState, filepath?: string): Promise<{ success: boolean; filepath?: string } | boolean> {
-        const json = StateManager.serializeForSave(state);
+        // Le document de l'éditeur (blocs Notion) vit dans localStorage :
+        // on l'inclut dans le .srdoc pour ne pas perdre le contenu.
+        let stateForSave: AppState = state;
+        try {
+            if (typeof window !== 'undefined') {
+                const draftKey = `scoutraider_carnet_doc_v1_${state.cloud_project_id || state.current_filepath || 'default'}`;
+                const raw = window.localStorage.getItem(draftKey);
+                if (raw) {
+                    stateForSave = { ...state, editor_doc: JSON.parse(raw) } as AppState;
+                }
+            }
+        } catch {
+            /* localStorage indisponible — on sauvegarde l'état standard */
+        }
+        const json = StateManager.serializeForSave(stateForSave);
         const safeTitle = (state.document_title || 'Document sans titre').trim().replace(/[/\\?%*:|"<>]/g, '_') || 'Document';
         const defaultFilename = `${safeTitle}.srdoc`;
 
@@ -768,6 +782,22 @@ export class StateManager {
     /**
      * Load project via Electron IPC dialog or raw JSON string.
      */
+    /**
+     * Réécrit le brouillon de l'éditeur dans localStorage après l'ouverture
+     * d'un .srdoc, pour que TextualView retrouve les bons blocs.
+     */
+    private static restoreEditorDraft(state: AppState): AppState {
+        const editorDoc = (state as any)?.editor_doc;
+        if (!editorDoc || typeof window === 'undefined') return state;
+        try {
+            const draftKey = `scoutraider_carnet_doc_v1_${state.cloud_project_id || state.current_filepath || 'default'}`;
+            window.localStorage.setItem(draftKey, JSON.stringify(editorDoc));
+        } catch {
+            /* quota — ignore */
+        }
+        return state;
+    }
+
     static async loadProject(jsonOrPath?: string): Promise<AppState | null> {
         if (typeof window !== 'undefined' && (window as any).electronAPI?.openScoutproj) {
             try {
@@ -781,7 +811,7 @@ export class StateManager {
                         loaded.document_title = baseName;
                     }
                 }
-                return loaded;
+                return StateManager.restoreEditorDraft(loaded);
             } catch (e) {
                 console.error('Failed to load via IPC:', e);
                 return null;
@@ -791,7 +821,7 @@ export class StateManager {
         // Direct JSON string (e.g. from drag-and-drop)
         if (jsonOrPath) {
             try {
-                return StateManager.deserializeFromLoad(jsonOrPath);
+                return StateManager.restoreEditorDraft(StateManager.deserializeFromLoad(jsonOrPath));
             } catch (e) {
                 return null;
             }
@@ -813,7 +843,7 @@ export class StateManager {
                     reader.onload = (re) => {
                         const content = re.target?.result as string;
                         try {
-                            resolve(StateManager.deserializeFromLoad(content));
+                            resolve(StateManager.restoreEditorDraft(StateManager.deserializeFromLoad(content)));
                         } catch (err) {
                             console.error('Failed to parse file:', err);
                             resolve(null);

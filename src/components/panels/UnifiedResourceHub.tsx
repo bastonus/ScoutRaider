@@ -2448,7 +2448,6 @@ export default function UnifiedResourceHub({
         rawModule: mod,
         onApply: () => {
           handleToggleLibrary(mod);
-          dispatch({ type: 'ADD_NOTIFICATION', message: `Ressource « ${mod.name} » synchronisée.`, notifType: 'info' });
         },
         onDragStart: (e: React.DragEvent) => {
           e.dataTransfer.setData(

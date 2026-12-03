@@ -19,6 +19,7 @@ import {
     X,
 } from 'lucide-react';
 import { useApp } from '../../AppContext';
+import { useBottomSheetDrag } from '../../hooks';
 import { mapRef } from '../map/MapComponent';
 import { calculatePolygonArea, formatArea } from '../../logic/GeoUtils';
 import { formatDistanceFr, formatStageAddress } from '../../logic/geocoding';
@@ -75,6 +76,7 @@ function LayerContextMenu({
     mobile?: boolean;
 }) {
     const ref = useRef<HTMLDivElement>(null);
+    const sheetDrag = useBottomSheetDrag(onClose);
     const pos = clampMenuPosition(x, y);
 
     useEffect(() => {
@@ -122,6 +124,7 @@ function LayerContextMenu({
                 flexDirection: 'column',
                 gap: '3px',
                 animation: 'slideUpSheet 220ms cubic-bezier(0.16, 1, 0.3, 1)',
+                ...sheetDrag.sheetStyle,
             } : {
                 position: 'fixed',
                 top: `${pos.top}px`,
@@ -140,7 +143,16 @@ function LayerContextMenu({
         >
             {mobile && (
                 <div className="sr-context-sheet-head">
-                    <div className="bottom-sheet-handle-bar" aria-hidden="true" />
+                    <button
+                        type="button"
+                        className="bottom-sheet-handle-zone"
+                        onClick={onClose}
+                        aria-label="Fermer le menu du calque"
+                        style={{ width: '100%', background: 'transparent', border: 'none' }}
+                        {...sheetDrag.handleProps}
+                    >
+                        <div className="bottom-sheet-handle-bar" aria-hidden="true" />
+                    </button>
                     <div className="sr-context-sheet-title-row">
                         <span className="sr-context-sheet-title">Calque</span>
                         <button
@@ -644,7 +656,7 @@ function LayerRow({
                                 >
                                     {label}
                                 </span>
-                                {isHovered && (
+                                {(isHovered || isMobile) && (
                                     <button
                                         type="button"
                                         aria-label="Renommer le calque"

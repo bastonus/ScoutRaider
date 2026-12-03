@@ -55,7 +55,7 @@ import {
 } from '../../logic/ModuleEngine';
 import type { AnnexeConfigInput, AnnexeDefinition } from '../../logic/annexeRegistry';
 import type { AnnexeHelpLevel } from '../../logic/carnetTypes';
-import { useViewport } from '../../hooks';
+import { useViewport, useBottomSheetDrag } from '../../hooks';
 
 // ── 0. Theme Observer Hook (Dark / Light reactivity across components & SVGs) ─
 
@@ -722,6 +722,7 @@ export function SrMenuShell({
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   const { isMobile } = useViewport();
+  const sheetDrag = useBottomSheetDrag(onClose);
   const isOpen = Boolean(position);
   const posX = position?.x ?? 0;
   const posY = position?.y ?? 0;
@@ -885,6 +886,7 @@ export function SrMenuShell({
           padding: '10px 12px calc(12px + env(safe-area-inset-bottom, 0px))',
           boxShadow: 'var(--shadow-lg)',
           animation: 'slideUpSheet 220ms cubic-bezier(0.16, 1, 0.3, 1)',
+          ...sheetDrag.sheetStyle,
         } : {
           position: 'fixed',
           left: `${effectiveLeft}px`,
@@ -899,7 +901,16 @@ export function SrMenuShell({
       >
         {isMobile && (
           <div className="sr-context-sheet-head">
-            <div className="bottom-sheet-handle-bar" aria-hidden="true" />
+            <button
+              type="button"
+              className="bottom-sheet-handle-zone"
+              onClick={onClose}
+              aria-label="Fermer le menu"
+              style={{ width: '100%', background: 'transparent', border: 'none' }}
+              {...sheetDrag.handleProps}
+            >
+              <div className="bottom-sheet-handle-bar" aria-hidden="true" />
+            </button>
             <div className="sr-context-sheet-title-row">
               <span className="sr-context-sheet-title">{ariaLabel}</span>
               <button

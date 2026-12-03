@@ -7,6 +7,7 @@ import {
     Building2, Loader2, X, Undo2, Check, Flag, Play, RotateCcw
 } from 'lucide-react';
 import { useApp } from '../../AppContext';
+import { useBottomSheetDrag } from '../../hooks';
 import { backgroundEngine } from '../../logic/BackgroundEngine';
 import { IGNClient } from '../../logic/IGNClient';
 import { ElevationService } from '../../logic/ElevationService';
@@ -457,6 +458,7 @@ function StageRow({
     const { state, dispatch } = useApp();
     const [isEditing, setIsEditing] = useState(false);
     const [menuPos, setMenuPos] = useState<{ top: number; left: number } | null>(null);
+    const menuSheetDrag = useBottomSheetDrag(() => setMenuPos(null));
     const [query, setQuery] = useState(stage.address || '');
     const [results, setResults] = useState<SearchResult[]>([]);
     const [showResults, setShowResults] = useState(false);
@@ -1042,7 +1044,7 @@ function StageRow({
                                 >
                                     {shortTitle}
                                 </span>
-                                {isHovered && (
+                                {(isHovered || isMobile) && (
                                     <button
                                         type="button"
                                         aria-label="Modifier l'étape"
@@ -1072,7 +1074,7 @@ function StageRow({
                                     </button>
                                 )}
                             </div>
-                            {isSelected && (parsedAddr.secondary || isHovered) && (
+                            {isSelected && (parsedAddr.secondary || isHovered || isMobile) && (
                                 <div
                                     style={{
                                         height: '15px',
@@ -1085,7 +1087,7 @@ function StageRow({
                                         whiteSpace: 'nowrap',
                                     }}
                                 >
-                                    {isHovered ? (
+                                    {(isHovered || isMobile) ? (
                                         <button
                                             type="button"
                                             onClick={handleCopyCoords}
@@ -1367,6 +1369,7 @@ function StageRow({
                             flexDirection: 'column',
                             gap: '3px',
                             animation: 'slideUpSheet 220ms cubic-bezier(0.16, 1, 0.3, 1)',
+                            ...menuSheetDrag.sheetStyle,
                         } : {
                             position: 'fixed',
                             top: `${menuPos.top}px`,
@@ -1385,7 +1388,16 @@ function StageRow({
                     >
                         {isMobile && (
                             <div className="sr-context-sheet-head">
-                                <div className="bottom-sheet-handle-bar" aria-hidden="true" />
+                                <button
+                                    type="button"
+                                    className="bottom-sheet-handle-zone"
+                                    onClick={() => setMenuPos(null)}
+                                    aria-label="Fermer le menu de l’étape"
+                                    style={{ width: '100%', background: 'transparent', border: 'none' }}
+                                    {...menuSheetDrag.handleProps}
+                                >
+                                    <div className="bottom-sheet-handle-bar" aria-hidden="true" />
+                                </button>
                                 <div className="sr-context-sheet-title-row">
                                     <span className="sr-context-sheet-title">Étape</span>
                                     <button

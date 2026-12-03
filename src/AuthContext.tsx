@@ -41,7 +41,7 @@ interface AuthContextType {
     refreshUser: () => Promise<UserProfile | null>;
     continueAsGuest: () => void;
     logout: () => void;
-    saveToCloudNow: () => Promise<void>;
+    saveToCloudNow: () => Promise<CloudProjectSummary | null>;
     loadFromCloud: (projectId: string) => Promise<void>;
     loadSharedDoc: (identifier: string) => Promise<void>;
     makeEditableCopy: () => Promise<void>;
@@ -96,6 +96,18 @@ export function isDocumentEmpty(state: any): boolean {
 // un document local à la place d'un document partagé.
 const DOC_CACHE_PREFIX = 'scoutraider_doc_cache_v2_';
 const docCacheKey = (id: string) => `${DOC_CACHE_PREFIX}${id}`;
+const editorDraftKey = (id?: string | null, filepath?: string | null) =>
+    `scoutraider_carnet_doc_v1_${id || filepath || 'default'}`;
+
+function restoreEditorDraft(id: string, state: any) {
+    const editorDoc = state?.editor_doc;
+    if (!editorDoc) return;
+    try {
+        localStorage.setItem(editorDraftKey(id), JSON.stringify(editorDoc));
+    } catch {
+        /* quota — ignore */
+    }
+}
 
 /** Précharge les permissions en arrière-plan pour une popup de partage instantanée. */
 function scheduleSharingPrefetch(projectId: string) {
@@ -149,10 +161,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                     state: parsed.state ?? parsed
                 }));
                 if (parsed.title) cachedState.document_title = parsed.title;
+                restoreEditorDraft(parsed.id || identifier, parsed.state ?? parsed);
                 dispatch({ type: 'LOAD_PROJECT', state: cachedState });
                 if (parsed.id) setCloudProjectId(parsed.id);
-                // Show non-blocking sync indicator
-                dispatch({ type: 'ADD_NOTIFICATION', message: '🔄 Synchronisation...', notifType: 'info', duration: 2000 });
             }
         } catch (_) { /* ignore corrupt cache */ }
 
@@ -172,6 +183,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 state: data.state
             }));
             loaded.document_title = data.title;
+            restoreEditorDraft(data.id, data.state);
 
             // Update cache
             try {
@@ -367,25 +379,38 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         dispatch({ type: 'ADD_NOTIFICATION', message: 'Déconnexion effectuée.', notifType: 'info' });
     };
 
-    const saveToCloudNow = useCallback(async () => {
+    const saveToCloudNow = useCallback(async (): Promise<CloudProjectSummary | null> => {
         if (isGuest || !user) {
-            return;
+            return null;
         }
 
         if (currentProjectRole === 'viewer') {
-            return;
+            return null;
         }
 
         // Never auto-save an empty document that hasn't been saved to cloud yet
         if (!cloudProjectId && isDocumentEmpty(state)) {
             setCloudSyncStatus('idle');
-            return;
+            return null;
         }
 
         setCloudSyncStatus('saving');
         try {
             const docTitle = state.document_title || 'Document sans titre';
-            const saved = await CloudAuthService.saveProject(docTitle, state, cloudProjectId);
+
+            // Inclut le document de l'éditeur (blocs Notion) dans la sauvegarde
+            // cloud : il vit dans localStorage, hors de l'AppState.
+            let editorDoc: any = null;
+            try {
+                const draftKey = editorDraftKey(cloudProjectId, state.current_filepath);
+                const raw = localStorage.getItem(draftKey);
+                if (raw) editorDoc = JSON.parse(raw);
+            } catch {
+                editorDoc = null;
+            }
+
+            const stateForSave = editorDoc ? { ...state, editor_doc: editorDoc } : state;
+            const saved = await CloudAuthService.saveProject(docTitle, stateForSave, cloudProjectId);
             setCloudProjectId(saved.id);
             if (saved.share_token) {
                 setShareToken(saved.share_token);
@@ -396,18 +421,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             setCloudSyncStatus('saved');
             setLastSavedTime(new Date());
 
+            if (editorDoc) {
+                try {
+                    localStorage.setItem(editorDraftKey(saved.id), JSON.stringify(editorDoc));
+                } catch {
+                    /* quota — le brouillon local existant reste disponible */
+                }
+            }
+
             // ── C. Update localStorage cache after successful save ──────────
             try {
                 localStorage.setItem(docCacheKey(saved.id), JSON.stringify({
                     id: saved.id,
                     title: docTitle,
-                    state: state,
+                    state: stateForSave,
                     updated_at: new Date().toISOString()
                 }));
             } catch (_) { /* quota exceeded — skip cache */ }
+
+            return saved;
         } catch (e) {
             console.error('Cloud auto-save error:', e);
             setCloudSyncStatus('error');
+            return null;
         }
     }, [isGuest, user, state, cloudProjectId, currentProjectRole]);
 
@@ -431,10 +467,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                     state: parsed.state ?? parsed
                 }));
                 if (parsed.title) cachedState.document_title = parsed.title;
+                restoreEditorDraft(parsed.id || projectId, parsed.state ?? parsed);
                 dispatch({ type: 'LOAD_PROJECT', state: cachedState });
                 if (parsed.id) setCloudProjectId(parsed.id);
-                // Show non-blocking sync indicator
-                dispatch({ type: 'ADD_NOTIFICATION', message: '🔄 Synchronisation...', notifType: 'info', duration: 2000 });
             }
         } catch (_) { /* ignore corrupt cache */ }
 
@@ -452,6 +487,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 state: data.state
             }));
             loaded.document_title = data.title;
+            restoreEditorDraft(data.id, data.state);
 
             // Update cache with fresh network data
             try {
@@ -472,7 +508,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             if (role !== 'viewer') scheduleSharingPrefetch(data.id);
             setLastSavedTime(new Date());
             setProjectsModalOpen(false);
-            dispatch({ type: 'ADD_NOTIFICATION', message: `Projet "${data.title}" ouvert.`, notifType: 'info' });
         } catch (e: any) {
             if (e instanceof AccessDeniedError) {
                 setAccessDenied({

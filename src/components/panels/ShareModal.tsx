@@ -1,11 +1,13 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
-    X, UserPlus, Link, Check, Shield, Globe, Lock, Trash2, Inbox, RefreshCw, GripVertical, Download,
+    X, UserPlus, Link, Check, Shield, Globe, Lock, Trash2, Inbox, RefreshCw,
 } from 'lucide-react';
 import { CloudAuthService, type ProjectSharingDetails } from '../../logic/CloudAuthService';
 import { getDocumentUrl } from '../../logic/documentLink';
 import { useAuth } from '../../AuthContext';
 import { useUI, useViewport } from '../../hooks';
+import SrdocFileIcon from '../layout/SrdocFileIcon';
+import Modal from '../common/Modal';
 import ExportModal from './ExportModal';
 
 interface ShareModalProps {
@@ -20,176 +22,200 @@ const FONT = "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif";
 const css = `
 @keyframes sr-share-spin { to { transform: rotate(360deg); } }
 @keyframes sr-share-pulse { 0%, 100% { opacity: .45; } 50% { opacity: .85; } }
-.sr-share-overlay { animation: sr-share-fade .14s ease-out; }
-@keyframes sr-share-fade { from { opacity: 0; } to { opacity: 1; } }
-.sr-share-close:hover { color: #FAFAFA !important; background: #27272A !important; }
-.sr-share-input:focus-within { border-color: var(--accent-primary) !important; box-shadow: 0 0 0 2px rgba(171,241,186,.14); }
-.sr-share-input input::placeholder, .sr-share-textarea::placeholder { color: #52525B; }
-.sr-share-select:focus { border-color: var(--accent-primary) !important; outline: none; }
-.sr-share-primary { transition: background 120ms ease, opacity 120ms ease; }
-.sr-share-primary:hover:not(:disabled) { background: var(--accent-primary-hover) !important; }
-.sr-share-secondary { transition: border-color 120ms ease, color 120ms ease, background 120ms ease; }
-.sr-share-secondary:hover:not(:disabled) { border-color: #3F3F46 !important; color: #FAFAFA !important; background: #1C1C21 !important; }
-.sr-share-row { transition: border-color 120ms ease, background 120ms ease; }
-.sr-share-row:hover { border-color: #3F3F46 !important; }
-.sr-share-danger:hover { background: rgba(239,68,68,.16) !important; color: #FCA5A5 !important; }
-.sr-share-ghost:hover { background: #27272A !important; color: #FAFAFA !important; }
-.sr-share-skeleton { background: #27272A; border-radius: 8px; animation: sr-share-pulse 1.2s ease-in-out infinite; }
-.sr-share-scroll { scrollbar-width: thin; scrollbar-color: #3F3F46 transparent; }
+@keyframes sr-share-fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+.sr-share-overlay { animation: sr-share-fade .16s ease-out; }
+.sr-share-close:hover { color: var(--text-primary) !important; background: var(--bg-hover) !important; }
+.sr-share-input:focus-within { box-shadow: 0 0 0 2px var(--accent-transparent) !important; }
+.sr-share-input input::placeholder, .sr-share-textarea::placeholder { color: var(--text-dim); }
+.sr-share-select:focus { outline: none; box-shadow: 0 0 0 2px var(--accent-transparent); }
+.sr-share-primary { transition: filter 120ms ease, opacity 120ms ease; }
+.sr-share-primary:hover:not(:disabled) { filter: brightness(1.06); }
+.sr-share-secondary { transition: background 120ms ease, color 120ms ease; }
+.sr-share-secondary:hover:not(:disabled) { background: var(--bg-hover) !important; color: var(--text-primary) !important; }
+.sr-share-row { transition: background 120ms ease; }
+.sr-share-danger:hover { background: var(--semantic-danger-bg) !important; color: var(--semantic-red) !important; }
+.sr-share-ghost:hover { background: var(--bg-hover) !important; color: var(--text-primary) !important; }
+.sr-share-skeleton { background: var(--bg-surface); border-radius: 10px; animation: sr-share-pulse 1.2s ease-in-out infinite; }
+.sr-share-scroll { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
 .sr-share-scroll::-webkit-scrollbar { width: 7px; }
-.sr-share-scroll::-webkit-scrollbar-thumb { background: #3F3F46; border-radius: 999px; }
+.sr-share-scroll::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
+.sr-share-tabs { display: flex; align-items: center; gap: 6px; padding: 8px 22px 0; background: transparent; flex-shrink: 0; }
+.sr-share-tab {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 32px; padding: 0 12px; border: none; border-radius: 8px;
+    background: transparent; color: var(--text-dim);
+    font-family: inherit; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; transition: background 120ms ease, color 120ms ease;
+}
+.sr-share-tab[aria-selected="true"] {
+    background: var(--accent-transparent);
+    color: var(--accent-hover);
+    font-weight: 700;
+}
+@media (hover: hover) {
+    .sr-share-tab:hover:not([aria-selected="true"]) {
+        background: var(--bg-hover);
+        color: var(--text-primary);
+    }
+}
 `;
 
 const s = {
     overlay: {
         position: 'fixed', inset: 0, zIndex: 10000,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
-        padding: '20px', background: 'rgba(9, 9, 11, 0.82)',
-        backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
+        padding: '20px', background: 'rgba(9, 9, 11, 0.78)',
+        backdropFilter: 'blur(9px)', WebkitBackdropFilter: 'blur(9px)',
         fontFamily: FONT,
     } as React.CSSProperties,
     card: {
-        width: '100%', maxWidth: '560px', maxHeight: '90vh',
+        width: '100%', maxWidth: '720px', maxHeight: '88vh',
         display: 'flex', flexDirection: 'column', overflow: 'hidden',
-        background: '#1C1C21', border: '1px solid #27272A', borderRadius: '18px',
-        boxShadow: '0 24px 70px rgba(0,0,0,0.75)', color: '#FAFAFA',
+        background: 'var(--bg-base)', border: 'none', borderRadius: '20px',
+        boxShadow: '0 28px 90px rgba(0,0,0,0.72)', color: 'var(--text-primary)',
     } as React.CSSProperties,
     header: {
-        display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between',
-        gap: '16px', padding: '22px 24px 18px', borderBottom: '1px solid #27272A',
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        gap: '16px', padding: '20px 22px',
+        background: 'linear-gradient(135deg, var(--bg-dark), var(--bg-base))',
+        flexShrink: 0,
     } as React.CSSProperties,
-    headerLeft: { display: 'flex', alignItems: 'flex-start', gap: '12px', minWidth: 0 } as React.CSSProperties,
+    headerMain: { display: 'flex', alignItems: 'center', gap: '14px', minWidth: 0 } as React.CSSProperties,
     iconCircle: {
-        width: '38px', height: '38px', flexShrink: 0, borderRadius: '11px',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        background: 'rgba(171, 241, 186, 0.12)', border: '1px solid rgba(171, 241, 186, 0.22)',
-        color: 'var(--accent-primary)',
+        display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+        color: 'var(--text-dim)', flexShrink: 0,
     } as React.CSSProperties,
+    headerText: { minWidth: 0, flex: 1 } as React.CSSProperties,
+    kicker: {
+        fontSize: '10.5px', fontWeight: 700, color: 'var(--text-dim)',
+        textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '2px',
+    } as React.CSSProperties,
+    docTitleRow: { display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 } as React.CSSProperties,
     title: {
-        margin: 0, fontSize: '17px', lineHeight: 1.35, fontWeight: 700,
-        color: '#FAFAFA', letterSpacing: '-0.2px', overflow: 'hidden',
-        textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '100%',
+        margin: 0, fontSize: '18px', lineHeight: 1.3, fontWeight: 700,
+        color: 'var(--text-primary)', letterSpacing: '-0.02em', overflow: 'hidden',
+        textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0,
     } as React.CSSProperties,
-    subtitle: { margin: '3px 0 0', fontSize: '12px', color: '#9CA3AF', lineHeight: 1.45 } as React.CSSProperties,
+    subtitle: { margin: '3px 0 0', fontSize: '12px', color: 'var(--text-dim)', lineHeight: 1.45 } as React.CSSProperties,
+    headerActions: { display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 } as React.CSSProperties,
     closeBtn: {
         display: 'flex', alignItems: 'center', justifyContent: 'center',
-        width: '32px', height: '32px', flexShrink: 0, padding: 0,
-        background: 'transparent', border: 'none', borderRadius: '9px',
-        color: '#9CA3AF', cursor: 'pointer', transition: 'all 120ms ease',
+        width: '34px', height: '34px', flexShrink: 0, padding: 0,
+        background: 'transparent', border: 'none', borderRadius: '10px',
+        color: 'var(--text-dim)', cursor: 'pointer', transition: 'all 120ms ease',
     } as React.CSSProperties,
     body: {
-        display: 'flex', flexDirection: 'column', gap: '20px',
-        padding: '20px 24px', overflowY: 'auto', overscrollBehavior: 'contain',
+        display: 'flex', flexDirection: 'column', gap: '18px',
+        padding: '18px 22px 22px', overflowY: 'auto', overscrollBehavior: 'contain',
+        flex: 1, minHeight: 0,
     } as React.CSSProperties,
     error: {
-        padding: '10px 12px', borderRadius: '10px', fontSize: '13px',
-        background: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.25)',
-        color: '#FCA5A5',
+        padding: '10px 12px', borderRadius: '10px', fontSize: '12.5px',
+        background: 'var(--semantic-danger-bg)', color: 'var(--semantic-red)',
     } as React.CSSProperties,
     sectionLabel: {
-        margin: '0 0 10px', fontSize: '12px', fontWeight: 600, color: '#A1A1AA',
-        textTransform: 'uppercase', letterSpacing: '0.05em',
+        margin: '0 0 10px', fontSize: '10.5px', fontWeight: 700, color: 'var(--text-dim)',
+        textTransform: 'uppercase', letterSpacing: '0.06em',
     } as React.CSSProperties,
     inviteRow: { display: 'flex', alignItems: 'stretch', gap: '8px', flexWrap: 'wrap' } as React.CSSProperties,
     inputWrap: {
-        flex: '1 1 230px', display: 'flex', alignItems: 'center', gap: '8px',
-        padding: '0 12px', minHeight: '42px',
-        background: '#121215', border: '1px solid #27272A',
-        borderRadius: '10px', transition: 'border-color 120ms ease, box-shadow 120ms ease',
+        flex: '1 1 240px', display: 'flex', alignItems: 'center', gap: '8px',
+        padding: '0 12px', minHeight: '44px',
+        background: 'var(--bg-surface)',
+        borderRadius: '11px',
+        transition: 'box-shadow 120ms ease',
     } as React.CSSProperties,
     input: {
         flex: 1, minWidth: 0, padding: '10px 0', background: 'transparent',
-        border: 'none', outline: 'none', color: '#FAFAFA', fontSize: '13px',
+        border: 'none', outline: 'none', color: 'var(--text-primary)', fontSize: '13px',
         fontFamily: FONT,
     } as React.CSSProperties,
     select: {
-        background: '#18181B', color: '#E4E4E7', border: '1px solid #27272A',
-        borderRadius: '8px', fontSize: '12px', padding: '8px 10px',
+        background: 'var(--bg-surface)', color: 'var(--text-primary)',
+        border: 'none', borderRadius: '8px', fontSize: '12px', padding: '8px 10px',
         cursor: 'pointer', colorScheme: 'dark', fontFamily: FONT,
     } as React.CSSProperties,
     primaryBtn: {
         display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px',
-        background: 'var(--accent-primary)', color: 'var(--accent-primary-text)',
+        background: 'var(--accent-default)', color: 'var(--accent-primary-text)',
         border: 'none', borderRadius: '10px', padding: '10px 16px',
-        fontSize: '13px', fontWeight: 700, cursor: 'pointer', fontFamily: FONT,
+        fontSize: '12.5px', fontWeight: 700, cursor: 'pointer', fontFamily: FONT,
     } as React.CSSProperties,
     secondaryBtn: {
         display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '7px',
-        background: 'transparent', color: '#D4D4D8', border: '1px solid #27272A',
-        borderRadius: '10px', padding: '9px 14px', fontSize: '13px',
+        background: 'var(--bg-surface)', color: 'var(--text-primary)', border: 'none',
+        borderRadius: '10px', padding: '9px 14px', fontSize: '12.5px',
         fontWeight: 600, cursor: 'pointer', fontFamily: FONT,
     } as React.CSSProperties,
     ghostBtn: {
         display: 'inline-flex', alignItems: 'center', gap: '5px',
-        background: 'transparent', color: '#A1A1AA', border: 'none',
+        background: 'transparent', color: 'var(--text-dim)', border: 'none',
         borderRadius: '8px', padding: '7px 9px', fontSize: '12px',
         fontWeight: 500, cursor: 'pointer', fontFamily: FONT,
     } as React.CSSProperties,
     peopleList: { display: 'flex', flexDirection: 'column', gap: '8px' } as React.CSSProperties,
     personRow: {
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        gap: '12px', padding: '10px 12px', background: '#18181B',
-        border: '1px solid #27272A', borderRadius: '10px', minHeight: '54px',
+        gap: '12px', padding: '11px 0',
+        minHeight: '52px',
     } as React.CSSProperties,
     avatar: {
-        width: '34px', height: '34px', flexShrink: 0, borderRadius: '50%',
+        width: '36px', height: '36px', flexShrink: 0, borderRadius: '50%',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
-        fontSize: '13px', fontWeight: 700, color: '#141519',
-        background: 'var(--accent-primary)',
+        fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)',
+        background: 'var(--bg-surface)',
     } as React.CSSProperties,
     personMeta: { display: 'flex', flexDirection: 'column', minWidth: 0, flex: 1 } as React.CSSProperties,
     personName: {
-        fontSize: '13px', fontWeight: 600, color: '#FAFAFA',
+        fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)',
         overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
     } as React.CSSProperties,
     personSub: {
-        fontSize: '11px', color: '#71717A', overflow: 'hidden',
+        fontSize: '11px', color: 'var(--text-dim)', overflow: 'hidden',
         textOverflow: 'ellipsis', whiteSpace: 'nowrap',
     } as React.CSSProperties,
     rowActions: { display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 } as React.CSSProperties,
     iconBtn: {
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         width: '30px', height: '30px', padding: 0, background: 'transparent',
-        border: 'none', borderRadius: '8px', color: '#71717A',
+        border: 'none', borderRadius: '8px', color: 'var(--text-dim)',
         cursor: 'pointer', transition: 'all 120ms ease',
     } as React.CSSProperties,
     cardBox: {
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        gap: '12px', padding: '12px 14px', background: '#18181B',
-        border: '1px solid #27272A', borderRadius: '12px', flexWrap: 'wrap',
+        gap: '12px', padding: 0,
+        flexWrap: 'wrap',
     } as React.CSSProperties,
     accessIcon: {
-        width: '38px', height: '38px', flexShrink: 0, borderRadius: '50%',
+        width: '24px', height: '24px', flexShrink: 0,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
     } as React.CSSProperties,
-    divider: { height: '1px', background: '#27272A' } as React.CSSProperties,
     footer: {
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        gap: '12px', flexWrap: 'wrap', padding: '16px 24px',
-        background: '#18181B', borderTop: '1px solid #27272A',
+        gap: '12px', flexWrap: 'wrap', padding: '8px 22px 18px',
+        background: 'transparent',
     } as React.CSSProperties,
     requestCard: {
         display: 'flex', flexDirection: 'column', gap: '8px',
-        padding: '12px', background: 'rgba(245, 158, 11, 0.06)',
-        border: '1px solid rgba(245, 158, 11, 0.24)', borderRadius: '12px',
+        padding: 0,
     } as React.CSSProperties,
     requestPill: {
         display: 'inline-flex', alignItems: 'center', gap: '5px',
         padding: '5px 9px', borderRadius: '7px', fontSize: '11px',
         fontWeight: 700, cursor: 'pointer', fontFamily: FONT,
-        background: 'rgba(171, 241, 186, 0.10)', border: '1px solid rgba(171, 241, 186, 0.28)',
-        color: '#ABF1BA',
+        background: 'var(--bg-surface)', border: 'none',
+        color: 'var(--text-primary)',
     } as React.CSSProperties,
     requestPillDanger: {
         display: 'inline-flex', alignItems: 'center', gap: '5px',
         padding: '5px 9px', borderRadius: '7px', fontSize: '11px',
         fontWeight: 700, cursor: 'pointer', fontFamily: FONT,
-        background: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.24)',
-        color: '#FCA5A5',
+        background: 'var(--semantic-danger-bg)', border: 'none',
+        color: 'var(--semantic-red)',
     } as React.CSSProperties,
     empty: {
         display: 'flex', flexDirection: 'column', alignItems: 'center',
-        gap: '14px', padding: '28px 16px', textAlign: 'center',
+        gap: '14px', padding: '36px 20px', textAlign: 'center',
     } as React.CSSProperties,
 };
 
@@ -217,45 +243,11 @@ export default function ShareModal({ projectId: propProjectId, projectTitle: pro
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
     const [activeTab, setActiveTab] = useState<'share' | 'export'>(initialTab);
     const { isMobile } = useViewport();
-    const [winPos, setWinPos] = useState(() => {
-        const w = typeof window !== 'undefined' ? window.innerWidth : 1280;
-        const h = typeof window !== 'undefined' ? window.innerHeight : 900;
-        const panelW = Math.min(620, w - 32);
-        const panelH = Math.min(780, h - 40);
-        return { x: Math.max(16, (w - panelW) / 2), y: Math.max(16, (h - panelH) / 2) };
-    });
-    const dragRef = useRef<{ startX: number; startY: number; origX: number; origY: number } | null>(null);
-
-    const startWindowDrag = (e: React.PointerEvent<HTMLDivElement>) => {
-        if (isMobile) return;
-        if ((e.target as HTMLElement).closest('button, input, select, textarea, a')) return;
-        e.preventDefault();
-        dragRef.current = { startX: e.clientX, startY: e.clientY, origX: winPos.x, origY: winPos.y };
-        (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
-        document.body.style.userSelect = 'none';
-    };
-    const moveWindowDrag = (e: React.PointerEvent<HTMLDivElement>) => {
-        const drag = dragRef.current;
-        if (!drag) return;
-        const maxX = Math.max(8, window.innerWidth - 160);
-        const maxY = Math.max(8, window.innerHeight - 80);
-        setWinPos({
-            x: Math.max(8, Math.min(maxX, drag.origX + e.clientX - drag.startX)),
-            y: Math.max(8, Math.min(maxY, drag.origY + e.clientY - drag.startY)),
-        });
-    };
-    const endWindowDrag = (e: React.PointerEvent<HTMLDivElement>) => {
-        if (!dragRef.current) return;
-        dragRef.current = null;
-        document.body.style.userSelect = '';
-        if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
-            e.currentTarget.releasePointerCapture(e.pointerId);
-        }
-    };
+    const showExportTab = !propProjectId;
 
     useEffect(() => {
-        setActiveTab(initialTab);
-    }, [initialTab]);
+        setActiveTab(showExportTab ? initialTab : 'share');
+    }, [initialTab, showExportTab]);
 
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
@@ -397,120 +389,95 @@ export default function ShareModal({ projectId: propProjectId, projectTitle: pro
     const pendingRequests = (sharingDetails?.access_requests || []).filter((r) => r.status === 'pending');
     const showSkeleton = loading && !sharingDetails;
 
-    const isExportTab = activeTab === 'export';
-    const viewportW = typeof window !== 'undefined' ? window.innerWidth : 1280;
-    const viewportH = typeof window !== 'undefined' ? window.innerHeight : 900;
-    const panelWidthPx = isMobile
-        ? viewportW
-        : isExportTab
-            ? Math.min(1180, viewportW - 32)
-            : Math.min(620, viewportW - 32);
-    const panelHeightPx = isMobile
-        ? viewportH
-        : isExportTab
-            ? Math.min(820, viewportH - 32)
-            : Math.min(780, viewportH - 40);
-    const panelLeft = isMobile ? 0 : Math.min(winPos.x, Math.max(8, viewportW - panelWidthPx - 8));
-    const panelTop = isMobile ? 0 : winPos.y;
+    const isExportTab = showExportTab && activeTab === 'export';
 
     return (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 10000, pointerEvents: 'none', fontFamily: FONT }}>
+        <Modal
+            title="Partage et export"
+            hideHeader
+            onClose={onClose}
+            width={isExportTab ? 'min(1180px, 96vw)' : 'min(760px, 96vw)'}
+            maxWidth="96vw"
+            height={isExportTab ? 'min(920px, 94dvh)' : undefined}
+            maxHeight="94dvh"
+            fullScreenMobile
+            isMobile={isMobile}
+            zIndex={10000}
+        >
             <style>{css}</style>
-            <div
-                style={{
-                    ...s.card,
-                    position: 'fixed',
-                    left: `${panelLeft}px`,
-                    top: `${panelTop}px`,
-                    width: `${panelWidthPx}px`,
-                    maxWidth: 'none',
-                    height: isExportTab ? `${panelHeightPx}px` : 'auto',
-                    maxHeight: `${viewportH - 24}px`,
-                    borderRadius: isMobile ? 0 : '18px',
-                    pointerEvents: 'auto',
-                }}
-                role="dialog"
-                aria-modal={isMobile || undefined}
-                aria-labelledby="share-modal-title"
-            >
-                {/* Header */}
+            <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, background: 'var(--bg-base)' }}>
+                {/* Barre haute : même framework que la popup Marketplace */}
                 <div
-                    style={{ ...s.header, cursor: isMobile ? 'default' : 'grab', touchAction: 'none' }}
-                    onPointerDown={startWindowDrag}
-                    onPointerMove={moveWindowDrag}
-                    onPointerUp={endWindowDrag}
-                    onPointerCancel={endWindowDrag}
-                    title={isMobile ? undefined : 'Glisser pour déplacer la fenêtre'}
+                    className="sr-mkt-header-bar"
+                    data-disposition="modal"
+                    style={{
+                        height: '52px',
+                        padding: '0 clamp(12px, 3vw, 22px)',
+                        background: 'var(--bg-dark)',
+                        borderBottom: '1px solid var(--border-subtle)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        flexShrink: 0,
+                    }}
                 >
-                    <div style={s.headerLeft}>
-                        {!isMobile && (
-                            <div style={{ display: 'flex', alignItems: 'center', color: '#52525B', flexShrink: 0, marginTop: '2px' }}>
-                                <GripVertical size={16} aria-hidden="true" />
-                            </div>
-                        )}
-                        <div style={s.iconCircle}>
-                            {isExportTab ? <Download size={19} /> : <Shield size={19} />}
-                        </div>
-                        <div style={{ minWidth: 0 }}>
-                            <h2 id="share-modal-title" style={s.title} title={documentTitle}>
-                                {isExportTab ? `Exporter « ${documentTitle} »` : `Partager « ${documentTitle} »`}
-                            </h2>
-                            <p style={s.subtitle}>
-                                {isExportTab
-                                    ? 'Export du carnet avec aperçu et paramètres de page'
-                                    : 'Collaborateurs et autorisations de consultation ou d\'édition'}
-                            </p>
-                        </div>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                        {refreshing && !isExportTab && (
-                            <span
-                                aria-label="Actualisation des permissions"
-                                style={{ display: 'flex', color: '#71717A', padding: '4px' }}
-                            >
-                                <RefreshCw size={14} style={{ animation: 'sr-share-spin 900ms linear infinite' }} />
-                            </span>
-                        )}
-                        <button type="button" className="sr-share-close" style={s.closeBtn} onClick={onClose} aria-label="Fermer">
-                            <X size={18} />
-                        </button>
-                    </div>
-                </div>
-
-                {/* Onglets Partage / Export dans la même vue flottante */}
-                <div style={{ display: 'flex', gap: '4px', padding: '8px 20px', borderBottom: '1px solid #27272A', flexShrink: 0 }}>
-                    {([
-                        { id: 'share' as const, label: 'Partage', icon: <Shield size={14} /> },
-                        { id: 'export' as const, label: 'Export', icon: <Download size={14} /> },
-                    ]).map((tab) => (
-                        <button
-                            key={tab.id}
-                            type="button"
-                            onClick={() => setActiveTab(tab.id)}
-                            aria-selected={activeTab === tab.id}
-                            role="tab"
-                            style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '6px',
-                                height: '32px',
-                                padding: '0 12px',
-                                borderRadius: '8px',
-                                border: 'none',
-                                background: activeTab === tab.id ? 'rgba(171,241,186,.12)' : 'transparent',
-                                color: activeTab === tab.id ? 'var(--accent-primary)' : '#9CA3AF',
-                                fontSize: '12.5px',
-                                fontWeight: 600,
-                                cursor: 'pointer',
-                            }}
+                    <div className="sr-mkt-header-row" style={{ width: '100%', height: '100%' }}>
+                        <div
+                            className="sr-share-doc-meta"
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: '9px', minWidth: 0, paddingRight: '12px' }}
                         >
-                            {tab.icon}
-                            {tab.label}
-                        </button>
-                    ))}
+                            <SrdocFileIcon size={22} />
+                            <div style={{ minWidth: 0 }}>
+                                <div
+                                    title={documentTitle}
+                                    style={{
+                                        fontSize: '13.5px',
+                                        fontWeight: 650,
+                                        color: 'var(--text-primary)',
+                                        lineHeight: 1,
+                                        whiteSpace: 'nowrap',
+                                        overflow: 'hidden',
+                                        textOverflow: 'ellipsis',
+                                    }}
+                                >
+                                    {documentTitle}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0, marginLeft: 'auto' }}>
+                            {refreshing && !isExportTab && (
+                                <span
+                                    aria-label="Actualisation des permissions"
+                                    style={{ display: 'flex', color: 'var(--text-dim)', padding: '4px' }}
+                                >
+                                    <RefreshCw size={14} style={{ animation: 'sr-share-spin 900ms linear infinite' }} />
+                                </span>
+                            )}
+                            <button
+                                type="button"
+                                className="btn-icon"
+                                onClick={onClose}
+                                aria-label="Fermer"
+                                style={{
+                                    height: '30px',
+                                    width: '30px',
+                                    borderRadius: '8px',
+                                    background: 'var(--bg-surface)',
+                                    border: 'none',
+                                    color: 'var(--text-dim)',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    cursor: 'pointer',
+                                }}
+                            >
+                                <X size={15} aria-hidden="true" />
+                            </button>
+                        </div>
+                    </div>
                 </div>
 
-                {activeTab === 'share' ? (
+                {(activeTab === 'share' || !showExportTab) ? (
                 <>
                 {/* Body */}
                 <div style={s.body} className="sr-share-scroll">
@@ -522,10 +489,10 @@ export default function ShareModal({ projectId: propProjectId, projectTitle: pro
                                 <Lock size={22} />
                             </div>
                             <div>
-                                <div style={{ fontSize: '14px', fontWeight: 600, color: '#FAFAFA', marginBottom: '6px' }}>
+                                <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '6px' }}>
                                     Document non enregistré
                                 </div>
-                                <p style={{ margin: 0, fontSize: '13px', color: '#9CA3AF', lineHeight: 1.5 }}>
+                                <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-dim)', lineHeight: 1.5 }}>
                                     Enregistrez ce document dans le cloud pour le partager avec d'autres personnes.
                                 </p>
                             </div>
@@ -555,7 +522,7 @@ export default function ShareModal({ projectId: propProjectId, projectTitle: pro
                             {/* Invite */}
                             <form onSubmit={handleInvite} style={s.inviteRow}>
                                 <div style={s.inputWrap} className="sr-share-input">
-                                    <UserPlus size={15} color="var(--accent-primary)" aria-hidden="true" />
+                                    <UserPlus size={15} color="var(--text-dim)" aria-hidden="true" />
                                     <input
                                         type="text"
                                         placeholder="Ajouter une personne (pseudo ou e-mail)…"
@@ -594,16 +561,16 @@ export default function ShareModal({ projectId: propProjectId, projectTitle: pro
                                     {pendingRequests.map((req) => (
                                         <div key={req.id} style={s.requestCard}>
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '9px', minWidth: 0 }}>
-                                                <div style={{ ...s.accessIcon, width: '30px', height: '30px', background: 'rgba(245,158,11,.12)', color: '#FBBF24' }}>
+                                                <div style={{ ...s.accessIcon, width: '30px', height: '30px', color: 'var(--accent-secondary)' }}>
                                                     <Inbox size={15} />
                                                 </div>
                                                 <div style={{ minWidth: 0, flex: 1 }}>
-                                                    <div style={{ fontSize: '13px', fontWeight: 600, color: '#FAFAFA' }}>{req.requester_name}</div>
-                                                    {req.requester_email && <div style={{ fontSize: '11px', color: '#9CA3AF', overflow: 'hidden', textOverflow: 'ellipsis' }}>{req.requester_email}</div>}
+                                                    <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>{req.requester_name}</div>
+                                                    {req.requester_email && <div style={{ fontSize: '11px', color: 'var(--text-dim)', overflow: 'hidden', textOverflow: 'ellipsis' }}>{req.requester_email}</div>}
                                                 </div>
                                             </div>
                                             {req.message && (
-                                                <div style={{ fontSize: '12px', color: '#D4D4D8', fontStyle: 'italic', paddingLeft: '11px', borderLeft: '2px solid rgba(245,158,11,.5)' }}>
+                                                <div style={{ fontSize: '12px', color: 'var(--text-primary)', fontStyle: 'italic', paddingLeft: '11px', borderLeft: '2px solid rgba(245,158,11,.5)' }}>
                                                     « {req.message} »
                                                 </div>
                                             )}
@@ -629,7 +596,7 @@ export default function ShareModal({ projectId: propProjectId, projectTitle: pro
                                 <div style={s.peopleList}>
                                     <div style={s.personRow} className="sr-share-row">
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
-                                            <div style={{ ...s.avatar, background: '#3F3F46', color: '#FAFAFA' }}>
+                                            <div style={s.avatar}>
                                                 {initials(sharingDetails?.owner.username || 'P')}
                                             </div>
                                             <div style={s.personMeta}>
@@ -639,7 +606,7 @@ export default function ShareModal({ projectId: propProjectId, projectTitle: pro
                                                 <span style={s.personSub}>Propriétaire</span>
                                             </div>
                                         </div>
-                                        <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--accent-primary)', padding: '4px 8px', borderRadius: '6px', background: 'rgba(171,241,186,.10)' }}>
+                                        <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-secondary)', padding: '4px 8px', borderRadius: '6px', background: 'var(--bg-surface)' }}>
                                             Propriétaire
                                         </span>
                                     </div>
@@ -647,7 +614,7 @@ export default function ShareModal({ projectId: propProjectId, projectTitle: pro
                                     {(sharingDetails?.collaborators || []).map((collab) => (
                                         <div key={collab.share_id} style={s.personRow} className="sr-share-row">
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
-                                                <div style={{ ...s.avatar, background: collab.role === 'editor' ? 'var(--accent-primary)' : '#3F3F46', color: collab.role === 'editor' ? '#141519' : '#FAFAFA' }}>
+                                                <div style={s.avatar}>
                                                     {initials(collab.username)}
                                                 </div>
                                                 <div style={s.personMeta}>
@@ -691,7 +658,7 @@ export default function ShareModal({ projectId: propProjectId, projectTitle: pro
                                                         </button>
                                                     </>
                                                 ) : (
-                                                    <span style={{ fontSize: '12px', color: '#9CA3AF' }}>
+                                                    <span style={{ fontSize: '12px', color: 'var(--text-dim)' }}>
                                                         {collab.role === 'editor' ? 'Éditeur' : 'Lecteur'}
                                                     </span>
                                                 )}
@@ -700,14 +667,12 @@ export default function ShareModal({ projectId: propProjectId, projectTitle: pro
                                     ))}
 
                                     {(sharingDetails?.collaborators || []).length === 0 && (
-                                        <div style={{ fontSize: '12px', color: '#71717A', padding: '2px 2px 4px' }}>
+                                        <div style={{ fontSize: '12px', color: 'var(--text-dim)', padding: '2px 2px 4px' }}>
                                             Personne d'autre n'a encore accès à ce document.
                                         </div>
                                     )}
                                 </div>
                             </section>
-
-                            <div style={s.divider} />
 
                             {/* General access */}
                             <section>
@@ -716,16 +681,15 @@ export default function ShareModal({ projectId: propProjectId, projectTitle: pro
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '11px', minWidth: 0 }}>
                                         <div style={{
                                             ...s.accessIcon,
-                                            background: sharingDetails?.is_public ? 'rgba(171,241,186,.12)' : 'rgba(255,255,255,.05)',
-                                            color: sharingDetails?.is_public ? 'var(--accent-primary)' : '#9CA3AF',
+                                            color: sharingDetails?.is_public ? 'var(--text-primary)' : 'var(--text-dim)',
                                         }}>
                                             {sharingDetails?.is_public ? <Globe size={18} /> : <Lock size={18} />}
                                         </div>
                                         <div style={{ minWidth: 0 }}>
-                                            <div style={{ fontSize: '13px', fontWeight: 600, color: '#FAFAFA' }}>
+                                            <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
                                                 {sharingDetails?.is_public ? 'Tous les utilisateurs disposant du lien' : 'Accès limité'}
                                             </div>
-                                            <div style={{ fontSize: '11px', color: '#71717A', marginTop: '2px', lineHeight: 1.4 }}>
+                                            <div style={{ fontSize: '11px', color: 'var(--text-dim)', marginTop: '2px', lineHeight: 1.4 }}>
                                                 {sharingDetails?.is_public
                                                     ? 'Toute personne avec le lien peut consulter ce document.'
                                                     : "Seules les personnes invitées peuvent ouvrir ce document."}
@@ -766,8 +730,8 @@ export default function ShareModal({ projectId: propProjectId, projectTitle: pro
                             </section>
 
                             {sharingDetails && !sharingDetails.is_owner && (
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '9px', padding: '10px 12px', borderRadius: '10px', background: 'rgba(255,255,255,.03)', border: '1px solid #27272A', fontSize: '12px', color: '#9CA3AF' }}>
-                                    <Shield size={14} style={{ color: 'var(--accent-primary)', flexShrink: 0 }} />
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '9px', padding: '10px 12px', borderRadius: '10px', background: 'rgba(255,255,255,.03)', border: '1px solid var(--border-subtle)', fontSize: '12px', color: 'var(--text-dim)' }}>
+                                    <Shield size={14} style={{ color: 'var(--text-dim)', flexShrink: 0 }} />
                                     Seul le propriétaire peut modifier les autorisations de ce document.
                                 </div>
                             )}
@@ -786,8 +750,7 @@ export default function ShareModal({ projectId: propProjectId, projectTitle: pro
                             ...s.secondaryBtn,
                             opacity: activeProjectId ? 1 : 0.45,
                             cursor: activeProjectId ? 'pointer' : 'default',
-                            color: copied ? 'var(--accent-primary)' : '#D4D4D8',
-                            borderColor: copied ? 'rgba(171,241,186,.45)' : '#27272A',
+                            color: 'var(--text-primary)',
                         }}
                     >
                         {copied ? <Check size={15} /> : <Link size={15} />}
@@ -805,6 +768,6 @@ export default function ShareModal({ projectId: propProjectId, projectTitle: pro
                     </div>
                 )}
             </div>
-        </div>
+        </Modal>
     );
 }

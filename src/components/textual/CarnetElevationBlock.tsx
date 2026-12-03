@@ -4,7 +4,7 @@
  */
 import React, { useEffect, useState, useMemo } from 'react';
 import { Mountain, RefreshCw, X } from 'lucide-react';
-import { useCarnet, useRoutes } from '../../hooks';
+import { useCarnet, useRoutes, useViewport } from '../../hooks';
 import { ElevationService, ElevationProfileResult } from '../../logic/ElevationService';
 
 export default function CarnetElevationBlock() {
@@ -14,6 +14,7 @@ export default function CarnetElevationBlock() {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [hovered, setHovered] = useState(false);
+    const { isMobile } = useViewport();
 
     const isIncluded = carnetIncludeElevationProfile === true;
 
@@ -155,7 +156,7 @@ export default function CarnetElevationBlock() {
                             background: 'transparent',
                             color: 'var(--text-dim)',
                             cursor: 'pointer',
-                            opacity: hovered ? 1 : 0,
+                            opacity: (hovered || isMobile) ? 1 : 0,
                             transition: 'opacity 120ms ease, background 100ms ease',
                         }}
                         onMouseEnter={e => { e.currentTarget.style.background = 'var(--bg-hover)'; e.currentTarget.style.color = 'var(--text-primary)'; }}

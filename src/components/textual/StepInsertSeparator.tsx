@@ -4,6 +4,7 @@
  */
 import React, { useState } from 'react';
 import { Plus, Code2 } from 'lucide-react';
+import { useViewport } from '../../hooks';
 
 interface StepInsertSeparatorProps {
     afterStepId: string;
@@ -19,6 +20,8 @@ export default function StepInsertSeparator({
     onAddCode
 }: StepInsertSeparatorProps) {
     const [hovered, setHovered] = useState(false);
+    const { isMobile } = useViewport();
+    const show = hovered || isMobile;
 
     return (
         <div
@@ -26,12 +29,12 @@ export default function StepInsertSeparator({
             onMouseLeave={() => setHovered(false)}
             style={{
                 position: 'relative',
-                height: '16px',
+                height: isMobile ? '24px' : '16px',
                 margin: '-6px 0',
                 display: 'flex',
                 alignItems: 'center',
                 paddingLeft: '38px',
-                zIndex: hovered ? 40 : 5,
+                zIndex: show ? 40 : 5,
             }}
         >
             {/* Ligne de repère très discrète */}
@@ -42,7 +45,7 @@ export default function StepInsertSeparator({
                     right: '8px',
                     height: '1px',
                     background: 'var(--border-subtle)',
-                    opacity: hovered ? 0.65 : 0,
+                    opacity: show ? 0.65 : 0,
                     transition: 'opacity 120ms ease',
                     pointerEvents: 'none',
                 }}
@@ -59,8 +62,8 @@ export default function StepInsertSeparator({
                     padding: '0 4px',
                     background: 'var(--bg-base)',
                     borderRadius: '6px',
-                    opacity: hovered ? 1 : 0,
-                    pointerEvents: hovered ? 'auto' : 'none',
+                    opacity: show ? 1 : 0,
+                    pointerEvents: show ? 'auto' : 'none',
                     transition: 'opacity 120ms ease',
                 }}
             >

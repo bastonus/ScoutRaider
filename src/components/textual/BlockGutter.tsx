@@ -7,6 +7,7 @@ import React, { useRef, useMemo } from 'react';
 import { Plus, GripVertical, Check } from 'lucide-react';
 import { ModuleManagementService } from '../../logic/ModuleManagementService';
 import UnifiedContextMenu from './UnifiedContextMenu';
+import { useViewport } from '../../hooks';
 import type { ModuleId, CarnetStep, NavLanguage } from '../../logic/types';
 
 // ─── Largeur fixe de la gouttière (Lot A : 40px) ──────────────────────────
@@ -152,6 +153,7 @@ export default function BlockGutter({
 }: BlockGutterProps) {
     const triggerRef = useRef<HTMLButtonElement>(null);
     const plusBtnRef = useRef<HTMLButtonElement>(null);
+    const { isMobile } = useViewport();
 
     const textualCiphers = useMemo(() =>
         ModuleManagementService.getAllModules()
@@ -163,7 +165,7 @@ export default function BlockGutter({
         []
     );
 
-    const showHandles = isHovered || isFocused || Boolean(contextMenuPos);
+    const showHandles = isMobile || isHovered || isFocused || Boolean(contextMenuPos);
 
     const handleMenuClick = (e: React.MouseEvent<HTMLButtonElement>) => {
         e.stopPropagation();
@@ -180,10 +182,10 @@ export default function BlockGutter({
     };
 
     const handleBtnStyle: React.CSSProperties = {
-        width: '18px',
-        minWidth: '18px',
-        height: '28px',
-        minHeight: '28px',
+        width: isMobile ? '20px' : '18px',
+        minWidth: isMobile ? '20px' : '18px',
+        height: isMobile ? '32px' : '28px',
+        minHeight: isMobile ? '32px' : '28px',
         borderRadius: '5px',
         background: 'transparent',
         border: 'none',
