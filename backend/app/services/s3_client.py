@@ -35,6 +35,7 @@ class GarageClient:
             "font": "fonts",
             "image": "images",
             "map": "maps",
+            "theme": "themes",
             "module": "modules",
             "package": "modules",
             "catalog": "modules"
@@ -139,7 +140,7 @@ class GarageClient:
             return response["Body"].read()
 
         except ClientError as e:
-            if e.response["Error"]["Code"] == "NoSuchKey":
+            if e.response["Error"]["Code"] in ("NoSuchKey", "404", "NotFound"):
                 raise FileNotFoundError(f"Asset {asset_id} not found")
             logger.error("asset_download_failed", asset_id=asset_id, error=str(e))
             raise
@@ -184,7 +185,7 @@ class GarageClient:
             self.s3.head_object(Bucket=self.bucket, Key=key)
             return True
         except ClientError as e:
-            if e.response["Error"]["Code"] == "404":
+            if e.response["Error"]["Code"] in ("404", "NoSuchKey", "NotFound"):
                 return False
             raise
 

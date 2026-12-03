@@ -20,7 +20,7 @@
   "Neutre": {
     "description": "Un thème sobre et direct pour toutes les situations.",
     "icon": "globe-off.svg",
-    "preview_image": "assets/themes/neutre.jpg",
+    "preview_image": "themes/neutre.webp",
     "intros": [
       "Il est temps de se mettre en route.",
       "Prochaine étape.",
@@ -146,7 +146,7 @@
   },
   "La Mafia": {
     "icon": "msg-lock.svg",
-    "preview_image": "assets/themes/mafia.jpg",
+    "preview_image": "themes/mafia.webp",
     "intros": [
       "Le boss veut qu'on bouge.",
       "Les flics rodent.",
@@ -267,7 +267,7 @@
   },
   "Les Vikings": {
     "icon": "map-pin.svg",
-    "preview_image": "assets/themes/vikings.jpg",
+    "preview_image": "themes/vikings.webp",
     "intros": [
       "Odin nous observe.",
       "Les drakkars nous attendent.",
@@ -367,7 +367,7 @@
   },
   "Le Roi Soleil": {
     "icon": "drafting-compass.svg",
-    "preview_image": "assets/themes/roi_soleil.jpg",
+    "preview_image": "themes/roi_soleil.webp",
     "intros": [
       "Sa Majesté l'exige.",
       "La cour se déplace.",
@@ -467,7 +467,7 @@
   },
   "La Chevalerie": {
     "icon": "drafting-compass.svg",
-    "preview_image": "assets/themes/chevalerie.jpg",
+    "preview_image": "themes/chevalerie.webp",
     "intros": [
       "Pour notre seigneur !",
       "La quête se poursuit.",
@@ -567,7 +567,7 @@
   },
   "Les Gaulois": {
     "icon": "history.svg",
-    "preview_image": "assets/themes/gaulois.jpg",
+    "preview_image": "themes/gaulois.webp",
     "intros": [
       "Par Toutatis !",
       "Le ciel va nous tomber sur la tête !",
@@ -667,7 +667,7 @@
   },
   "La Première Guerre mondiale (WW1)": {
     "icon": "msg-lock.svg",
-    "preview_image": "assets/themes/ww1.jpg",
+    "preview_image": "themes/ww1.webp",
     "intros": [
       "Ordre de l'état-major.",
       "Sortez des tranchées.",
@@ -767,7 +767,7 @@
   },
   "La Seconde Guerre mondiale (WW2)": {
     "icon": "msg-lock.svg",
-    "preview_image": "assets/themes/ww2.jpg",
+    "preview_image": "themes/ww2.webp",
     "intros": [
       "Message de Londres en vue.",
       "La Résistance a besoin de nous.",
@@ -867,7 +867,7 @@
   },
   "Le Seigneur des Anneaux (LOTR)": {
     "icon": "history.svg",
-    "preview_image": "assets/themes/lotr.jpg",
+    "preview_image": "themes/lotr.webp",
     "intros": [
       "Pour la Terre du Milieu.",
       "Les forces de Sauron approchent.",
@@ -967,7 +967,7 @@
   },
   "Napoléon": {
     "icon": "drafting-compass.svg",
-    "preview_image": "assets/themes/napoleon.jpg",
+    "preview_image": "themes/napoleon.webp",
     "intros": [
       "Vive l'Empereur !",
       "La Grande Armée se lève.",

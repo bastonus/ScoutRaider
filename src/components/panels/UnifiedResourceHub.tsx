@@ -56,6 +56,7 @@ import { CipherEncodedOutput } from '../editor/UnifiedCipherEditor';
 import { useResolvedTheme } from '../ui/ContextMenuLibrary';
 import { presetsManager } from '../../logic/PresetsManager';
 import { themeManager } from '../../logic/ThemeManager';
+import { resolveThemePreviewUrl } from '../../logic/themePreview';
 import type { PresetData, ThemeData } from '../../logic/types';
 
 import PresetEditorModal from './PresetEditorModal';
@@ -1495,6 +1496,27 @@ export default function UnifiedResourceHub({
     return () => ro.disconnect();
   }, [isDockedDisposition, lockedCategory]);
 
+  const [staticConfigReady, setStaticConfigReady] = useState<boolean>(
+    () => themeManager.isLoaded && presetsManager.isLoaded,
+  );
+
+  useEffect(() => {
+    if (staticConfigReady) return;
+    let cancelled = false;
+    const check = () => {
+      if (cancelled) return;
+      if (themeManager.isLoaded && presetsManager.isLoaded) {
+        setStaticConfigReady(true);
+        return;
+      }
+      window.setTimeout(check, 120);
+    };
+    check();
+    return () => {
+      cancelled = true;
+    };
+  }, [staticConfigReady]);
+
   const [installedModuleIds, setInstalledModuleIds] = useState<ImplementedModuleId[]>(() =>
     loadInstalledModuleIds(),
   );
@@ -1827,6 +1849,7 @@ export default function UnifiedResourceHub({
         categoryLabel: data.category || 'Cartographie',
         subtitle: `${data.provider}${isPrivate ? ' · Clé requise' : ''}`,
         description: provider?.description || data.attribution,
+        previewImage: data.preview || provider?.preview || undefined,
         websiteUrl: provider?.website,
         isActive,
         isBuiltIn: true,
@@ -2170,6 +2193,7 @@ export default function UnifiedResourceHub({
         categoryLabel: 'Thème narratif',
         subtitle: data.vigenere_key ? `Clé Vigenère : ${data.vigenere_key}` : undefined,
         description: introSample,
+        previewImage: resolveThemePreviewUrl(data.preview_image),
         isActive,
         isBuiltIn: true,
         isInLibrary: !disabledLibraryIds.has(id),
@@ -2196,7 +2220,7 @@ export default function UnifiedResourceHub({
         },
       };
     });
-  }, [state.theme_id, disabledLibraryIds, dispatch]);
+  }, [state.theme_id, disabledLibraryIds, dispatch, staticConfigReady]);
 
   // ── 6. Cloud Items ─────────────────────────────────────────────────────────
   const cloudItems = useMemo<UnifiedResourceItem[]>(() => {
