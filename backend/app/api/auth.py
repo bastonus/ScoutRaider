@@ -230,9 +230,10 @@ async def get_current_user(
 async def confirm_email_from_link(token: str = Query(..., min_length=16), db: AsyncSession = Depends(get_db)):
     """Confirme l'email depuis le lien reçu, puis redirige vers l'application."""
     user = await verify_email_token(db, token)
-    status_value = "success" if user else "invalid"
     base = settings.FRONTEND_URL.rstrip("/")
-    return RedirectResponse(url=f"{base}/#/verify-email?status={status_value}", status_code=302)
+    if user:
+        return RedirectResponse(url=f"{base}/#/projects?email_verified=1", status_code=302)
+    return RedirectResponse(url=f"{base}/#/verify-email?status=invalid", status_code=302)
 
 
 @router.post("/verify-email")

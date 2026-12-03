@@ -25,6 +25,14 @@ export default function VerifyEmailPage() {
         return;
       }
       if (statusParam === 'invalid') {
+        if (isAuthenticated) {
+          const me = await refreshUser();
+          if (me?.email_verified) {
+            setState('success');
+            setMessage('Votre adresse email est vérifiée.');
+            return;
+          }
+        }
         setState('error');
         setMessage('Lien de vérification invalide ou expiré. Demandez un nouvel email depuis votre compte.');
         return;
@@ -42,6 +50,14 @@ export default function VerifyEmailPage() {
         if (isAuthenticated) await refreshUser();
       } catch (err: any) {
         if (!active) return;
+        if (isAuthenticated) {
+          const me = await refreshUser();
+          if (me?.email_verified) {
+            setState('success');
+            setMessage('Votre adresse email est vérifiée.');
+            return;
+          }
+        }
         setState('error');
         setMessage(err.message || 'Lien de vérification invalide ou expiré.');
       }
@@ -49,6 +65,12 @@ export default function VerifyEmailPage() {
     void run();
     return () => { active = false; };
   }, [token, statusParam, isAuthenticated, refreshUser]);
+
+  useEffect(() => {
+    if (state !== 'success') return;
+    const timer = window.setTimeout(() => navigate('/projects', { replace: true }), 1200);
+    return () => window.clearTimeout(timer);
+  }, [state, navigate]);
 
   return (
     <div style={{ minHeight: '100dvh', background: 'var(--bg-base)', color: 'var(--text-default)', fontFamily: 'var(--font-ui)', display: 'flex', flexDirection: 'column' }}>
@@ -64,10 +86,10 @@ export default function VerifyEmailPage() {
           <p style={{ margin: 0, fontSize: '13px', lineHeight: 1.55, color: 'var(--text-secondary)' }}>{message}</p>
           <button
             type="button"
-            onClick={() => navigate(isAuthenticated ? '/account' : '/login')}
+            onClick={() => navigate(state === 'success' ? '/projects' : (isAuthenticated ? '/account' : '/login'))}
             style={{ marginTop: '4px', height: '32px', padding: '0 14px', borderRadius: '8px', border: 'none', background: 'var(--accent-default)', color: 'var(--accent-primary-text)', fontWeight: 600, fontSize: '12px', cursor: 'pointer' }}
           >
-            {isAuthenticated ? 'Mon compte' : 'Se connecter'}
+            {state === 'success' ? 'Aller aux projets' : (isAuthenticated ? 'Mon compte' : 'Se connecter')}
           </button>
         </div>
       </main>

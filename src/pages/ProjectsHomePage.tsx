@@ -130,7 +130,7 @@ function stripLeadingTitle(text: string, title: string): string {
 export default function ProjectsHomePage() {
     const navigate = useNavigate();
     const location = useLocation();
-    const { user, isGuest, isLoading, isAuthenticated, logout, newProject } = useAuth();
+    const { user, isGuest, isLoading, isAuthenticated, logout, newProject, refreshUser } = useAuth();
     const { dispatch } = useApp();
     const resolvedTheme = useResolvedTheme();
     const isDark = resolvedTheme === 'dark';
@@ -345,6 +345,15 @@ export default function ProjectsHomePage() {
         document.addEventListener('visibilitychange', onVisible);
         return () => document.removeEventListener('visibilitychange', onVisible);
     }, [isLoading, isAuthenticated, isGuest, loadProjects]);
+
+    // Retour depuis le lien de vérification email
+    useEffect(() => {
+        const params = new URLSearchParams(location.search);
+        if (params.get('email_verified') !== '1') return;
+        dispatch({ type: 'ADD_NOTIFICATION', message: 'Adresse email vérifiée.', notifType: 'success' });
+        if (isAuthenticated) void refreshUser();
+        navigate('/projects', { replace: true });
+    }, [location.search, isAuthenticated, refreshUser, dispatch, navigate]);
 
     // Refresh each time the user navigates back to /projects (location.key changes per visit)
     const prevLocationKey = useRef(location.key);
