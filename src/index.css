@@ -3985,7 +3985,7 @@ div.sr-decode-dashed {
   align-items: center;
   gap: 7px;
   background: var(--bg-panel);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-strong);
   border-radius: 8px;
   padding: 0 8px;
   height: 30px;
@@ -4187,7 +4187,7 @@ div.sr-decode-dashed {
     height: 32px;
     padding: 0 10px;
     background: var(--bg-surface);
-    border: 1px solid var(--border-subtle);
+    border: 1px solid var(--border-strong);
     border-radius: 8px;
     color: var(--text-dim);
     font-family: inherit;
@@ -4312,16 +4312,8 @@ button {
     border-color: transparent !important;
 }
 
-/* Champs, barres de recherche et conteneurs : différenciation par le fond,
-   sans contour. Les cases à cocher/radios gardent leur rendu natif. */
-input[type="text"],
-input[type="search"],
-input[type="password"],
-input[type="email"],
-textarea,
-select,
-.sr-mkt-search,
-.sr-header-search,
+/* Conteneurs : différenciation par le fond, sans contour.
+   Les champs et barres de recherche gardent un contour visible. */
 .sr-mkt-tab,
 .sr-mkt-seg,
 .sr-card,

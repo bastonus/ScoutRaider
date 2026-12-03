@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle2, MailCheck, ShieldCheck, UserRound, KeyRound, AlertCircle } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, MailCheck, ShieldCheck, UserRound, KeyRound, AlertCircle } from 'lucide-react';
 import { useAuth } from '../AuthContext';
 import { useApp } from '../AppContext';
 import { CloudAuthService } from '../logic/CloudAuthService';
@@ -16,6 +16,7 @@ const inputStyle: React.CSSProperties = {
   height: '36px',
   padding: '0 10px',
   borderRadius: '8px',
+  border: '1px solid var(--border-strong)',
   background: 'var(--bg-surface)',
   color: 'var(--text-primary)',
   fontFamily: FONT,
@@ -178,9 +179,32 @@ export default function AccountPage() {
     <div style={{ minHeight: '100dvh', background: 'var(--bg-base)', color: 'var(--text-default)', fontFamily: FONT, display: 'flex', flexDirection: 'column' }}>
       <header style={{ height: '52px', flexShrink: 0, background: 'var(--bg-dark)', display: 'flex', alignItems: 'center' }}>
         <div style={{ width: '100%', maxWidth: '1360px', margin: '0 auto', padding: '0 clamp(16px, 3vw, 28px)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
-            <MarketplaceLogoIcon size={20} />
-            <span style={{ fontSize: '13.5px', fontWeight: 650, color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>Mon compte</span>
+          <div
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              paddingRight: '10px',
+              borderRight: '1px solid var(--border-subtle)',
+              flexShrink: 0,
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => navigate('/projects')}
+              className="sr-btn-ghost"
+              title="Retour aux projets"
+              aria-label="Retour aux projets"
+              style={{ height: '30px', padding: '0 8px', gap: '5px', color: 'var(--text-primary)', flexShrink: 0 }}
+            >
+              <ArrowLeft size={14} style={{ color: 'var(--text-secondary)', flexShrink: 0 }} aria-hidden="true" />
+              <MarketplaceLogoIcon size={20} />
+              <span
+                className="sr-mkt-header-title"
+                style={{ fontSize: '13.5px', fontWeight: 650, lineHeight: 1, color: 'var(--text-primary)', letterSpacing: '-0.02em', whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center' }}
+              >
+                Mon compte
+              </span>
+            </button>
           </div>
           <AccountButton />
         </div>
