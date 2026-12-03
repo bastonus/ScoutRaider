@@ -13,7 +13,7 @@ def test_auth_and_cloud_documents_flow(client):
     reg_res = client.post("/api/auth/register", json={
         "username": username,
         "email": f"{username}@example.com",
-        "password": "secretpassword123"
+        "password": "SecretPassword123"
     })
     assert reg_res.status_code == 201, reg_res.text  # 201 Created
     user_data = reg_res.json()
@@ -23,7 +23,7 @@ def test_auth_and_cloud_documents_flow(client):
     # 2. Login to get tokens
     login_res = client.post("/api/auth/login", json={
         "username": username,
-        "password": "secretpassword123"
+        "password": "SecretPassword123"
     })
     assert login_res.status_code == 200, login_res.text
     token_data = login_res.json()
@@ -99,30 +99,30 @@ def test_sharing_and_permalinks_flow(client):
     r_owner = client.post("/api/auth/register", json={
         "username": owner_name,
         "email": f"{owner_name}@example.com",
-        "password": "password123"
+        "password": "Password123"
     })
     assert r_owner.status_code == 201
-    owner_login = client.post("/api/auth/login", json={"username": owner_name, "password": "password123"})
+    owner_login = client.post("/api/auth/login", json={"username": owner_name, "password": "Password123"})
     h_owner = {"Authorization": f"Bearer {owner_login.json()['access_token']}"}
 
     # Create Editor
     r_editor = client.post("/api/auth/register", json={
         "username": editor_name,
         "email": f"{editor_name}@example.com",
-        "password": "password123"
+        "password": "Password123"
     })
     assert r_editor.status_code == 201
-    editor_login = client.post("/api/auth/login", json={"username": editor_name, "password": "password123"})
+    editor_login = client.post("/api/auth/login", json={"username": editor_name, "password": "Password123"})
     h_editor = {"Authorization": f"Bearer {editor_login.json()['access_token']}"}
 
     # Create Viewer
     r_viewer = client.post("/api/auth/register", json={
         "username": viewer_name,
         "email": f"{viewer_name}@example.com",
-        "password": "password123"
+        "password": "Password123"
     })
     assert r_viewer.status_code == 201
-    viewer_login = client.post("/api/auth/login", json={"username": viewer_name, "password": "password123"})
+    viewer_login = client.post("/api/auth/login", json={"username": viewer_name, "password": "Password123"})
     h_viewer = {"Authorization": f"Bearer {viewer_login.json()['access_token']}"}
 
     # Owner creates document
@@ -192,10 +192,10 @@ def test_projects_shared_alias(client):
     r_owner = client.post("/api/auth/register", json={
         "username": owner_name,
         "email": f"{owner_name}@example.com",
-        "password": "password123"
+        "password": "Password123"
     })
     assert r_owner.status_code == 201
-    owner_login = client.post("/api/auth/login", json={"username": owner_name, "password": "password123"})
+    owner_login = client.post("/api/auth/login", json={"username": owner_name, "password": "Password123"})
     h_owner = {"Authorization": f"Bearer {owner_login.json()['access_token']}"}
 
     # Create document

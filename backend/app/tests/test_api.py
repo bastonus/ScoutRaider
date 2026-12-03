@@ -47,7 +47,7 @@ def test_auth_register_and_login(client):
     reg_res = client.post("/api/auth/register", json={
         "username": username,
         "email": f"{username}@example.com",
-        "password": "password123"
+        "password": "Password123"
     })
     assert reg_res.status_code == 201
     user = reg_res.json()
@@ -57,7 +57,7 @@ def test_auth_register_and_login(client):
     # Login
     login_res = client.post("/api/auth/login", json={
         "username": username,
-        "password": "password123"
+        "password": "Password123"
     })
     assert login_res.status_code == 200
     tokens = login_res.json()
@@ -80,9 +80,9 @@ def test_documents_crud(client):
     client.post("/api/auth/register", json={
         "username": username,
         "email": f"{username}@example.com",
-        "password": "password123"
+        "password": "Password123"
     })
-    login_res = client.post("/api/auth/login", json={"username": username, "password": "password123"})
+    login_res = client.post("/api/auth/login", json={"username": username, "password": "Password123"})
     headers = {"Authorization": f"Bearer {login_res.json()['access_token']}"}
 
     # Create document
@@ -141,7 +141,7 @@ def test_share_links(client):
     ts = int(time.time())
     owner_name = f"shareowner_{ts}"
     viewer_name = f"shareviewer_{ts+1}"
-    password = "password123"
+    password = "Password123"
 
     # Create owner and login
     reg_owner = client.post("/api/auth/register", json={"username": owner_name, "email": f"{owner_name}@e.com", "password": password})
@@ -199,7 +199,7 @@ def test_projects_shared_alias(client):
     """Test the /api/projects/shared/{identifier} alias endpoint."""
     import time
     username = f"aliastest_{int(time.time())}"
-    password = "password123"
+    password = "Password123"
     client.post("/api/auth/register", json={"username": username, "email": f"{username}@e.com", "password": password})
     tokens = client.post("/api/auth/login", json={"username": username, "password": password}).json()
     headers = {"Authorization": f"Bearer {tokens['access_token']}"}
@@ -233,7 +233,7 @@ def test_projects_crud_endpoints(client):
     """Test /api/projects CRUD endpoints used by frontend CloudAuthService."""
     import time
     username = f"projuser_{int(time.time() * 1000)}"
-    password = "password123"
+    password = "Password123"
     reg_res = client.post("/api/auth/register", json={"username": username, "email": f"{username}@test.com", "password": password})
     assert reg_res.status_code == 201
 
