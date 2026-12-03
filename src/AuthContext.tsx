@@ -143,6 +143,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const remoteUpdatedAtRef = useRef<string | null>(null);
     const pollBusyRef = useRef(false);
 
+    const markRemoteApplied = useCallback(() => {
+        if (typeof window !== 'undefined') {
+            (window as any).__srRemoteAppliedAt = Date.now();
+        }
+    }, []);
+
     const clearAccessDenied = useCallback(() => setAccessDenied(null), []);
 
     const [authModalOpen, setAuthModalOpen] = useState(false);
@@ -172,6 +178,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 }));
                 if (parsed.title) cachedState.document_title = parsed.title;
                 restoreEditorDraft(parsed.id || identifier, parsed.state ?? parsed);
+                markRemoteApplied();
                 dispatch({ type: 'LOAD_PROJECT', state: cachedState });
                 dispatch({ type: 'SET_CLOUD_PROJECT_ID', projectId: parsed.id || null });
                 remoteVersionRef.current = null;
@@ -209,6 +216,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             } catch (_) { /* quota exceeded — skip cache */ }
 
             const role = normalizeProjectRole(data.role);
+            markRemoteApplied();
             dispatch({ type: 'LOAD_PROJECT', state: loaded });
             dispatch({ type: 'SET_CLOUD_PROJECT_ID', projectId: data.id });
             setCloudProjectId(data.id);
@@ -410,9 +418,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }));
         loaded.document_title = data.title;
         restoreEditorDraft(data.id, data.state);
-        if (typeof window !== 'undefined') {
-            (window as any).__srRemoteAppliedAt = Date.now();
-        }
+        markRemoteApplied();
         dispatch({ type: 'LOAD_PROJECT', state: loaded });
         dispatch({ type: 'SET_CLOUD_PROJECT_ID', projectId: data.id });
         setCloudProjectId(data.id);
@@ -544,6 +550,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 }));
                 if (parsed.title) cachedState.document_title = parsed.title;
                 restoreEditorDraft(parsed.id || projectId, parsed.state ?? parsed);
+                markRemoteApplied();
                 dispatch({ type: 'LOAD_PROJECT', state: cachedState });
                 dispatch({ type: 'SET_CLOUD_PROJECT_ID', projectId: parsed.id || projectId });
                 remoteVersionRef.current = null;
@@ -579,6 +586,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             } catch (_) { /* quota exceeded — skip cache */ }
 
             const role = normalizeProjectRole(data.role || (data.owner_id === user?.id ? 'owner' : 'viewer'));
+            markRemoteApplied();
             dispatch({ type: 'LOAD_PROJECT', state: loaded });
             dispatch({ type: 'SET_CLOUD_PROJECT_ID', projectId: data.id });
             setCloudProjectId(data.id);
@@ -659,6 +667,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
 
         autoSaveTimerRef.current = setTimeout(() => {
+            const lastRemoteAppliedAt = Number((window as any).__srRemoteAppliedAt || 0);
+            if (Date.now() - lastRemoteAppliedAt < 600) return;
             saveToCloudNow();
         }, 1800);
 

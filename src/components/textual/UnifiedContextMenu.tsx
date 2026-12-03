@@ -32,6 +32,7 @@ import {
     DEFAULT_MAP_APPEARANCE,
     MAP_SCALE_OPTIONS,
     resolveMapAppearance,
+    scaleDenominatorFromName,
     DEFAULT_MAP_SCALE,
 } from '../../logic/mapLayout';
 import { MAP_LAYERS } from '../../logic/MapConfig';
@@ -117,6 +118,10 @@ const MAP_SETTINGS_SCHEMA: ModuleSettingField[] = [
             { value: 'auto', label: 'Automatique (ajustée)' },
             { value: 'custom', label: 'Personnalisée (zoom manuel)' },
         ],
+    },
+    {
+        key: 'scaleDenominator', label: 'Valeur 1:N personnalisée', type: 'number', defaultValue: 25000,
+        group: 'Échelle & dimensions', min: 1000, max: 500000, step: 1000,
     },
     {
         key: 'width', label: 'Largeur', type: 'select', defaultValue: 0,
@@ -357,6 +362,9 @@ export default function UnifiedContextMenu({
     const mapSettingValues: Record<string, string | number | boolean | undefined> = {
         layerId: activeAppearance.layerId || '',
         scaleName: mapScaleName,
+        scaleDenominator: Math.round(
+            scaleDenominatorFromName(mapScaleName) ?? 25000,
+        ),
         width: activeAppearance.width || 0,
         height: activeAppearance.height || 0,
         alignment: activeAppearance.alignment,
@@ -388,6 +396,9 @@ export default function UnifiedContextMenu({
                 break;
             case 'scaleName':
                 applyMapPatch({ scaleName: String(value) });
+                break;
+            case 'scaleDenominator':
+                applyMapPatch({ scaleName: `1:${Math.max(100, Math.round(Number(value)))}` });
                 break;
             case 'width':
                 applyMapPatch({ width: Number(value) || 0 });

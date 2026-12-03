@@ -33,6 +33,18 @@ describe('mapLayout', () => {
         expect(metersPerPixelForScale(25000)).toBeCloseTo((25000 * 0.0254) / 96, 8);
     });
 
+    it('affiche exactement l’échelle réellement rendue par Leaflet', () => {
+        for (const lat of [43, 45, 48, 51]) {
+            for (const denominator of [10000, 25000, 50000, 100000, 20000]) {
+                const zoom = calculateZoomForScale(denominator, lat);
+                // Formule de résolution Web Mercator utilisée par Leaflet.
+                const metersPerPixel = (156543.03392 * Math.cos((lat * Math.PI) / 180)) / Math.pow(2, zoom);
+                const displayed = metersPerPixel * (96 / 0.0254);
+                expect(displayed).toBeCloseTo(denominator, 3);
+            }
+        }
+    });
+
     it('garde un seul bloc quand le tracé tient à l’échelle demandée', () => {
         const short: [number, number][] = [
             [45, 2],

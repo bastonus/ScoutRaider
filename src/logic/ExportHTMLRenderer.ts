@@ -637,9 +637,12 @@ function renderStep(step: CarnetStep, stepNum: number, isSolution: boolean, expo
         });
 
         const effectiveZoom = manualZoom !== undefined ? manualZoom : layout.zoom;
-        const scaleLabel = manualZoom !== undefined
-            ? formatScaleLabel(591657550.5 * Math.cos((fallbackLat * Math.PI) / 180) / Math.pow(2, manualZoom))
-            : layout.scaleLabel;
+        // Même zoom projeté que generateStaticMapSvg (borné 8–18) pour que le
+        // cartouche affiche exactement l'échelle du rendu exporté.
+        const exportZoomForLabel = Math.min(18, Math.max(8, effectiveZoom));
+        const scaleLabel = formatScaleLabel(
+            591657550.5 * Math.cos((fallbackLat * Math.PI) / 180) / Math.pow(2, exportZoomForLabel),
+        );
 
         const mapsSvg = layout.chunks.map((chunk) => {
             const { svg } = generateStaticMapSvg({

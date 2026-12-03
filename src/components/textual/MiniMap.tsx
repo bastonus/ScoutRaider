@@ -391,6 +391,7 @@ interface MiniMapBlockProps {
     labelFontSize: number;
     labelRadius: number;
     onUpdateAppearance: (patch: Partial<MiniMapPersist>) => void;
+    onUpdateGlobalAppearance: (patch: Partial<MiniMapPersist>) => void;
     autoFrame: boolean;
     isDragging: DragHandle | null;
     showControls: boolean;
@@ -440,6 +441,7 @@ function MiniMapBlock({
     labelFontSize,
     labelRadius,
     onUpdateAppearance,
+    onUpdateGlobalAppearance,
     autoFrame,
     isDragging,
     showControls,
@@ -450,6 +452,20 @@ function MiniMapBlock({
 }: MiniMapBlockProps) {
     const { state } = useApp();
     const [inspecting, setInspecting] = useState<'start' | 'end' | 'scale' | 'route' | null>(null);
+    const [scaleScope, setScaleScope] = useState<'document' | 'block'>('document');
+    const [customScaleDraft, setCustomScaleDraft] = useState(String(Math.round(scaleDenominator)));
+
+    useEffect(() => {
+        setCustomScaleDraft(String(Math.round(scaleDenominator)));
+    }, [scaleDenominator]);
+
+    const applyScale = (scaleName: string) => {
+        if (scaleScope === 'document') {
+            onUpdateGlobalAppearance({ scaleName });
+        } else {
+            onUpdateAppearance({ scaleName });
+        }
+    };
 
     const effectiveWidth = isDragging && dragLiveDimensions ? dragLiveDimensions.widthPx : width;
     const effectiveHeight = isDragging && dragLiveDimensions ? dragLiveDimensions.heightPx : height;
@@ -979,6 +995,68 @@ function MiniMapBlock({
                                 <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
                                     Échelle actuelle : <strong style={{ color: 'var(--text-primary)' }}>{scaleLabel}</strong>
                                 </div>
+                                <div style={{ display: 'flex', gap: '3px' }}>
+                                    {([
+                                        { id: 'document' as const, label: 'Tout le document' },
+                                        { id: 'block' as const, label: 'Ce bloc' },
+                                    ]).map((scope) => {
+                                        const isActive = scaleScope === scope.id;
+                                        return (
+                                            <button
+                                                key={scope.id}
+                                                type="button"
+                                                onClick={() => setScaleScope(scope.id)}
+                                                style={{
+                                                    flex: 1,
+                                                    padding: '3px 4px',
+                                                    borderRadius: '6px',
+                                                    fontSize: '10.5px',
+                                                    fontWeight: isActive ? 700 : 500,
+                                                    cursor: 'pointer',
+                                                    border: isActive
+                                                        ? '1px solid var(--accent-default)'
+                                                        : '1px solid var(--border-subtle)',
+                                                    background: isActive ? 'var(--accent-transparent)' : 'transparent',
+                                                    color: isActive ? 'var(--accent-hover)' : 'var(--text-secondary)',
+                                                }}
+                                            >
+                                                {scope.label}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                                <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', fontSize: '11px', color: 'var(--text-secondary)' }}>
+                                    <span>Valeur 1:N</span>
+                                    <input
+                                        type="number"
+                                        min={1000}
+                                        max={500000}
+                                        step={1000}
+                                        value={customScaleDraft}
+                                        onChange={(e) => setCustomScaleDraft(e.target.value)}
+                                        onBlur={() => {
+                                            const value = Math.max(1000, Math.min(500000, Math.round(Number(customScaleDraft) || 25000)));
+                                            setCustomScaleDraft(String(value));
+                                            applyScale(`1:${value}`);
+                                        }}
+                                        onKeyDown={(e) => {
+                                            if (e.key === 'Enter') {
+                                                e.preventDefault();
+                                                e.currentTarget.blur();
+                                            }
+                                        }}
+                                        style={{
+                                            width: '86px',
+                                            padding: '3px 6px',
+                                            borderRadius: '6px',
+                                            border: '1px solid var(--border-subtle)',
+                                            background: 'var(--bg-base)',
+                                            color: 'var(--text-primary)',
+                                            fontSize: '11px',
+                                            outline: 'none',
+                                        }}
+                                    />
+                                </label>
                                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '3px' }}>
                                     {MAP_SCALE_OPTIONS.map((option) => {
                                         const isActive =
@@ -987,7 +1065,7 @@ function MiniMapBlock({
                                             <button
                                                 key={option.id}
                                                 type="button"
-                                                onClick={() => onUpdateAppearance({ scaleName: option.id })}
+                                                onClick={() => applyScale(option.id)}
                                                 style={{
                                                     padding: '4px 4px',
                                                     borderRadius: '6px',
@@ -1007,7 +1085,7 @@ function MiniMapBlock({
                                     })}
                                     <button
                                         type="button"
-                                        onClick={() => onUpdateAppearance({ scaleName: 'auto' })}
+                                        onClick={() => applyScale('auto')}
                                         style={{
                                             padding: '4px 4px',
                                             borderRadius: '6px',
@@ -1435,10 +1513,9 @@ export default function MiniMap({ stepId, moduleId, coords, initialPersist, onOp
     );
 
     const zoom = manualZoom !== undefined ? manualZoom : layout.zoom;
-    const effectiveScaleDenominator =
-        manualZoom !== undefined
-            ? calculateScaleForZoom(manualZoom, midpointLat)
-            : layout.scaleDenominator;
+    // On affiche l'échelle réellement rendue par Leaflet (et non la valeur
+    // théorique demandée) : cela couvre les éventuels arrondis/clampings de zoom.
+    const effectiveScaleDenominator = calculateScaleForZoom(zoom, midpointLat);
     const scaleLabel = formatScaleLabel(effectiveScaleDenominator);
 
     const handleMapMoved = useCallback(
@@ -1638,6 +1715,9 @@ export default function MiniMap({ stepId, moduleId, coords, initialPersist, onOp
                     labelRadius={labelRadius}
                     onUpdateAppearance={(patch) =>
                         dispatch({ type: 'PERSIST_MAP_STATE', stepId, ...patch })
+                    }
+                    onUpdateGlobalAppearance={(patch) =>
+                        dispatch({ type: 'SET_MAP_DEFAULTS', patch })
                     }
                     autoFrame={autoFrame}
                     isDragging={isDragging}

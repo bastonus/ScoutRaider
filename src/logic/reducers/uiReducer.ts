@@ -126,7 +126,17 @@ export function uiReducer(state: AppState, action: AppAction, getInitialState: (
 
         case 'SET_MAP_DEFAULTS': {
             const merged = { ...(state.map_defaults || {}), ...action.patch };
-            return { ...state, map_defaults: merged };
+            let carnet_steps = state.carnet_steps;
+            // L'échelle est un réglage réellement global : on retire les surcharges
+            // par bloc pour que toutes les cartes du document suivent la même valeur.
+            if (action.patch.scaleName !== undefined) {
+                carnet_steps = state.carnet_steps.map((step) =>
+                    step.mapPersist?.scaleName
+                        ? { ...step, mapPersist: { ...step.mapPersist, scaleName: undefined } }
+                        : step,
+                );
+            }
+            return { ...state, map_defaults: merged, carnet_steps };
         }
 
         // ── Persistence (Undo / Redo / Load) ───────────────────────────────
