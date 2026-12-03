@@ -5,6 +5,28 @@ Tous les changements notables apportés à ce projet seront documentés dans ce 
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.0] - 2026-12-03
+
+### Compte, vérification email & espace personnel
+- **Vérification d'adresse email** : un email de vérification est envoyé à l'inscription, avec nouvelle page `/verify-email` (chargement, succès, erreur), renvoi du lien et rafraîchissement du profil.
+- **Page Compte** : modification du nom d'utilisateur, de l'adresse email (mot de passe actuel requis) et du mot de passe ; emails de notification après changement d'email ou de mot de passe.
+- **Menu de compte unifié** : composant `AccountButton` (profil, projets, marketplace, déconnexion) réutilisé sur les pages hors éditeur, avec `AppFooter` commun.
+- **Backend** : migration `002_email_verification`, endpoints `verify-email`, `resend-verification`, `PATCH /me` et `change-password`, service email SMTP/Brevo et champ `email_verified`.
+
+### Marketplace — aperçus de thèmes sur Garage S3
+- **Images servies depuis S3** : les aperçus de thèmes ne sont plus embarqués dans le bundle ; ils sont stockés sur Garage S3 (`themes/<slug>.webp`) et servis par l'API `/api/marketplace/theme-previews/<slug>` avec cache public.
+- **Upload outillé** : script `scripts/upload_theme_previews.py` (téléchargement, recadrage 16:9, conversion WebP, upload) et endpoints d'administration pour lister, téléverser et supprimer les aperçus.
+- **Cartes de thèmes** : `resolveThemePreviewUrl` / `getThemePreviewSlug` gèrent les clés S3, les URLs absolues et les chemins API, avec repli propre quand l'image manque.
+
+### Projets & interface
+- **Page Raids & Carnets refondue** : bascule grille/liste, sélection multiple, section Marketplace, cartes « nouveau projet » et état vide des documents partagés.
+- **Aperçus réels des documents** : `projectPreview` met en cache un extrait du contenu par utilisateur, complète les résumés API manquants et affiche dates relatives et titres nettoyés.
+- **Ressources Marketplace** : nouveau composant `MarketplaceResourcePreview` pour prévisualiser codes, cartes, routages, trames et thèmes hors éditeur.
+- **Icône `.srdoc`** : icône dédiée pour l'association des fichiers ScoutRaider.
+
+### CI
+- **Hook Coolify fiabilisé** : script unique, validation HTTP/JSON, échec explicite, déclenchement manuel et groupe de concurrence pour éviter les doubles déploiements.
+
 ## [0.6.2] - 2026-12-03
 
 ### Espace Documents — aligné sur la vue Projets
