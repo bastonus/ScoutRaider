@@ -143,6 +143,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const remoteUpdatedAtRef = useRef<string | null>(null);
     const pollBusyRef = useRef(false);
     const autoSaveTimerRef = useRef<NodeJS.Timeout | null>(null);
+    const lastSavedStateHashRef = useRef<string | null>(null);
 
     const markRemoteApplied = useCallback(() => {
         if (autoSaveTimerRef.current) {
@@ -355,6 +356,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         dispatch({ type: 'SET_CLOUD_PROJECT_ID', projectId: null });
         dispatch({ type: 'SET_CLOUD_SHARE_TOKEN', token: null });
         setCloudProjectId(presetId || null);
+        lastSavedStateHashRef.current = null;
         setCurrentProjectRole('owner');
         setShareToken(null);
         setCloudSyncStatus('idle');
@@ -441,6 +443,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setAccessDenied(null);
         remoteVersionRef.current = typeof data.version === 'number' ? data.version : null;
         remoteUpdatedAtRef.current = data.updated_at || null;
+        lastSavedStateHashRef.current = JSON.stringify({ title: data.title, state: data.state });
     }, [dispatch]);
 
     const saveToCloudNow = useCallback(async (): Promise<CloudProjectSummary | null> => {
@@ -474,19 +477,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             }
 
             const stateForSave = editorDoc ? { ...state, editor_doc: editorDoc } : state;
-            const baseVersion = (typeof window !== 'undefined' && (window as any).__srCollabActive)
-                ? null
-                : remoteVersionRef.current;
+            const fingerprint = JSON.stringify({ title: docTitle, state: stateForSave });
+            if (cloudProjectId && lastSavedStateHashRef.current === fingerprint) {
+                setCloudSyncStatus('saved');
+                return null;
+            }
+            // La fusion temps réel est assurée par Yjs. La sauvegarde cloud
+            // n'est qu'un instantané de persistance : pas de verrou optimiste
+            // ici, sinon deux onglets/comptes se renvoient des conflits 409 en boucle.
             const saved = await CloudAuthService.saveProject(
                 docTitle,
                 stateForSave,
                 cloudProjectId,
-                baseVersion,
+                null,
             );
             setCloudProjectId(saved.id);
             dispatch({ type: 'SET_CLOUD_PROJECT_ID', projectId: saved.id });
             remoteVersionRef.current = typeof saved.version === 'number' ? saved.version : remoteVersionRef.current;
             remoteUpdatedAtRef.current = saved.updated_at || remoteUpdatedAtRef.current;
+            lastSavedStateHashRef.current = fingerprint;
             if (saved.share_token) {
                 setShareToken(saved.share_token);
                 dispatch({ type: 'SET_CLOUD_SHARE_TOKEN', token: saved.share_token });

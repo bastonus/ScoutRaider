@@ -3,8 +3,6 @@
  * avec tuiles intégrées en base64 (pour export PDF backend sans clés API).
  */
 
-import { calculateSmartMapDimensions } from '../components/textual/MiniMap';
-
 // ─── Constantes EPSG:3857 ─────────────────────────────────────────────────────
 const SCALE_CONSTANT = 591657550.5;
 const TILE_SIZE = 256;
@@ -98,8 +96,6 @@ export function generateStaticMapSvg(params: {
     pointAnnotations?: any[];
     areaAnnotations?: any[];
     apiKeys?: { ign?: string; mapy?: string };
-    /** Facteur de qualité des tuiles (1 = écran, 2 = ×2, 3 = ×4). */
-    quality?: number;
 }): { svg: string; formattedScale: string; tileUrls: string[] } {
     const {
         latLngs, center, zoom, width, height, layerId,
@@ -110,7 +106,7 @@ export function generateStaticMapSvg(params: {
         startLabel = 'Départ', endLabel = 'Arrivée', showLabels = true,
         labelColor = '#0f172a', labelBackground = '#ffffff', labelBackgroundOpacity = 0.92,
         labelFontSize = 11, labelRadius = 6,
-        pointAnnotations, areaAnnotations, apiKeys = {}, quality = 2,
+        pointAnnotations, areaAnnotations, apiKeys = {},
     } = params;
 
     const W = Math.round(width);
@@ -119,10 +115,7 @@ export function generateStaticMapSvg(params: {
     // zProj : zoom fractionnaire pour projections précises
     // zTile : entier strict pour URLs WMTS/OSM
     const zProj = Math.min(18, Math.max(8, zoom));
-    const layer = MAP_LAYERS[layerId || 'PLAN.IGN'] || MAP_LAYERS['PLAN.IGN'];
-    const maxTileZoom = Math.min(20, Math.max(8, layer.maxZoom || 19));
-    const qualityBoost = Math.max(0, Math.min(2, Math.round(quality) - 1));
-    const zTile = Math.min(maxTileZoom, Math.max(8, Math.round(zoom) + qualityBoost));
+    const zTile = Math.min(18, Math.max(8, Math.round(zoom)));
     const scaleRatio = Math.pow(2, zProj - zTile);
 
     // Pixel monde du centre
@@ -347,8 +340,6 @@ export async function generateSelfContainedMapSvg(params: {
     pointAnnotations?: any[];
     areaAnnotations?: any[];
     apiKeys?: { ign?: string; mapy?: string };
-    /** Facteur de qualité des tuiles (1 = écran, 2 = ×2, 3 = ×4). */
-    quality?: number;
 }): Promise<{ svg: string; formattedScale: string }> {
     const { svg, formattedScale, tileUrls } = generateStaticMapSvg(params);
     const inlinedSvg = await inlineMapTilesInSvg(svg, tileUrls);
