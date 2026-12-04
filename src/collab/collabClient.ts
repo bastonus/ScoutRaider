@@ -13,6 +13,9 @@ import { CloudAuthService } from '../logic/CloudAuthService';
 
 const LOCAL_ORIGIN = Symbol('scoutraider-local');
 
+/** Clé Yjs dédiée au carnet (blocs libres), qui vit hors de l'AppState. */
+const CARNET_DOC_KEY = '__carnet_doc';
+
 const EXCLUDED_KEYS = new Set([
   'notifications',
   'is_loading',
@@ -23,6 +26,7 @@ const EXCLUDED_KEYS = new Set([
   'cloud_share_token',
   'current_filepath',
   'active_tool',
+  'editor_doc',
   'undo_stack',
   'redo_stack',
 ]);
@@ -44,6 +48,8 @@ export interface CollabUser {
 
 export interface CollabHandlers {
   onRemoteState: (state: Record<string, unknown>) => void;
+  /** Le carnet (blocs libres) est stocké hors AppState : callback dédié. */
+  onRemoteCarnetDoc?: (doc: unknown) => void;
   onPeers?: (peers: Array<{ clientId: number; user: CollabUser }>) => void;
   onStatus?: (status: 'connecting' | 'connected' | 'disconnected') => void;
 }
@@ -58,6 +64,9 @@ export class CollabClient {
   private applyingRemote = false;
   private pushTimer: ReturnType<typeof setTimeout> | null = null;
   private pendingState: Record<string, unknown> | null = null;
+  private carnetTimer: ReturnType<typeof setTimeout> | null = null;
+  private pendingCarnetDoc: unknown = null;
+  private synced = false;
   private readOnly = false;
   private user: CollabUser | null = null;
 
@@ -104,8 +113,11 @@ export class CollabClient {
         : event.status === 'connecting'
           ? 'connecting'
           : 'disconnected';
-      if (next !== 'connected' && typeof window !== 'undefined') {
-        (window as any).__srCollabActive = false;
+      if (next !== 'connected') {
+        this.synced = false;
+        if (typeof window !== 'undefined') {
+          (window as any).__srCollabActive = false;
+        }
       }
       handlers.onStatus?.(next);
     });
@@ -126,24 +138,40 @@ export class CollabClient {
     root.observe((event, transaction) => {
       if (transaction.origin === LOCAL_ORIGIN) return;
       const incoming: Record<string, unknown> = {};
+      let remoteCarnetDoc: unknown;
       root.forEach((value, key) => {
+        if (key === CARNET_DOC_KEY) {
+          remoteCarnetDoc = value;
+          this.lastPushed.set(key, jsonKey(value));
+          return;
+        }
         if (!EXCLUDED_KEYS.has(key)) {
           incoming[key] = value;
           this.lastPushed.set(key, jsonKey(value));
         }
       });
       this.applyingRemote = true;
-      handlers.onRemoteState(incoming);
+      if (remoteCarnetDoc !== undefined) {
+        handlers.onRemoteCarnetDoc?.(remoteCarnetDoc);
+      }
+      if (Object.keys(incoming).length > 0) {
+        handlers.onRemoteState(incoming);
+      }
     });
 
     // Si le document Yjs est vide (premier client), on l'initialise avec l'état
     // local dès que le provider est synchronisé.
     const initOnSync = () => {
       if (!this.doc || !this.root) return;
+      this.synced = true;
       if (typeof window !== 'undefined') (window as any).__srCollabActive = true;
       if (this.root.size === 0 && this.pendingState) {
         this.writeState(this.pendingState);
       }
+      if (this.pendingCarnetDoc !== null && !this.root.has(CARNET_DOC_KEY)) {
+        this.writeCarnetDoc(this.pendingCarnetDoc);
+      }
+      this.pendingCarnetDoc = null;
       provider.off('sync', initOnSync);
     };
     provider.on('sync', initOnSync);
@@ -187,10 +215,42 @@ export class CollabClient {
     }, LOCAL_ORIGIN);
   }
 
+  /**
+   * Envoie le carnet (blocs libres) vers Yjs. Le carnet vit dans le
+   * localStorage de TextualView, pas dans l'AppState : il a donc sa propre clé
+   * et son propre debounce (la frappe est plus rapide qu'un changement d'état).
+   */
+  pushCarnetDoc(doc: unknown) {
+    if (doc === null || doc === undefined) return;
+    this.pendingCarnetDoc = doc;
+    if (this.readOnly || !this.active || !this.synced) return;
+    const serialized = jsonKey(doc);
+    if (this.lastPushed.get(CARNET_DOC_KEY) === serialized) return;
+    if (this.carnetTimer) clearTimeout(this.carnetTimer);
+    this.carnetTimer = setTimeout(() => {
+      this.carnetTimer = null;
+      if (this.pendingCarnetDoc !== null) this.writeCarnetDoc(this.pendingCarnetDoc);
+    }, 300);
+  }
+
+  private writeCarnetDoc(doc: unknown) {
+    if (!this.root || !this.doc || this.readOnly) return;
+    const serialized = jsonKey(doc);
+    if (this.lastPushed.get(CARNET_DOC_KEY) === serialized) return;
+    this.lastPushed.set(CARNET_DOC_KEY, serialized);
+    this.doc.transact(() => {
+      this.root!.set(CARNET_DOC_KEY, doc);
+    }, LOCAL_ORIGIN);
+  }
+
   disconnect() {
     if (this.pushTimer) {
       clearTimeout(this.pushTimer);
       this.pushTimer = null;
+    }
+    if (this.carnetTimer) {
+      clearTimeout(this.carnetTimer);
+      this.carnetTimer = null;
     }
     this.provider?.destroy();
     this.doc?.destroy();
@@ -202,6 +262,8 @@ export class CollabClient {
     this.lastPushed.clear();
     this.applyingRemote = false;
     this.pendingState = null;
+    this.pendingCarnetDoc = null;
+    this.synced = false;
     if (typeof window !== 'undefined') (window as any).__srCollabActive = false;
   }
 }

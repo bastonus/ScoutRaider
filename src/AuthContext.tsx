@@ -432,6 +432,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         loaded.document_title = data.title;
         restoreEditorDraft(data.id, data.state);
         markRemoteApplied();
+        // Le carnet (blocs libres) n'est pas dans l'AppState : on prévient
+        // l'éditeur pour qu'il recharge le document reçu du serveur.
+        if (data.state?.editor_doc && typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('scoutraider:remote-carnet-doc', {
+                detail: { doc: data.state.editor_doc },
+            }));
+        }
         dispatch({ type: 'LOAD_PROJECT', state: loaded });
         dispatch({ type: 'SET_CLOUD_PROJECT_ID', projectId: data.id });
         setCloudProjectId(data.id);
@@ -711,6 +718,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         cloudProjectId,
         saveToCloudNow
     ]);
+
+    // ─── Autosave du carnet (blocs libres) ───────────────────────────────────
+    // Le carnet vit hors AppState : ses modifications n'ont pas d'effet sur
+    // l'autosave ci-dessus. On écoute donc son événement dédié.
+    useEffect(() => {
+        if (isGuest || !user) return;
+        const onDocumentEdited = () => {
+            if (currentProjectRole === 'viewer') return;
+            const isDocumentRoute = typeof window !== 'undefined'
+                && /^#\/d(\/|$)/.test(window.location.hash || '');
+            if (!isDocumentRoute) return;
+            if (!cloudProjectId && isDocumentEmpty(state)) return;
+
+            const appliedAt = Number((window as any).__srRemoteAppliedAt || 0);
+            if (Date.now() - appliedAt < 600) return;
+
+            if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
+            autoSaveTimerRef.current = setTimeout(() => {
+                const lastRemoteAppliedAt = Number((window as any).__srRemoteAppliedAt || 0);
+                if (Date.now() - lastRemoteAppliedAt < 600) return;
+                saveToCloudNow();
+            }, 1800);
+        };
+        window.addEventListener('scoutraider:document-edited', onDocumentEdited);
+        return () => window.removeEventListener('scoutraider:document-edited', onDocumentEdited);
+    }, [isGuest, user, currentProjectRole, cloudProjectId, state, saveToCloudNow]);
 
     // ─── Synchronisation multi-comptes (polling de version) ───────────────────
     useEffect(() => {

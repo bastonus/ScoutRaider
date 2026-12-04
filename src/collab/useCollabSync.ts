@@ -10,6 +10,19 @@ export interface UseCollabSyncOptions<TState extends Record<string, any>> {
   role: DocumentRole;
 }
 
+/** Clé localStorage du carnet (doit rester alignée sur TextualView). */
+const carnetDraftKey = (state: Record<string, any> | null | undefined, documentId: string) =>
+  `scoutraider_carnet_doc_v1_${state?.cloud_project_id || state?.current_filepath || documentId || 'default'}`;
+
+function readCarnetDraft(key: string): unknown {
+  try {
+    const raw = typeof window !== 'undefined' ? localStorage.getItem(key) : null;
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Branche l'AppState courant sur le document Yjs partagé.
  * Le transport est actif uniquement si VITE_COLLAB_URL est défini.
@@ -23,6 +36,8 @@ export function useCollabSync<TState extends Record<string, any>>({
 }: UseCollabSyncOptions<TState>) {
   const stateRef = useRef(state);
   stateRef.current = state;
+  const documentIdRef = useRef(documentId);
+  documentIdRef.current = documentId;
   const [peerCount, setPeerCount] = useState(0);
   const [status, setStatus] = useState<'connecting' | 'connected' | 'disconnected'>('disconnected');
   const readOnly = role === 'viewer' || !user;
@@ -54,12 +69,29 @@ export function useCollabSync<TState extends Record<string, any>>({
         // Fusion partielle : ne casse pas l'historique/undo ni les notifications.
         dispatch({ type: 'APPLY_REMOTE_STATE', state: remote });
       },
+      onRemoteCarnetDoc: (doc) => {
+        if (!doc) return;
+        const key = carnetDraftKey(stateRef.current, documentIdRef.current || 'default');
+        try {
+          localStorage.setItem(key, JSON.stringify(doc));
+        } catch {
+          /* quota — la synchro temps réel reste fonctionnelle */
+        }
+        if (typeof window !== 'undefined') {
+          (window as any).__srRemoteAppliedAt = Date.now();
+          window.dispatchEvent(new CustomEvent('scoutraider:remote-carnet-doc', { detail: { doc } }));
+        }
+      },
       onPeers: (peers) => setPeerCount(peers.length),
       onStatus: setStatus,
     }, readOnly);
 
     if (connected) {
       collabClient.pushState(stateRef.current);
+      // Le carnet (blocs libres) n'est pas dans l'AppState : on l'envoie à part.
+      collabClient.pushCarnetDoc(
+        readCarnetDraft(carnetDraftKey(stateRef.current, documentId)),
+      );
     }
 
     return () => {
@@ -74,6 +106,24 @@ export function useCollabSync<TState extends Record<string, any>>({
     if (readOnly) return;
     collabClient.pushState(state);
   }, [state, documentId, readOnly]);
+
+  // Les blocs libres sont édités hors AppState : on écoute les changements du
+  // carnet pour les pousser dans Yjs (avec un léger debounce).
+  useEffect(() => {
+    if (!documentId || documentId === 'new' || readOnly) return;
+    const onDocChanged = (event: Event) => {
+      const doc = (event as CustomEvent)?.detail?.doc;
+      if (!doc) return;
+      if (typeof window !== 'undefined') {
+        const appliedAt = Number((window as any).__srRemoteAppliedAt || 0);
+        // Un document qui vient d'être reçu ne doit pas être renvoyé en écho.
+        if (Date.now() - appliedAt < 600) return;
+      }
+      collabClient.pushCarnetDoc(doc);
+    };
+    window.addEventListener('scoutraider:carnet-doc-changed', onDocChanged);
+    return () => window.removeEventListener('scoutraider:carnet-doc-changed', onDocChanged);
+  }, [documentId, readOnly]);
 
   useEffect(() => {
     collabClient.setReadOnly(readOnly);

@@ -989,6 +989,29 @@ export default function TextualView({ viewMode = 'split', onViewModeChange, onTo
 
     const doc = history.present;
     const generatedStepModuleKey = generatedStepModuleIds.join(',');
+
+    // ─── Synchro temps réel du carnet (blocs libres) ────────────────────────
+    // Le carnet vit dans localStorage, hors AppState : on signale chaque
+    // modification pour que useCollabSync la pousse dans Yjs.
+    useEffect(() => {
+        if (typeof window === 'undefined') return;
+        window.dispatchEvent(new CustomEvent('scoutraider:carnet-doc-changed', { detail: { doc } }));
+    }, [doc]);
+
+    useEffect(() => {
+        const onRemoteDoc = (event: Event) => {
+            const incoming = (event as CustomEvent)?.detail?.doc as CarnetDocument | undefined;
+            if (!incoming || !Array.isArray(incoming.blocks)) return;
+            setHistory((prev) => {
+                if (JSON.stringify(prev.present) === JSON.stringify(incoming)) return prev;
+                // Mise à jour distante : on ne l'ajoute pas à l'historique undo.
+                return { past: prev.past, present: incoming, future: [] };
+            });
+        };
+        window.addEventListener('scoutraider:remote-carnet-doc', onRemoteDoc);
+        return () => window.removeEventListener('scoutraider:remote-carnet-doc', onRemoteDoc);
+    }, []);
+
     useEffect(() => {
         setHistory((prevHist) => {
             const next = syncAnnexeBlocks(prevHist.present, generatedStepModuleIdsRef.current);
