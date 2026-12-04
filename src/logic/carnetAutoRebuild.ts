@@ -5,12 +5,16 @@ import { themeManager } from './ThemeManager';
 import { Orchestrator } from './Orchestrator';
 import { CarnetEngine } from './CarnetEngine';
 import { ConstraintChecker } from './ConstraintChecker';
+import { ModuleRegistry } from './ModuleRegistry';
 import { NavigationText } from './NavigationText';
 import { ModuleLogic } from './ModuleLogic';
 import { encodeCipherStack, normalizeCipherStackOrdering } from './ModuleEngine';
 
 // ── AUTO-MERGE: If two adjacent steps have the same module, fuse them ──
-export function autoMergeSteps(steps: CarnetStep[]): CarnetStep[] {
+export function autoMergeSteps(
+    steps: CarnetStep[],
+    maxMapDistanceM = ModuleRegistry.getCategoryConstraints('carte_ign').max_distance_m ?? Infinity,
+): CarnetStep[] {
     if (steps.length <= 1) return steps;
 
     const isMapModule = (mod: string) => ['carte_ign', 'carte_simple', 'drapeaux'].includes(mod);
@@ -20,7 +24,12 @@ export function autoMergeSteps(steps: CarnetStep[]): CarnetStep[] {
         const prev = merged[merged.length - 1];
         const curr = steps[i];
 
-        const bothMaps = !prev.isManual && !curr.isManual && isMapModule(prev.moduleId) && isMapModule(curr.moduleId);
+        const bothMaps =
+            !prev.isManual &&
+            !curr.isManual &&
+            isMapModule(prev.moduleId) &&
+            isMapModule(curr.moduleId) &&
+            prev.distanceM + curr.distanceM <= maxMapDistanceM;
         const sameNonMapModule = !prev.isManual && !curr.isManual && !isMapModule(prev.moduleId) && prev.moduleId === curr.moduleId;
 
         if (bothMaps || sameNonMapModule) {
@@ -257,8 +266,14 @@ export function autoRebuildCarnet(state: AppState): AppState {
         if (annexe) newAnnexes.add(annexe as any);
     });
 
-    // Always merge consecutive map steps so they are never split in the editor
-    finalSteps = autoMergeSteps(finalSteps);
+    // Always merge consecutive map steps so they are never split in the editor,
+    // mais sans dépasser la distance maximale d'une carte (spec des trames).
+    const mapMaxFromPreset =
+        activePresetData.overrides['carte_ign']?.max_distance_m
+        ?? activePresetData.overrides['carte_simple']?.max_distance_m
+        ?? ModuleRegistry.getCategoryConstraints('carte_ign').max_distance_m
+        ?? Infinity;
+    finalSteps = autoMergeSteps(finalSteps, mapMaxFromPreset);
 
     return { 
         ...state, 

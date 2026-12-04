@@ -41,10 +41,13 @@ const CATEGORY_CONSTRAINTS: Record<ModuleCategory, CategoryConstraints> = {
     },
     ign_map: {
         type: 'visual',
-        min_distance_m: 0,
-        max_distance_m: null,
+        // Spécification des trames : une carte doit couvrir au moins 400 m
+        // (plancher absolu 300 m) et au plus 1 200 m. En dessous, le lecteur
+        // ne peut pas se repérer et l'échelle devient inutilisable.
+        min_distance_m: 400,
+        max_distance_m: 1200,
         max_azimuts: null,
-        forbidden_zones: [],
+        forbidden_zones: ['high_poi_density', 'last_third_of_track'],
     },
     explicit_message: {
         type: 'written',
@@ -145,6 +148,12 @@ export class ModuleRegistry {
         // Apply preset overrides
         if (overrides) {
             catData = { ...catData, ...overrides };
+        }
+
+        // Plancher absolu pour les cartes : aucune trame ne peut descendre
+        // sous 300 m, même avec une surcharge de preset.
+        if (this.getCategory(moduleId) === 'ign_map') {
+            catData.min_distance_m = Math.max(300, Number(catData.min_distance_m) || 0);
         }
 
         const minDist = catData.min_distance_m || 0;

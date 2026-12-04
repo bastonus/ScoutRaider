@@ -1471,6 +1471,11 @@ export default function MiniMap({ stepId, moduleId, coords, initialPersist, onOp
     const showDrawAnnotations = appearance.showDrawAnnotations;
     const showScaleBadge = appearance.showScaleBadge;
 
+    // Marge intérieure de la carte : réserve la place de la pastille d'échelle
+    // (en bas à gauche) et des étiquettes Départ/Arrivée, pour qu'aucun point
+    // du tracé ne passe dessous à l'impression.
+    const mapPaddingPx = 22 + (showScaleBadge ? 22 : 0) + (showLabels ? 6 : 0);
+
     // Échelle : surcharge du bloc, sinon réglage global du document.
     const scaleName = appearance.scaleName || DEFAULT_MAP_SCALE;
     const manualZoom =
@@ -1501,6 +1506,8 @@ export default function MiniMap({ stepId, moduleId, coords, initialPersist, onOp
                 availableWidth,
                 split: splitEnabled,
                 latForScale: midpointLat,
+                // Réserve la pastille d'échelle et les étiquettes aux bords.
+                paddingPx: mapPaddingPx,
                 // En mode Page : ne jamais dépasser la hauteur utile d'une page.
                 maxHeightPx: pageContentHeight ?? undefined,
             }),
@@ -1513,6 +1520,7 @@ export default function MiniMap({ stepId, moduleId, coords, initialPersist, onOp
             splitEnabled,
             midpointLat,
             pageContentHeight,
+            mapPaddingPx,
         ],
     );
 

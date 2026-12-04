@@ -158,6 +158,16 @@ export class Orchestrator {
 
             let count = 1;
             while (i + count < n && this.assignments[String(i + count)] === mod) {
+                // Une carte ne peut pas couvrir plus que la distance maximale
+                // de sa catégorie (1 200 m par défaut) : on coupe le plan.
+                if (mod === 'carte_ign' || mod === 'carte_simple') {
+                    const maxDist = ModuleRegistry.getCategoryConstraints(mod).max_distance_m ?? Infinity;
+                    let total = 0;
+                    for (let k = 0; k < count; k++) total += this.segments[i + k]?.distance || 0;
+                    const nextDist = this.segments[i + count]?.distance || 0;
+                    if (total + nextDist > maxDist) break;
+                }
+
                 count++;
                 
                 // Smart splitting limitations
