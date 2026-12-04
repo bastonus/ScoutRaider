@@ -100,6 +100,44 @@
           "max_occurrences": 1
         }
       }
+    },
+    "cartes_uniquement": {
+      "name": "Cartes uniquement",
+      "stagesCount": 6,
+      "maxDistanceKm": 12,
+      "alternatingCiphers": false,
+      "constraints": [
+        "Chaque étape est une carte",
+        "Aucun code chiffré",
+        "Échelle ajustée par étape"
+      ],
+      "polygonalisation": {
+        "tolerance_angle": 25,
+        "hors_piste": false,
+        "forcer_carrefours": true
+      },
+      "weights": {
+        "texte_clair": 0,
+        "morse": 0,
+        "vigenere": 0,
+        "polybe": 0,
+        "templier": 0,
+        "avocat": 0,
+        "cassis": 0,
+        "maritime": 0,
+        "gilwell": 0,
+        "drapeaux": 0,
+        "azimut_pur": 0,
+        "carte_simple": 0,
+        "carte_ign": 100
+      },
+      "overrides": {
+        "carte_ign": {
+          "min_distance_m": 400,
+          "max_distance_m": 1200,
+          "max_occurrences": 99
+        }
+      }
     }
   },
   "custom": {

@@ -5,6 +5,7 @@ import type {
   ImplementedModuleId,
   ReadingDirection,
 } from './ModuleEngine';
+import type { MapAppearance } from './mapLayout';
 
 export type CarnetViewMode = 'participant' | 'solution' | 'raw';
 
@@ -221,6 +222,18 @@ export type CarnetBlock =
       showScale: boolean;
       emergencyContacts: string[];
       zoneNote: string;
+    })
+  | (BlockCommonStyle & {
+      id: string;
+      type: 'map_general';
+      title: string;
+      stageTag?: string;
+      /**
+       * Carte générale pleine largeur. Le cadrage est ajusté automatiquement
+       * pour faire tenir tout l'itinéraire dans la page, sans contrainte
+       * d'échelle stricte (contrairement aux extraits de carte du carnet).
+       */
+      mapPersist?: MapAppearance;
     })
   | (BlockCommonStyle & {
       id: string;

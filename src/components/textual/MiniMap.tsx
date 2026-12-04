@@ -26,6 +26,7 @@ import {
     DEFAULT_MAP_SCALE,
     calculateScaleForZoom,
     calculateZoomForScale,
+    computeFittingScaleDenominator,
     computeMapLayout,
     formatScaleLabel,
     MAP_SCALE_OPTIONS,
@@ -101,6 +102,15 @@ interface MiniMapProps {
     initialPersist?: MiniMapPersist;
     /** Ouvre le menu contextuel commun du bloc (clic droit sur la carte). */
     onOpenContextMenu?: (position: { x: number; y: number }) => void;
+    /**
+     * Carte générale : cadrage automatique sur toute l'emprise, sans échelle
+     * stricte et sans découpage en tronçons.
+     */
+    fitToPage?: boolean;
+    /** Persiste les réglages ailleurs que dans `state.carnet_steps`. */
+    persist?: (patch: Partial<MiniMapPersist>) => void;
+    /** Carte non interactive (pas de zoom, pas de déplacement, pas de poignées). */
+    staticView?: boolean;
 }
 
 // ── Contrôleurs Leaflet ─────────────────────────────────────────────────────
@@ -403,6 +413,8 @@ interface MiniMapBlockProps {
     onStartDrag: (type: DragHandle, e: React.MouseEvent) => void;
     onWheelZoom: (direction: 1 | -1) => void;
     onMapMoved: (zoom: number, center: [number, number], bounds: [[number, number], [number, number]]) => void;
+    resizable: boolean;
+    staticView: boolean;
 }
 
 function MiniMapBlock({
@@ -455,6 +467,8 @@ function MiniMapBlock({
     onStartDrag,
     onWheelZoom,
     onMapMoved,
+    resizable,
+    staticView,
 }: MiniMapBlockProps) {
     const { state } = useApp();
     const [inspecting, setInspecting] = useState<'start' | 'end' | 'scale' | 'route' | null>(null);
@@ -568,6 +582,11 @@ function MiniMapBlock({
                     zoomDelta={0.5}
                     minZoom={4}
                     maxZoom={21}
+                    dragging={!staticView}
+                    doubleClickZoom={!staticView}
+                    touchZoom={!staticView}
+                    boxZoom={!staticView}
+                    keyboard={!staticView}
                 >
                     <MiniDynamicTileLayer overrideLayerId={layerId} />
 
@@ -845,6 +864,7 @@ function MiniMapBlock({
                 )}
 
                 {/* Zoom */}
+                {!staticView && (
                 <div
                     data-no-export="true"
                     style={{
@@ -918,6 +938,7 @@ function MiniMapBlock({
                         <ZoomOut size={12} />
                     </button>
                 </div>
+                )}
 
                 {/* Paramètres de l'élément sélectionné (drapeau, libellé, échelle) */}
                 {inspecting && (
@@ -1306,6 +1327,8 @@ function MiniMapBlock({
             </div>
 
             {/* Poignées */}
+            {resizable && (
+              <>
             <MapHandle
                 position={{ top: '-4.5px', left: '-4.5px' }}
                 cursor="nwse-resize"
@@ -1356,6 +1379,8 @@ function MiniMapBlock({
                 onMouseDown={(e) => onStartDrag('right', e)}
                 title="Glisser horizontalement pour ajuster la largeur"
             />
+              </>
+            )}
         </div>
     );
 }
@@ -1434,12 +1459,23 @@ function usePageContentHeight(ref: React.RefObject<HTMLDivElement>) {
 
 // ── Composant principal ─────────────────────────────────────────────────────
 
-export default function MiniMap({ stepId, moduleId, coords, initialPersist, onOpenContextMenu }: MiniMapProps) {
+export default function MiniMap({ stepId, moduleId, coords, initialPersist, onOpenContextMenu, fitToPage = false, persist, staticView = false }: MiniMapProps) {
     const { state, dispatch } = useApp();
     const { isMobile } = useViewport();
     const appearance = useMemo(
         () => resolveMapAppearance(initialPersist, state.map_defaults),
         [initialPersist, state.map_defaults],
+    );
+
+    const persistMap = useCallback(
+        (patch: Partial<MiniMapPersist>) => {
+            if (persist) {
+                persist(patch);
+                return;
+            }
+            dispatch({ type: 'PERSIST_MAP_STATE', stepId, ...patch });
+        },
+        [dispatch, persist, stepId],
     );
 
     const latLngs = useMemo(
@@ -1491,8 +1527,8 @@ export default function MiniMap({ stepId, moduleId, coords, initialPersist, onOp
         return (Math.min(...latLngs.map((p) => p[0])) + Math.max(...latLngs.map((p) => p[0]))) / 2;
     }, [latLngs]);
 
-    const autoFrame = appearance.autoFrame;
-    const splitEnabled = appearance.splitMode !== 'single';
+    const autoFrame = fitToPage ? true : appearance.autoFrame;
+    const splitEnabled = fitToPage ? false : appearance.splitMode !== 'single';
     const alignment: 'left' | 'center' | 'right' = appearance.alignment;
     const layerId = appearance.layerId || '';
     const maxTileZoom = MAP_LAYERS[layerId || state.active_ign_layer || 'PLAN.IGN']?.maxZoom ?? 19;
@@ -1514,14 +1550,15 @@ export default function MiniMap({ stepId, moduleId, coords, initialPersist, onOp
     // Échelle : surcharge du bloc, sinon réglage global du document.
     const scaleName = appearance.scaleName || DEFAULT_MAP_SCALE;
     const manualZoom =
-        initialPersist?.scaleName === 'custom' && initialPersist?.zoom !== undefined
+        !fitToPage && initialPersist?.scaleName === 'custom' && initialPersist?.zoom !== undefined
             ? initialPersist.zoom
             : undefined;
     const scaleNameForLayout = useMemo(() => {
+        if (fitToPage) return 'auto';
         if (manualZoom === undefined) return scaleName;
         const denom = calculateScaleForZoom(manualZoom, midpointLat);
         return `1:${Math.max(1, Math.round(denom))}`;
-    }, [manualZoom, midpointLat, scaleName]);
+    }, [fitToPage, manualZoom, midpointLat, scaleName]);
 
     const persistedWidth = useMemo(() => {
         if (appearance.width && appearance.width > 0) return appearance.width;
@@ -1532,32 +1569,56 @@ export default function MiniMap({ stepId, moduleId, coords, initialPersist, onOp
         return undefined;
     }, [appearance.width, initialPersist?.widthPercent, availableWidth]);
 
-    const layout = useMemo(
-        () =>
-            computeMapLayout(latLngs, {
-                scaleName: scaleNameForLayout,
-                width: persistedWidth,
-                height: appearance.height > 0 ? appearance.height : undefined,
+    const fitToPageHeight = useMemo(() => {
+        const preferred = pageContentHeight ?? initialPersist?.height ?? 520;
+        return Math.max(240, Math.min(860, Math.round(preferred)));
+    }, [initialPersist?.height, pageContentHeight]);
+
+    const layout = useMemo(() => {
+        if (fitToPage) {
+            const denominator = computeFittingScaleDenominator(
+                latLngs,
                 availableWidth,
-                split: splitEnabled,
+                fitToPageHeight,
+                midpointLat,
+                mapPaddingPx,
+            );
+            return computeMapLayout(latLngs, {
+                scaleName: `1:${Math.max(1, Math.ceil(denominator * 1.01))}`,
+                width: availableWidth,
+                height: fitToPageHeight,
+                availableWidth,
+                split: false,
                 latForScale: midpointLat,
-                // Réserve la pastille d'échelle et les étiquettes aux bords.
                 paddingPx: mapPaddingPx,
-                // En mode Page : ne jamais dépasser la hauteur utile d'une page.
-                maxHeightPx: pageContentHeight ?? undefined,
-            }),
-        [
-            latLngs,
-            scaleNameForLayout,
-            persistedWidth,
-            appearance.height,
+                maxHeightPx: fitToPageHeight,
+            });
+        }
+        return computeMapLayout(latLngs, {
+            scaleName: scaleNameForLayout,
+            width: persistedWidth,
+            height: appearance.height > 0 ? appearance.height : undefined,
             availableWidth,
-            splitEnabled,
-            midpointLat,
-            pageContentHeight,
-            mapPaddingPx,
-        ],
-    );
+            split: splitEnabled,
+            latForScale: midpointLat,
+            // Réserve la pastille d'échelle et les étiquettes aux bords.
+            paddingPx: mapPaddingPx,
+            // En mode Page : ne jamais dépasser la hauteur utile d'une page.
+            maxHeightPx: pageContentHeight ?? undefined,
+        });
+    }, [
+        appearance.height,
+        availableWidth,
+        fitToPage,
+        fitToPageHeight,
+        latLngs,
+        mapPaddingPx,
+        midpointLat,
+        pageContentHeight,
+        persistedWidth,
+        scaleNameForLayout,
+        splitEnabled,
+    ]);
 
     const zoom = manualZoom !== undefined ? manualZoom : layout.zoom;
     // On affiche l'échelle réellement rendue par Leaflet (et non la valeur
@@ -1567,24 +1628,22 @@ export default function MiniMap({ stepId, moduleId, coords, initialPersist, onOp
 
     const handleMapMoved = useCallback(
         (newZoom: number, newCenter: [number, number], newBounds: [[number, number], [number, number]]) => {
-            dispatch({
-                type: 'PERSIST_MAP_STATE',
-                stepId,
+            persistMap({
                 zoom: newZoom,
                 center: newCenter,
                 bounds: newBounds,
                 scaleName: 'custom',
             });
         },
-        [dispatch, stepId],
+        [persistMap],
     );
 
     const handleWheelZoom = useCallback(
         (direction: 1 | -1) => {
             const nextZoom = Math.min(21, Math.max(4, zoom + direction * 0.5));
-            dispatch({ type: 'PERSIST_MAP_STATE', stepId, zoom: nextZoom, scaleName: 'custom' });
+            persistMap({ zoom: nextZoom, scaleName: 'custom' });
         },
-        [dispatch, stepId, zoom],
+        [persistMap, zoom],
     );
 
     // ── Drag & resize 1:1 (pas de transformation CSS) ──
@@ -1646,9 +1705,7 @@ export default function MiniMap({ stepId, moduleId, coords, initialPersist, onOp
                     finalW = Math.min(availableWidth, Math.max(220, Math.round(startW - deltaX)));
                 }
 
-                dispatch({
-                    type: 'PERSIST_MAP_STATE',
-                    stepId,
+                persistMap({
                     width: finalW,
                     height: finalH,
                 });
@@ -1657,7 +1714,7 @@ export default function MiniMap({ stepId, moduleId, coords, initialPersist, onOp
             window.addEventListener('mousemove', onMouseMove);
             window.addEventListener('mouseup', onMouseUp);
         },
-        [availableWidth, dispatch, layout.height, layout.width, stepId],
+        [availableWidth, layout.height, layout.width, persistMap],
     );
 
     if (!coords || coords.length < 2) return null;
@@ -1762,9 +1819,7 @@ export default function MiniMap({ stepId, moduleId, coords, initialPersist, onOp
                     labelFontSize={labelFontSize}
                     labelRadius={labelRadius}
                     innerMargin={innerMargin}
-                    onUpdateAppearance={(patch) =>
-                        dispatch({ type: 'PERSIST_MAP_STATE', stepId, ...patch })
-                    }
+                    onUpdateAppearance={(patch) => persistMap(patch)}
                     onUpdateGlobalAppearance={(patch) =>
                         dispatch({ type: 'SET_MAP_DEFAULTS', patch })
                     }
@@ -1775,6 +1830,8 @@ export default function MiniMap({ stepId, moduleId, coords, initialPersist, onOp
                     onStartDrag={handleStartDrag}
                     onWheelZoom={handleWheelZoom}
                     onMapMoved={handleMapMoved}
+                    resizable={!fitToPage}
+                    staticView={staticView || fitToPage}
                 />
             ))}
         </div>

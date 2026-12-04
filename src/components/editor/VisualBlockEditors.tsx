@@ -41,6 +41,8 @@ import {
   serializeCipherStackAttr,
 } from './MarkdownCipherRenderer';
 import { renderCartoucheExportSvg, type CodeExportTarget } from '../../logic/codeExport';
+import MiniMap from '../textual/MiniMap';
+import { useApp } from '../../AppContext';
 
 // ── Shared Block <-> Declarative Module Settings Adapters ───────────────────
 
@@ -3191,6 +3193,101 @@ export function ElevationBlockEditor({
         </div>
       </SrPopupModal>
     </>
+  );
+}
+
+// ── 4. General Map Block (Carte générale pleine page) ───────────────────────
+
+/**
+ * Carte générale : même rendu qu'un extrait de carte du carnet, mais cadrée
+ * automatiquement sur tout l'itinéraire. Elle ne respecte pas une échelle
+ * stricte : le zoom est recalculé pour faire tenir le tracé dans la page.
+ */
+export function GeneralMapBlockEditor({
+  block,
+  onChange,
+  onOpenMenu,
+}: BlockEditorProps<Extract<CarnetBlock, { type: 'map_general' }>>) {
+  const { state } = useApp();
+
+  const coords = useMemo(() => {
+    const normalize = (pt: [number, number]): [number, number] => {
+      const [a, b] = pt;
+      // Certaines sources stockent [lat, lon], d'autres [lon, lat].
+      if (a >= 35 && a <= 55 && b > -25 && b < 35) return [b, a];
+      return [a, b];
+    };
+    const points: [number, number][] = [];
+    const push = (pt: [number, number]) => {
+      const p = normalize(pt);
+      const prev = points[points.length - 1];
+      if (prev && Math.abs(prev[0] - p[0]) < 1e-9 && Math.abs(prev[1] - p[1]) < 1e-9) return;
+      points.push(p);
+    };
+
+    for (const seg of state.polygonal_steps || []) {
+      for (const pt of seg.coords || []) push(pt as [number, number]);
+    }
+    if (points.length < 2) {
+      for (const step of state.carnet_steps || []) {
+        if (step.isManual) continue;
+        for (const pt of step.coords || []) push(pt as [number, number]);
+      }
+    }
+    return points;
+  }, [state.carnet_steps, state.polygonal_steps]);
+
+  return (
+    <div
+      data-general-map-block="true"
+      style={{
+        width: '100%',
+        minHeight: coords.length >= 2 ? '240px' : '120px',
+        position: 'relative',
+      }}
+    >
+      {coords.length >= 2 ? (
+        <MiniMap
+          stepId={`general-map:${block.id}`}
+          moduleId="carte_ign"
+          coords={coords}
+          initialPersist={{
+            ...(block.mapPersist || {}),
+            autoFrame: true,
+            splitMode: 'single',
+            showScaleBadge: false,
+          }}
+          fitToPage
+          persist={(patch) =>
+            onChange({
+              ...block,
+              mapPersist: {
+                ...(block.mapPersist || {}),
+                ...patch,
+              },
+            })
+          }
+          onOpenContextMenu={onOpenMenu}
+        />
+      ) : (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            minHeight: '120px',
+            borderRadius: '8px',
+            border: '1px dashed var(--border-subtle)',
+            color: 'var(--text-dim)',
+            fontSize: '12.5px',
+            textAlign: 'center',
+            padding: '16px',
+          }}
+        >
+          La carte générale apparaîtra dès qu’un itinéraire sera tracé sur la carte.
+        </div>
+      )}
+    </div>
   );
 }
 

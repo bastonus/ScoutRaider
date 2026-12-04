@@ -671,7 +671,15 @@ function ErrorBottomSheet({ errorItems }: { errorItems: Array<{ stepId: string; 
 
 const PAGE_ICONS = ['🧭', '🏕️', '🗺️', '🥾', '🌲', '🔥'];
 
-function CarnetDocumentTitle({ onEnterToBody }: { onEnterToBody?: () => void }) {
+function CarnetDocumentTitle({
+    onEnterToBody,
+    hasGeneralMap = false,
+    onToggleGeneralMap,
+}: {
+    onEnterToBody?: () => void;
+    hasGeneralMap?: boolean;
+    onToggleGeneralMap?: () => void;
+}) {
     const { state, dispatch } = useApp();
     const { isMobile } = useViewport();
     const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -835,6 +843,22 @@ function CarnetDocumentTitle({ onEnterToBody }: { onEnterToBody?: () => void }) 
                 >
                     <Mountain size={13} />
                     <span>{state.carnet_include_elevation_profile ? 'Masquer le profil' : 'Profil altimétrique'}</span>
+                </button>
+                <button
+                    type="button"
+                    onClick={onToggleGeneralMap}
+                    style={{
+                        display: 'inline-flex', alignItems: 'center', gap: '5px',
+                        background: 'transparent', border: 'none', borderRadius: '5px',
+                        padding: '2px 6px',
+                        color: hasGeneralMap ? 'var(--accent-hover)' : 'var(--text-dim)',
+                        fontSize: '12px', cursor: 'pointer',
+                    }}
+                    onMouseEnter={e => { e.currentTarget.style.background = 'var(--bg-hover)'; if (!hasGeneralMap) e.currentTarget.style.color = 'var(--text-primary)'; }}
+                    onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = hasGeneralMap ? 'var(--accent-hover)' : 'var(--text-dim)'; }}
+                >
+                    <MapIcon size={13} />
+                    <span>{hasGeneralMap ? 'Retirer la carte générale' : 'Carte générale'}</span>
                 </button>
             </div>
 
@@ -1019,6 +1043,10 @@ export default function TextualView({
     }, [storageKey, loadDocForKey, state.document_title]);
 
     const doc = history.present;
+    const hasGeneralMap = useMemo(
+        () => doc.blocks.some((block) => block.type === 'map_general'),
+        [doc.blocks],
+    );
     const generatedStepModuleKey = generatedStepModuleIds.join(',');
     /** Dernière valeur texte connue de Yjs, pour ne pas renvoyer les échos. */
     const collaborativeTextRef = useRef<Map<string, string>>(new Map());
@@ -1168,8 +1196,25 @@ export default function TextualView({
         [],
     );
 
-    const handleUndo = useCallback(() => {
-        lastBurstRef.current = { time: 0, key: '' };
+    const toggleGeneralMap = useCallback(() => {
+        commitDocUpdate((prev) => {
+            const existing = prev.blocks.find((block) => block.type === 'map_general');
+            if (existing) {
+                return {
+                    ...prev,
+                    blocks: prev.blocks.filter((block) => block.id !== existing.id),
+                };
+            }
+            const block = buildBlockFromAction({ kind: 'map_general' });
+            block.anchorSegmentIdx = -1;
+            return {
+                ...prev,
+                blocks: [block, ...prev.blocks],
+            };
+        });
+    }, [commitDocUpdate]);
+
+    const handleUndo = useCallback(() => {        lastBurstRef.current = { time: 0, key: '' };
         setHistory((prevHist) => {
             if (prevHist.past.length === 0) return prevHist;
             const previous = prevHist.past[prevHist.past.length - 1];
@@ -2164,7 +2209,11 @@ export default function TextualView({
 
                     {/* ── Titre principal du document style Notion ── */}
                     <div style={colStyle} data-sr-page-item="true">
-                        <CarnetDocumentTitle onEnterToBody={handleEnterFromTitle} />
+                        <CarnetDocumentTitle
+                            onEnterToBody={handleEnterFromTitle}
+                            hasGeneralMap={hasGeneralMap}
+                            onToggleGeneralMap={toggleGeneralMap}
+                        />
                     </div>
 
                     {/* ── Profil altimétrique (si activé) ── */}

@@ -23,6 +23,7 @@ export type SlashInsertAction =
   | { kind: 'gilwell' }
   | { kind: 'elevation' }
   | { kind: 'map_overview' }
+  | { kind: 'map_general' }
   | { kind: 'page_break' }
   | { kind: 'planned_stub'; entry: CatalogEntry };
 
@@ -175,6 +176,14 @@ export function buildSlashMenuItems(installedModuleIds?: ImplementedModuleId[]):
           },
         ]
       : []),
+    {
+      id: 'v_general_map',
+      group: 'Topographie & Carte' as const,
+      label: 'Carte générale',
+      description: 'Carte pleine largeur cadrée sur tout l’itinéraire',
+      keywords: 'carte generale itineraire trace pleine page overview',
+      action: { kind: 'map_general' as const },
+    },
   ];
 
   const ciphers: SlashMenuItem[] = IMPLEMENTED_MODULES.filter(

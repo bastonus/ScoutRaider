@@ -5,6 +5,15 @@ Tous les changements notables apportés à ce projet seront documentés dans ce 
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.1] - 2026-12-04
+
+### Carte générale pleine page
+- **Nouveau bouton « Carte générale »** à côté de « Profil altimétrique » : il insère en tête du carnet une carte pleine largeur cadrée sur tout l'itinéraire.
+- **Disponible aussi via la palette `/`** dans le groupe « Topographie & Carte ».
+- **Échelle adaptative** : le zoom est recalculé pour faire tenir l'intégralité du tracé dans la page, sans contrainte d'échelle stricte.
+- **Avec ou sans itinéraire** : le menu du bloc permet d'afficher ou de masquer le tracé ; le reste du rendu (départ/arrivée, annotations, fond de carte) reste identique.
+- **Nouvelle trame « Cartes uniquement »** dans les trames de raid : toutes les étapes sont des cartes, aucun code chiffré.
+
 ## [0.10.0] - 2026-12-04
 
 ### Éditeur — flux unifié carte + blocs libres

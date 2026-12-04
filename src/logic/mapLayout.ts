@@ -295,6 +295,26 @@ export function calculateScaleForZoom(zoom: number, lat: number): number {
     return (SCALE_CONSTANT * cosLat) / Math.pow(2, zoom);
 }
 
+/**
+ * Dénominateur d'échelle exact pour faire tenir toute l'emprise dans une zone
+ * donnée. Utilisé par la carte générale pleine page, qui ne respecte pas une
+ * échelle stricte : on privilégie le cadrage complet de l'itinéraire.
+ */
+export function computeFittingScaleDenominator(
+    latLngs: [number, number][],
+    widthPx: number,
+    heightPx: number,
+    lat: number,
+    paddingPx: number = 0,
+): number {
+    if (!latLngs || latLngs.length < 2) return scaleDenominatorFromName(DEFAULT_MAP_SCALE) ?? 25000;
+    const usableWidth = Math.max(40, widthPx - 2 * Math.max(0, paddingPx));
+    const usableHeight = Math.max(40, heightPx - 2 * Math.max(0, paddingPx));
+    const spans = getGroundSpansMeters(getBounds(latLngs), lat);
+    const requiredMpp = Math.max(spans.x / usableWidth, spans.y / usableHeight, 0.01);
+    return Math.max(1, requiredMpp / METERS_PER_PIXEL_AT_96DPI);
+}
+
 /** Mètres au sol par pixel CSS à l'échelle demandée (définition 96 DPI). */
 export function metersPerPixelForScale(scaleDenominator: number): number {
     return Math.max(0.01, scaleDenominator * METERS_PER_PIXEL_AT_96DPI);

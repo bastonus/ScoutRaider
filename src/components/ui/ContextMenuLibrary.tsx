@@ -2998,6 +2998,7 @@ export interface SrContextMenuProps {
     | 'gilwell'
     | 'elevation'
     | 'map_overview'
+    | 'map_general'
     | 'planned_stub'
     | 'annexe'
     | 'page_break';

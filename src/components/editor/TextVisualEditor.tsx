@@ -15,6 +15,7 @@ import {
   Italic,
   List,
   Lock,
+  Map as MapIcon,
   MoveDown,
   MoveUp,
   Palette,
@@ -69,6 +70,7 @@ import {
   CipherBlockEditor,
   ElevationBlockEditor,
   GilwellBlockEditor,
+  GeneralMapBlockEditor,
   MapOverviewBlockEditor,
   PlannedStubBlockEditor,
   applyBlockSettingsBatch,
@@ -295,6 +297,21 @@ export function buildBlockFromAction(action: SlashInsertAction): CarnetBlock {
         showScale: true,
         emergencyContacts: ['112 (Urgences Europe)', '15 (SAMU)'],
         zoneNote: 'Secteur topographique · Carte IGN 1:25 000',
+      };
+    case 'map_general':
+      return {
+        id: uid,
+        type: 'map_general',
+        title: 'Carte générale',
+        stageTag: 'Carte',
+        mapPersist: {
+          showRoute: true,
+          showEndpoints: true,
+          showAnnotations: true,
+          autoFrame: true,
+          splitMode: 'single',
+          showScaleBadge: false,
+        },
       };
     case 'planned_stub':
       return {
@@ -2459,6 +2476,9 @@ export default function TextVisualEditor({
         if (b.type === 'page_break') {
           return '---';
         }
+        if (b.type === 'map_general') {
+          return `### ${b.title || 'Carte générale'}`;
+        }
         return `### [À implémenter] ${b.title}\n\nEntrée test : \`${b.sampleInput}\``;
       }),
     ];
@@ -2516,6 +2536,7 @@ export default function TextVisualEditor({
       gilwell: 'Croquis Gilwell',
       elevation: 'Profil altimétrique',
       map_overview: 'Cartouche carte',
+      map_general: 'Carte générale',
       planned_stub: 'Gabarit Scout',
       annexe: `Annexe · ${MODULE_INFO_MAP[block.type === 'annexe' ? block.moduleId : '']?.label || 'Code'}`,
       page_break: 'Saut de page',
@@ -2541,6 +2562,19 @@ export default function TextVisualEditor({
         label: 'Ouvrir Scaffold TS',
         icon: <BookOpen size={14} />,
         onClick: () => onOpenCatalogEntry(block.catalogId),
+      });
+    }
+    if (block.type === 'map_general') {
+      const routeVisible = block.mapPersist?.showRoute !== false;
+      extraActions.push({
+        id: 'toggle_general_map_route',
+        label: routeVisible ? 'Masquer l’itinéraire' : 'Afficher l’itinéraire',
+        icon: <MapIcon size={14} />,
+        onClick: () =>
+          updateBlock(block.id, {
+            ...block,
+            mapPersist: { ...(block.mapPersist || {}), showRoute: !routeVisible },
+          }),
       });
     }
 
@@ -2807,7 +2841,7 @@ export default function TextVisualEditor({
         onChangeDoc({ ...doc, blocks: nextBlocks });
       },
       onEdit:
-        block.type === 'annexe'
+        block.type === 'annexe' || block.type === 'map_general'
           ? undefined
           : () => {
               if (block.type === 'markdown' || block.type === 'cipher') {
@@ -2818,7 +2852,10 @@ export default function TextVisualEditor({
               }
             },
       onOpenPopupSettings:
-        block.type !== 'markdown' && block.type !== 'cipher' && block.type !== 'annexe'
+        block.type !== 'markdown' &&
+        block.type !== 'cipher' &&
+        block.type !== 'annexe' &&
+        block.type !== 'map_general'
           ? () => setPopupBlockId(block.id)
           : undefined,
       onDuplicate: block.type !== 'annexe' ? () => duplicateBlock(idx) : undefined,
@@ -3718,6 +3755,27 @@ export default function TextVisualEditor({
                         onStopEdit={() => setEditingBlockId(null)}
                         onClosePopup={() => setPopupBlockId(null)}
                         onChange={(u) => updateBlock(block.id, u)}
+                        onRequestExport={setExportTarget}
+                      />
+                    ) : block.type === 'map_general' ? (
+                      <GeneralMapBlockEditor
+                        block={block}
+                        viewMode={viewMode}
+                        isEditing={isEditing}
+                        popupOpen={isPopup}
+                        onStartEdit={() => setEditingBlockId(block.id)}
+                        onStopEdit={() => setEditingBlockId(null)}
+                        onClosePopup={() => setPopupBlockId(null)}
+                        onChange={(u) => updateBlock(block.id, u)}
+                        onOpenMenu={(pos) =>
+                          setContextMenuState({
+                            kind: 'block',
+                            blockId: block.id,
+                            x: pos.x,
+                            y: pos.y,
+                          })
+                        }
+                        onDelete={() => removeBlock(block.id)}
                         onRequestExport={setExportTarget}
                       />
                     ) : block.type === 'map_overview' ? (

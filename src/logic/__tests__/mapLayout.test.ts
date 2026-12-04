@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
     calculateScaleForZoom,
     calculateZoomForScale,
+    computeFittingScaleDenominator,
     computeMapLayout,
     formatScaleLabel,
     getBoundsPixelSize,
@@ -143,5 +144,32 @@ describe('mapLayout', () => {
             maxHeightPx: 900,
         });
         expect(roomy.chunks.length).toBeLessThan(compact.chunks.length);
+    });
+
+    it('carte générale : calcule une échelle qui fait tenir tout le tracé sur la page', () => {
+        const width = 700;
+        const height = 500;
+        const padding = 14;
+        const denominator = computeFittingScaleDenominator(
+            straightRoute(),
+            width,
+            height,
+            45,
+            padding,
+        );
+        const layout = computeMapLayout(straightRoute(), {
+            scaleName: `1:${Math.ceil(denominator * 1.01)}`,
+            width,
+            height,
+            availableWidth: width,
+            split: false,
+            maxHeightPx: height,
+            latForScale: 45,
+            paddingPx: padding,
+        });
+        expect(layout.chunks).toHaveLength(1);
+        const size = getBoundsPixelSize(layout.chunks[0].bounds, layout.zoom);
+        expect(size.width).toBeLessThanOrEqual(width - 2 * padding + 2);
+        expect(size.height).toBeLessThanOrEqual(height - 2 * padding + 2);
     });
 });
