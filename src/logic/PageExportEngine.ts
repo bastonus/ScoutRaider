@@ -1600,6 +1600,16 @@ export interface BuildPageOptions {
    * (mise en page seule) et à activer au moment de l'export autonome.
    */
   inlineAssets?: boolean;
+  /**
+   * Suréchantillonnage des tuiles cartographiques :
+   * - 0 : tuiles au zoom natif (échelle et étiquettes exactes, recommandé) ;
+   * - 1 : tuiles au zoom +1 (plus de détail, étiquettes 2× plus petites) ;
+   * - 2 : tuiles au zoom +2 (détail maximal, étiquettes 4× plus petites).
+   *
+   * Ce réglage ne modifie JAMAIS l'échelle de la carte : il ne change que
+   * la résolution raster utilisée pour l'impression.
+   */
+  tileBoost?: number;
 }
 
 export async function buildPixelPerfectHtmlPages(
@@ -1610,6 +1620,7 @@ export async function buildPixelPerfectHtmlPages(
   options: BuildPageOptions = {},
 ): Promise<{ fullHtml: string; pageHtmlList: string[]; dims: ComputedPageDimensions }> {
   const inlineAssets = options.inlineAssets !== false;
+  const tileBoost = Math.max(0, Math.min(2, options.tileBoost ?? 0));
   const dims = getPageDimensions(layout);
   const allCss = await collectActiveDocumentCss({ inlineAssets });
   const pageCount = getLivePageCount(sourceRoot, layout);
@@ -1626,7 +1637,7 @@ export async function buildPixelPerfectHtmlPages(
   contentTemplate.classList.remove('sr-page-sheet', 'sr-page-sheet-live');
   contentTemplate.classList.add('sr-export-content');
   sanitizeClonedNode(contentTemplate, sourceRoot);
-  upgradeLeafletTileResolution(contentTemplate, 2);
+  upgradeLeafletTileResolution(contentTemplate, tileBoost);
   if (inlineAssets) {
     await inlineImagesInElement(contentTemplate);
   }
@@ -1733,6 +1744,7 @@ export async function buildContinuousHtmlPage(
   options: BuildPageOptions = {},
 ): Promise<{ fullHtml: string; contentHeightPx: number; dims: ComputedPageDimensions }> {
   const inlineAssets = options.inlineAssets !== false;
+  const tileBoost = Math.max(0, Math.min(2, options.tileBoost ?? 0));
   const dims = getPageDimensions(layout);
   const allCss = await collectActiveDocumentCss({ inlineAssets });
 
@@ -1743,7 +1755,7 @@ export async function buildContinuousHtmlPage(
   content.classList.add('sr-page-sheet', 'sr-export-clean', 'sr-continuous-sheet');
   content.setAttribute('data-paper-theme', layout.paperTheme || 'paper');
   sanitizeClonedNode(content, sourceRoot);
-  upgradeLeafletTileResolution(content, 2);
+  upgradeLeafletTileResolution(content, tileBoost);
   clearLivePaginationArtifacts(content);
   if (inlineAssets) {
     await inlineImagesInElement(content);

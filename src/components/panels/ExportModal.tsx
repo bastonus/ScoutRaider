@@ -171,6 +171,8 @@ export default function ExportModal({ onClose, embedded = false }: ExportModalPr
   }, []);
 
   const [layout, setLayout] = useState<CarnetPageLayout>(initialLayout);
+  // 0 = tuiles natives (échelle et étiquettes exactes), 1 = +1 zoom, 2 = +2.
+  const [tileBoost, setTileBoost] = useState(0);
   const [hfTab, setHfTab] = useState<'header' | 'footer'>('footer');
   const [hfSlot, setHfSlot] = useState<'left' | 'center' | 'right'>('center');
   const [pageSelectionMode, setPageSelectionMode] = useState<'all' | 'custom'>('all');
@@ -236,7 +238,7 @@ export default function ExportModal({ onClose, embedded = false }: ExportModalPr
     header: titleHeader.enabled ? titleHeader : { enabled: false },
     footer: titleFooter.enabled ? titleFooter : { enabled: false },
   };
-  const buildKey = `${titleKey}\u0000${contentVersion}\u0000${JSON.stringify(layoutForKey)}`;
+  const buildKey = `${titleKey}\u0000${contentVersion}\u0000${tileBoost}\u0000${JSON.stringify(layoutForKey)}`;
   const paginatedRef = useRef<{
     key: string;
     promise: Promise<{
@@ -297,14 +299,14 @@ export default function ExportModal({ onClose, embedded = false }: ExportModalPr
       docTitle,
       undefined,
       // Aucun encodage Base64 : la mise en page seule suffit pour l'écran.
-      { inlineAssets: false },
+      { inlineAssets: false, tileBoost },
     ).catch((err) => {
       if (paginatedRef.current?.promise === promise) paginatedRef.current = null;
       throw err;
     });
     paginatedRef.current = { key: buildKey, promise };
     return promise;
-  }, [buildKey, liveCarnetRoot, layout, docTitle]);
+  }, [buildKey, liveCarnetRoot, layout, docTitle, tileBoost]);
 
   const ensureContinuous = useCallback(() => {
     const cached = continuousRef.current;
@@ -317,14 +319,14 @@ export default function ExportModal({ onClose, embedded = false }: ExportModalPr
       { ...layout, mode: 'page' },
       docTitle,
       undefined,
-      { inlineAssets: false },
+      { inlineAssets: false, tileBoost },
     ).catch((err) => {
       if (continuousRef.current?.promise === promise) continuousRef.current = null;
       throw err;
     });
     continuousRef.current = { key: buildKey, promise };
     return promise;
-  }, [buildKey, liveCarnetRoot, layout, docTitle]);
+  }, [buildKey, liveCarnetRoot, layout, docTitle, tileBoost]);
 
   useEffect(() => {
     const el = previewWrapRef.current;
@@ -1403,6 +1405,58 @@ html, body {
                         />
                         <span>Afficher les badges A, B, C… dans la marge</span>
                       </label>
+                    </div>
+
+                    {/* Détail des tuiles cartographiques */}
+                    <div>
+                      <ParamLabel>Détail des cartes</ParamLabel>
+                      <div
+                        role="group"
+                        aria-label="Détail des cartes à l'export"
+                        style={{ display: 'flex', gap: '4px', marginBottom: '6px' }}
+                      >
+                        {([
+                          { value: 0 as const, label: 'Normal' },
+                          { value: 1 as const, label: 'Élevé' },
+                          { value: 2 as const, label: 'Max' },
+                        ]).map((option) => (
+                          <button
+                            key={option.value}
+                            type="button"
+                            aria-pressed={tileBoost === option.value}
+                            onClick={() => setTileBoost(option.value)}
+                            style={{
+                              flex: 1,
+                              height: '30px',
+                              borderRadius: '8px',
+                              border: 'none',
+                              background:
+                                tileBoost === option.value ? 'var(--bg-surface)' : 'transparent',
+                              color:
+                                tileBoost === option.value
+                                  ? 'var(--text-primary)'
+                                  : 'var(--text-secondary)',
+                              fontSize: '11px',
+                              fontWeight: tileBoost === option.value ? 700 : 500,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            {option.label}
+                          </button>
+                        ))}
+                      </div>
+                      <div
+                        style={{
+                          fontSize: '10.5px',
+                          lineHeight: 1.35,
+                          color: 'var(--text-secondary)',
+                        }}
+                      >
+                        {tileBoost === 0
+                          ? 'Zoom natif : l’échelle et les étiquettes restent lisibles.'
+                          : `Zoom +${tileBoost} : plus de détail, étiquettes ${tileBoost === 1 ? '2×' : '4×'} plus petites.`}
+                        {' '}L’échelle de la carte ne change pas.
+                      </div>
                     </div>
 
                     {/* Marges */}
