@@ -936,14 +936,16 @@ export interface LiveSplitHighlightBox {
 }
 
 /**
- * Signature de la mise en page naturelle. Elle n'inclut ni la hauteur remplie
- * des cartes ni leur page : ainsi, le passage de remplissage ne se relance pas
- * en boucle quand il redimensionne lui-même les cartes. Elle change dès que le
- * contenu, une hauteur naturelle ou le format de page change.
+ * Clé des hauteurs naturelles des cartes. Elle ne dépend que des dimensions
+ * demandées et de `data-map-natural-height`, jamais de la hauteur remplie.
+ * Le verrou `data-map-fill-locked` empêche la boucle : quand le remplissage
+ * redimensionne une carte, la pagination est relancée, mais la clé est
+ * inchangée et le remplissage ne repart pas.
+ *
+ * Le verrou est levé par TextualView quand le contenu ou la mise en page
+ * change réellement, et la clé change si une marge/apparence de carte change.
  */
-const mapFillSignatures = new WeakMap<HTMLElement, string>();
-
-function computeMapFillSignature(
+function mapFillNaturalKey(
   items: HTMLElement[],
   dims: ComputedPageDimensions,
   pageStridePx: number,
@@ -951,26 +953,13 @@ function computeMapFillSignature(
   const parts: string[] = [
     String(dims.widthPx),
     String(dims.heightPx),
-    String(dims.marginTopPx),
-    String(dims.marginBottomPx),
     String(pageStridePx),
   ];
   for (const item of items) {
-    if (item.getAttribute('data-sr-split-pages')) {
-      parts.push(`split:${item.getAttribute('data-block-id') || ''}`);
-      continue;
-    }
     const maps = Array.from(item.querySelectorAll<HTMLElement>('[data-map-chunk]'));
-    const mapHeights = maps
-      .map((map) => map.getAttribute('data-map-natural-height') || '')
-      .join(',');
-    const textLength = (item.textContent || '').length;
-    const id = item.getAttribute('data-block-id') || item.getAttribute('data-sr-page-item') || '';
-    // Pour un bloc sans carte, la hauteur naturelle détecte un changement
-    // d'image ou de style. Pour un bloc carte, on utilise la hauteur naturelle
-    // de la carte (la hauteur courante contient déjà le remplissage).
-    const naturalHeightKey = maps.length > 0 ? '' : `:${item.offsetHeight}`;
-    parts.push(`${id}:${textLength}:${mapHeights}${naturalHeightKey}`);
+    parts.push(
+      maps.map((map) => map.getAttribute('data-map-natural-height') || '').join(','),
+    );
   }
   return parts.join('|');
 }
@@ -993,9 +982,15 @@ function fillMapsOnPages(
   dims: ComputedPageDimensions,
   pageStridePx: number,
 ): void {
-  const signature = computeMapFillSignature(items, dims, pageStridePx);
-  if (mapFillSignatures.get(flowRoot) === signature) return;
-  mapFillSignatures.set(flowRoot, signature);
+  const naturalKey = mapFillNaturalKey(items, dims, pageStridePx);
+  if (
+    flowRoot.dataset.mapFillLocked === 'true'
+    && flowRoot.dataset.mapFillNaturalKey === naturalKey
+  ) {
+    return;
+  }
+  flowRoot.dataset.mapFillNaturalKey = naturalKey;
+  flowRoot.dataset.mapFillLocked = 'true';
 
   const safeScale = Math.max(0.0001, scale);
   const byPage = new Map<number, { naturalBottom: number; maps: HTMLElement[] }>();

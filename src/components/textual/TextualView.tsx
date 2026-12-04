@@ -1527,6 +1527,9 @@ export default function TextualView({ viewMode = 'split', onViewModeChange, onTo
     const [pageCount, setPageCount] = useState(1);
     const [paginationNudge, setPaginationNudge] = useState(0);
     const [splitHighlightBoxes, setSplitHighlightBoxes] = useState<LiveSplitHighlightBox[]>([]);
+    // Pendant l'édition d'un bloc, on gèle la pagination : le document ne doit
+    // pas se recalculer sous les yeux de l'utilisateur et décaler sa page.
+    const carnetEditingRef = useRef(false);
 
     const handleChangePageLayout = useCallback(
         (nextLayout: CarnetPageLayout) => {
@@ -1656,6 +1659,12 @@ export default function TextualView({ viewMode = 'split', onViewModeChange, onTo
     useEffect(() => {
         const root = pageContentRef.current;
         if (!root) return;
+        // Le contenu ou la mise en page a réellement changé : on autorise un
+        // nouveau passage de remplissage des cartes. Le verrou sera reposé par
+        // ce passage, ce qui empêche les recalculs en boucle déclenchés par le
+        // redimensionnement lui-même.
+        delete root.dataset.mapFillLocked;
+        delete root.dataset.mapFillNaturalKey;
         if (!isPageMode) {
             // Le mode « sans pages » doit retrouver exactement le flux normal :
             // aucune fragmentation, aucun décalage de pagination, aucun wrapper
@@ -1672,7 +1681,7 @@ export default function TextualView({ viewMode = 'split', onViewModeChange, onTo
         let alive = true;
 
         const compute = () => {
-            if (!alive) return;
+            if (!alive || carnetEditingRef.current) return;
             cancelAnimationFrame(raf);
             raf = requestAnimationFrame(() => {
                 if (!alive) return;
@@ -1704,7 +1713,7 @@ export default function TextualView({ viewMode = 'split', onViewModeChange, onTo
         // Mise en page différée : on laisse passer la frappe avant de mesurer
         // tout le document, puis on profite d'un créneau d'inactivité.
         const schedule = (delay = 110) => {
-            if (!alive) return;
+            if (!alive || carnetEditingRef.current) return;
             window.clearTimeout(debounceHandle);
             debounceHandle = window.setTimeout(() => {
                 if (!alive) return;
@@ -1719,8 +1728,25 @@ export default function TextualView({ viewMode = 'split', onViewModeChange, onTo
         };
 
         // Premier passage rapide pour afficher le bon nombre de pages.
-        compute();
-        const onEditingChanged = () => schedule(0);
+        if (!carnetEditingRef.current) compute();
+        const onEditingChanged = (event: Event) => {
+            const editing = Boolean(
+                (event as CustomEvent<{ editing?: boolean }>).detail?.editing,
+            );
+            carnetEditingRef.current = editing;
+            if (editing) {
+                // Gèle immédiatement les calculs en attente.
+                window.clearTimeout(debounceHandle);
+                if (idleHandle !== undefined) (window as any).cancelIdleCallback?.(idleHandle);
+                cancelAnimationFrame(raf);
+                return;
+            }
+            // Fin d'édition : on autorise un nouveau remplissage puis on
+            // recalcule une seule fois, après la fermeture de l'éditeur.
+            delete root.dataset.mapFillLocked;
+            delete root.dataset.mapFillNaturalKey;
+            schedule(0);
+        };
         window.addEventListener('scoutraider:carnet-editing-changed', onEditingChanged);
 
         const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => schedule(70)) : null;

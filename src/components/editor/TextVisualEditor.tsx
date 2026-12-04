@@ -417,7 +417,9 @@ export default function TextVisualEditor({
   // Le DOM d'édition remplace le rendu statique : la pagination doit être
   // recalculée pour conserver exactement les mêmes fragments et marges de page.
   useEffect(() => {
-    window.dispatchEvent(new CustomEvent('scoutraider:carnet-editing-changed'));
+    window.dispatchEvent(new CustomEvent('scoutraider:carnet-editing-changed', {
+      detail: { editing: Boolean(editingBlockId) },
+    }));
   }, [editingBlockId]);
   const [contextMenuState, setContextMenuState] = useState<
     | { kind: 'block'; blockId: string; x: number; y: number }
