@@ -34,7 +34,7 @@ async def render_html_to_pdf(payload: RenderPdfRequest):
     Compile le HTML paginé exact de l'éditeur (aperçu pixel-perfect) en PDF
     via WeasyPrint, sans passer par le panneau d'impression du navigateur.
     """
-    if not payload.html or len(payload.html) > 30_000_000:
+    if not payload.html or len(payload.html) > 100_000_000:
         raise HTTPException(status_code=400, detail="HTML manquant ou trop volumineux")
 
     try:

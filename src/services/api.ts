@@ -259,27 +259,45 @@ export const exportApi = {
   /** Compile le HTML exact de l'aperçu via le rendu serveur (sans panneau d'impression). */
   async renderPdfHtml(html: string): Promise<Blob> {
     const token = localStorage.getItem('scoutraider_token');
-    const response = await fetch(`${API_BASE}/api/documents/render/pdf`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token && { 'Authorization': `Bearer ${token}` }),
-      },
-      body: JSON.stringify({ html }),
-    });
-
-    if (!response.ok) {
-      let detail = `HTTP ${response.status}`;
-      try {
-        const err = await response.json();
-        detail = err.detail || detail;
-      } catch {
-        /* ignore */
-      }
-      throw new ApiError(response.status, detail);
+    const bases = [API_BASE];
+    // En développement local, si le backend local n'est pas lancé, on tente
+    // le backend de production pour éviter le panneau d'impression navigateur.
+    if (/localhost|127\.0\.0\.1/.test(API_BASE)) {
+      bases.push('https://scoutraider.silverhorse.fr');
     }
 
-    return response.blob();
+    let lastError: Error | null = null;
+    for (const base of bases) {
+      try {
+        const response = await fetch(`${base}/api/documents/render/pdf`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token && { 'Authorization': `Bearer ${token}` }),
+          },
+          body: JSON.stringify({ html }),
+        });
+
+        if (!response.ok) {
+          let detail = `HTTP ${response.status}`;
+          try {
+            const err = await response.json();
+            detail = err.detail || detail;
+          } catch {
+            /* ignore */
+          }
+          lastError = new ApiError(response.status, detail);
+          if ([404, 405, 502, 503, 504].includes(response.status)) continue;
+          throw lastError;
+        }
+
+        return response.blob();
+      } catch (error) {
+        lastError = error instanceof Error ? error : new Error(String(error));
+      }
+    }
+
+    throw lastError ?? new ApiError(0, 'Serveur de rendu PDF indisponible');
   },
 
   async exportSrproj(documentId: string): Promise<Blob> {
