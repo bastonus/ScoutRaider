@@ -13,8 +13,17 @@ import { CloudAuthService } from '../logic/CloudAuthService';
 
 const LOCAL_ORIGIN = Symbol('scoutraider-local');
 
-/** Clé Yjs dédiée au carnet (blocs libres), qui vit hors de l'AppState. */
-const CARNET_DOC_KEY = '__carnet_doc';
+/** Clés Yjs dédiées au carnet (blocs libres), qui vit hors de l'AppState.
+ *  Métadonnées, ordre et blocs sont synchronisés séparément : deux personnes
+ *  qui éditent deux blocs différents fusionnent sans écraser tout le carnet. */
+const CARNET_META_KEY = '__carnet_meta';
+const CARNET_ORDER_KEY = '__carnet_order';
+const CARNET_BLOCK_PREFIX = '__carnet_block:';
+/** Ancienne clé (document complet) utilisée par la version précédente. */
+const LEGACY_CARNET_KEY = '__carnet_doc';
+const isCarnetKey = (key: string) =>
+  key === CARNET_META_KEY || key === CARNET_ORDER_KEY || key.startsWith(CARNET_BLOCK_PREFIX);
+const blockKey = (id: string) => `${CARNET_BLOCK_PREFIX}${id}`;
 
 const EXCLUDED_KEYS = new Set([
   'notifications',
@@ -27,6 +36,7 @@ const EXCLUDED_KEYS = new Set([
   'current_filepath',
   'active_tool',
   'editor_doc',
+  LEGACY_CARNET_KEY,
   'undo_stack',
   'redo_stack',
 ]);
@@ -38,6 +48,25 @@ const jsonKey = (value: unknown): string => {
     return String(value);
   }
 };
+
+interface CarnetDocLike {
+  blocks?: Array<{ id?: unknown } & Record<string, unknown>>;
+  [key: string]: unknown;
+}
+
+/** Sépare les blocs des métadonnées du carnet (titre, annexes, mise en page…). */
+function splitCarnetDoc(doc: CarnetDocLike) {
+  const { blocks, ...meta } = doc;
+  const list = Array.isArray(blocks) ? blocks : [];
+  const order: string[] = [];
+  const byId = new Map<string, Record<string, unknown>>();
+  for (const block of list) {
+    if (!block || typeof block.id !== 'string') continue;
+    order.push(block.id);
+    byId.set(block.id, block);
+  }
+  return { meta, order, byId };
+}
 
 export interface CollabUser {
   id?: string;
@@ -65,7 +94,8 @@ export class CollabClient {
   private pushTimer: ReturnType<typeof setTimeout> | null = null;
   private pendingState: Record<string, unknown> | null = null;
   private carnetTimer: ReturnType<typeof setTimeout> | null = null;
-  private pendingCarnetDoc: unknown = null;
+  private pendingCarnetDoc: CarnetDocLike | null = null;
+  private lastCarnetBlockIds = new Set<string>();
   private synced = false;
   private readOnly = false;
   private user: CollabUser | null = null;
@@ -138,10 +168,8 @@ export class CollabClient {
     root.observe((event, transaction) => {
       if (transaction.origin === LOCAL_ORIGIN) return;
       const incoming: Record<string, unknown> = {};
-      let remoteCarnetDoc: unknown;
       root.forEach((value, key) => {
-        if (key === CARNET_DOC_KEY) {
-          remoteCarnetDoc = value;
+        if (isCarnetKey(key)) {
           this.lastPushed.set(key, jsonKey(value));
           return;
         }
@@ -151,8 +179,14 @@ export class CollabClient {
         }
       });
       this.applyingRemote = true;
-      if (remoteCarnetDoc !== undefined) {
-        handlers.onRemoteCarnetDoc?.(remoteCarnetDoc);
+
+      let carnetChanged = false;
+      event.keysChanged.forEach((key) => {
+        if (isCarnetKey(key)) carnetChanged = true;
+      });
+      if (carnetChanged) {
+        const carnetDoc = this.readCarnetDoc();
+        if (carnetDoc) handlers.onRemoteCarnetDoc?.(carnetDoc);
       }
       if (Object.keys(incoming).length > 0) {
         handlers.onRemoteState(incoming);
@@ -168,8 +202,22 @@ export class CollabClient {
       if (this.root.size === 0 && this.pendingState) {
         this.writeState(this.pendingState);
       }
-      if (this.pendingCarnetDoc !== null && !this.root.has(CARNET_DOC_KEY)) {
-        this.writeCarnetDoc(this.pendingCarnetDoc);
+      const hasRemoteCarnet = this.root.get(CARNET_META_KEY) !== undefined
+        || this.root.get(CARNET_ORDER_KEY) !== undefined;
+      const legacyCarnet = this.root.get(LEGACY_CARNET_KEY);
+      if (!hasRemoteCarnet) {
+        if (legacyCarnet && typeof legacyCarnet === 'object') {
+          // Migration depuis l'ancienne synchro « document complet ».
+          this.writeCarnetDoc(legacyCarnet as CarnetDocLike);
+        } else if (this.pendingCarnetDoc !== null) {
+          this.writeCarnetDoc(this.pendingCarnetDoc);
+        }
+      }
+      if (legacyCarnet !== undefined) {
+        this.doc.transact(() => {
+          this.root!.delete(LEGACY_CARNET_KEY);
+        }, LOCAL_ORIGIN);
+        this.lastPushed.delete(LEGACY_CARNET_KEY);
       }
       this.pendingCarnetDoc = null;
       provider.off('sync', initOnSync);
@@ -217,15 +265,15 @@ export class CollabClient {
 
   /**
    * Envoie le carnet (blocs libres) vers Yjs. Le carnet vit dans le
-   * localStorage de TextualView, pas dans l'AppState : il a donc sa propre clé
-   * et son propre debounce (la frappe est plus rapide qu'un changement d'état).
+   * localStorage de TextualView, pas dans l'AppState : il a donc son propre
+   * debounce (la frappe est plus rapide qu'un changement d'état). Chaque bloc,
+   * l'ordre et les métadonnées sont écrits sous des clés distinctes, ce qui
+   * permet à deux personnes d'éditer deux blocs différents sans écrasement.
    */
   pushCarnetDoc(doc: unknown) {
-    if (doc === null || doc === undefined) return;
-    this.pendingCarnetDoc = doc;
+    if (!doc || typeof doc !== 'object') return;
+    this.pendingCarnetDoc = doc as CarnetDocLike;
     if (this.readOnly || !this.active || !this.synced) return;
-    const serialized = jsonKey(doc);
-    if (this.lastPushed.get(CARNET_DOC_KEY) === serialized) return;
     if (this.carnetTimer) clearTimeout(this.carnetTimer);
     this.carnetTimer = setTimeout(() => {
       this.carnetTimer = null;
@@ -233,14 +281,71 @@ export class CollabClient {
     }, 300);
   }
 
-  private writeCarnetDoc(doc: unknown) {
+  private writeCarnetDoc(doc: CarnetDocLike) {
     if (!this.root || !this.doc || this.readOnly) return;
-    const serialized = jsonKey(doc);
-    if (this.lastPushed.get(CARNET_DOC_KEY) === serialized) return;
-    this.lastPushed.set(CARNET_DOC_KEY, serialized);
+    const { meta, order, byId } = splitCarnetDoc(doc);
+    const deletions: string[] = [];
+    for (const id of this.lastCarnetBlockIds) {
+      if (!byId.has(id)) deletions.push(id);
+    }
+
     this.doc.transact(() => {
-      this.root!.set(CARNET_DOC_KEY, doc);
+      const write = (key: string, value: unknown) => {
+        const serialized = jsonKey(value);
+        if (this.lastPushed.get(key) === serialized) return;
+        this.lastPushed.set(key, serialized);
+        this.root!.set(key, value);
+      };
+      write(CARNET_META_KEY, meta);
+      write(CARNET_ORDER_KEY, order);
+      for (const [id, block] of byId) {
+        write(blockKey(id), block);
+      }
+      for (const id of deletions) {
+        this.root!.delete(blockKey(id));
+        this.lastPushed.delete(blockKey(id));
+      }
     }, LOCAL_ORIGIN);
+
+    this.lastCarnetBlockIds = new Set(byId.keys());
+  }
+
+  /** Reconstruit le carnet complet à partir des clés Yjs (ordre + blocs + méta). */
+  private readCarnetDoc(): CarnetDocLike | null {
+    if (!this.root) return null;
+    const metaValue = this.root.get(CARNET_META_KEY);
+    const orderValue = this.root.get(CARNET_ORDER_KEY);
+    if (metaValue === undefined && orderValue === undefined) return null;
+
+    const meta = metaValue && typeof metaValue === 'object'
+      ? (metaValue as Record<string, unknown>)
+      : {};
+    const blocks: Array<Record<string, unknown>> = [];
+    const seen = new Set<string>();
+
+    if (Array.isArray(orderValue)) {
+      for (const rawId of orderValue) {
+        if (typeof rawId !== 'string' || seen.has(rawId)) continue;
+        const block = this.root.get(blockKey(rawId));
+        if (block && typeof block === 'object') {
+          blocks.push(block as Record<string, unknown>);
+          seen.add(rawId);
+        }
+      }
+    }
+
+    // Blocs orphelins (absents de l'ordre) : on les ajoute à la fin pour ne
+    // jamais perdre de contenu en cas de désynchronisation de l'ordre.
+    this.root.forEach((value, key) => {
+      if (!key.startsWith(CARNET_BLOCK_PREFIX)) return;
+      const id = key.slice(CARNET_BLOCK_PREFIX.length);
+      if (seen.has(id) || !value || typeof value !== 'object') return;
+      blocks.push(value as Record<string, unknown>);
+      seen.add(id);
+    });
+
+    this.lastCarnetBlockIds = seen;
+    return { ...meta, blocks };
   }
 
   disconnect() {
@@ -263,6 +368,7 @@ export class CollabClient {
     this.applyingRemote = false;
     this.pendingState = null;
     this.pendingCarnetDoc = null;
+    this.lastCarnetBlockIds.clear();
     this.synced = false;
     if (typeof window !== 'undefined') (window as any).__srCollabActive = false;
   }
