@@ -55,6 +55,34 @@ describe('PageExportEngine — pagination live', () => {
     expect(getLivePageCount(root, DEFAULT_CARNET_PAGE_LAYOUT)).toBe(4);
   });
 
+  it('agrandit la carte avec la place restante en bas de page', () => {
+    const root = document.createElement('div');
+    const item = document.createElement('div');
+    item.setAttribute('data-block-id', 'map-page-fill');
+    root.appendChild(item);
+
+    const map = document.createElement('div');
+    map.setAttribute('data-map-chunk', '1');
+    map.setAttribute('data-map-natural-height', '200');
+    item.appendChild(map);
+
+    const rect = (top: number, bottom: number, width = 700) => () =>
+      ({
+        top, bottom, height: bottom - top, width, left: 0, right: width, x: 0, y: top, toJSON() {},
+      }) as DOMRect;
+    root.getBoundingClientRect = rect(0, 300);
+    item.getBoundingClientRect = rect(0, 300);
+    map.getBoundingClientRect = rect(0, 200);
+
+    const dims = getPageDimensions(DEFAULT_CARNET_PAGE_LAYOUT);
+    computeLivePagePagination(root, DEFAULT_CARNET_PAGE_LAYOUT);
+
+    expect(map.getAttribute('data-map-fill')).toBe('true');
+    const fill = Number.parseFloat(map.style.getPropertyValue('--sr-map-fill-height'));
+    expect(fill).toBeGreaterThan(200);
+    expect(fill).toBeLessThanOrEqual(dims.heightPx - dims.marginBottomPx);
+  });
+
   it('protège les veuves en ramenant la dernière ligne avec la précédente', () => {
     expect(applyWidowOrphanProtection([5, 1])).toEqual([6]);
     expect(applyWidowOrphanProtection([4, 4, 1])).toEqual([4, 5]);

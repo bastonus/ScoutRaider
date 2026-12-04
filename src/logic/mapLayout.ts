@@ -136,6 +136,8 @@ export interface MapAppearance {
     labelBackgroundOpacity?: number;
     labelFontSize?: number;
     labelRadius?: number;
+    /** Marge interne de la carte (px CSS), éditable par bloc. */
+    innerMargin?: number;
     showScaleBadge?: boolean;
     showAnnotations?: boolean;
     showPointAnnotations?: boolean;
@@ -172,6 +174,7 @@ export const DEFAULT_MAP_APPEARANCE: Readonly<Required<MapAppearance>> = Object.
     labelBackgroundOpacity: 0.92,
     labelFontSize: 11,
     labelRadius: 6,
+    innerMargin: 14,
     showScaleBadge: true,
     showAnnotations: true,
     showPointAnnotations: true,
@@ -222,6 +225,7 @@ export function resolveMapAppearance(
         labelBackgroundOpacity: pick('labelBackgroundOpacity'),
         labelFontSize: pick('labelFontSize'),
         labelRadius: pick('labelRadius'),
+        innerMargin: pick('innerMargin'),
         showScaleBadge: pick('showScaleBadge'),
         showAnnotations: pick('showAnnotations'),
         showPointAnnotations: pick('showPointAnnotations'),
@@ -430,6 +434,33 @@ function chunkFitsWindow(
     return size.width <= availableWidthPx && size.height <= availableHeightPx;
 }
 
+/**
+ * Règle fondamentale : si deux tronçons voisins tiennent ensemble dans la
+ * fenêtre à l'échelle demandée, on ne les sépare pas. On fusionne tant que
+ * possible, avant de recourir à une découpe.
+ */
+function mergeAdjacentChunksIfFit(
+    rawChunks: [number, number][][],
+    zoom: number,
+    availableWidthPx: number,
+    availableHeightPx: number,
+): [number, number][][] {
+    const chunks = rawChunks.map((chunk) => [...chunk]);
+    let changed = true;
+    while (changed && chunks.length > 1) {
+        changed = false;
+        for (let i = 0; i < chunks.length - 1; i++) {
+            const merged = [...chunks[i], ...chunks[i + 1].slice(1)];
+            if (chunkFitsWindow(merged, zoom, availableWidthPx, availableHeightPx)) {
+                chunks.splice(i, 2, merged);
+                changed = true;
+                break;
+            }
+        }
+    }
+    return chunks;
+}
+
 function buildChunksFromBoundaries(
     points: [number, number][],
     boundaries: number[],
@@ -632,6 +663,15 @@ export function splitRouteIntoMapChunks(
         availableWidthPx,
         availableHeightPx,
         minChunkDistanceM,
+    );
+
+    // Deux tronçons voisins qui tiennent ensemble ne doivent jamais rester
+    // séparés : on tente toutes les fusions adjacentes avant la pagination.
+    rawChunks = mergeAdjacentChunksIfFit(
+        rawChunks,
+        zoom,
+        availableWidthPx,
+        availableHeightPx,
     );
 
     // Garde-fou : si un tracé démesuré produit trop de tronçons, on fusionne

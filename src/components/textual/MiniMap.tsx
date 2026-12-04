@@ -84,6 +84,8 @@ export interface MiniMapPersist {
     labelBackgroundOpacity?: number;
     labelFontSize?: number;
     labelRadius?: number;
+    /** Marge interne de la carte (px CSS). */
+    innerMargin?: number;
     showScaleBadge?: boolean;
 
     // ── Calques d'annotations ──
@@ -391,6 +393,7 @@ interface MiniMapBlockProps {
     labelBackgroundOpacity: number;
     labelFontSize: number;
     labelRadius: number;
+    innerMargin: number;
     onUpdateAppearance: (patch: Partial<MiniMapPersist>) => void;
     onUpdateGlobalAppearance: (patch: Partial<MiniMapPersist>) => void;
     autoFrame: boolean;
@@ -442,6 +445,7 @@ function MiniMapBlock({
     labelBackgroundOpacity,
     labelFontSize,
     labelRadius,
+    innerMargin,
     onUpdateAppearance,
     onUpdateGlobalAppearance,
     autoFrame,
@@ -497,6 +501,7 @@ function MiniMapBlock({
         <div
             data-sr-page-subitem="true"
             data-map-chunk={`${chunk.index + 1}`}
+            data-map-natural-height={effectiveHeight}
             data-map-max-zoom={maxTileZoom}
             style={{
                 width: `${effectiveWidth}px`,
@@ -1102,6 +1107,36 @@ function MiniMapBlock({
                                         Auto
                                     </button>
                                 </div>
+                                <label
+                                    style={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'space-between',
+                                        gap: '6px',
+                                        fontSize: '11px',
+                                        color: 'var(--text-secondary)',
+                                    }}
+                                >
+                                    <span>Marge interne</span>
+                                    <input
+                                        type="range"
+                                        min={4}
+                                        max={48}
+                                        step={2}
+                                        value={innerMargin}
+                                        aria-label="Marge interne de la carte"
+                                        onChange={(e) =>
+                                            onUpdateAppearance({ innerMargin: Number(e.target.value) })
+                                        }
+                                        style={{ width: '92px', accentColor: 'var(--accent-default)' }}
+                                    />
+                                    <span
+                                        className="font-mono"
+                                        style={{ width: '30px', textAlign: 'right', color: 'var(--text-primary)' }}
+                                    >
+                                        {innerMargin}px
+                                    </span>
+                                </label>
                                 <button
                                     type="button"
                                     className="sr-role-menuitem"
@@ -1471,10 +1506,10 @@ export default function MiniMap({ stepId, moduleId, coords, initialPersist, onOp
     const showDrawAnnotations = appearance.showDrawAnnotations;
     const showScaleBadge = appearance.showScaleBadge;
 
-    // Marge intérieure de la carte : réserve la place de la pastille d'échelle
-    // (en bas à gauche) et des étiquettes Départ/Arrivée, pour qu'aucun point
-    // du tracé ne passe dessous à l'impression.
-    const mapPaddingPx = 22 + (showScaleBadge ? 22 : 0) + (showLabels ? 6 : 0);
+    // Marge intérieure de la carte : éditable par bloc, avec une petite
+    // réserve supplémentaire pour la pastille d'échelle et les étiquettes.
+    const innerMargin = Math.max(4, Math.min(48, appearance.innerMargin ?? 14));
+    const mapPaddingPx = innerMargin + (showScaleBadge ? 12 : 0) + (showLabels ? 4 : 0);
 
     // Échelle : surcharge du bloc, sinon réglage global du document.
     const scaleName = appearance.scaleName || DEFAULT_MAP_SCALE;
@@ -1726,6 +1761,7 @@ export default function MiniMap({ stepId, moduleId, coords, initialPersist, onOp
                     labelBackgroundOpacity={labelBackgroundOpacity}
                     labelFontSize={labelFontSize}
                     labelRadius={labelRadius}
+                    innerMargin={innerMargin}
                     onUpdateAppearance={(patch) =>
                         dispatch({ type: 'PERSIST_MAP_STATE', stepId, ...patch })
                     }

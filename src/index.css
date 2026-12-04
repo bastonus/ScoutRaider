@@ -2984,6 +2984,12 @@ div.sr-decode-dashed {
   color: var(--text-primary);
 }
 
+/* Dernière condition de pagination : une carte peut absorber l'espace restant
+   en bas de page ; la hauteur est calculée par le moteur de pagination. */
+[data-map-chunk][data-map-fill="true"] {
+  height: var(--sr-map-fill-height) !important;
+}
+
 .sr-page-sheet .carnet-document-title-input {
   font-size: 38px !important;
   line-height: 1.15 !important;

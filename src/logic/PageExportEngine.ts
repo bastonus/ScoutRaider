@@ -389,6 +389,21 @@ export function sanitizeClonedNode(root: HTMLElement, liveSource?: HTMLElement):
     el.style.removeProperty('contain-intrinsic-size');
   });
 
+  // Les tuiles Leaflet apparaissent en fondu : au moment de l'export, leur
+  // opacité inline peut encore valoir 0 et la carte devient blanche. On fige
+  // les tuiles visibles à opacité 1 dans le clone.
+  root
+    .querySelectorAll<HTMLElement>(
+      'img.leaflet-tile, .leaflet-layer, .leaflet-tile-container, .leaflet-tile-pane',
+    )
+    .forEach((el) => {
+      if (el.classList.contains('leaflet-layer') && el.querySelectorAll('img.leaflet-tile').length === 0) {
+        return;
+      }
+      el.style.opacity = '1';
+      el.style.visibility = 'visible';
+    });
+
   // Convertir les <canvas> en <img> PNG (en lisant le canvas live, car cloneNode
   // ne recopie pas le bitmap).
   const liveCanvases = liveSource ? Array.from(liveSource.querySelectorAll('canvas')) : [];
@@ -920,6 +935,81 @@ export interface LiveSplitHighlightBox {
   height: number;
 }
 
+/**
+ * Dernière condition de pagination : si de la place reste en bas d'une page,
+ * on l'absorbe dans les cartes de cette page, à parts égales. Le calcul repart
+ * toujours des hauteurs naturelles (`data-map-natural-height`) pour être
+ * stable quand la pagination est recalculée.
+ */
+function fillMapsOnPages(
+  items: HTMLElement[],
+  flowRect: DOMRect,
+  scale: number,
+  dims: ComputedPageDimensions,
+  pageStridePx: number,
+): void {
+  const safeScale = Math.max(0.0001, scale);
+  const byPage = new Map<number, { naturalBottom: number; maps: HTMLElement[] }>();
+
+  for (const item of items) {
+    if (item.getAttribute('data-sr-split-pages')) continue;
+    const page = Number(item.getAttribute('data-sr-live-page'));
+    if (!Number.isFinite(page)) continue;
+
+    const maps = Array.from(item.querySelectorAll<HTMLElement>('[data-map-chunk]'));
+    let appliedExtra = 0;
+    for (const map of maps) {
+      const natural = Number(map.getAttribute('data-map-natural-height'));
+      if (!Number.isFinite(natural)) continue;
+      const current = map.getBoundingClientRect().height / safeScale;
+      appliedExtra += Math.max(0, current - natural);
+    }
+
+    const rect = item.getBoundingClientRect();
+    const naturalBottom = (rect.bottom - flowRect.top) / safeScale - appliedExtra;
+    const entry = byPage.get(page);
+    if (entry) {
+      entry.naturalBottom = Math.max(entry.naturalBottom, naturalBottom);
+      entry.maps.push(...maps);
+    } else {
+      byPage.set(page, { naturalBottom, maps });
+    }
+  }
+
+  for (const [page, entry] of byPage.entries()) {
+    const uniqueMaps = Array.from(new Set(entry.maps));
+    if (uniqueMaps.length === 0) continue;
+
+    const pageContentEnd = page * pageStridePx + dims.heightPx - dims.marginBottomPx;
+    const free = pageContentEnd - entry.naturalBottom;
+    const shouldFill = free > 28;
+    const extraPerMap = shouldFill ? Math.max(0, (free - 8) / uniqueMaps.length) : 0;
+
+    for (const map of uniqueMaps) {
+      const natural = Number(map.getAttribute('data-map-natural-height'));
+      if (!Number.isFinite(natural)) continue;
+      const target = shouldFill ? natural + extraPerMap : natural;
+      const targetKey = target.toFixed(1);
+      const currentTarget = map.getAttribute('data-map-fill-target');
+
+      if (shouldFill && currentTarget === targetKey && map.getAttribute('data-map-fill') === 'true') {
+        continue;
+      }
+      if (!shouldFill && currentTarget === null) continue;
+
+      if (target > natural + 4) {
+        map.setAttribute('data-map-fill-target', targetKey);
+        map.setAttribute('data-map-fill', 'true');
+        map.style.setProperty('--sr-map-fill-height', `${target}px`);
+      } else {
+        map.removeAttribute('data-map-fill-target');
+        map.removeAttribute('data-map-fill');
+        map.style.removeProperty('--sr-map-fill-height');
+      }
+    }
+  }
+}
+
 export function computeLivePagePagination(
   flowRoot: HTMLElement,
   layout: CarnetPageLayout,
@@ -1149,6 +1239,9 @@ export function computeLivePagePagination(
       forceBreakBeforeNext = true;
     }
   }
+
+  // Dernière passe : remplir l'espace restant avec les cartes de la page.
+  fillMapsOnPages(items, flowRect, scale, dims, pageStridePx);
 
   return {
     pageCount: Math.max(1, currentPage + 1),
@@ -1587,6 +1680,52 @@ ${bodyHtml}
 }
 
 /**
+ * Laisse au navigateur le temps d'appliquer les polices et la mise en page
+ * avant de mesurer le flux. Indispensable quand l'export démarre sur un écran
+ * qui n'a jamais affiché le carnet.
+ */
+async function waitForExportMeasurement(): Promise<void> {
+  if (typeof document === 'undefined') return;
+  try {
+    await (document as any).fonts?.ready;
+  } catch {
+    // Les polices système restent utilisables.
+  }
+  await new Promise<void>((resolve) => {
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      resolve();
+    };
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => requestAnimationFrame(finish));
+    } else {
+      finish();
+    }
+    // Un onglet en arrière-plan peut suspendre les animations : l'export ne
+    // doit jamais rester bloqué sur cette attente.
+    setTimeout(finish, 250);
+  });
+}
+
+/**
+ * Laisse aux cartes Leaflet le temps de créer leurs tuiles. Sans cela, une
+ * carte montée juste avant l'export peut être clonée vide (fond blanc).
+ */
+async function waitForLeafletTiles(root: HTMLElement, timeoutMs = 1200): Promise<void> {
+  if (typeof document === 'undefined') return;
+  if (!root.querySelector('.leaflet-container')) return;
+  const started = performance.now();
+  while (performance.now() - started < timeoutMs) {
+    const containers = Array.from(root.querySelectorAll<HTMLElement>('.leaflet-container'));
+    const ready = containers.every((container) => container.querySelector('img.leaflet-tile[src]'));
+    if (ready) return;
+    await new Promise<void>((resolve) => setTimeout(resolve, 50));
+  }
+}
+
+/**
  * Construit un document HTML5 autonome pixel-par-pixel à partir du DOM live du carnet.
  *
  * Le moteur clone la source live telle quelle dans chaque page, puis décale la
@@ -1623,6 +1762,13 @@ export async function buildPixelPerfectHtmlPages(
   const tileBoost = Math.max(0, Math.min(2, options.tileBoost ?? 0));
   const dims = getPageDimensions(layout);
   const allCss = await collectActiveDocumentCss({ inlineAssets });
+  // L'export ne dépend jamais d'un passage préalable en mode page : on exécute
+  // ici la même pagination que l'éditeur, sur la source paginée fournie.
+  await waitForExportMeasurement();
+  await waitForLeafletTiles(sourceRoot);
+  if (sourceRoot.classList.contains('sr-page-sheet')) {
+    computeLivePagePagination(sourceRoot, layout);
+  }
   const pageCount = getLivePageCount(sourceRoot, layout);
   const gapPx = resolvePageGapPx(layout);
   const pageStridePx = dims.heightPx + gapPx;
@@ -1747,6 +1893,8 @@ export async function buildContinuousHtmlPage(
   const tileBoost = Math.max(0, Math.min(2, options.tileBoost ?? 0));
   const dims = getPageDimensions(layout);
   const allCss = await collectActiveDocumentCss({ inlineAssets });
+  await waitForExportMeasurement();
+  await waitForLeafletTiles(sourceRoot);
 
   const content = sourceRoot.cloneNode(true) as HTMLElement;
   // On conserve `sr-page-sheet` pour hériter des variables du thème papier,
