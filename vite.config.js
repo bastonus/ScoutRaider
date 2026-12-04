@@ -135,9 +135,36 @@ function weasyprintDevPlugin() {
   }
 }
 
+/**
+ * Ajoute un identifiant de build aux assets référencés par index.html.
+ *
+ * Cloudflare peut mettre en cache un 404 pour un asset demandé pendant un
+ * rolling update Coolify (l'ancien conteneur ne possède pas encore le nouveau
+ * hash). En changeant l'URL à chaque build, un 404 mis en cache pour un ancien
+ * déploiement ne casse plus l'application après le déploiement suivant.
+ */
+function cacheBustAssetsPlugin() {
+  const buildId = (
+    process.env.GITHUB_SHA ||
+    process.env.COOLIFY_COMMIT ||
+    `${pkg.version}-${Date.now().toString(36)}`
+  ).slice(0, 12);
+
+  return {
+    name: 'scoutraider-cache-bust-assets',
+    apply: 'build',
+    transformIndexHtml(html) {
+      return html.replace(
+        /(\.\/assets\/[^"'?]+\.(?:js|css))/g,
+        `$1?v=${buildId}`,
+      );
+    },
+  };
+}
+
 // https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [react(), logServerPlugin(), weasyprintDevPlugin()],
+  plugins: [react(), logServerPlugin(), weasyprintDevPlugin(), cacheBustAssetsPlugin()],
   base: './',
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
