@@ -47,7 +47,10 @@ const CATEGORY_CONSTRAINTS: Record<ModuleCategory, CategoryConstraints> = {
         min_distance_m: 400,
         max_distance_m: 1200,
         max_azimuts: null,
-        forbidden_zones: ['high_poi_density', 'last_third_of_track'],
+        // On conserve la possibilité de placer la carte d'arrivée en fin de
+        // parcours : les zones interdites du JSON legacy ne sont pas appliquées
+        // ici tant que la règle « IGN à l'arrivée » reste prioritaire.
+        forbidden_zones: [],
     },
     explicit_message: {
         type: 'written',
