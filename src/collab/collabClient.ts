@@ -268,6 +268,10 @@ export class CollabClient {
         }, LOCAL_ORIGIN);
         this.lastPushed.delete(LEGACY_CARNET_KEY);
       }
+      // Après (re)connexion, on réapplique le carnet fusionné : cela hydrate
+      // aussi les Y.Text et évite de rester sur un brouillon local obsolète.
+      const syncedCarnet = this.readCarnetDoc();
+      if (syncedCarnet) handlers.onRemoteCarnetDoc?.(syncedCarnet);
       this.pendingCarnetDoc = null;
       provider.off('sync', initOnSync);
     };
