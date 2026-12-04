@@ -83,6 +83,40 @@ describe('PageExportEngine — pagination live', () => {
     expect(fill).toBeLessThanOrEqual(dims.heightPx - dims.marginBottomPx);
   });
 
+  it('ne relance pas le remplissage en boucle après avoir agrandi la carte', () => {
+    const root = document.createElement('div');
+    const item = document.createElement('div');
+    item.setAttribute('data-block-id', 'map-page-fill-stable');
+    root.appendChild(item);
+
+    const map = document.createElement('div');
+    map.setAttribute('data-map-chunk', '1');
+    map.setAttribute('data-map-natural-height', '200');
+    item.appendChild(map);
+
+    const rect = (top: number, bottom: number, width = 700) => () =>
+      ({
+        top, bottom, height: bottom - top, width, left: 0, right: width, x: 0, y: top, toJSON() {},
+      }) as DOMRect;
+    root.getBoundingClientRect = rect(0, 300);
+    item.getBoundingClientRect = rect(0, 300);
+    map.getBoundingClientRect = rect(0, 200);
+
+    computeLivePagePagination(root, DEFAULT_CARNET_PAGE_LAYOUT);
+    const firstTarget = map.getAttribute('data-map-fill-target');
+    const fill = Number.parseFloat(map.style.getPropertyValue('--sr-map-fill-height'));
+    expect(firstTarget).toBeTruthy();
+
+    // Simule le rendu après agrandissement : le second calcul ne doit rien
+    // changer, sinon la carte clignote en boucle.
+    item.getBoundingClientRect = rect(0, 100 + fill);
+    map.getBoundingClientRect = rect(0, fill);
+    computeLivePagePagination(root, DEFAULT_CARNET_PAGE_LAYOUT);
+
+    expect(map.getAttribute('data-map-fill-target')).toBe(firstTarget);
+    expect(map.getAttribute('data-map-fill')).toBe('true');
+  });
+
   it('protège les veuves en ramenant la dernière ligne avec la précédente', () => {
     expect(applyWidowOrphanProtection([5, 1])).toEqual([6]);
     expect(applyWidowOrphanProtection([4, 4, 1])).toEqual([4, 5]);

@@ -936,18 +936,67 @@ export interface LiveSplitHighlightBox {
 }
 
 /**
+ * Signature de la mise en page naturelle. Elle n'inclut ni la hauteur remplie
+ * des cartes ni leur page : ainsi, le passage de remplissage ne se relance pas
+ * en boucle quand il redimensionne lui-même les cartes. Elle change dès que le
+ * contenu, une hauteur naturelle ou le format de page change.
+ */
+const mapFillSignatures = new WeakMap<HTMLElement, string>();
+
+function computeMapFillSignature(
+  items: HTMLElement[],
+  dims: ComputedPageDimensions,
+  pageStridePx: number,
+): string {
+  const parts: string[] = [
+    String(dims.widthPx),
+    String(dims.heightPx),
+    String(dims.marginTopPx),
+    String(dims.marginBottomPx),
+    String(pageStridePx),
+  ];
+  for (const item of items) {
+    if (item.getAttribute('data-sr-split-pages')) {
+      parts.push(`split:${item.getAttribute('data-block-id') || ''}`);
+      continue;
+    }
+    const maps = Array.from(item.querySelectorAll<HTMLElement>('[data-map-chunk]'));
+    const mapHeights = maps
+      .map((map) => map.getAttribute('data-map-natural-height') || '')
+      .join(',');
+    const textLength = (item.textContent || '').length;
+    const id = item.getAttribute('data-block-id') || item.getAttribute('data-sr-page-item') || '';
+    // Pour un bloc sans carte, la hauteur naturelle détecte un changement
+    // d'image ou de style. Pour un bloc carte, on utilise la hauteur naturelle
+    // de la carte (la hauteur courante contient déjà le remplissage).
+    const naturalHeightKey = maps.length > 0 ? '' : `:${item.offsetHeight}`;
+    parts.push(`${id}:${textLength}:${mapHeights}${naturalHeightKey}`);
+  }
+  return parts.join('|');
+}
+
+/**
  * Dernière condition de pagination : si de la place reste en bas d'une page,
  * on l'absorbe dans les cartes de cette page, à parts égales. Le calcul repart
  * toujours des hauteurs naturelles (`data-map-natural-height`) pour être
  * stable quand la pagination est recalculée.
+ *
+ * La signature empêche la boucle : le redimensionnement d'une carte provoque
+ * un nouveau calcul de pagination, mais la signature est inchangée, donc on
+ * ne réapplique rien et le clignotement s'arrête.
  */
 function fillMapsOnPages(
+  flowRoot: HTMLElement,
   items: HTMLElement[],
   flowRect: DOMRect,
   scale: number,
   dims: ComputedPageDimensions,
   pageStridePx: number,
 ): void {
+  const signature = computeMapFillSignature(items, dims, pageStridePx);
+  if (mapFillSignatures.get(flowRoot) === signature) return;
+  mapFillSignatures.set(flowRoot, signature);
+
   const safeScale = Math.max(0.0001, scale);
   const byPage = new Map<number, { naturalBottom: number; maps: HTMLElement[] }>();
 
@@ -1241,7 +1290,7 @@ export function computeLivePagePagination(
   }
 
   // Dernière passe : remplir l'espace restant avec les cartes de la page.
-  fillMapsOnPages(items, flowRect, scale, dims, pageStridePx);
+  fillMapsOnPages(flowRoot, items, flowRect, scale, dims, pageStridePx);
 
   return {
     pageCount: Math.max(1, currentPage + 1),
