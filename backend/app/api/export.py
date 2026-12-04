@@ -7,6 +7,7 @@ from fastapi.responses import StreamingResponse
 import uuid
 import json
 import math
+import io
 import logging
 
 from app.database import get_db
@@ -20,6 +21,31 @@ from app.models.user import User
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/documents", tags=["export"])
+
+
+class RenderPdfRequest(BaseModel):
+    html: str
+
+
+@router.post("/render/pdf")
+async def render_html_to_pdf(payload: RenderPdfRequest):
+    """
+    Compile le HTML paginé exact de l'éditeur (aperçu pixel-perfect) en PDF
+    via WeasyPrint, sans passer par le panneau d'impression du navigateur.
+    """
+    if not payload.html or len(payload.html) > 30_000_000:
+        raise HTTPException(status_code=400, detail="HTML manquant ou trop volumineux")
+
+    try:
+        pdf_bytes = pdf_generator.generate_pdf_raw(payload.html)
+        return StreamingResponse(
+            io.BytesIO(pdf_bytes),
+            media_type="application/pdf",
+            headers={"Content-Disposition": 'attachment; filename="carnet.pdf"'},
+        )
+    except Exception as e:
+        logger.exception("render_pdf_failed")
+        raise HTTPException(status_code=500, detail=f"Erreur génération PDF: {e}")
 
 
 @router.post("/{document_id}/export/pdf")

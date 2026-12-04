@@ -1803,17 +1803,37 @@ export async function exportCarnetPixelPerfectFromHtml(
       return true;
     }
 
-    // Fallback Web : impression native navigateur dans une fenêtre/iframe isolée
-    const iframe = document.createElement('iframe');
-    iframe.style.position = 'fixed';
-    iframe.style.right = '0';
-    iframe.style.bottom = '0';
-    iframe.style.width = '0';
-    iframe.style.height = '0';
-    iframe.style.border = '0';
-    document.body.appendChild(iframe);
-    const doc = iframe.contentWindow?.document;
-    if (doc) {
+    // Fallback Web : rendu PDF côté serveur (WeasyPrint), sans panneau d'impression.
+    try {
+      const { exportApi } = await import('../services/api');
+      const blob = await exportApi.renderPdfHtml(fullHtml);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${safeName}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      return true;
+    } catch (error) {
+      console.error('[Export] Rendu PDF serveur indisponible, repli impression navigateur', error);
+      // Dernier recours : impression navigateur (qualité dépendante du pilote PDF).
+      const iframe = document.createElement('iframe');
+      iframe.style.position = 'fixed';
+      iframe.style.right = '0';
+      iframe.style.bottom = '0';
+      iframe.style.width = '0';
+      iframe.style.height = '0';
+      iframe.style.border = '0';
+      document.body.appendChild(iframe);
+      const doc = iframe.contentWindow?.document;
+      if (!doc) {
+        iframe.remove();
+        throw new Error(
+          'Export PDF indisponible : ni l’application de bureau, ni le serveur de rendu, ni l’impression navigateur ne sont accessibles.',
+        );
+      }
       doc.open();
       doc.write(fullHtml);
       doc.close();
@@ -1821,8 +1841,8 @@ export async function exportCarnetPixelPerfectFromHtml(
       iframe.contentWindow?.focus();
       iframe.contentWindow?.print();
       setTimeout(() => iframe.remove(), 1500);
+      return true;
     }
-    return true;
   }
 
   if (format === 'png') {

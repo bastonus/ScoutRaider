@@ -87,6 +87,11 @@ class PDFGenerator:
             logger.error("pdf_generation_failed", error=str(e))
             raise
 
+    def generate_pdf_raw(self, html_content: str) -> bytes:
+        """Compile un HTML déjà paginé (CSS @page inclus), sans réécrire @page."""
+        html_doc = HTML(string=html_content)
+        return html_doc.write_pdf(presentational_hints=True)
+
     def generate_pdf_to_file(
         self,
         html_content: str,

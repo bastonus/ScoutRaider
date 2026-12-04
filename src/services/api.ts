@@ -256,6 +256,32 @@ export const exportApi = {
     return response.blob();
   },
 
+  /** Compile le HTML exact de l'aperçu via le rendu serveur (sans panneau d'impression). */
+  async renderPdfHtml(html: string): Promise<Blob> {
+    const token = localStorage.getItem('scoutraider_token');
+    const response = await fetch(`${API_BASE}/api/documents/render/pdf`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token && { 'Authorization': `Bearer ${token}` }),
+      },
+      body: JSON.stringify({ html }),
+    });
+
+    if (!response.ok) {
+      let detail = `HTTP ${response.status}`;
+      try {
+        const err = await response.json();
+        detail = err.detail || detail;
+      } catch {
+        /* ignore */
+      }
+      throw new ApiError(response.status, detail);
+    }
+
+    return response.blob();
+  },
+
   async exportSrproj(documentId: string): Promise<Blob> {
     const token = localStorage.getItem('scoutraider_token');
     const response = await fetch(`${API_BASE}/api/documents/${documentId}/export/srproj`, {
