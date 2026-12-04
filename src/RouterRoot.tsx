@@ -13,6 +13,7 @@ import AccessRequestPage from './pages/AccessRequestPage';
 import MarketplacePage from './pages/MarketplacePage';
 import AccountPage from './pages/AccountPage';
 import VerifyEmailPage from './pages/VerifyEmailPage';
+import ResetPasswordPage from './pages/ResetPasswordPage';
 
 export default function RouterRoot() {
     const { isAuthenticated, isLoading } = useAuth();
@@ -64,6 +65,8 @@ export default function RouterRoot() {
             <Route path="/compte" element={<AccountPage />} />
             <Route path="/verify-email" element={<VerifyEmailPage />} />
             <Route path="/verifier-email" element={<VerifyEmailPage />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
+            <Route path="/reinitialiser-mot-de-passe" element={<ResetPasswordPage />} />
 
             {/* Document editor — unique URL per document */}
             <Route path="/d/:identifier" element={<EditorPage />} />

@@ -11,7 +11,7 @@ import AppFooter from '../components/layout/AppFooter';
 import { version } from '../../package.json';
 import { CloudAuthService } from '../logic/CloudAuthService';
 import { getPasswordChecks, isStrongPassword } from '../logic/passwordPolicy';
-import { Check, X, Loader2, MailCheck } from 'lucide-react';
+import { Check, X, Loader2, MailCheck, ArrowLeft } from 'lucide-react';
 
 type Tab = 'login' | 'register';
 type CheckStatus = 'idle' | 'checking' | 'available' | 'taken' | 'invalid' | 'error';
@@ -95,6 +95,16 @@ export default function LoginPage() {
     const [registrationSuccess, setRegistrationSuccess] = useState<{ email: string } | null>(null);
     const [resendState, setResendState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
     const [debugVerificationUrl, setDebugVerificationUrl] = useState<string | null>(null);
+
+    // Flux « mot de passe oublié »
+    const [authView, setAuthView] = useState<'form' | 'forgot'>(
+        () => (searchParams.get('forgot') === '1' ? 'forgot' : 'form')
+    );
+    const [forgotEmail, setForgotEmail] = useState('');
+    const [forgotSubmitting, setForgotSubmitting] = useState(false);
+    const [forgotError, setForgotError] = useState<string | null>(null);
+    const [forgotSent, setForgotSent] = useState(false);
+    const [debugResetUrl, setDebugResetUrl] = useState<string | null>(null);
 
     const usernameTrimmed = username.trim();
     const emailTrimmed = email.trim();
@@ -221,6 +231,34 @@ export default function LoginPage() {
         navigate(redirectTo, { replace: true });
     };
 
+    const openForgotPassword = () => {
+        const prefill = emailTrimmed || (usernameTrimmed.includes('@') ? usernameTrimmed : '');
+        setForgotEmail(prefill);
+        setForgotError(null);
+        setForgotSent(false);
+        setDebugResetUrl(null);
+        setAuthView('forgot');
+    };
+
+    const handleForgotSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setForgotError(null);
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(forgotEmail.trim())) {
+            setForgotError('Saisissez une adresse e-mail valide.');
+            return;
+        }
+        setForgotSubmitting(true);
+        try {
+            const res = await CloudAuthService.forgotPassword(forgotEmail.trim());
+            if (res.debug_reset_url) setDebugResetUrl(res.debug_reset_url);
+            setForgotSent(true);
+        } catch (err: any) {
+            setForgotError(err?.message || 'Impossible d’envoyer l’email pour le moment.');
+        } finally {
+            setForgotSubmitting(false);
+        }
+    };
+
     if (isLoading) {
         return (
             <div style={styles.loadingContainer}>
@@ -282,6 +320,114 @@ export default function LoginPage() {
         );
     }
 
+    if (authView === 'forgot') {
+        return (
+            <div style={styles.page}>
+                <style>{`
+                    @keyframes spin { to { transform: rotate(360deg); } }
+                    .sr-input:focus { border-color: var(--accent-primary) !important; box-shadow: 0 0 0 2px rgba(171,241,186,0.18) !important; }
+                    .sr-submit:hover:not(:disabled) { background: var(--accent-primary-hover) !important; }
+                    .sr-link:hover { color: #FAFAFA !important; }
+                `}</style>
+                <div style={styles.card}>
+                    <div style={styles.wordmark}>
+                        <FleurDeLysLogo size={48} color="var(--accent-primary)" />
+                        <div style={styles.wordmarkText}>
+                            <span style={styles.wordScout}>Scout</span>
+                            <span style={styles.wordRaider}>Raider</span>
+                            <span style={styles.versionBadge}>v{version}</span>
+                        </div>
+                        <p style={styles.tagline}>Créateur d'énigmes & carnets de raid</p>
+                    </div>
+
+                    <button
+                        type="button"
+                        className="sr-link"
+                        style={styles.backLink}
+                        onClick={() => setAuthView('form')}
+                    >
+                        <ArrowLeft size={14} /> Retour à la connexion
+                    </button>
+
+                    {forgotSent ? (
+                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: '14px', padding: '6px 0' }}>
+                            <div style={{ width: '52px', height: '52px', borderRadius: '50%', display: 'grid', placeItems: 'center', background: 'var(--semantic-success-bg)', color: 'var(--semantic-green)' }}>
+                                <MailCheck size={26} />
+                            </div>
+                            <h1 style={{ margin: 0, fontSize: '20px', fontWeight: 700, color: '#FAFAFA' }}>Email envoyé</h1>
+                            <p style={{ margin: 0, fontSize: '13px', lineHeight: 1.6, color: '#A1A1AA', maxWidth: '320px' }}>
+                                Si un compte est associé à <strong style={{ color: '#FAFAFA' }}>{forgotEmail.trim()}</strong>,
+                                un lien de réinitialisation vient d’être envoyé.
+                            </p>
+                            <p style={{ margin: 0, fontSize: '11.5px', lineHeight: 1.5, color: '#71717A' }}>
+                                Le lien est valable un temps limité (1 heure par défaut). Pensez à vérifier vos spams.
+                            </p>
+                            {debugResetUrl && (
+                                <a href={debugResetUrl} style={{ fontSize: '11px', color: 'var(--accent-hover)', textDecoration: 'underline', wordBreak: 'break-all' }}>
+                                    Lien de réinitialisation de développement
+                                </a>
+                            )}
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: '100%', marginTop: '6px' }}>
+                                <button type="button" className="sr-submit" style={styles.submitBtn} onClick={() => setAuthView('form')}>
+                                    Retour à la connexion
+                                </button>
+                                <button
+                                    type="button"
+                                    className="sr-guest"
+                                    style={styles.guestBtn}
+                                    disabled={forgotSubmitting}
+                                    onClick={() => { setForgotSent(false); setForgotError(null); }}
+                                >
+                                    Utiliser une autre adresse
+                                </button>
+                            </div>
+                        </div>
+                    ) : (
+                        <form onSubmit={handleForgotSubmit} style={styles.form} noValidate>
+                            <div>
+                                <h1 style={{ margin: 0, fontSize: '20px', fontWeight: 700, color: '#FAFAFA' }}>Mot de passe oublié</h1>
+                                <p style={{ margin: '8px 0 0', fontSize: '12.5px', lineHeight: 1.55, color: '#A1A1AA' }}>
+                                    Saisissez l’adresse e-mail associée à votre compte. Nous vous enverrons un lien sécurisé
+                                    pour choisir un nouveau mot de passe.
+                                </p>
+                            </div>
+
+                            <div style={styles.fieldGroup}>
+                                <label htmlFor="forgot-email" style={styles.label}>Adresse e-mail</label>
+                                <input
+                                    id="forgot-email"
+                                    name="email"
+                                    className="sr-input"
+                                    style={styles.input}
+                                    type="email"
+                                    value={forgotEmail}
+                                    onChange={e => setForgotEmail(e.target.value)}
+                                    placeholder="email@exemple.fr"
+                                    autoComplete="email"
+                                    autoFocus
+                                />
+                            </div>
+
+                            {forgotError && (
+                                <div role="alert" style={styles.errorBox}>{forgotError}</div>
+                            )}
+
+                            <button
+                                className="sr-submit"
+                                style={{ ...styles.submitBtn, opacity: forgotSubmitting ? 0.65 : 1 }}
+                                type="submit"
+                                disabled={forgotSubmitting}
+                            >
+                                {forgotSubmitting ? 'Envoi…' : 'Envoyer le lien de réinitialisation'}
+                            </button>
+                        </form>
+                    )}
+                </div>
+                <AppFooter style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }} />
+            </div>
+        );
+    }
+
     return (
         <div style={styles.page}>
             <style>{`
@@ -289,6 +435,7 @@ export default function LoginPage() {
                 .sr-input:focus { border-color: var(--accent-primary) !important; box-shadow: 0 0 0 2px rgba(171,241,186,0.18) !important; }
                 .sr-submit:hover:not(:disabled) { background: var(--accent-primary-hover) !important; }
                 .sr-guest:hover { border-color: #3F3F46 !important; color: #FAFAFA !important; }
+                .sr-link:hover { color: #FAFAFA !important; }
             `}</style>
 
             <div style={styles.card}>
@@ -391,7 +538,14 @@ export default function LoginPage() {
                     )}
 
                     <div style={styles.fieldGroup}>
-                        <label htmlFor="login-password" style={styles.label}>Mot de passe</label>
+                        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '8px' }}>
+                            <label htmlFor="login-password" style={styles.label}>Mot de passe</label>
+                            {tab === 'login' && (
+                                <button type="button" className="sr-link" style={styles.forgotLink} onClick={openForgotPassword}>
+                                    Mot de passe oublié ?
+                                </button>
+                            )}
+                        </div>
                         <input
                             id="login-password"
                             name="password"
@@ -629,6 +783,33 @@ const styles: Record<string, React.CSSProperties> = {
         padding: 0,
         fontSize: '12px',
         textDecoration: 'underline',
+    },
+    forgotLink: {
+        background: 'none',
+        border: 'none',
+        color: 'var(--accent-hover)',
+        cursor: 'pointer',
+        padding: 0,
+        fontSize: '11.5px',
+        fontWeight: 500,
+        fontFamily: 'inherit',
+        textTransform: 'none',
+        letterSpacing: 0,
+        transition: 'color 120ms ease',
+    },
+    backLink: {
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: '6px',
+        background: 'none',
+        border: 'none',
+        color: '#71717A',
+        cursor: 'pointer',
+        padding: 0,
+        marginBottom: '20px',
+        fontSize: '12px',
+        fontFamily: 'inherit',
+        transition: 'color 120ms ease',
     },
     inputError: {
         borderColor: 'rgba(239,68,68,0.6)',

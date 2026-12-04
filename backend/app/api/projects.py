@@ -14,6 +14,13 @@ from app.database import get_db
 from app.models.document import Document, ShareLink, DocumentShare, DocumentAccessRequest
 from app.models.user import User
 from app.api.auth import get_current_user_dependency, get_current_user_optional
+from app.services.email import (
+    send_access_request_email,
+    send_access_request_ack_email,
+    send_access_request_decision_email,
+    send_collaborator_added_email,
+    send_collaborator_removed_email,
+)
 
 router = APIRouter(prefix="/projects", tags=["projects"])
 
@@ -678,6 +685,14 @@ async def invite_collaborator(
     await _upsert_collaborator(db, document.id, target_user.id, role)
     await db.commit()
 
+    await send_collaborator_added_email(
+        target_user,
+        document.title,
+        current_user.username,
+        role,
+        str(document.id),
+    )
+
     return {
         "success": True,
         "username": target_user.username,
@@ -704,14 +719,21 @@ async def remove_collaborator(
     if document.owner_id != current_user.id:
         raise HTTPException(status_code=403, detail="Seul le propriétaire peut retirer des collaborateurs")
 
+    target_uuid = _to_uuid(target_user_id)
+    target_result = await db.execute(select(User).where(User.id == target_uuid))
+    target_user = target_result.scalar_one_or_none()
+
     from sqlalchemy import delete
     await db.execute(
         delete(DocumentShare).where(
             DocumentShare.document_id == document.id,
-            DocumentShare.user_id == _to_uuid(target_user_id),
+            DocumentShare.user_id == target_uuid,
         )
     )
     await db.commit()
+
+    if target_user:
+        await send_collaborator_removed_email(target_user, document.title, current_user.username)
 
     return {"success": True}
 
@@ -759,6 +781,7 @@ async def request_project_access(
         existing.requester_name = requester_name
         existing.requester_email = requester_email or existing.requester_email
         existing.message = message or existing.message
+        is_new_request = False
     else:
         db.add(DocumentAccessRequest(
             document_id=document.id,
@@ -768,8 +791,29 @@ async def request_project_access(
             message=message,
             status="pending",
         ))
+        is_new_request = True
 
     await db.commit()
+
+    if is_new_request:
+        owner_result = await db.execute(select(User).where(User.id == document.owner_id))
+        owner = owner_result.scalar_one_or_none()
+        if owner:
+            await send_access_request_email(
+                owner,
+                document.title,
+                requester_name,
+                requester_email,
+                message,
+                str(document.id),
+            )
+        if current_user and requester_email:
+            await send_access_request_ack_email(
+                requester_email,
+                requester_name,
+                document.title,
+            )
+
     return {"success": True, "message": "Demande d'accès envoyée au propriétaire."}
 
 
@@ -818,7 +862,22 @@ async def respond_project_access_request(
             await _upsert_collaborator(db, document.id, target_user.id, role)
         access_request.status = "approved"
     else:
+        role = None
+        target_user = None
         access_request.status = "rejected"
 
     await db.commit()
+
+    recipient_email = (target_user.email if target_user else None) or access_request.requester_email
+    recipient_name = target_user.username if target_user else access_request.requester_name
+    if recipient_email:
+        await send_access_request_decision_email(
+            recipient_email,
+            recipient_name,
+            document.title,
+            action == "approve",
+            role,
+            str(document.id),
+        )
+
     return {"id": str(access_request.id), "status": access_request.status}

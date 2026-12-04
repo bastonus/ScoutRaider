@@ -5,6 +5,37 @@ Tous les changements notables apportés à ce projet seront documentés dans ce 
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.0] - 2026-12-04
+
+### Collaboration temps réel (Yjs)
+- **Document partagé en direct** : synchronisation Yjs de l'état applicatif et du carnet via un serveur WebSocket dédié (`server/collab-server.mjs`), avec fusion des modifications concurrentes.
+- **Carnet bloc par bloc** : ordre, métadonnées et contenu de chaque bloc sont synchronisés séparément ; le texte d'un même bloc vit dans un `Y.Text` et fusionne caractère par caractère.
+- **Lecture seule & hors ligne** : collaboration désactivée proprement hors ligne avec repli local, et documents non partagés éditables normalement.
+- **Fiabilité de l'autosave** : suppression des boucles de polling, annulation des sauvegardes en attente lors d'une mise à jour distante, blocage des sauvegardes identiques et gestion des conflits 409.
+
+### Export PDF serveur & cartes
+- **Rendu PDF côté serveur** : génération via Chromium headless avec repli WeasyPrint, sans panneau d'impression, avec barre de progression et pourcentage d'assemblage.
+- **Cartes fidèles** : tuiles suréchantillonnées (zoom +2), échelle stricte 1:25 000 par défaut et découpage en tronçons contigus (`mapLayout`), avec réglage du détail des cartes.
+- **Robustesse** : timeout nginx étendu, erreurs détaillées, limites de taille et moteur PDF exposé pour diagnostic.
+- **Aperçus & menus** : mini-cartes enrichies, menus contextuels unifiés et finitions mobiles.
+
+### Mot de passe oublié
+- **Lien sur la page de connexion** : « Mot de passe oublié ? » ouvre un formulaire dédié pour saisir l'adresse email du compte.
+- **Email de réinitialisation** : envoi d'un lien sécurisé à usage unique (valable 60 minutes), avec réponse générique pour ne pas révéler l'existence d'un compte.
+- **Page de réinitialisation** : `/reset-password?token=…` avec confirmation du nouveau mot de passe, contrôle de robustesse et messages d'erreur explicites.
+- **Email de confirmation** : un second message prévient l'utilisateur lorsque son mot de passe a bien été réinitialisé.
+- **Base de données** : colonnes `password_reset_token_hash` / `password_reset_expires` et migration Alembic `003_password_reset`.
+
+### Notifications de partage
+- **Demande d'accès** : le propriétaire reçoit un email avec le nom, l'adresse et le message du demandeur, ainsi qu'un lien direct vers le document. Le demandeur reçoit un accusé de réception.
+- **Décision d'accès** : le demandeur est prévenu par email lorsque sa demande est acceptée (avec le rôle accordé) ou refusée.
+- **Nouveau collaborateur** : l'utilisateur ajouté reçoit un email indiquant l'invitant, le document et son rôle (lecteur ou éditeur).
+- **Retrait de collaboration** : l'utilisateur retiré est informé par email que son accès au document a été supprimé.
+
+### Cache & déploiement
+- **Assets versionnés** : cache-bust des fichiers pour éviter les 404 Cloudflare pendant un déploiement ; nginx ne met plus en cache un asset 404.
+- **Collaboration en production** : URL WSS dédiée (`collab-scoutraider`) et activation Yjs côté build.
+
 ## [0.8.0] - 2026-12-03
 
 ### Mode invité & sauvegarde locale

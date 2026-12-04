@@ -328,6 +328,30 @@ export class CloudAuthService {
         return data;
     }
 
+    static async forgotPassword(email: string): Promise<{ message: string; debug_reset_url?: string }> {
+        const res = await fetch(`${this.getBaseUrl()}/api/auth/forgot-password`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email }),
+        });
+        const data = await res.json().catch(() => ({}));
+        const detail = Array.isArray(data.detail) ? data.detail[0]?.msg : data.detail;
+        if (!res.ok) throw new Error(typeof detail === 'string' ? detail : "Impossible d'envoyer l'email de réinitialisation.");
+        return data;
+    }
+
+    static async resetPassword(token: string, newPassword: string): Promise<{ message: string }> {
+        const res = await fetch(`${this.getBaseUrl()}/api/auth/reset-password`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ token, new_password: newPassword }),
+        });
+        const data = await res.json().catch(() => ({}));
+        const detail = Array.isArray(data.detail) ? data.detail[0]?.msg : data.detail;
+        if (!res.ok) throw new Error(typeof detail === 'string' ? detail : 'Impossible de réinitialiser le mot de passe.');
+        return data;
+    }
+
     static async updateProfile(payload: { username?: string; email?: string; current_password?: string }): Promise<UserProfile> {
         const res = await fetch(`${this.getBaseUrl()}/api/auth/me`, {
             method: 'PATCH',

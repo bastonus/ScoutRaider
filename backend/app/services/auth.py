@@ -5,7 +5,7 @@ import bcrypt
 import hashlib
 import secrets
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from sqlalchemy import select, func
 import uuid
 
 from app.config import settings
@@ -96,6 +96,13 @@ async def get_user_by_email(db: AsyncSession, email: str) -> User | None:
     return result.scalar_one_or_none()
 
 
+async def get_user_by_email_case_insensitive(db: AsyncSession, email: str) -> User | None:
+    """Recherche un compte par email sans tenir compte de la casse (saisie utilisateur)."""
+    normalized = email.strip().lower()
+    result = await db.execute(select(User).where(func.lower(User.email) == normalized))
+    return result.scalar_one_or_none()
+
+
 async def get_user_by_username(db: AsyncSession, username: str) -> User | None:
     result = await db.execute(select(User).where(User.username == username))
     return result.scalar_one_or_none()
@@ -159,6 +166,44 @@ async def verify_email_token(db: AsyncSession, raw_token: str) -> User | None:
     user.email_verified = True
     # Le token reste valide jusqu'à son expiration : un double clic ou un
     # préchargement par un filtre anti-spam ne casse pas la vérification.
+    await db.commit()
+    await db.refresh(user)
+    return user
+
+
+def issue_password_reset_token(user: User) -> str:
+    """Génère un token de réinitialisation à usage unique (seul son hash est stocké)."""
+    raw = secrets.token_urlsafe(32)
+    user.password_reset_token_hash = _hash_verification_token(raw)
+    user.password_reset_expires = datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(
+        minutes=settings.PASSWORD_RESET_EXPIRE_MINUTES
+    )
+    return raw
+
+
+async def reset_password_with_token(
+    db: AsyncSession, raw_token: str, new_password: str
+) -> User | None:
+    """Consomme un token de réinitialisation et remplace le mot de passe."""
+    token_hash = _hash_verification_token(raw_token)
+    result = await db.execute(
+        select(User).where(User.password_reset_token_hash == token_hash)
+    )
+    user = result.scalar_one_or_none()
+    if not user or not user.is_active:
+        return None
+    if (
+        user.password_reset_expires is None
+        or user.password_reset_expires < datetime.now(timezone.utc).replace(tzinfo=None)
+    ):
+        user.password_reset_token_hash = None
+        user.password_reset_expires = None
+        await db.commit()
+        return None
+
+    user.hashed_password = get_password_hash(new_password)
+    user.password_reset_token_hash = None
+    user.password_reset_expires = None
     await db.commit()
     await db.refresh(user)
     return user

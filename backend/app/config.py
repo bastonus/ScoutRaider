@@ -66,6 +66,7 @@ class Settings(BaseSettings):
     SMTP_USE_TLS: bool = Field(default=True, description="Use STARTTLS on the SMTP connection")
     FRONTEND_URL: str = Field(default="http://localhost:5173", description="Frontend base URL for links")
     EMAIL_VERIFICATION_EXPIRE_HOURS: int = 24
+    PASSWORD_RESET_EXPIRE_MINUTES: int = 60
 
 
 settings = Settings()

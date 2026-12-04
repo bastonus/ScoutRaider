@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, status, Response, Header,
 from fastapi.responses import RedirectResponse
 from pydantic import EmailStr
 import re
+from urllib.parse import quote
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import Annotated
 
@@ -10,16 +11,20 @@ from app.database import get_db
 from app.services.auth import (
     authenticate_user, create_user, create_access_token, create_refresh_token,
     decode_token, update_last_login, get_user_by_id, get_user_by_username,
-    get_user_by_email, get_password_hash, verify_password,
+    get_user_by_email, get_user_by_email_case_insensitive, get_password_hash, verify_password,
     issue_verification_token, verify_email_token,
+    issue_password_reset_token, reset_password_with_token,
 )
 from app.schemas.auth import (
     UserCreate, UserLogin, UserResponse, Token, TokenPayload, RefreshRequest,
     EmailVerifyRequest, UserUpdate, PasswordChange,
+    ForgotPasswordRequest, PasswordReset,
 )
 from app.services.email import (
     send_verification_email, send_password_changed_email,
     send_email_changed_email, verification_url,
+    send_password_reset_email, send_password_reset_confirmation_email,
+    password_reset_url,
 )
 from app.config import settings
 from app.models.user import User
@@ -267,9 +272,47 @@ async def resend_verification(
     return response
 
 
+@router.post("/forgot-password")
+async def forgot_password(payload: ForgotPasswordRequest, db: AsyncSession = Depends(get_db)):
+    """Envoie un lien de réinitialisation si un compte correspond à l'adresse.
+
+    La réponse est volontairement générique afin de ne pas révéler l'existence
+    d'un compte pour une adresse donnée (protection contre l'énumération).
+    """
+    response: dict[str, object] = {
+        "message": "Si un compte est associé à cette adresse, un email de réinitialisation a été envoyé.",
+    }
+    user = await get_user_by_email_case_insensitive(db, str(payload.email))
+    if not user or not user.is_active:
+        return response
+
+    raw_token = issue_password_reset_token(user)
+    await db.commit()
+    sent = await send_password_reset_email(user, raw_token)
+    if settings.DEBUG and not sent:
+        response["debug_reset_url"] = password_reset_url(raw_token)
+    return response
+
+
+@router.get("/reset-password/confirm")
+async def confirm_password_reset_link(token: str = Query(..., min_length=16)):
+    """Redirige le lien email vers la page de réinitialisation du frontend."""
+    base = settings.FRONTEND_URL.rstrip("/")
+    return RedirectResponse(url=f"{base}/#/reset-password?token={quote(token)}", status_code=302)
+
+
+@router.post("/reset-password")
+async def reset_password(payload: PasswordReset, db: AsyncSession = Depends(get_db)):
+    """Consomme le token reçu par email et enregistre le nouveau mot de passe."""
+    user = await reset_password_with_token(db, payload.token, payload.new_password)
+    if not user:
+        raise HTTPException(status_code=400, detail="Lien de réinitialisation invalide ou expiré")
+    await send_password_reset_confirmation_email(user)
+    return {"message": "Votre mot de passe a été réinitialisé. Vous pouvez maintenant vous connecter."}
+
+
 @router.patch("/me", response_model=UserResponse)
 async def update_current_user(
-    payload: UserUpdate,
     current_user: User = Depends(get_current_user_dependency),
     db: AsyncSession = Depends(get_db),
 ):
@@ -313,6 +356,8 @@ async def change_password(
     if payload.current_password == payload.new_password:
         raise HTTPException(status_code=400, detail="Le nouveau mot de passe doit être différent")
     current_user.hashed_password = get_password_hash(payload.new_password)
+    current_user.password_reset_token_hash = None
+    current_user.password_reset_expires = None
     await db.commit()
     await send_password_changed_email(current_user)
     return {"message": "Mot de passe modifié."}
