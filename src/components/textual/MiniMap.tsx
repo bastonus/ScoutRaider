@@ -382,6 +382,7 @@ interface MiniMapBlockProps {
     startIcon?: string;
     endIcon?: string;
     flagStrokeWidth: number;
+    maxTileZoom: number;
     startLabel: string;
     endLabel: string;
     showLabels: boolean;
@@ -432,6 +433,7 @@ function MiniMapBlock({
     startIcon,
     endIcon,
     flagStrokeWidth,
+    maxTileZoom,
     startLabel,
     endLabel,
     showLabels,
@@ -495,6 +497,7 @@ function MiniMapBlock({
         <div
             data-sr-page-subitem="true"
             data-map-chunk={`${chunk.index + 1}`}
+            data-map-max-zoom={maxTileZoom}
             style={{
                 width: `${effectiveWidth}px`,
                 height: `${effectiveHeight}px`,
@@ -1457,6 +1460,7 @@ export default function MiniMap({ stepId, moduleId, coords, initialPersist, onOp
     const splitEnabled = appearance.splitMode !== 'single';
     const alignment: 'left' | 'center' | 'right' = appearance.alignment;
     const layerId = appearance.layerId || '';
+    const maxTileZoom = MAP_LAYERS[layerId || state.active_ign_layer || 'PLAN.IGN']?.maxZoom ?? 19;
     const showRoute = appearance.showRoute;
     const showEndpoints = appearance.showEndpoints;
     const showStart = appearance.showStart;
@@ -1705,6 +1709,7 @@ export default function MiniMap({ stepId, moduleId, coords, initialPersist, onOp
                     startIcon={startIcon}
                     endIcon={endIcon}
                     flagStrokeWidth={flagStrokeWidth}
+                    maxTileZoom={maxTileZoom}
                     startLabel={startLabel}
                     endLabel={endLabel}
                     showLabels={showLabels}

@@ -415,7 +415,121 @@ export function sanitizeClonedNode(root: HTMLElement, liveSource?: HTMLElement):
   });
 }
 
+interface ParsedTileUrl {
+  z: number;
+  x: number;
+  y: number;
+  rewrite: (z: number, x: number, y: number) => string;
+}
+
+/** Reconnaît les URLs de tuiles WMTS (IGN) et XYZ (OSM/Mapy). */
+function parseTileUrl(src: string): ParsedTileUrl | null {
+  try {
+    const url = new URL(src, window.location.href);
+    const params = url.searchParams;
+    const findParam = (names: string[]) => {
+      for (const [key, value] of params.entries()) {
+        if (names.includes(key.toLowerCase())) return { key, value };
+      }
+      return null;
+    };
+    const zParam = findParam(['tilematrix', 'z']);
+    const yParam = findParam(['tilerow', 'y']);
+    const xParam = findParam(['tilecol', 'x']);
+    if (
+      zParam && yParam && xParam &&
+      /^\d+$/.test(zParam.value) && /^\d+$/.test(yParam.value) && /^\d+$/.test(xParam.value)
+    ) {
+      return {
+        z: Number(zParam.value),
+        x: Number(xParam.value),
+        y: Number(yParam.value),
+        rewrite: (z, x, y) => {
+          params.set(zParam.key, String(z));
+          params.set(yParam.key, String(y));
+          params.set(xParam.key, String(x));
+          return url.toString();
+        },
+      };
+    }
+
+    const match = url.pathname.match(/\/(\d+)\/(\d+)\/(\d+)(\.[a-z0-9]+)?$/i);
+    if (match) {
+      const extension = match[4] || '';
+      return {
+        z: Number(match[1]),
+        x: Number(match[2]),
+        y: Number(match[3]),
+        rewrite: (z, x, y) => {
+          url.pathname = url.pathname.replace(
+            /\/(\d+)\/(\d+)\/(\d+)(\.[a-z0-9]+)?$/i,
+            `/${z}/${x}/${y}${extension}`,
+          );
+          return url.toString();
+        },
+      };
+    }
+  } catch {
+    // URL relative ou invalide
+  }
+  return null;
+}
+
+/**
+ * Astuce haute résolution : pour chaque tuile affichée au zoom Z, on télécharge
+ * les sous-tuiles au zoom Z+2 et on les affiche à leur taille réelle (÷4).
+ * Le PDF embarque donc 4× plus de détail sans changer l'échelle de la carte.
+ */
+function upgradeLeafletTileResolution(root: HTMLElement, boost = 2): void {
+  const tiles = Array.from(root.querySelectorAll<HTMLImageElement>('img.leaflet-tile'));
+  // Garde-fou mémoire/temps : on réduit le suréchantillonnage si le document
+  // contient beaucoup de cartes.
+  const effectiveBoost = tiles.length > 150 ? 0 : tiles.length > 40 ? Math.min(boost, 1) : boost;
+  for (const tile of tiles) {
+    const src = tile.getAttribute('src');
+    if (!src || src.startsWith('data:')) continue;
+    const parsed = parseTileUrl(src);
+    if (!parsed) continue;
+
+    const host = tile.closest<HTMLElement>('[data-map-max-zoom]');
+    const maxZoom = host ? Number(host.getAttribute('data-map-max-zoom')) || 19 : 19;
+    const targetZ = Math.min(maxZoom, parsed.z + effectiveBoost);
+    const factor = Math.pow(2, targetZ - parsed.z);
+    if (factor <= 1) continue;
+
+    const wrapper = document.createElement('div');
+    wrapper.className = tile.className;
+    wrapper.style.cssText = tile.style.cssText;
+    wrapper.style.position = 'absolute';
+    wrapper.style.width = tile.style.width || '256px';
+    wrapper.style.height = tile.style.height || '256px';
+    wrapper.style.overflow = 'hidden';
+    wrapper.style.pointerEvents = 'none';
+
+    for (let row = 0; row < factor; row++) {
+      for (let col = 0; col < factor; col++) {
+        const sub = document.createElement('img');
+        sub.setAttribute(
+          'src',
+          parsed.rewrite(targetZ, parsed.x * factor + col, parsed.y * factor + row),
+        );
+        sub.alt = '';
+        sub.style.position = 'absolute';
+        sub.style.left = `${(col * 100) / factor}%`;
+        sub.style.top = `${(row * 100) / factor}%`;
+        sub.style.width = `${100 / factor}%`;
+        sub.style.height = `${100 / factor}%`;
+        sub.style.maxWidth = 'none';
+        sub.style.maxHeight = 'none';
+        wrapper.appendChild(sub);
+      }
+    }
+    tile.replaceWith(wrapper);
+  }
+}
+
 async function inlineImagesInElement(root: HTMLElement): Promise<void> {
+  const cache = new Map<string, Promise<string | null>>();
   const imgs = Array.from(root.querySelectorAll('img'));
   await Promise.all(
     imgs.map(async (img) => {
@@ -423,7 +537,12 @@ async function inlineImagesInElement(root: HTMLElement): Promise<void> {
       if (!src || src.startsWith('data:') || src.startsWith('blob:')) return;
       try {
         const absUrl = new URL(src, window.location.href).href;
-        const dataUri = await fetchAsDataUri(absUrl);
+        let pending = cache.get(absUrl);
+        if (!pending) {
+          pending = fetchAsDataUri(absUrl);
+          cache.set(absUrl, pending);
+        }
+        const dataUri = await pending;
         if (dataUri) {
           img.setAttribute('src', dataUri);
         }
@@ -1507,6 +1626,7 @@ export async function buildPixelPerfectHtmlPages(
   contentTemplate.classList.remove('sr-page-sheet', 'sr-page-sheet-live');
   contentTemplate.classList.add('sr-export-content');
   sanitizeClonedNode(contentTemplate, sourceRoot);
+  upgradeLeafletTileResolution(contentTemplate, 2);
   if (inlineAssets) {
     await inlineImagesInElement(contentTemplate);
   }
@@ -1623,6 +1743,7 @@ export async function buildContinuousHtmlPage(
   content.classList.add('sr-page-sheet', 'sr-export-clean', 'sr-continuous-sheet');
   content.setAttribute('data-paper-theme', layout.paperTheme || 'paper');
   sanitizeClonedNode(content, sourceRoot);
+  upgradeLeafletTileResolution(content, 2);
   clearLivePaginationArtifacts(content);
   if (inlineAssets) {
     await inlineImagesInElement(content);
