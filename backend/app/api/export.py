@@ -46,9 +46,12 @@ async def render_html_to_pdf(payload: RenderPdfRequest):
     try:
         # Chromium est un processus lourd et bloquant : on le lance hors de la
         # boucle asyncio pour ne pas geler les autres requêtes de l'API.
-        pdf_bytes = await asyncio.to_thread(pdf_generator.generate_pdf_raw, payload.html)
+        pdf_bytes, renderer = await asyncio.to_thread(
+            pdf_generator.generate_pdf_raw_with_renderer, payload.html
+        )
         logger.info(
             "render_pdf_completed",
+            renderer=renderer,
             html_bytes=html_size,
             pdf_bytes=len(pdf_bytes),
             elapsed_s=round(time.monotonic() - started_at, 2),
@@ -56,7 +59,10 @@ async def render_html_to_pdf(payload: RenderPdfRequest):
         return StreamingResponse(
             io.BytesIO(pdf_bytes),
             media_type="application/pdf",
-            headers={"Content-Disposition": 'attachment; filename="carnet.pdf"'},
+            headers={
+                "Content-Disposition": 'attachment; filename="carnet.pdf"',
+                "X-PDF-Renderer": renderer,
+            },
         )
     except Exception as e:
         logger.exception("render_pdf_failed", html_bytes=html_size)

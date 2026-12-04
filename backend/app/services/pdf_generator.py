@@ -196,15 +196,15 @@ class PDFGenerator:
             logger.error("pdf_generation_failed", error=str(e))
             raise
 
-    def generate_pdf_raw(self, html_content: str) -> bytes:
-        """Compile un HTML déjà paginé (CSS @page inclus), sans réécrire @page.
+    def generate_pdf_raw_with_renderer(self, html_content: str) -> tuple[bytes, str]:
+        """Compile un HTML déjà paginé et indique le moteur réellement utilisé.
 
         Chromium est utilisé en priorité pour conserver le rendu exact de
         l'aperçu (cartes, tuiles, transformations). WeasyPrint reste un repli
         si le binaire n'est pas présent dans l'image.
         """
         try:
-            return self._generate_pdf_chromium(html_content)
+            return self._generate_pdf_chromium(html_content), "chromium"
         except Exception as exc:
             logger.warning(
                 "chromium_pdf_failed_fallback_weasyprint",
@@ -212,7 +212,12 @@ class PDFGenerator:
             )
             pdf_bytes = self._generate_pdf_weasyprint(html_content)
             logger.info("pdf_generated_weasyprint_fallback", size=len(pdf_bytes))
-            return pdf_bytes
+            return pdf_bytes, "weasyprint"
+
+    def generate_pdf_raw(self, html_content: str) -> bytes:
+        """Compile un HTML déjà paginé (CSS @page inclus), sans réécrire @page."""
+        pdf_bytes, _renderer = self.generate_pdf_raw_with_renderer(html_content)
+        return pdf_bytes
 
     def generate_pdf_to_file(
         self,
