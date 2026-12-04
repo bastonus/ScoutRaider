@@ -1655,6 +1655,7 @@ function ComputedStepLine({
     const blockRef = useRef<HTMLDivElement>(null);
     const triggerRef = useRef<HTMLButtonElement>(null);
     const [contextMenuPos, setContextMenuPos] = useState<{ x: number; y: number } | null>(null);
+    const contextMenuPointRef = useRef<{ x: number; y: number } | null>(null);
     const [editContextMenuPos, setEditContextMenuPos] = useState<{ x: number; y: number } | null>(null);
     const touchTimerRef = useRef<any>(null);
 
@@ -1665,11 +1666,13 @@ function ComputedStepLine({
             setContextMenuPos({ x: e.clientX, y: e.clientY });
             return;
         }
-        if (isEditing) return;
+        // Même menu contextuel que les blocs libres : on n'entre plus en
+        // édition uniquement pour afficher la bulle de sélection. Le menu
+        // propose « Modifier », le changement de code et les actions du bloc.
         e.preventDefault();
         e.stopPropagation();
-        setEditContextMenuPos({ x: e.clientX, y: e.clientY });
-        enterEditFromEvent(e, 'caret');
+        contextMenuPointRef.current = { x: e.clientX, y: e.clientY };
+        setContextMenuPos({ x: e.clientX, y: e.clientY });
     };
 
     const handleTouchStart = (e: React.TouchEvent) => {
@@ -1729,7 +1732,17 @@ function ComputedStepLine({
                 onCloseContextMenu={() => setContextMenuPos(null)}
                 onInsertBelow={rect => onInsertBelow?.(step.id, rect)}
                 onDragStart={onDragStart}
-                onEdit={() => setIsEditing(true)}
+                onEdit={() => {
+                    const point = contextMenuPointRef.current;
+                    const container = viewContentRef.current;
+                    if (point && container && !isVisual) {
+                        const rect = container.getBoundingClientRect();
+                        setPreservedHeight(container.offsetHeight > 0 ? container.offsetHeight : undefined);
+                        setEditInitialOffset(estimateOffsetFromClick(solutionLine, point.x, point.y, rect));
+                        setEditSelectionMode('caret');
+                    }
+                    setIsEditing(true);
+                }}
                 onDelete={() => {
                     dispatch({ type: 'HIDE_COMPUTED_STEP', stepId: step.id });
                     window.dispatchEvent(new CustomEvent('textual:block-hidden', { detail: { stepId: step.id } }));
@@ -1739,7 +1752,10 @@ function ComputedStepLine({
                 onMoveDown={() => onMoveDown?.(step.id)}
                 onCopy={() => onCopy?.(step.id)}
                 onLinkRef={() => onLinkRef?.(lineKey)}
-                onChangeCipher={(cipher) => onModuleChange?.(cipher)}
+                onChangeCipher={(cipher) => dispatch({ type: 'MANUAL_MODULE_ASSIGNMENT', stepId: step.id, moduleId: cipher })}
+                onConvertToCode={(cipher) => dispatch({ type: 'MANUAL_MODULE_ASSIGNMENT', stepId: step.id, moduleId: cipher })}
+                onChangeTextColor={(color) => dispatch({ type: 'SET_STEP_STYLE', stepId: step.id, textColor: color })}
+                onChangeTextAlign={(align) => dispatch({ type: 'SET_STEP_STYLE', stepId: step.id, textAlign: align })}
                 onChangeLanguage={(lang) => onNavLanguageChange?.(lang as NavLanguage)}
                 onTogglePOI={(poiId) => onPoiToggle?.(poiId)}
                 onToggleSolution={() => dispatch({ type: 'SET_CARNET_VIEW', view: isSolutionView ? 'participant' : 'solution' })}

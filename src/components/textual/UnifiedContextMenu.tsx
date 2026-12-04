@@ -1262,10 +1262,12 @@ export default function UnifiedContextMenu({
                             </div>
                         )}
 
-                        {/* Pour texte libre : Chiffrer / Convertir en code (tous les codes) */}
-                        {blockType === 'html' && onConvertToCode && (
+                        {/* Pour texte libre / étape guidée : Chiffrer / Convertir en code (tous les codes) */}
+                        {(blockType === 'html' || blockType === 'computed') && onConvertToCode && (
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', padding: '4px', borderRadius: '8px', background: 'rgba(171, 241, 186, 0.06)', border: '1px solid rgba(171, 241, 186, 0.16)' }}>
-                                <div style={{ ...sectionLabelStyle, color: 'var(--accent-hover)' }}>Chiffrer avec un code</div>
+                                <div style={{ ...sectionLabelStyle, color: 'var(--accent-hover)' }}>
+                                    {blockType === 'computed' ? 'Transformer en code' : 'Chiffrer avec un code'}
+                                </div>
                                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '3px' }}>
                                     {dynamicCiphers.map(c => (
                                         <button

@@ -8,12 +8,15 @@ import {
   BookOpen,
   Code,
   Code2,
+  Copy,
   Download,
   Heading1,
   Heading2,
   Italic,
   List,
   Lock,
+  MoveDown,
+  MoveUp,
   Palette,
   Quote,
   RotateCcw,
@@ -119,12 +122,36 @@ import {
   wrapMarkdownSliceWithCipher,
   type TouchedBlockSlice,
 } from '../../logic/multiSelectionOps';
+import {
+  anchorAfterGenerated,
+  anchorBeforeGenerated,
+  lastSegmentOf,
+  orderBlocksByAnchor,
+  resolveAnchorSlot,
+} from '../../logic/blockOrdering';
 
 interface MultiSelectionState {
   touched: TouchedBlockSlice[];
+  generatedIds?: string[];
   rect: { top: number; left: number; width: number };
   formatState?: SelectionFormatState;
   commonAlign?: 'left' | 'center' | 'right';
+}
+
+/**
+ * Étape générée par la carte, rendue dans le flux de l'éditeur pour partager
+ * l'ordre, la sélection et le glisser-déposer avec les blocs libres.
+ */
+export interface GeneratedBlockItem {
+  id: string;
+  segmentIndices?: number[];
+  node: React.ReactNode;
+  /** Actions groupées disponibles depuis la barre de multi-sélection. */
+  onDelete?: () => void;
+  onDuplicate?: () => void;
+  onChangeCipher?: (cipher: ImplementedModuleId) => void;
+  onEdit?: () => void;
+  onToggleSolution?: () => void;
 }
 
 interface TextVisualEditorProps {
@@ -146,6 +173,8 @@ interface TextVisualEditorProps {
   embedded?: boolean;
   pageMode?: boolean;
   openAnnexeDrawerSeq?: number;
+  /** Étapes générées par la carte, intercalées avec les blocs libres. */
+  generatedItems?: GeneratedBlockItem[];
 }
 
 const NUMERIC_DEFAULTS = new Set<ImplementedModuleId>([
@@ -404,6 +433,7 @@ export default function TextVisualEditor({
   embedded = false,
   pageMode = false,
   openAnnexeDrawerSeq = 0,
+  generatedItems = [],
 }: TextVisualEditorProps) {
   const resolvedTheme = useResolvedTheme();
   const [internalViewMode, setInternalViewMode] = useState<CarnetViewMode>('participant');
@@ -411,6 +441,9 @@ export default function TextVisualEditor({
   const setViewMode = setInternalViewMode;
   const [editingBlockId, setEditingBlockId] = useState<string | null>(null);
   const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null);
+  const [selectedBlockIds, setSelectedBlockIds] = useState<Set<string>>(new Set());
+  const [selectedGeneratedIds, setSelectedGeneratedIds] = useState<Set<string>>(new Set());
+  const [selectionAnchorKey, setSelectionAnchorKey] = useState<string | null>(null);
   const [popupBlockId, setPopupBlockId] = useState<string | null>(null);
   const [hoveredBlockId, setHoveredBlockId] = useState<string | null>(null);
 
@@ -473,11 +506,121 @@ export default function TextVisualEditor({
   });
   const [dragBlockId, setDragBlockId] = useState<string | null>(null);
   const [dragOverBlockId, setDragOverBlockId] = useState<string | null>(null);
+  const [dragOverGeneratedId, setDragOverGeneratedId] = useState<string | null>(null);
+  const dragGroupRef = useRef<string[]>([]);
+  const generatedRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const [codeDropTarget, setCodeDropTarget] = useState<
     | { kind: 'insert'; index: number; position: 'before' | 'after' }
     | { kind: 'apply'; blockId: string }
     | null
   >(null);
+
+  // ─── Ordre unifié carte + blocs libres ───────────────────────────────────
+  const generatedAnchors = useMemo(
+    () => generatedItems.map((item) => ({ id: item.id, segmentIndices: item.segmentIndices })),
+    [generatedItems],
+  );
+  const generatedById = useMemo(() => {
+    const map = new Map<string, GeneratedBlockItem>();
+    for (const item of generatedItems) map.set(item.id, item);
+    return map;
+  }, [generatedItems]);
+  const orderedEntries = useMemo(
+    () => orderBlocksByAnchor(doc.blocks, generatedAnchors),
+    [doc.blocks, generatedAnchors],
+  );
+  const selectedCount = selectedBlockIds.size + selectedGeneratedIds.size;
+
+  const isBlockSelected = useCallback(
+    (blockId: string) => selectedBlockIds.has(blockId),
+    [selectedBlockIds],
+  );
+  const isGeneratedSelected = useCallback(
+    (generatedId: string) => selectedGeneratedIds.has(generatedId),
+    [selectedGeneratedIds],
+  );
+
+  const clearBlockSelection = useCallback(() => {
+    setSelectedBlockId(null);
+    setSelectedBlockIds(new Set());
+    setSelectedGeneratedIds(new Set());
+    setSelectionAnchorKey(null);
+  }, []);
+
+  const selectSingleFreeBlock = useCallback((blockId: string) => {
+    setSelectedBlockId(blockId);
+    setSelectedBlockIds(new Set([blockId]));
+    setSelectedGeneratedIds(new Set());
+    setSelectionAnchorKey(`free:${blockId}`);
+  }, []);
+
+  const selectSingleGenerated = useCallback((generatedId: string) => {
+    setSelectedBlockId(null);
+    setSelectedBlockIds(new Set());
+    setSelectedGeneratedIds(new Set([generatedId]));
+    setSelectionAnchorKey(`generated:${generatedId}`);
+  }, []);
+
+  const applyBlockSelection = useCallback(
+    (
+      kind: 'free' | 'generated',
+      id: string,
+      event: { shiftKey?: boolean; ctrlKey?: boolean; metaKey?: boolean },
+    ) => {
+      const key = `${kind}:${id}`;
+      if (event.shiftKey && selectionAnchorKey) {
+        const anchorIdx = orderedEntries.findIndex((entry) =>
+          entry.kind === 'free'
+            ? `free:${entry.block.id}` === selectionAnchorKey
+            : `generated:${entry.generated.id}` === selectionAnchorKey,
+        );
+        const targetIdx = orderedEntries.findIndex((entry) =>
+          entry.kind === 'free'
+            ? `free:${entry.block.id}` === key
+            : `generated:${entry.generated.id}` === key,
+        );
+        if (anchorIdx >= 0 && targetIdx >= 0) {
+          const [start, end] = anchorIdx <= targetIdx ? [anchorIdx, targetIdx] : [targetIdx, anchorIdx];
+          const freeIds = new Set<string>();
+          const generatedIds = new Set<string>();
+          for (let i = start; i <= end; i += 1) {
+            const entry = orderedEntries[i];
+            if (entry.kind === 'free') freeIds.add(entry.block.id);
+            else generatedIds.add(entry.generated.id);
+          }
+          setSelectedBlockIds(freeIds);
+          setSelectedGeneratedIds(generatedIds);
+          setSelectedBlockId(kind === 'free' ? id : null);
+          return;
+        }
+      }
+
+      if (event.ctrlKey || event.metaKey) {
+        if (kind === 'free') {
+          setSelectedBlockIds((prev) => {
+            const next = new Set(prev);
+            if (next.has(id)) next.delete(id);
+            else next.add(id);
+            return next;
+          });
+          setSelectedBlockId(id);
+        } else {
+          setSelectedGeneratedIds((prev) => {
+            const next = new Set(prev);
+            if (next.has(id)) next.delete(id);
+            else next.add(id);
+            return next;
+          });
+        }
+        setSelectionAnchorKey(key);
+        return;
+      }
+
+      if (kind === 'free') selectSingleFreeBlock(id);
+      else selectSingleGenerated(id);
+    },
+    [orderedEntries, selectSingleFreeBlock, selectSingleGenerated, selectionAnchorKey],
+  );
 
   useEffect(() => {
     const clear = () => setCodeDropTarget(null);
@@ -501,6 +644,9 @@ export default function TextVisualEditor({
   useEffect(() => {
     const clearSelection = () => {
       setSelectedBlockId(null);
+      setSelectedBlockIds(new Set());
+      setSelectedGeneratedIds(new Set());
+      setSelectionAnchorKey(null);
       setEditingBlockId(null);
       setMultiSelState(null);
       setBubbleState(null);
@@ -510,7 +656,7 @@ export default function TextVisualEditor({
       if (!target) return;
       if (
         target.closest(
-          '[data-block-id], .sr-computed-line-group, [role="menu"], [role="listbox"], [data-sr-cipher-edit-portal="true"], [data-sr-font-picker-menu="true"], .sr-popup-backdrop, .sr-export-modal, .sr-selection-bubble',
+          '[data-block-id], [data-generated-block-id], .sr-computed-line-group, .carnet-step-row, [role="menu"], [role="listbox"], [data-sr-cipher-edit-portal="true"], [data-sr-font-picker-menu="true"], .sr-popup-backdrop, .sr-export-modal, .sr-selection-bubble',
         )
       ) {
         return;
@@ -538,6 +684,12 @@ export default function TextVisualEditor({
 
   // Multi-block / non-editing partial DOM selection state
   const [multiSelState, setMultiSelState] = useState<MultiSelectionState | null>(null);
+  const hasBatchSelection =
+    selectedCount >= 2 ||
+    Boolean(
+      multiSelState &&
+        multiSelState.touched.length + (multiSelState.generatedIds?.length ?? 0) >= 2,
+    );
   const [multiToolbarSubmenu, setMultiToolbarSubmenu] = useState<'color' | 'cipher' | null>(null);
   const [exportTarget, setExportTarget] = useState<CodeExportTarget | null>(null);
   const pendingDomSelectionRestoreRef = useRef<Array<{
@@ -732,11 +884,13 @@ export default function TextVisualEditor({
   const addEmptyBlockAfter = useCallback(
     (afterId: string | null) => {
       const uid = `blk_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const afterBlock = afterId ? doc.blocks.find((b) => b.id === afterId) : undefined;
       const newBlock: CarnetBlock = {
         id: uid,
         type: 'markdown',
         stageTag: 'Note',
         content: '',
+        anchorSegmentIdx: afterBlock?.anchorSegmentIdx,
       };
       const next = [...doc.blocks];
       if (afterId) {
@@ -753,11 +907,55 @@ export default function TextVisualEditor({
       setInitialCaretFromEnd(null);
       setInitialCaretEdge('start');
       setPopupBlockId(null);
-      setSelectedBlockId(newBlock.id);
+      selectSingleFreeBlock(newBlock.id);
       setEditingBlockId(newBlock.id);
     },
     [doc, onChangeDoc],
   );
+
+  const addEmptyBlockAfterGenerated = useCallback(
+    (generatedId: string) => {
+      const item = generatedById.get(generatedId);
+      const anchor = item
+        ? anchorAfterGenerated({ id: item.id, segmentIndices: item.segmentIndices })
+        : null;
+      const uid = `blk_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const newBlock: CarnetBlock = {
+        id: uid,
+        type: 'markdown',
+        stageTag: 'Note',
+        content: '',
+        anchorSegmentIdx: anchor,
+      };
+      const slot = resolveAnchorSlot(anchor, generatedAnchors);
+      const next = [...doc.blocks];
+      const insertAt = next.findIndex(
+        (block) => resolveAnchorSlot(block.anchorSegmentIdx, generatedAnchors) === slot,
+      );
+      if (insertAt >= 0) next.splice(insertAt, 0, newBlock);
+      else next.push(newBlock);
+      onChangeDoc({ ...doc, blocks: next });
+      pendingRevealBlockIdRef.current = newBlock.id;
+      setBubbleState(null);
+      setInitialCipherOccIndex(null);
+      setInitialCaretFromEnd(null);
+      setInitialCaretEdge('start');
+      setPopupBlockId(null);
+      selectSingleFreeBlock(newBlock.id);
+      setEditingBlockId(newBlock.id);
+    },
+    [doc, generatedAnchors, generatedById, onChangeDoc, selectSingleFreeBlock],
+  );
+
+  // Le + des étapes carte insère un vrai bloc libre, dans le flux unifié.
+  useEffect(() => {
+    const handler = (event: Event) => {
+      const generatedId = (event as CustomEvent<{ generatedId?: string }>).detail?.generatedId;
+      if (generatedId) addEmptyBlockAfterGenerated(generatedId);
+    };
+    window.addEventListener('scoutraider:insert-free-after-generated', handler);
+    return () => window.removeEventListener('scoutraider:insert-free-after-generated', handler);
+  }, [addEmptyBlockAfterGenerated]);
 
   const handleSplitBlock = useCallback(
     (blockId: string, beforeMd: string, extraBlocksMd: string[]) => {
@@ -774,6 +972,7 @@ export default function TextVisualEditor({
         stageTag: src.stageTag || 'Note',
         textAlign: src.textAlign,
         textColor: src.textColor,
+        anchorSegmentIdx: src.anchorSegmentIdx,
         content: part,
       }));
 
@@ -788,7 +987,7 @@ export default function TextVisualEditor({
       const focusTarget = created[created.length - 1];
       pendingRevealBlockIdRef.current = focusTarget.id;
       setInitialCaretEdge(created.length > 1 ? 'end' : 'start');
-      setSelectedBlockId(focusTarget.id);
+      selectSingleFreeBlock(focusTarget.id);
       setEditingBlockId(focusTarget.id);
     },
     [doc, onChangeDoc],
@@ -873,7 +1072,7 @@ export default function TextVisualEditor({
 
     pendingRevealBlockIdRef.current = target.id;
     setBubbleState(null);
-    setSelectedBlockId(target.id);
+    selectSingleFreeBlock(target.id);
     setPopupBlockId(null);
     setInitialCaretFromEnd(null);
     if (target.type === 'markdown') {
@@ -973,7 +1172,7 @@ export default function TextVisualEditor({
         return;
       }
       pendingInlineFormatRef.current = { blockId: targetId, action };
-      setSelectedBlockId(targetId);
+      selectSingleFreeBlock(targetId);
       setEditingBlockId(targetId);
     };
     window.addEventListener('scoutraider:inline-format', onInlineFormat);
@@ -1028,6 +1227,10 @@ export default function TextVisualEditor({
 
     const newBlock = buildBlockFromAction(action);
     const idx = doc.blocks.findIndex((b) => b.id === blockId);
+    const inheritedAnchor =
+      (idx >= 0 ? doc.blocks[idx]?.anchorSegmentIdx : undefined) ??
+      doc.blocks[idx + 1]?.anchorSegmentIdx;
+    newBlock.anchorSegmentIdx = inheritedAnchor;
     const next = [...doc.blocks];
     const focusAfterInsert = (targetId: string) => {
       setBubbleState(null);
@@ -1040,6 +1243,7 @@ export default function TextVisualEditor({
       const trailingMd: CarnetBlock | null = needTrailingMd
         ? buildBlockFromAction({ kind: 'markdown', template: '' })
         : null;
+      if (trailingMd) trailingMd.anchorSegmentIdx = inheritedAnchor;
       if (idx >= 0) {
         if (replaceCurrentIfEmpty) {
           next.splice(idx, 1, newBlock, ...(trailingMd ? [trailingMd] : []));
@@ -1090,15 +1294,25 @@ export default function TextVisualEditor({
     next.splice(idx + 1, 0, clone);
     pendingRevealBlockIdRef.current = clone.id;
     onChangeDoc({ ...doc, blocks: next });
-    setSelectedBlockId(clone.id);
+    selectSingleFreeBlock(clone.id);
   };
+
+  const forgetBlockInSelection = useCallback((id: string) => {
+    setSelectedBlockIds((prev) => {
+      if (!prev.has(id)) return prev;
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
+    setSelectedBlockId((prev) => (prev === id ? null : prev));
+  }, []);
 
   const removeBlock = useCallback(
     (id: string) => {
       const target = doc.blocks.find((b) => b.id === id);
       if (target?.type === 'annexe') {
         dismissAnnexeModule(target.moduleId);
-        if (selectedBlockId === id) setSelectedBlockId(null);
+        forgetBlockInSelection(id);
         return;
       }
       if (doc.blocks.length <= 1) {
@@ -1118,15 +1332,15 @@ export default function TextVisualEditor({
         }
         if (editingBlockId === id) setEditingBlockId(null);
         if (popupBlockId === id) setPopupBlockId(null);
-        if (selectedBlockId === id) setSelectedBlockId(null);
+        forgetBlockInSelection(id);
         return;
       }
       onChangeDoc({ ...doc, blocks: doc.blocks.filter((b) => b.id !== id) });
       if (editingBlockId === id) setEditingBlockId(null);
       if (popupBlockId === id) setPopupBlockId(null);
-      if (selectedBlockId === id) setSelectedBlockId(null);
+      forgetBlockInSelection(id);
     },
-    [doc, dismissAnnexeModule, editingBlockId, onChangeDoc, popupBlockId, selectedBlockId],
+    [doc, dismissAnnexeModule, editingBlockId, forgetBlockInSelection, onChangeDoc, popupBlockId],
   );
 
   const syncMultiDomSelection = useCallback(() => {
@@ -1190,13 +1404,27 @@ export default function TextVisualEditor({
     const nonAnnexeTouched = rawTouched.filter((t) => t.blockType !== 'annexe');
     const touched = nonAnnexeTouched.length > 0 ? nonAnnexeTouched : rawTouched;
 
-    if (touched.length === 0) {
+    // Les étapes carte rendues dans le flux peuvent aussi être englobées par
+    // un surlignage natif. On les sélectionne en bloc (pas de sélection
+    // partielle à l'intérieur du texte généré).
+    const touchedGenerated = generatedItems
+      .filter((item) => {
+        const el = generatedRefs.current[item.id];
+        return Boolean(el && doesRangeOverlapElement(range, el));
+      })
+      .map((item) => item.id);
+
+    if (touched.length === 0 && touchedGenerated.length === 0) {
       setMultiSelState((prev) => (prev ? null : prev));
       return;
     }
 
     // When selecting inside a single actively edited markdown block, let WysiwygMarkdownEditor handle it
-    if (touched.length === 1 && touched[0].blockId === editingBlockId) {
+    if (
+      touched.length === 1 &&
+      touchedGenerated.length === 0 &&
+      touched[0].blockId === editingBlockId
+    ) {
       const onlyBlock = doc.blocks.find((b) => b.id === touched[0].blockId);
       if (onlyBlock?.type === 'markdown') {
         setMultiSelState((prev) => (prev ? null : prev));
@@ -1209,9 +1437,12 @@ export default function TextVisualEditor({
       const clientRects = range.getClientRects();
       if (clientRects.length > 0) {
         rect = clientRects[0];
-      } else {
+      } else if (touched[0]) {
         const firstEl = blockContentRefs.current[touched[0].blockId];
         if (firstEl) rect = firstEl.getBoundingClientRect();
+      } else if (touchedGenerated[0]) {
+        const genEl = generatedRefs.current[touchedGenerated[0]];
+        if (genEl) rect = genEl.getBoundingClientRect();
       }
     }
 
@@ -1233,8 +1464,18 @@ export default function TextVisualEditor({
     );
     const commonAlign = aligns.every((a) => a === aligns[0]) ? aligns[0] : undefined;
 
+    // Un surlignage natif multi-blocs prend la main sur la sélection par clic,
+    // pour éviter de cumuler deux modes et de supprimer/dupliquer autre chose
+    // que ce que l'utilisateur voit sélectionné.
+    if (touched.length + touchedGenerated.length >= 2) {
+      setSelectedBlockIds(new Set());
+      setSelectedGeneratedIds(new Set());
+      setSelectedBlockId(null);
+    }
+
     setMultiSelState({
       touched,
+      generatedIds: touchedGenerated.length > 0 ? touchedGenerated : undefined,
       rect: {
         top: rect?.top ?? 120,
         left: rect?.left ?? 80,
@@ -1243,7 +1484,7 @@ export default function TextVisualEditor({
       formatState,
       commonAlign,
     });
-  }, [contextMenuState, doc.blocks, editingBlockId, viewMode]);
+  }, [contextMenuState, doc.blocks, editingBlockId, generatedItems, viewMode]);
 
   useEffect(() => {
     if (viewMode === 'raw') {
@@ -1285,12 +1526,31 @@ export default function TextVisualEditor({
     return () => cancelAnimationFrame(raf);
   }, [doc.blocks, syncMultiDomSelection]);
 
+  const currentBatchIds = useCallback(() => {
+    const freeIds = new Set<string>(selectedBlockIds);
+    if (selectedBlockId && selectedBlockIds.size === 0) freeIds.add(selectedBlockId);
+    for (const slice of multiSelState?.touched ?? []) freeIds.add(slice.blockId);
+    const generatedIds = new Set<string>(selectedGeneratedIds);
+    for (const id of multiSelState?.generatedIds ?? []) generatedIds.add(id);
+    return { freeIds, generatedIds };
+  }, [multiSelState, selectedBlockId, selectedBlockIds, selectedGeneratedIds]);
+
   const handleMultiDelete = useCallback(() => {
-    if (!multiSelState || multiSelState.touched.length === 0) return;
-    const touchedMap = new Map(multiSelState.touched.map((t) => [t.blockId, t]));
+    const { freeIds, generatedIds } = currentBatchIds();
+    if (freeIds.size === 0 && generatedIds.size === 0) return;
+    const touchedMap = new Map((multiSelState?.touched ?? []).map((t) => [t.blockId, t]));
+    // Une sélection par clic supprime les blocs entiers ; un surlignage natif
+    // continue de supprimer uniquement la portion sélectionnée.
+    const wholeSelection = (multiSelState?.touched.length ?? 0) === 0;
     const nextBlocks: CarnetBlock[] = [];
 
     for (const block of doc.blocks) {
+      if (!freeIds.has(block.id) && !touchedMap.has(block.id)) {
+        nextBlocks.push(block);
+        continue;
+      }
+      if (wholeSelection) continue;
+
       const slice = touchedMap.get(block.id);
       if (!slice) {
         nextBlocks.push(block);
@@ -1336,19 +1596,124 @@ export default function TextVisualEditor({
         ];
 
     onChangeDoc({ ...doc, blocks: finalBlocks });
+    for (const generatedId of generatedIds) {
+      generatedById.get(generatedId)?.onDelete?.();
+    }
     window.getSelection()?.removeAllRanges();
     setMultiSelState(null);
     setMultiToolbarSubmenu(null);
     setBubbleState(null);
-    setSelectedBlockId(null);
+    clearBlockSelection();
     setEditingBlockId(null);
     setPopupBlockId(null);
-  }, [doc, multiSelState, onChangeDoc]);
+  }, [clearBlockSelection, currentBatchIds, doc, generatedById, multiSelState, onChangeDoc]);
+
+  const handleDuplicateSelected = useCallback(() => {
+    const { freeIds, generatedIds } = currentBatchIds();
+    if (freeIds.size === 0 && generatedIds.size === 0) return;
+
+    const timestamp = Date.now();
+    let cloneIndex = 0;
+    const clones: CarnetBlock[] = [];
+    const next = doc.blocks.flatMap((block) => {
+      if (!freeIds.has(block.id) || block.type === 'annexe') return [block];
+      const clone = JSON.parse(JSON.stringify(block)) as CarnetBlock;
+      clone.id = `blk_${timestamp}_${cloneIndex}_${Math.random().toString(36).slice(2, 6)}`;
+      cloneIndex += 1;
+      clones.push(clone);
+      return [block, clone];
+    });
+
+    if (clones.length > 0) {
+      pendingRevealBlockIdRef.current = clones[clones.length - 1].id;
+      setSelectedBlockIds(new Set(clones.map((clone) => clone.id)));
+      setSelectedBlockId(clones[clones.length - 1].id);
+      setSelectionAnchorKey(`free:${clones[clones.length - 1].id}`);
+    }
+    for (const generatedId of generatedIds) {
+      generatedById.get(generatedId)?.onDuplicate?.();
+    }
+    setSelectedGeneratedIds(new Set());
+    setMultiSelState(null);
+    if (clones.length > 0) onChangeDoc({ ...doc, blocks: next });
+  }, [currentBatchIds, doc, generatedById, onChangeDoc]);
+
+  /** Déplace un groupe de blocs libres d'un cran dans le flux unifié. */
+  const moveBlocksWithinStream = useCallback(
+    (ids: Set<string>, dir: -1 | 1) => {
+      if (ids.size === 0) return;
+      const selectedEntries = orderedEntries.filter(
+        (entry) => entry.kind === 'free' && ids.has(entry.block.id),
+      );
+      if (selectedEntries.length === 0) return;
+
+      const boundaryEntry = dir === -1
+        ? orderedEntries[orderedEntries.findIndex((entry) => entry === selectedEntries[0]) - 1]
+        : orderedEntries[orderedEntries.findIndex((entry) => entry === selectedEntries[selectedEntries.length - 1]) + 1];
+
+      if (boundaryEntry?.kind === 'generated') {
+        const generatedIndex = generatedAnchors.findIndex(
+          (generated) => generated.id === boundaryEntry.generated.id,
+        );
+        const anchor = dir === -1
+          ? anchorBeforeGenerated(generatedAnchors, generatedIndex)
+          : anchorAfterGenerated({
+              id: boundaryEntry.generated.id,
+              segmentIndices: boundaryEntry.generated.segmentIndices,
+            });
+        onChangeDoc({
+          ...doc,
+          blocks: doc.blocks.map((block) =>
+            ids.has(block.id) ? { ...block, anchorSegmentIdx: anchor } : block,
+          ),
+        });
+        return;
+      }
+
+      const next = [...doc.blocks];
+      const selectedIndices = next
+        .map((block, index) => (ids.has(block.id) ? index : -1))
+        .filter((index) => index >= 0);
+      if (selectedIndices.length === 0) return;
+
+      if (dir === -1) {
+        for (const index of selectedIndices) {
+          if (index <= 0) continue;
+          const prev = next[index - 1];
+          if (ids.has(prev.id)) continue;
+          [next[index - 1], next[index]] = [next[index], next[index - 1]];
+        }
+      } else {
+        for (const index of [...selectedIndices].reverse()) {
+          if (index >= next.length - 1) continue;
+          const after = next[index + 1];
+          if (ids.has(after.id)) continue;
+          [next[index], next[index + 1]] = [next[index + 1], next[index]];
+        }
+      }
+      onChangeDoc({ ...doc, blocks: next });
+    },
+    [doc, generatedAnchors, onChangeDoc, orderedEntries],
+  );
+
+  const handleMoveSelected = useCallback(
+    (dir: -1 | 1) => {
+      const { freeIds, generatedIds } = currentBatchIds();
+      if (freeIds.size > 0) moveBlocksWithinStream(freeIds, dir);
+      // Les étapes générées suivent l'ordre de la carte : on ne les réordonne
+      // pas ici, mais on peut les masquer / changer leur code.
+      if (generatedIds.size > 0) {
+        // no-op volontaire : l'itinéraire reste la source de vérité.
+      }
+    },
+    [currentBatchIds, moveBlocksWithinStream],
+  );
 
   const handleMultiTransformType = useCallback(
     (type: TextTypeTransform) => {
-      if (!multiSelState || multiSelState.touched.length === 0) return;
-      const touchedMap = new Map(multiSelState.touched.map((t) => [t.blockId, t]));
+      if (!multiSelState && selectedBlockIds.size === 0) return;
+      const touchedMap = new Map((multiSelState?.touched ?? []).map((t) => [t.blockId, t]));
+      const targetIds = new Set([...touchedMap.keys(), ...selectedBlockIds]);
       const restoreSpecs: Array<{
         blockId: string;
         markdown: string;
@@ -1358,34 +1723,39 @@ export default function TextVisualEditor({
       }> = [];
 
       const nextBlocks = doc.blocks.map((block) => {
+        if (!targetIds.has(block.id) || block.type !== 'markdown') return block;
         const slice = touchedMap.get(block.id);
-        if (!slice || block.type !== 'markdown') return block;
+        const mdStart = slice?.mdStart ?? 0;
+        const mdEnd = slice?.mdEnd ?? block.content.length;
         const res = applyMarkdownBlockTypeTransform(
           block.content,
-          slice.mdStart,
-          slice.mdEnd,
+          mdStart,
+          mdEnd,
           type,
         );
-        restoreSpecs.push({
-          blockId: block.id,
-          markdown: res.nextContent,
-          mdStart: res.nextMdStart,
-          mdEnd: res.nextMdEnd,
-          touchedOccIndices: slice.touchedOccIndices,
-        });
+        if (slice) {
+          restoreSpecs.push({
+            blockId: block.id,
+            markdown: res.nextContent,
+            mdStart: res.nextMdStart,
+            mdEnd: res.nextMdEnd,
+            touchedOccIndices: slice.touchedOccIndices,
+          });
+        }
         return { ...block, content: res.nextContent };
       });
 
-      pendingDomSelectionRestoreRef.current = restoreSpecs;
+      if (restoreSpecs.length > 0) pendingDomSelectionRestoreRef.current = restoreSpecs;
       onChangeDoc({ ...doc, blocks: nextBlocks });
     },
-    [doc, multiSelState, onChangeDoc],
+    [doc, multiSelState, onChangeDoc, selectedBlockIds],
   );
 
   const handleMultiInlineFormat = useCallback(
     (action: InlineFormatAction) => {
-      if (!multiSelState || multiSelState.touched.length === 0) return;
-      const touchedMap = new Map(multiSelState.touched.map((t) => [t.blockId, t]));
+      if (!multiSelState && selectedBlockIds.size === 0) return;
+      const touchedMap = new Map((multiSelState?.touched ?? []).map((t) => [t.blockId, t]));
+      const targetIds = new Set([...touchedMap.keys(), ...selectedBlockIds]);
       const restoreSpecs: Array<{
         blockId: string;
         markdown: string;
@@ -1395,29 +1765,33 @@ export default function TextVisualEditor({
       }> = [];
 
       const nextBlocks = doc.blocks.map((block) => {
+        if (!targetIds.has(block.id) || block.type !== 'markdown') return block;
         const slice = touchedMap.get(block.id);
-        if (!slice || block.type !== 'markdown') return block;
+        const mdStart = slice?.mdStart ?? 0;
+        const mdEnd = slice?.mdEnd ?? block.content.length;
         const res = applyMarkdownInlineFormatToSlice(
           block.content,
-          slice.mdStart,
-          slice.mdEnd,
-          slice.touchedOccIndices,
+          mdStart,
+          mdEnd,
+          slice?.touchedOccIndices ?? [],
           action,
         );
-        restoreSpecs.push({
-          blockId: block.id,
-          markdown: res.nextContent,
-          mdStart: res.nextMdStart,
-          mdEnd: res.nextMdEnd,
-          touchedOccIndices: slice.touchedOccIndices,
-        });
+        if (slice) {
+          restoreSpecs.push({
+            blockId: block.id,
+            markdown: res.nextContent,
+            mdStart: res.nextMdStart,
+            mdEnd: res.nextMdEnd,
+            touchedOccIndices: slice.touchedOccIndices,
+          });
+        }
         return { ...block, content: res.nextContent };
       });
 
-      pendingDomSelectionRestoreRef.current = restoreSpecs;
+      if (restoreSpecs.length > 0) pendingDomSelectionRestoreRef.current = restoreSpecs;
       onChangeDoc({ ...doc, blocks: nextBlocks });
     },
-    [doc, multiSelState, onChangeDoc],
+    [doc, multiSelState, onChangeDoc, selectedBlockIds],
   );
 
   const handleMultiWrapCipher = useCallback(
@@ -1470,32 +1844,77 @@ export default function TextVisualEditor({
     [doc, multiSelState, onChangeDoc],
   );
 
+  const handleBatchChangeCipher = useCallback(
+    (moduleId: ImplementedModuleId) => {
+      const { freeIds, generatedIds } = currentBatchIds();
+      const hasNativeTextSelection = Boolean(multiSelState && multiSelState.touched.length >= 2);
+      if (hasNativeTextSelection) {
+        handleMultiWrapCipher(moduleId);
+      } else if (freeIds.size > 0) {
+        const nextBlocks = doc.blocks.map((block) => {
+          if (!freeIds.has(block.id)) return block;
+          if (block.type === 'cipher') {
+            return {
+              ...block,
+              moduleId,
+              vigenereKey: moduleId === 'vigenere' ? 'MOUSTACHE' : undefined,
+              caesarOffset: undefined,
+            };
+          }
+          if (block.type === 'markdown') {
+            const occurrences = parseMarkdownCipherOccurrences(block.content);
+            if (occurrences.length === 1) {
+              return {
+                ...block,
+                content: updateMarkdownCipherOccurrence(block.content, occurrences[0].index, () => ({
+                  moduleId,
+                })),
+              };
+            }
+            const stripped = block.content.trim();
+            return {
+              ...block,
+              content: `[${moduleId}]${stripped || 'CAP AU NORD'}[/${moduleId}]`,
+            };
+          }
+          return block;
+        });
+        onChangeDoc({ ...doc, blocks: nextBlocks });
+      }
+      for (const generatedId of generatedIds) {
+        generatedById.get(generatedId)?.onChangeCipher?.(moduleId);
+      }
+      setMultiToolbarSubmenu(null);
+    },
+    [currentBatchIds, doc, generatedById, handleMultiWrapCipher, multiSelState, onChangeDoc],
+  );
+
   const handleMultiChangeAlign = useCallback(
     (align: 'left' | 'center' | 'right') => {
-      if (!multiSelState || multiSelState.touched.length === 0) return;
-      const touchedIds = new Set(multiSelState.touched.map((t) => t.blockId));
+      const { freeIds } = currentBatchIds();
+      if (freeIds.size === 0) return;
       onChangeDoc({
         ...doc,
-        blocks: doc.blocks.map((b) => (touchedIds.has(b.id) ? { ...b, textAlign: align } : b)),
+        blocks: doc.blocks.map((b) => (freeIds.has(b.id) ? { ...b, textAlign: align } : b)),
       });
       setMultiSelState((prev) => (prev ? { ...prev, commonAlign: align } : prev));
     },
-    [doc, multiSelState, onChangeDoc],
+    [currentBatchIds, doc, onChangeDoc],
   );
 
   const handleMultiApplyColor = useCallback(
     (color: string) => {
-      if (!multiSelState || multiSelState.touched.length === 0) return;
-      const touchedIds = new Set(multiSelState.touched.map((t) => t.blockId));
+      const { freeIds } = currentBatchIds();
+      if (freeIds.size === 0) return;
       onChangeDoc({
         ...doc,
         blocks: doc.blocks.map((b) =>
-          touchedIds.has(b.id) ? { ...b, textColor: color || undefined } : b,
+          freeIds.has(b.id) ? { ...b, textColor: color || undefined } : b,
         ),
       });
       setMultiToolbarSubmenu(null);
     },
-    [doc, multiSelState, onChangeDoc],
+    [currentBatchIds, doc, onChangeDoc],
   );
 
   // Suppr (Delete) / Backspace handles multi-block selections, partial block/cipher selections, or selected block
@@ -1527,9 +1946,11 @@ export default function TextVisualEditor({
 
       // 1. Multi-block selection OR non-editing partial selection (including half-selected cipher)
       if (
-        multiSelState &&
-        multiSelState.touched.length > 0 &&
-        (multiSelState.touched.length >= 2 || !inEditable)
+        (multiSelState &&
+          (multiSelState.touched.length > 0 || (multiSelState.generatedIds?.length ?? 0) > 0) &&
+          ((multiSelState.touched.length + (multiSelState.generatedIds?.length ?? 0)) >= 2 ||
+            !inEditable)) ||
+        (selectedCount > 0 && !inEditable)
       ) {
         e.preventDefault();
         e.stopPropagation();
@@ -1551,6 +1972,58 @@ export default function TextVisualEditor({
     multiSelState,
     removeBlock,
     selectedBlockId,
+    selectedCount,
+    viewMode,
+  ]);
+
+  // Ctrl+A / Cmd+A sélectionne tous les blocs du flux unifié (libres + carte).
+  // Dans un champ d'édition, le comportement natif de sélection du texte est
+  // conservé.
+  useEffect(() => {
+    const onSelectAll = (e: KeyboardEvent) => {
+      if (viewMode === 'raw') return;
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      if (e.key.toLowerCase() !== 'a') return;
+      if (contextMenuState || popupBlockId || exportTarget || annexeOpen) return;
+
+      const target = e.target as HTMLElement | null;
+      const active = document.activeElement as HTMLElement | null;
+      const inTextControl = Boolean(
+        target &&
+          (target.tagName === 'INPUT' ||
+            target.tagName === 'TEXTAREA' ||
+            target.tagName === 'SELECT' ||
+            target.isContentEditable ||
+            target.closest('[contenteditable="true"]') ||
+            active?.isContentEditable ||
+            active?.closest('[contenteditable="true"]')),
+      );
+      if (inTextControl) return;
+      if (target?.closest('[role="dialog"], [role="menu"], .sr-multi-selection-toolbar')) return;
+
+      e.preventDefault();
+      setSelectedBlockIds(new Set(doc.blocks.map((block) => block.id)));
+      setSelectedGeneratedIds(new Set(generatedItems.map((item) => item.id)));
+      const first = orderedEntries[0];
+      if (first) {
+        setSelectionAnchorKey(
+          first.kind === 'free' ? `free:${first.block.id}` : `generated:${first.generated.id}`,
+        );
+      }
+      setSelectedBlockId(null);
+      window.getSelection()?.removeAllRanges();
+      setMultiSelState(null);
+    };
+    window.addEventListener('keydown', onSelectAll);
+    return () => window.removeEventListener('keydown', onSelectAll);
+  }, [
+    annexeOpen,
+    contextMenuState,
+    doc.blocks,
+    exportTarget,
+    generatedItems,
+    orderedEntries,
+    popupBlockId,
     viewMode,
   ]);
 
@@ -1567,11 +2040,11 @@ export default function TextVisualEditor({
       ) {
         return;
       }
-      if (editingBlockId || selectedBlockId || multiSelState) {
+      if (editingBlockId || selectedBlockId || selectedCount > 0 || multiSelState) {
         e.preventDefault();
         setEditingBlockId(null);
-        setSelectedBlockId(null);
         setMultiToolbarSubmenu(null);
+        clearBlockSelection();
         if (multiSelState) {
           setMultiSelState(null);
           window.getSelection()?.removeAllRanges();
@@ -1586,6 +2059,7 @@ export default function TextVisualEditor({
     return () => window.removeEventListener('keydown', onEscapeKey);
   }, [
     annexeOpen,
+    clearBlockSelection,
     contextMenuState,
     docColorPopoverOpen,
     editingBlockId,
@@ -1593,6 +2067,7 @@ export default function TextVisualEditor({
     multiSelState,
     popupBlockId,
     selectedBlockId,
+    selectedCount,
   ]);
 
   // Global Ctrl+Z / Ctrl+Y (Cmd+Z / Cmd+Shift+Z) for document & annexe parameters
@@ -1631,22 +2106,63 @@ export default function TextVisualEditor({
     return () => window.removeEventListener('keydown', onUndoRedoKey);
   }, [onUndo, onRedo]);
 
-  const handleDropReorder = (sourceId: string, targetId: string) => {
-    if (!sourceId || sourceId === targetId) return;
-    const fromIdx = doc.blocks.findIndex((b) => b.id === sourceId);
-    const toIdx = doc.blocks.findIndex((b) => b.id === targetId);
-    if (fromIdx < 0 || toIdx < 0) return;
-    const next = [...doc.blocks];
-    const [moved] = next.splice(fromIdx, 1);
-    next.splice(toIdx, 0, moved);
-    onChangeDoc({ ...doc, blocks: next });
+  const handleDropReorder = (sourceIds: string[], targetId: string) => {
+    const ids = new Set(sourceIds.filter(Boolean));
+    if (ids.size === 0 || ids.has(targetId)) return;
+    const target = doc.blocks.find((b) => b.id === targetId);
+    if (!target) return;
+
+    const moving = doc.blocks.filter((b) => ids.has(b.id));
+    if (moving.length === 0) return;
+    const rest = doc.blocks.filter((b) => !ids.has(b.id));
+    const targetIdx = rest.findIndex((b) => b.id === targetId);
+    if (targetIdx < 0) return;
+
+    // Le groupe reprend l'ancre de la cible, puis se place juste après elle.
+    const anchored = moving.map((block) => ({
+      ...block,
+      anchorSegmentIdx: target.anchorSegmentIdx,
+    }));
+    rest.splice(targetIdx + 1, 0, ...anchored);
+    onChangeDoc({ ...doc, blocks: rest });
+  };
+
+  /** Dépose un ou plusieurs blocs libres juste après une étape carte. */
+  const handleDropOnGenerated = (generatedId: string) => {
+    const item = generatedById.get(generatedId);
+    const group = dragGroupRef.current.length > 0
+      ? dragGroupRef.current
+      : dragBlockId
+        ? [dragBlockId]
+        : [];
+    const ids = new Set(group);
+    if (ids.size === 0) return;
+
+    const moving = doc.blocks.filter((b) => ids.has(b.id));
+    if (moving.length === 0) return;
+    const rest = doc.blocks.filter((b) => !ids.has(b.id));
+
+    const anchor = item
+      ? anchorAfterGenerated({ id: item.id, segmentIndices: item.segmentIndices })
+      : null;
+    const slot = resolveAnchorSlot(anchor, generatedAnchors);
+    const anchored = moving.map((block) => ({ ...block, anchorSegmentIdx: anchor }));
+
+    // Insertion avant le premier bloc déjà ancré sur le même emplacement,
+    // pour que le dépôt « après cette étape » soit réellement le premier.
+    const insertAt = rest.findIndex(
+      (block) => resolveAnchorSlot(block.anchorSegmentIdx, generatedAnchors) === slot,
+    );
+    if (insertAt >= 0) rest.splice(insertAt, 0, ...anchored);
+    else rest.push(...anchored);
+    onChangeDoc({ ...doc, blocks: rest });
   };
 
   const focusInsertedCodeBlock = (block: CarnetBlock) => {
     pendingRevealBlockIdRef.current = block.id;
     setBubbleState(null);
     setPopupBlockId(null);
-    setSelectedBlockId(block.id);
+    selectSingleFreeBlock(block.id);
     setInitialCaretFromEnd(null);
     if (block.type === 'markdown') {
       const startsWithCipher = block.content.trim().startsWith('[');
@@ -1666,8 +2182,11 @@ export default function TextVisualEditor({
       moduleId,
       clearText: sampleClear ?? '',
     });
+    const safeIndex = Math.max(0, Math.min(index, doc.blocks.length));
+    newBlock.anchorSegmentIdx =
+      doc.blocks[safeIndex]?.anchorSegmentIdx ??
+      doc.blocks[safeIndex - 1]?.anchorSegmentIdx;
     const next = [...doc.blocks];
-    const safeIndex = Math.max(0, Math.min(index, next.length));
     next.splice(safeIndex, 0, newBlock);
     onChangeDoc({ ...doc, blocks: next });
     focusInsertedCodeBlock(newBlock);
@@ -1705,7 +2224,7 @@ export default function TextVisualEditor({
             b.id === block.id ? { ...b, content: nextContent } : b,
           ),
         });
-        setSelectedBlockId(block.id);
+        selectSingleFreeBlock(block.id);
         pendingRevealBlockIdRef.current = block.id;
         return;
       }
@@ -1721,7 +2240,7 @@ export default function TextVisualEditor({
       ...doc,
       blocks: doc.blocks.map((b) => (b.id === block.id ? { ...b, content: nextContent } : b)),
     });
-    setSelectedBlockId(block.id);
+    selectSingleFreeBlock(block.id);
     pendingRevealBlockIdRef.current = block.id;
     setEditingBlockId(block.id);
     setInitialCipherOccIndex(0);
@@ -1764,7 +2283,7 @@ export default function TextVisualEditor({
           : b,
       ),
     });
-    setSelectedBlockId(block.id);
+    selectSingleFreeBlock(block.id);
     pendingRevealBlockIdRef.current = block.id;
   };
 
@@ -2397,6 +2916,7 @@ export default function TextVisualEditor({
                 content: block.clearText,
                 textAlign: block.textAlign,
                 textColor: block.textColor,
+                anchorSegmentIdx: block.anchorSegmentIdx,
               })
           : block.type === 'markdown' && singleMdOcc
             ? () => {
@@ -2548,7 +3068,98 @@ export default function TextVisualEditor({
                     : '12px',
             }}
           >
-            {doc.blocks.map((block, blockIndex) => {
+            {orderedEntries.map((entry) => {
+              if (entry.kind === 'generated') {
+                const item = generatedById.get(entry.generated.id);
+                if (!item) return null;
+                const generatedSelected = isGeneratedSelected(item.id);
+                const generatedDropTarget =
+                  Boolean(dragBlockId) && dragOverGeneratedId === item.id;
+                return (
+                  <div
+                    key={`generated-${item.id}`}
+                    data-generated-block-id={item.id}
+                    ref={(el) => {
+                      generatedRefs.current[item.id] = el;
+                    }}
+                    onClick={(event) => {
+                      const targetEl = event.target as HTMLElement | null;
+                      if (
+                        targetEl?.closest(
+                          'button, a, input, textarea, select, [role="menu"], [contenteditable="true"]',
+                        )
+                      ) {
+                        return;
+                      }
+                      applyBlockSelection('generated', item.id, event);
+                    }}
+                    onContextMenu={() => {
+                      if (!isGeneratedSelected(item.id)) selectSingleGenerated(item.id);
+                    }}
+                    onDragOver={(event) => {
+                      if (!dragBlockId) return;
+                      event.preventDefault();
+                      if (dragOverGeneratedId !== item.id) setDragOverGeneratedId(item.id);
+                    }}
+                    onDragLeave={() => {
+                      setDragOverGeneratedId((prev) => (prev === item.id ? null : prev));
+                    }}
+                    onDrop={(event) => {
+                      if (!dragBlockId) return;
+                      event.preventDefault();
+                      handleDropOnGenerated(item.id);
+                      setDragBlockId(null);
+                      setDragOverBlockId(null);
+                      setDragOverGeneratedId(null);
+                      dragGroupRef.current = [];
+                    }}
+                    style={{
+                      position: 'relative',
+                      borderRadius: '8px',
+                      background: generatedSelected ? 'var(--surface-tint)' : undefined,
+                      boxShadow: generatedSelected
+                        ? '0 0 0 1.5px var(--accent-default)'
+                        : generatedDropTarget
+                          ? '0 0 0 1.5px color-mix(in srgb, var(--accent-default) 55%, transparent)'
+                          : undefined,
+                      transition: 'background 100ms ease, box-shadow 100ms ease',
+                    }}
+                  >
+                    {generatedDropTarget && <BlockDropIndicator position="after" leftPx={32} />}
+                    {item.node}
+                    <button
+                      type="button"
+                      data-no-export="true"
+                      title="Ajouter un bloc libre après cette étape"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        addEmptyBlockAfterGenerated(item.id);
+                      }}
+                      style={{
+                        position: 'absolute',
+                        right: '4px',
+                        bottom: '2px',
+                        width: '20px',
+                        height: '20px',
+                        borderRadius: '6px',
+                        border: '1px solid var(--border-subtle)',
+                        background: 'var(--bg-elevated)',
+                        color: 'var(--text-dim)',
+                        cursor: 'pointer',
+                        opacity: generatedSelected ? 1 : 0.45,
+                        fontSize: '14px',
+                        lineHeight: 1,
+                        zIndex: 5,
+                      }}
+                    >
+                      +
+                    </button>
+                  </div>
+                );
+              }
+
+              const block = entry.block;
+              const blockIndex = doc.blocks.findIndex((b) => b.id === block.id);
               const isAnnexe = block.type === 'annexe';
               const markdownOccurrences =
                 block.type === 'markdown' ? parseMarkdownCipherOccurrences(block.content) : [];
@@ -2563,13 +3174,13 @@ export default function TextVisualEditor({
               const isEditing = editingBlockId === block.id;
               const isPopup = popupBlockId === block.id;
               const isMenuOpen = contextMenuState?.blockId === block.id;
-              const isSelected = selectedBlockId === block.id;
+              const isSelected = isBlockSelected(block.id);
               const isMultiTouched = Boolean(
                 multiSelState?.touched.some((t) => t.blockId === block.id),
               );
-              const isMultiActive = Boolean(
-                isMultiTouched && (multiSelState?.touched.length ?? 0) >= 2,
-              );
+              const isMultiActive =
+                (selectedBlockIds.size >= 2 && selectedBlockIds.has(block.id)) ||
+                Boolean(isMultiTouched && (multiSelState?.touched.length ?? 0) >= 2);
               const gutterVisible =
                 hoveredBlockId === block.id || isEditing || isMenuOpen || isSelected || isMultiActive;
 
@@ -2740,7 +3351,13 @@ export default function TextVisualEditor({
                     blockRefs.current[block.id] = el;
                   }}
                   draggable={!isEditing && dragReadyBlockId === block.id}
-                  onDragStart={() => setDragBlockId(block.id)}
+                  onDragStart={() => {
+                    const group = selectedBlockIds.has(block.id)
+                      ? Array.from(selectedBlockIds)
+                      : [block.id];
+                    dragGroupRef.current = group;
+                    setDragBlockId(block.id);
+                  }}
                   onDragEnter={() => {
                     if (dragBlockId && dragBlockId !== block.id) {
                       setDragOverBlockId(block.id);
@@ -2755,26 +3372,35 @@ export default function TextVisualEditor({
                   }}
                   onDrop={(e) => {
                     if (handleExternalCodeDrop(e, block, blockIndex)) return;
-                    if (dragBlockId) handleDropReorder(dragBlockId, block.id);
+                    if (dragBlockId) {
+                      handleDropReorder(
+                        dragGroupRef.current.length > 0 ? dragGroupRef.current : [dragBlockId],
+                        block.id,
+                      );
+                    }
                     setDragBlockId(null);
                     setDragOverBlockId(null);
+                    setDragOverGeneratedId(null);
+                    dragGroupRef.current = [];
                   }}
                   onDragEnd={() => {
                     setDragBlockId(null);
                     setDragOverBlockId(null);
+                    setDragOverGeneratedId(null);
+                    dragGroupRef.current = [];
                     setCodeDropTarget(null);
                   }}
                   onMouseEnter={() => setHoveredBlockId(block.id)}
                   onMouseLeave={() => setHoveredBlockId((prev) => (prev === block.id ? null : prev))}
-                  onClick={() => {
+                  onClick={(event) => {
                     const sel = window.getSelection();
                     if (sel && !sel.isCollapsed) return;
-                    setSelectedBlockId(block.id);
+                    applyBlockSelection('free', block.id, event);
                   }}
                   onContextMenu={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    setSelectedBlockId(block.id);
+                    if (!isBlockSelected(block.id)) selectSingleFreeBlock(block.id);
                     setContextMenuState({ kind: 'block', blockId: block.id, x: e.clientX, y: e.clientY });
                   }}
                   onTouchStart={(e) => {
@@ -2785,7 +3411,7 @@ export default function TextVisualEditor({
                     blockLongPressRef.current = setTimeout(() => {
                       blockLongPressRef.current = null;
                       blockTouchOriginRef.current = null;
-                      setSelectedBlockId(block.id);
+                      selectSingleFreeBlock(block.id);
                       setContextMenuState({ kind: 'block', blockId: block.id, x: t.clientX, y: t.clientY });
                     }, 500);
                   }}
@@ -2839,7 +3465,7 @@ export default function TextVisualEditor({
                     }
                     onClick={(e) => {
                       e.stopPropagation();
-                      setSelectedBlockId(block.id);
+                      applyBlockSelection('free', block.id, e);
                     }}
                     style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}
                   >
@@ -2847,7 +3473,7 @@ export default function TextVisualEditor({
                       visible={gutterVisible}
                       onAddBelow={() => addEmptyBlockAfter(block.id)}
                       onOpenMenu={(pos) => {
-                        setSelectedBlockId(block.id);
+                        if (!isBlockSelected(block.id)) selectSingleFreeBlock(block.id);
                         setContextMenuState({ kind: 'block', blockId: block.id, x: pos.x, y: pos.y });
                       }}
                     />
@@ -3038,6 +3664,7 @@ export default function TextVisualEditor({
                               content: lines[0] ?? block.clearText,
                               textAlign: block.textAlign,
                               textColor: block.textColor,
+                              anchorSegmentIdx: block.anchorSegmentIdx,
                             });
                           } else {
                             const idx = doc.blocks.findIndex((b) => b.id === block.id);
@@ -3048,6 +3675,7 @@ export default function TextVisualEditor({
                               content: ln,
                               textAlign: block.textAlign,
                               textColor: block.textColor,
+                              anchorSegmentIdx: block.anchorSegmentIdx,
                             }));
                             const next = [...doc.blocks];
                             next.splice(idx, 1, ...converted);
@@ -3575,14 +4203,45 @@ export default function TextVisualEditor({
       })()}
 
       {/* Multi-Block Selection Floating Top Toolbar (strictly >= 2 blocks) */}
-      {multiSelState && multiSelState.touched.length >= 2 && typeof document !== 'undefined' && (() => {
+      {(() => {
+        const touchedFreeIds = new Set((multiSelState?.touched ?? []).map((t) => t.blockId));
+        const batchFreeIds = new Set([...selectedBlockIds, ...touchedFreeIds]);
+        if (selectedBlockId) batchFreeIds.add(selectedBlockId);
+        const batchGeneratedIds = new Set([
+          ...selectedGeneratedIds,
+          ...(multiSelState?.generatedIds ?? []),
+        ]);
+        const batchCount = batchFreeIds.size + batchGeneratedIds.size;
+        if (batchCount < 2 || typeof document === 'undefined') return null;
         const vw = typeof window !== 'undefined' ? window.innerWidth : 1024;
-        const barTop = Math.max(66, multiSelState.rect.top - 42);
-        const barLeft = Math.max(12, Math.min(multiSelState.rect.left, vw - 460));
-        const hasMdBlock = multiSelState.touched.some((t) => t.blockType === 'markdown');
-        const hasCipherCapable = multiSelState.touched.some(
-          (t) => t.blockType === 'markdown' || t.blockType === 'cipher',
+        const firstEntry = orderedEntries.find((entry) =>
+          entry.kind === 'free'
+            ? batchFreeIds.has(entry.block.id)
+            : batchGeneratedIds.has(entry.generated.id),
         );
+        const anchorEl = firstEntry
+          ? firstEntry.kind === 'free'
+            ? blockRefs.current[firstEntry.block.id]
+            : generatedRefs.current[firstEntry.generated.id]
+          : null;
+        const anchorRect = anchorEl?.getBoundingClientRect();
+        const rect = multiSelState?.rect ?? {
+          top: anchorRect?.top ?? 120,
+          left: anchorRect?.left ?? 80,
+          width: anchorRect?.width ?? 240,
+        };
+        const barTop = Math.max(66, rect.top - 42);
+        const barLeft = Math.max(12, Math.min(rect.left, vw - 460));
+        const hasMdBlock =
+          doc.blocks.some((block) => batchFreeIds.has(block.id) && block.type === 'markdown');
+        const hasCipherCapable =
+          batchGeneratedIds.size > 0 ||
+          doc.blocks.some(
+            (block) =>
+              batchFreeIds.has(block.id) &&
+              (block.type === 'markdown' || block.type === 'cipher'),
+          );
+        const hasMovableBlocks = batchFreeIds.size > 0;
         return createPortal(
           <div
             className="sr-multi-selection-toolbar sr-block-edit-toolbar"
@@ -3608,7 +4267,7 @@ export default function TextVisualEditor({
               maxWidth: 'calc(100vw - 24px)',
             }}
           >
-            {multiSelState.touched.length >= 2 && (
+            {batchCount >= 2 && (
               <span
                 className="font-mono"
                 style={{
@@ -3618,7 +4277,7 @@ export default function TextVisualEditor({
                   padding: '0 5px',
                 }}
               >
-                {multiSelState.touched.length} blocs
+                {batchCount} blocs
               </span>
             )}
             {hasMdBlock && (
@@ -3626,7 +4285,7 @@ export default function TextVisualEditor({
                 <button
                   type="button"
                   title="Titre 1 (#)"
-                  data-active={multiSelState.formatState?.blockType === 'h1' || undefined}
+                  data-active={multiSelState?.formatState?.blockType === 'h1' || undefined}
                   className="sr-role-iconbtn"
                   style={{ width: '24px', height: '24px' }}
                   onClick={() => handleMultiTransformType('h1')}
@@ -3636,7 +4295,7 @@ export default function TextVisualEditor({
                 <button
                   type="button"
                   title="Titre 2 (##)"
-                  data-active={multiSelState.formatState?.blockType === 'h2' || undefined}
+                  data-active={multiSelState?.formatState?.blockType === 'h2' || undefined}
                   className="sr-role-iconbtn"
                   style={{ width: '24px', height: '24px' }}
                   onClick={() => handleMultiTransformType('h2')}
@@ -3646,7 +4305,7 @@ export default function TextVisualEditor({
                 <button
                   type="button"
                   title="Liste (- )"
-                  data-active={multiSelState.formatState?.blockType === 'bullet' || undefined}
+                  data-active={multiSelState?.formatState?.blockType === 'bullet' || undefined}
                   className="sr-role-iconbtn"
                   style={{ width: '24px', height: '24px' }}
                   onClick={() => handleMultiTransformType('bullet')}
@@ -3656,7 +4315,7 @@ export default function TextVisualEditor({
                 <button
                   type="button"
                   title="Citation (> )"
-                  data-active={multiSelState.formatState?.blockType === 'quote' || undefined}
+                  data-active={multiSelState?.formatState?.blockType === 'quote' || undefined}
                   className="sr-role-iconbtn"
                   style={{ width: '24px', height: '24px' }}
                   onClick={() => handleMultiTransformType('quote')}
@@ -3666,7 +4325,7 @@ export default function TextVisualEditor({
                 <button
                   type="button"
                   title="Bloc de code (```)"
-                  data-active={multiSelState.formatState?.blockType === 'codeblock' || undefined}
+                  data-active={multiSelState?.formatState?.blockType === 'codeblock' || undefined}
                   className="sr-role-iconbtn"
                   style={{ width: '24px', height: '24px' }}
                   onClick={() => handleMultiTransformType('codeblock')}
@@ -3676,7 +4335,7 @@ export default function TextVisualEditor({
                 <button
                   type="button"
                   title="Gras"
-                  data-active={multiSelState.formatState?.bold || undefined}
+                  data-active={multiSelState?.formatState?.bold || undefined}
                   className="sr-role-iconbtn"
                   style={{ width: '24px', height: '24px' }}
                   onClick={() => handleMultiInlineFormat('bold')}
@@ -3686,7 +4345,7 @@ export default function TextVisualEditor({
                 <button
                   type="button"
                   title="Italique"
-                  data-active={multiSelState.formatState?.italic || undefined}
+                  data-active={multiSelState?.formatState?.italic || undefined}
                   className="sr-role-iconbtn"
                   style={{ width: '24px', height: '24px' }}
                   onClick={() => handleMultiInlineFormat('italic')}
@@ -3696,7 +4355,7 @@ export default function TextVisualEditor({
                 <button
                   type="button"
                   title="Souligné"
-                  data-active={multiSelState.formatState?.underline || undefined}
+                  data-active={multiSelState?.formatState?.underline || undefined}
                   className="sr-role-iconbtn"
                   style={{ width: '24px', height: '24px' }}
                   onClick={() => handleMultiInlineFormat('underline')}
@@ -3706,7 +4365,7 @@ export default function TextVisualEditor({
                 <button
                   type="button"
                   title="Code en ligne"
-                  data-active={multiSelState.formatState?.code || undefined}
+                  data-active={multiSelState?.formatState?.code || undefined}
                   className="sr-role-iconbtn"
                   style={{ width: '24px', height: '24px' }}
                   onClick={() => handleMultiInlineFormat('code')}
@@ -3720,7 +4379,7 @@ export default function TextVisualEditor({
             <button
               type="button"
               title="Aligner à gauche"
-              data-active={multiSelState.commonAlign === 'left' || undefined}
+              data-active={multiSelState?.commonAlign === 'left' || undefined}
               className="sr-role-iconbtn"
               style={{ width: '24px', height: '24px' }}
               onClick={() => handleMultiChangeAlign('left')}
@@ -3730,7 +4389,7 @@ export default function TextVisualEditor({
             <button
               type="button"
               title="Centrer"
-              data-active={multiSelState.commonAlign === 'center' || undefined}
+              data-active={multiSelState?.commonAlign === 'center' || undefined}
               className="sr-role-iconbtn"
               style={{ width: '24px', height: '24px' }}
               onClick={() => handleMultiChangeAlign('center')}
@@ -3740,7 +4399,7 @@ export default function TextVisualEditor({
             <button
               type="button"
               title="Aligner à droite"
-              data-active={multiSelState.commonAlign === 'right' || undefined}
+              data-active={multiSelState?.commonAlign === 'right' || undefined}
               className="sr-role-iconbtn"
               style={{ width: '24px', height: '24px' }}
               onClick={() => handleMultiChangeAlign('right')}
@@ -3809,10 +4468,42 @@ export default function TextVisualEditor({
                   <CipherPickerSubmenu
                     placement="bottom-left"
                     installedModuleIds={installedModuleIds}
-                    onSelectCipher={(cId) => handleMultiWrapCipher(cId)}
+                    onSelectCipher={(cId) => handleBatchChangeCipher(cId)}
                   />
                 )}
               </div>
+            )}
+
+            {hasMovableBlocks && (
+              <>
+                <button
+                  type="button"
+                  title="Monter la sélection"
+                  className="sr-role-iconbtn"
+                  style={{ width: '24px', height: '24px' }}
+                  onClick={() => handleMoveSelected(-1)}
+                >
+                  <MoveUp size={13} />
+                </button>
+                <button
+                  type="button"
+                  title="Descendre la sélection"
+                  className="sr-role-iconbtn"
+                  style={{ width: '24px', height: '24px' }}
+                  onClick={() => handleMoveSelected(1)}
+                >
+                  <MoveDown size={13} />
+                </button>
+                <button
+                  type="button"
+                  title="Dupliquer la sélection"
+                  className="sr-role-iconbtn"
+                  style={{ width: '24px', height: '24px' }}
+                  onClick={handleDuplicateSelected}
+                >
+                  <Copy size={13} />
+                </button>
+              </>
             )}
 
             <span style={{ width: '1px', height: '14px', background: 'var(--border-subtle)', margin: '0 3px' }} />
@@ -3837,6 +4528,7 @@ export default function TextVisualEditor({
                 window.getSelection()?.removeAllRanges();
                 setMultiSelState(null);
                 setMultiToolbarSubmenu(null);
+                clearBlockSelection();
               }}
             >
               <X size={12} />
@@ -3848,7 +4540,7 @@ export default function TextVisualEditor({
 
       {/* Unified Notion Selection Bubble (role="menu" Actions sur le texte sélectionné) */}
       <SrSelectionBubble
-        visible={Boolean(bubbleState) && !(multiSelState && multiSelState.touched.length >= 2)}
+        visible={Boolean(bubbleState) && !hasBatchSelection}
         position={bubbleState?.position ?? null}
         formatState={bubbleState?.formatState}
         installedModuleIds={installedModuleIds}

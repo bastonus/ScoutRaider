@@ -901,6 +901,19 @@ export interface TextualViewProps {
     onViewModeChange?: (mode: ViewMode) => void;
     onToggleSidebar?: (side: 'left' | 'right') => void;
     rightSidebarOpen?: boolean;
+    /**
+     * Rendu hors écran utilisé comme source d'export. Il ne doit jamais
+     * intercepter les interactions ni modifier le document persistant.
+     */
+    headless?: boolean;
+    /** Force la mise en page paginée, même si le document est en mode flux. */
+    forcePageMode?: boolean;
+    /** Mise en page imposée par l'export (format, orientation, marges…). */
+    layoutOverride?: CarnetPageLayout;
+    /** Clé globale où exposer le flux paginé (les exports lisent ce nœud). */
+    exportRootKey?: string;
+    /** Appelé dès que le flux paginé est monté. */
+    onExportRootReady?: (root: HTMLElement, layout: CarnetPageLayout) => void;
 }
 
 interface DocHistoryState {
@@ -909,7 +922,17 @@ interface DocHistoryState {
     future: CarnetDocument[];
 }
 
-export default function TextualView({ viewMode = 'split', onViewModeChange, onToggleSidebar, rightSidebarOpen }: TextualViewProps) {
+export default function TextualView({
+    viewMode = 'split',
+    onViewModeChange,
+    onToggleSidebar,
+    rightSidebarOpen,
+    headless = false,
+    forcePageMode = false,
+    layoutOverride,
+    exportRootKey = '__srCarnetExportRoot',
+    onExportRootReady,
+}: TextualViewProps) {
     const { state, dispatch } = useApp();
     const steps = state.carnet_steps || [];
     const computedSteps = useMemo(() => steps.filter(s => !s.isManual), [steps]);
@@ -1004,12 +1027,14 @@ export default function TextualView({ viewMode = 'split', onViewModeChange, onTo
     // Le carnet vit dans localStorage, hors AppState : on signale chaque
     // modification pour que useCollabSync la pousse dans Yjs.
     useEffect(() => {
+        if (headless) return;
         if (typeof window === 'undefined') return;
         window.dispatchEvent(new CustomEvent('scoutraider:carnet-doc-changed', { detail: { doc } }));
-    }, [doc]);
+    }, [doc, headless]);
 
     // Pousse immédiatement les champs texte locaux dans leur Y.Text.
     useEffect(() => {
+        if (headless) return;
         if (!collabClient.active) return;
         for (const block of doc.blocks) {
             const entry = collaborativeBlockText(block);
@@ -1019,9 +1044,10 @@ export default function TextualView({ viewMode = 'split', onViewModeChange, onTo
             collaborativeTextRef.current.set(key, entry.value);
             collabClient.applyLocalCarnetText(block.id, entry.field, entry.value);
         }
-    }, [doc]);
+    }, [doc, headless]);
 
     useEffect(() => {
+        if (headless) return;
         const onRemoteDoc = (event: Event) => {
             const incoming = (event as CustomEvent)?.detail?.doc as CarnetDocument | undefined;
             if (!incoming || !Array.isArray(incoming.blocks)) return;
@@ -1039,10 +1065,11 @@ export default function TextualView({ viewMode = 'split', onViewModeChange, onTo
         };
         window.addEventListener('scoutraider:remote-carnet-doc', onRemoteDoc);
         return () => window.removeEventListener('scoutraider:remote-carnet-doc', onRemoteDoc);
-    }, []);
+    }, [headless]);
 
     // Fusion caractère par caractère d'un bloc en cours d'édition.
     useEffect(() => {
+        if (headless) return;
         const onRemoteText = (event: Event) => {
             const detail = (event as CustomEvent<{ blockId?: string; field?: string; text?: string }>)?.detail;
             const blockId = detail?.blockId;
@@ -1069,7 +1096,7 @@ export default function TextualView({ viewMode = 'split', onViewModeChange, onTo
         };
         window.addEventListener('scoutraider:remote-carnet-text', onRemoteText);
         return () => window.removeEventListener('scoutraider:remote-carnet-text', onRemoteText);
-    }, []);
+    }, [headless]);
 
     useEffect(() => {
         setHistory((prevHist) => {
@@ -1169,12 +1196,13 @@ export default function TextualView({ viewMode = 'split', onViewModeChange, onTo
 
     // Persist doc to localStorage
     useEffect(() => {
+        if (headless) return;
         try {
             localStorage.setItem(storageKey, JSON.stringify(doc));
         } catch {
             // ignore quota errors
         }
-    }, [storageKey, doc]);
+    }, [headless, storageKey, doc]);
 
     // Sync state.document_title -> doc.title
     useEffect(() => {
@@ -1516,11 +1544,18 @@ export default function TextualView({ viewMode = 'split', onViewModeChange, onTo
     const scrollContainerRef = useRef<HTMLDivElement>(null);
     const pageContentRef = useRef<HTMLDivElement>(null);
 
-    const pageLayout: CarnetPageLayout = useMemo(
+    const storedPageLayout: CarnetPageLayout = useMemo(
         () => doc.pageLayout ?? DEFAULT_CARNET_PAGE_LAYOUT,
         [doc.pageLayout],
     );
-    const isPageMode = pageLayout.mode === 'page';
+    const pageLayout: CarnetPageLayout = useMemo(
+        () =>
+            layoutOverride
+                ? { ...layoutOverride, mode: forcePageMode ? 'page' : layoutOverride.mode }
+                : storedPageLayout,
+        [layoutOverride, forcePageMode, storedPageLayout],
+    );
+    const isPageMode = forcePageMode || pageLayout.mode === 'page';
     const pageDims = useMemo(() => getPageDimensions(pageLayout), [pageLayout]);
 
     const [autoZoom, setAutoZoom] = useState(1);
@@ -1533,22 +1568,26 @@ export default function TextualView({ viewMode = 'split', onViewModeChange, onTo
 
     const handleChangePageLayout = useCallback(
         (nextLayout: CarnetPageLayout) => {
+            // Une instance d'export ne doit jamais écrire dans le document.
+            if (headless) return;
             commitDocUpdate({ ...doc, pageLayout: nextLayout });
         },
-        [doc, commitDocUpdate],
+        [headless, doc, commitDocUpdate],
     );
 
     useEffect(() => {
+        if (headless) return;
         const onUpdateLayout = (e: Event) => {
             const next = (e as CustomEvent<CarnetPageLayout>).detail;
             if (next) commitDocUpdate({ ...doc, pageLayout: next });
         };
         window.addEventListener('scoutraider:update-page-layout', onUpdateLayout);
         return () => window.removeEventListener('scoutraider:update-page-layout', onUpdateLayout);
-    }, [doc, commitDocUpdate]);
+    }, [headless, doc, commitDocUpdate]);
 
     // Pont avec la barre principale : mode « Avec pages / Sans pages ».
     useEffect(() => {
+        if (headless) return;
         const onSetMode = (e: Event) => {
             const mode = (e as CustomEvent<{ mode?: string }>).detail?.mode;
             if (mode !== 'page' && mode !== 'scroll') return;
@@ -1557,7 +1596,7 @@ export default function TextualView({ viewMode = 'split', onViewModeChange, onTo
         };
         window.addEventListener('scoutraider:set-page-mode', onSetMode);
         return () => window.removeEventListener('scoutraider:set-page-mode', onSetMode);
-    }, [pageLayout, handleChangePageLayout]);
+    }, [headless, pageLayout, handleChangePageLayout]);
 
     const effectiveZoom = pageLayout.zoom != null
         ? Math.min(pageLayout.zoom, autoZoom)
@@ -1638,15 +1677,23 @@ export default function TextualView({ viewMode = 'split', onViewModeChange, onTo
     useEffect(() => {
         const root = pageContentRef.current;
         if (!root) return;
-        // Expose live carnet DOM root for ExportModal pixel-perfect export
-        (window as any).__srCarnetExportRoot = root;
-        (window as any).__srCarnetPageLayout = pageLayout;
+        // Expose le flux paginé : l'export réutilise exactement ce DOM au lieu
+        // de recalculer une mise en page divergente.
+        (window as any)[exportRootKey] = root;
+        // Une instance hors écran ne doit pas écraser la mise en page globale.
+        if (!headless) (window as any).__srCarnetPageLayout = pageLayout;
+        window.dispatchEvent(
+            new CustomEvent('scoutraider:carnet-export-root-ready', {
+                detail: { key: exportRootKey, root, layout: pageLayout },
+            }),
+        );
+        onExportRootReady?.(root, pageLayout);
         return () => {
-            if ((window as any).__srCarnetExportRoot === root) {
-                delete (window as any).__srCarnetExportRoot;
+            if ((window as any)[exportRootKey] === root) {
+                delete (window as any)[exportRootKey];
             }
         };
-    }, [pageLayout]);
+    }, [exportRootKey, headless, pageLayout, onExportRootReady]);
 
     useEffect(() => {
         if (!isPageMode) return;
@@ -1867,15 +1914,17 @@ export default function TextualView({ viewMode = 'split', onViewModeChange, onTo
                 outline: 'none',
             }}
         >
-            <PageModeToolbar
-                layout={pageLayout}
-                onChangeLayout={handleChangePageLayout}
-                viewMode={viewMode}
-                onViewModeChange={onViewModeChange}
-                showExpand={!!onViewModeChange && !isMobile}
-                onToggleSidebar={onToggleSidebar}
-                rightSidebarOpen={rightSidebarOpen}
-            />
+            {!headless && (
+                <PageModeToolbar
+                    layout={pageLayout}
+                    onChangeLayout={handleChangePageLayout}
+                    viewMode={viewMode}
+                    onViewModeChange={onViewModeChange}
+                    showExpand={!!onViewModeChange && !isMobile}
+                    onToggleSidebar={onToggleSidebar}
+                    rightSidebarOpen={rightSidebarOpen}
+                />
+            )}
 
             {/* ── Corps défilable ── */}
             <div
@@ -2125,61 +2174,7 @@ export default function TextualView({ viewMode = 'split', onViewModeChange, onTo
                         </div>
                     </div>
 
-                    {/* ── Étapes calculées depuis le tracé carte (si présentes) ── */}
-                    {computedSteps.length > 0 && (
-                        <>
-                            {computedSteps.map((step, idx) => {
-                                if (step.isHidden) return null;
-                                const visiblePrev = computedSteps.slice(0, idx).reverse().find(s => !s.isHidden);
-                                const visibleNext = computedSteps.slice(idx + 1).find(s => !s.isHidden);
-                                const isPrevGenerated = Boolean(visiblePrev && !visiblePrev.isManual);
-                                const isNextGenerated = Boolean(visibleNext && !visibleNext.isManual);
-                                return (
-                                    <React.Fragment key={step.id}>
-                                        <CarnetStepBlock
-                                            step={step}
-                                            stepIndex={idx}
-                                            view={state.carnet_view}
-                                            onModuleChange={handleModuleChange}
-                                            onNavLanguageChange={handleNavLanguageChange}
-                                            onPoiToggle={handlePoiToggle}
-                                            onLineClick={handleLineClick}
-                                            onAddInlineCode={(segIdx: number) => setPickingCodeFor({ stepId: step.id, anchorSegmentIdx: segIdx })}
-                                            selectedKeys={selectedKeys}
-                                            onItemSelect={handleItemSelect}
-                                            stageLabelMap={stageLabelMap}
-                                            onStageClick={handleStageClick}
-                                            isPrevGenerated={isPrevGenerated}
-                                            isNextGenerated={isNextGenerated}
-                                            splitMode={viewMode === 'split' && !isMobile && !isPageMode}
-                                        />
-                                        {pickingCodeFor?.stepId === step.id && (
-                                            <div style={colStyle} data-no-export="true">
-                                                <CodeBlockPicker
-                                                    afterStepId={step.id}
-                                                    anchorSegmentIdx={pickingCodeFor.anchorSegmentIdx}
-                                                    onClose={() => setPickingCodeFor(null)}
-                                                />
-                                            </div>
-                                        )}
-                                    </React.Fragment>
-                                );
-                            })}
-                            {computedSteps[computedSteps.length - 1]?.toLabel && (
-                                <div style={colStyle} data-sr-page-item="true">
-                                    <StageHeaderBlock
-                                        stageLabel={computedSteps[computedSteps.length - 1].toLabel!}
-                                        dotColor="var(--semantic-red)"
-                                        isArrival={true}
-                                        splitMode={viewMode === 'split' && !isMobile && !isPageMode}
-                                        onStageClick={handleStageClick}
-                                    />
-                                </div>
-                            )}
-                        </>
-                    )}
-
-                    {/* ── Bouton de compilation si le tracé existe mais que les tronçons doivent être assemblés ── */}
+                    {/* ── Étapes calculées depuis le tracé + blocs libres : un seul flux unifié ── */}
                     {state.polygonal_steps.length > 0 && computedSteps.length === 0 && (
                         <div data-no-export="true" style={{ textAlign: 'center', margin: '12px 0 20px' }}>
                             <button
@@ -2212,6 +2207,106 @@ export default function TextualView({ viewMode = 'split', onViewModeChange, onTo
                         hideFloatingFooter={true}
                         embedded={true}
                         pageMode={isPageMode}
+                        generatedItems={(() => {
+                            const visibleSteps = computedSteps.filter(s => !s.isHidden);
+                            return visibleSteps.map((step, idx) => {
+                                const visiblePrev = visibleSteps[idx - 1];
+                                const visibleNext = visibleSteps[idx + 1];
+                                return {
+                                    id: step.id,
+                                    segmentIndices: step.segmentIndices,
+                                    node: (
+                                        <div>
+                                            <CarnetStepBlock
+                                                step={step}
+                                                stepIndex={idx}
+                                                view={state.carnet_view}
+                                                onModuleChange={handleModuleChange}
+                                                onNavLanguageChange={handleNavLanguageChange}
+                                                onPoiToggle={handlePoiToggle}
+                                                onLineClick={handleLineClick}
+                                                onAddInlineCode={(segIdx: number) => setPickingCodeFor({ stepId: step.id, anchorSegmentIdx: segIdx })}
+                                                onInsertBelow={() => {
+                                                    window.dispatchEvent(new CustomEvent('scoutraider:insert-free-after-generated', {
+                                                        detail: { generatedId: step.id },
+                                                    }));
+                                                }}
+                                                selectedKeys={selectedKeys}
+                                                onItemSelect={handleItemSelect}
+                                                stageLabelMap={stageLabelMap}
+                                                onStageClick={handleStageClick}
+                                                isPrevGenerated={Boolean(visiblePrev)}
+                                                isNextGenerated={Boolean(visibleNext)}
+                                                splitMode={viewMode === 'split' && !isMobile && !isPageMode}
+                                            />
+                                            {pickingCodeFor?.stepId === step.id && (
+                                                <div data-no-export="true">
+                                                    <CodeBlockPicker
+                                                        afterStepId={step.id}
+                                                        anchorSegmentIdx={pickingCodeFor.anchorSegmentIdx}
+                                                        onClose={() => setPickingCodeFor(null)}
+                                                        onInsertBlock={({ content, moduleId, anchorSegmentIdx }) => {
+                                                            const block = buildBlockFromAction({
+                                                                kind: 'cipher',
+                                                                moduleId: moduleId as ImplementedModuleId,
+                                                                clearText: content,
+                                                            });
+                                                            block.anchorSegmentIdx = anchorSegmentIdx ?? null;
+                                                            commitDocUpdate((prev) => ({
+                                                                ...prev,
+                                                                blocks: [...prev.blocks, block],
+                                                            }));
+                                                        }}
+                                                    />
+                                                </div>
+                                            )}
+                                            {idx === visibleSteps.length - 1 && step.toLabel && (
+                                                <div data-sr-page-item="true">
+                                                    <StageHeaderBlock
+                                                        stageLabel={step.toLabel}
+                                                        dotColor="var(--semantic-red)"
+                                                        isArrival={true}
+                                                        splitMode={viewMode === 'split' && !isMobile && !isPageMode}
+                                                        onStageClick={handleStageClick}
+                                                    />
+                                                </div>
+                                            )}
+                                        </div>
+                                    ),
+                                    onDelete: () => dispatch({ type: 'HIDE_COMPUTED_STEP', stepId: step.id }),
+                                    onDuplicate: () => {
+                                        const isSpatial = ['carte_ign', 'carte_simple', 'drapeaux', 'gilwell'].includes(step.moduleId);
+                                        const clone = buildBlockFromAction(
+                                            isSpatial || step.moduleId === 'texte_clair'
+                                                ? { kind: 'markdown', template: step.solutionText }
+                                                : {
+                                                    kind: 'cipher',
+                                                    moduleId: step.moduleId as ImplementedModuleId,
+                                                    clearText: step.solutionText,
+                                                },
+                                        );
+                                        clone.anchorSegmentIdx = step.segmentIndices?.length
+                                            ? step.segmentIndices[step.segmentIndices.length - 1]
+                                            : null;
+                                        commitDocUpdate((prev) => ({
+                                            ...prev,
+                                            blocks: [...prev.blocks, clone],
+                                        }));
+                                    },
+                                    onChangeCipher: (cipher: ImplementedModuleId) => {
+                                        dispatch({
+                                            type: 'MANUAL_MODULE_ASSIGNMENT',
+                                            stepId: step.id,
+                                            moduleId: cipher,
+                                        });
+                                    },
+                                    onToggleSolution: () => dispatch({
+                                        type: 'SET_CARNET_VIEW',
+                                        view: isSolution ? 'participant' : 'solution',
+                                    }),
+                                };
+                            });
+                        })()}
                     />
 
                     {/* ── Actions rapides déjà implémentées (quand aucun bloc rempli) ── */}
@@ -2422,22 +2517,24 @@ export default function TextualView({ viewMode = 'split', onViewModeChange, onTo
             )}
 
             {/* ── Barre d'état discrète en bas : erreurs à gauche & Solutions Alt+S à droite ── */}
-            <TextualStatusBar
-                isSolution={isSolution}
-                onToggleSolution={() => dispatch({ type: 'SET_CARNET_VIEW', view: isSolution ? 'participant' : 'solution' })}
-                errorItems={errorItems}
-                hasErrors={hasErrors}
-                isPageMode={isPageMode}
-                effectiveZoom={effectiveZoom}
-                pageCount={pageCount}
-                currentPage={currentPage}
-                onZoomIn={() => changeZoom(0.1)}
-                onZoomOut={() => changeZoom(-0.1)}
-                onZoomReset={resetZoom}
-                onGoToPage={goToPage}
-                canZoomIn={effectiveZoom < autoZoom - 0.005}
-                canZoomOut={effectiveZoom > 0.1 + 0.005}
-            />
+            {!headless && (
+                <TextualStatusBar
+                    isSolution={isSolution}
+                    onToggleSolution={() => dispatch({ type: 'SET_CARNET_VIEW', view: isSolution ? 'participant' : 'solution' })}
+                    errorItems={errorItems}
+                    hasErrors={hasErrors}
+                    isPageMode={isPageMode}
+                    effectiveZoom={effectiveZoom}
+                    pageCount={pageCount}
+                    currentPage={currentPage}
+                    onZoomIn={() => changeZoom(0.1)}
+                    onZoomOut={() => changeZoom(-0.1)}
+                    onZoomReset={resetZoom}
+                    onGoToPage={goToPage}
+                    canZoomIn={effectiveZoom < autoZoom - 0.005}
+                    canZoomOut={effectiveZoom > 0.1 + 0.005}
+                />
+            )}
 
             {/* Palette Slash pour le bouton "..." des Quick Actions */}
             <SlashPalette

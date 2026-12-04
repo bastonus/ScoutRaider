@@ -43,6 +43,16 @@ interface CodeBlockPickerProps {
     initialContent?: string;
     initialModuleId?: ModuleId;
     onClose: () => void;
+    /**
+     * Branche le picker sur les blocs libres du document unifié. Fourni par
+     * l'éditeur, il remplace l'ancien bloc manuel de `carnet_steps` (qui n'est
+     * plus rendu dans le flux).
+     */
+    onInsertBlock?: (payload: {
+        content: string;
+        moduleId: ModuleId;
+        anchorSegmentIdx?: number;
+    }) => void;
 }
 
 export default function CodeBlockPicker({
@@ -50,7 +60,8 @@ export default function CodeBlockPicker({
     anchorSegmentIdx,
     initialContent = '',
     initialModuleId = 'morse',
-    onClose
+    onClose,
+    onInsertBlock,
 }: CodeBlockPickerProps) {
     const { themeId, dispatch } = useUI();
     const [selectedModule, setSelectedModule] = useState<ModuleId>(initialModuleId);
@@ -72,6 +83,15 @@ export default function CodeBlockPicker({
     }, [selectedModule, content, theme.vigenere_key]);
 
     const handleInsert = () => {
+        if (onInsertBlock) {
+            onInsertBlock({
+                content,
+                moduleId: selectedModule,
+                anchorSegmentIdx,
+            });
+            onClose();
+            return;
+        }
         dispatch({
             type: 'INSERT_MANUAL_STEP_TYPED',
             afterStepId,

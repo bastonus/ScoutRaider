@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { carnetReducer } from '../reducers/carnetReducer';
+import { autoRebuildCarnet } from '../carnetAutoRebuild';
 import { getInitialAppState } from '../../AppContext';
 import {
     EDITOR_COMMANDS,
@@ -174,6 +175,33 @@ describe('Notion Editor — Reducer Actions (Lot B/F/H)', () => {
         expect(html).toContain('<u>ici</u>');
         expect(html).toContain('data-latex="x^2 + 1"');
         expect(html).toContain('katex');
+    });
+
+    it('converts a map-generated step to code and keeps the change after rebuild', () => {
+        const gen = makeStep({
+            id: 'gen-code',
+            isManual: false,
+            moduleId: 'texte_clair',
+            solutionText: 'Tournez à droite après le pont',
+        });
+        const state = { ...getInitialAppState(), carnet_steps: [gen] };
+
+        const converted = carnetReducer(state, {
+            type: 'CONVERT_MANUAL_STEP_TYPE',
+            stepId: 'gen-code',
+            targetType: 'code',
+            moduleId: 'morse',
+        })!;
+        const step = converted.carnet_steps.find((s) => s.id === 'gen-code')!;
+        expect(step.moduleId).toBe('morse');
+        expect(step.isEdited).toBe(true);
+        expect(step.encodedText).not.toBe(step.solutionText);
+
+        // autoRebuildCarnet doit conserver la conversion d'une étape éditée.
+        const rebuilt = autoRebuildCarnet(converted);
+        const rebuiltStep = rebuilt.carnet_steps.find((s) => s.id === 'gen-code')!;
+        expect(rebuiltStep.moduleId).toBe('morse');
+        expect(rebuiltStep.isEdited).toBe(true);
     });
 
     it('isolates a selected substring into new blocks for ciphers and headings', () => {

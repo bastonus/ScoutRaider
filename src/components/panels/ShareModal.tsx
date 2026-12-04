@@ -423,7 +423,7 @@ export default function ShareModal({ projectId: propProjectId, projectTitle: pro
                     <div className="sr-mkt-header-row" style={{ width: '100%', height: '100%' }}>
                         <div
                             className="sr-share-doc-meta"
-                            style={{ display: 'inline-flex', alignItems: 'center', gap: '9px', minWidth: 0, paddingRight: '12px' }}
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: '9px', minWidth: 0, flex: '1 1 auto', paddingRight: '12px' }}
                         >
                             <SrdocFileIcon size={22} />
                             <div style={{ minWidth: 0 }}>
@@ -444,7 +444,7 @@ export default function ShareModal({ projectId: propProjectId, projectTitle: pro
                             </div>
                         </div>
 
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0, marginLeft: 'auto' }}>
+                        <div className="sr-mkt-header-actions" style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0, marginLeft: 'auto' }}>
                             {refreshing && !isExportTab && (
                                 <span
                                     aria-label="Actualisation des permissions"

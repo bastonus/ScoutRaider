@@ -18,6 +18,13 @@ export interface BlockCommonStyle {
   textColor?: string;
   fontScale?: number;
   isSolutionOverride?: boolean;
+  /**
+   * Position du bloc libre dans le flux carte :
+   * - `-1` : avant les étapes générées ;
+   * - `n` : après l'étape carte couvrant le tronçon `n` ;
+   * - `undefined` : à la fin (compatibilité avec les documents existants).
+   */
+  anchorSegmentIdx?: number | null;
 }
 
 export type AnnexeHelpLevel = 'all' | 'schemas' | 'half';
@@ -249,6 +256,7 @@ export type CarnetBlock =
       stageTag?: string;
       textAlign?: 'left' | 'center' | 'right';
       textColor?: string;
+      anchorSegmentIdx?: number | null;
     };
 
 export type PageFormatId = 'A4' | 'A5' | 'A3' | 'letter';

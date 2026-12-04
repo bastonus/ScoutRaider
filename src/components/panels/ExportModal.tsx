@@ -7,6 +7,7 @@
  *   en-tête & pied de page personnalisables, et polices embarquées.
  */
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import {
   X,
   FileText,
@@ -43,6 +44,7 @@ import {
 } from '../../logic/carnetTypes';
 import { IGNClient } from '../../logic/IGNClient';
 import { useApp } from '../../AppContext';
+import TextualView from '../textual/TextualView';
 
 type ExportFormatId = 'pdf' | 'png' | 'html' | 'csv' | 'tsv' | 'srdoc';
 
@@ -144,7 +146,7 @@ export default function ExportModal({ onClose, embedded = false }: ExportModalPr
   const [isNarrow, setIsNarrow] = useState(
     typeof window !== 'undefined' ? window.innerWidth < 900 : false,
   );
-  const [mobileTab, setMobileTab] = useState<'format' | 'preview' | 'params'>('preview');
+  const [mobileTab, setMobileTab] = useState<'preview' | 'params'>('preview');
 
   useEffect(() => {
     const handleResize = () => setIsNarrow(window.innerWidth < 900);
@@ -167,6 +169,20 @@ export default function ExportModal({ onClose, embedded = false }: ExportModalPr
         mode: 'page',
       };
     }
+    // Depuis la carte (mobile notamment), aucun éditeur n'est monté : on relit
+    // la mise en page du carnet sauvegardé pour ne pas imposer des marges A4.
+    try {
+      const key = `scoutraider_carnet_doc_v1_${state.cloud_project_id || state.current_filepath || 'default'}`;
+      const raw = window.localStorage.getItem(key);
+      if (raw) {
+        const saved = JSON.parse(raw) as { pageLayout?: CarnetPageLayout };
+        if (saved?.pageLayout) {
+          return { ...DEFAULT_CARNET_PAGE_LAYOUT, ...saved.pageLayout, mode: 'page' };
+        }
+      }
+    } catch {
+      // Document absent ou stockage indisponible : mise en page par défaut.
+    }
     return { ...DEFAULT_CARNET_PAGE_LAYOUT, mode: 'page' };
   }, []);
 
@@ -178,12 +194,19 @@ export default function ExportModal({ onClose, embedded = false }: ExportModalPr
   const [pageSelectionMode, setPageSelectionMode] = useState<'all' | 'custom'>('all');
   const [pageSelectionInput, setPageSelectionInput] = useState('');
 
-  const liveCarnetRoot =
-    typeof window !== 'undefined'
-      ? ((window as any).__srCarnetExportRoot as HTMLElement | undefined)
-      : undefined;
+  // Source unique de l'export : une instance paginée hors écran du carnet.
+  // Elle est calculée avec la même fonction que le mode page de l'éditeur,
+  // même si l'utilisateur n'a jamais ouvert ce mode (mobile, carte, flux…).
+  const [measuringRoot, setMeasuringRoot] = useState<HTMLElement | null>(null);
+  const handleExportRootReady = useCallback((root: HTMLElement) => {
+    setMeasuringRoot((prev) => (prev === root ? prev : root));
+  }, []);
 
   const dims = useMemo(() => getPageDimensions(layout), [layout]);
+  const measurementLayout = useMemo<CarnetPageLayout>(
+    () => ({ ...layout, mode: 'page' }),
+    [layout],
+  );
 
   const [rawPreviewHtml, setRawPreviewHtml] = useState<string>('');
   const [previewPageCount, setPreviewPageCount] = useState<number>(0);
@@ -195,32 +218,12 @@ export default function ExportModal({ onClose, embedded = false }: ExportModalPr
   const [previewScale, setPreviewScale] = useState<number>(0.75);
   const [previewDims, setPreviewDims] = useState<ComputedPageDimensions>(dims);
 
-  // Version du contenu : invalide les constructions en cours quand le carnet
-  // change pendant que la modale est ouverte.
+  // Version du contenu : invalide les constructions en cours quand la mise en
+  // page change pendant que la modale est ouverte. On n'observe pas le DOM de
+  // mesure : ses recalculs internes (attributs de pagination, lignes de code)
+  // provoquaient des reconstructions d'aperçu en boucle et faisaient clignoter
+  // le numéro de page.
   const [contentVersion, setContentVersion] = useState(0);
-  useEffect(() => {
-    if (!liveCarnetRoot || typeof MutationObserver === 'undefined') return;
-    let timer: number | undefined;
-    const isRelevant = (record: MutationRecord) => {
-      const target = record.target;
-      const element = target.nodeType === Node.ELEMENT_NODE
-        ? (target as HTMLElement)
-        : (target.parentElement as HTMLElement | null);
-      // Ignore tout ce qui n'est pas exporté (menus, sélections, contrôles…).
-      if (element?.closest?.('[data-no-export="true"]')) return false;
-      return record.type === 'characterData' || record.type === 'childList';
-    };
-    const mo = new MutationObserver((records) => {
-      if (!records.some(isRelevant)) return;
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => setContentVersion((v) => v + 1), 350);
-    });
-    mo.observe(liveCarnetRoot, { childList: true, subtree: true, characterData: true });
-    return () => {
-      mo.disconnect();
-      window.clearTimeout(timer);
-    };
-  }, [liveCarnetRoot]);
 
   // Le titre ne doit relancer la mise en page que s'il est réellement affiché
   // dans l'en-tête ou le pied de page.
@@ -290,12 +293,12 @@ export default function ExportModal({ onClose, embedded = false }: ExportModalPr
   const ensurePaginated = useCallback(() => {
     const cached = paginatedRef.current;
     if (cached && cached.key === buildKey) return cached.promise;
-    if (!liveCarnetRoot) {
-      return Promise.reject(new Error('Carnet introuvable — ouvrez le panneau textuel.'));
+    if (!measuringRoot) {
+      return Promise.reject(new Error('Mise en page du carnet en cours de calcul…'));
     }
     const promise = buildPixelPerfectHtmlPages(
-      liveCarnetRoot,
-      { ...layout, mode: 'page' },
+      measuringRoot,
+      measurementLayout,
       docTitle,
       undefined,
       // Aucun encodage Base64 : la mise en page seule suffit pour l'écran.
@@ -306,17 +309,17 @@ export default function ExportModal({ onClose, embedded = false }: ExportModalPr
     });
     paginatedRef.current = { key: buildKey, promise };
     return promise;
-  }, [buildKey, liveCarnetRoot, layout, docTitle, tileBoost]);
+  }, [buildKey, measuringRoot, measurementLayout, docTitle, tileBoost]);
 
   const ensureContinuous = useCallback(() => {
     const cached = continuousRef.current;
     if (cached && cached.key === buildKey) return cached.promise;
-    if (!liveCarnetRoot) {
-      return Promise.reject(new Error('Carnet introuvable — ouvrez le panneau textuel.'));
+    if (!measuringRoot) {
+      return Promise.reject(new Error('Mise en page du carnet en cours de calcul…'));
     }
     const promise = buildContinuousHtmlPage(
-      liveCarnetRoot,
-      { ...layout, mode: 'page' },
+      measuringRoot,
+      measurementLayout,
       docTitle,
       undefined,
       { inlineAssets: false, tileBoost },
@@ -326,7 +329,7 @@ export default function ExportModal({ onClose, embedded = false }: ExportModalPr
     });
     continuousRef.current = { key: buildKey, promise };
     return promise;
-  }, [buildKey, liveCarnetRoot, layout, docTitle, tileBoost]);
+  }, [buildKey, measuringRoot, measurementLayout, docTitle, tileBoost]);
 
   useEffect(() => {
     const el = previewWrapRef.current;
@@ -351,9 +354,16 @@ export default function ExportModal({ onClose, embedded = false }: ExportModalPr
   const continuousPreview = activeFormat === 'html' || activeFormat === 'png';
 
   useEffect(() => {
-    if (activeFormat === 'csv' || activeFormat === 'tsv' || !liveCarnetRoot) {
+    if (activeFormat === 'csv' || activeFormat === 'tsv') {
       setRawPreviewHtml('');
       setPreviewPageCount(0);
+      setPreviewLoading(false);
+      return;
+    }
+    if (!measuringRoot) {
+      // La source paginée est en cours de montage : on affiche l'état de calcul
+      // au lieu de retomber sur une mise en page approximative.
+      setPreviewLoading(true);
       return;
     }
     let cancelled = false;
@@ -394,7 +404,7 @@ export default function ExportModal({ onClose, embedded = false }: ExportModalPr
     return () => {
       cancelled = true;
     };
-  }, [activeFormat, continuousPreview, liveCarnetRoot, buildKey, ensureContinuous, ensurePaginated]);
+  }, [activeFormat, continuousPreview, measuringRoot, buildKey, ensureContinuous, ensurePaginated]);
 
   // Le zoom de l'aperçu ne relance jamais la mise en page : il ne fait que
   // réécrire la feuille de style de présentation.
@@ -549,8 +559,8 @@ html, body {
         return;
       }
 
-      if (!liveCarnetRoot) {
-        alert('Ouvrez le carnet textuel pour exporter son rendu exact.');
+      if (!measuringRoot) {
+        alert('La mise en page du carnet est encore en cours de calcul. Réessayez dans un instant.');
         return;
       }
 
@@ -661,6 +671,11 @@ html, body {
     [pageSelectionActive, pageSelectionInput, previewPageCount],
   );
   const pageSelectionInvalid = pageSelectionActive && selectedPages.length === 0;
+  const layoutPending =
+    activeFormat !== 'csv' &&
+    activeFormat !== 'tsv' &&
+    activeFormat !== 'srdoc' &&
+    !measuringRoot;
   const displayPageCount =
     pageSelectionActive && selectedPages.length > 0 ? selectedPages.length : previewPageCount;
   const previewHtmlForDisplay = useMemo(() => {
@@ -696,6 +711,90 @@ html, body {
     outline: 'none',
   };
 
+  // Action d'export partagée : sur mobile elle doit rester accessible depuis
+  // les trois onglets, ancrée en bas de la fenêtre visible.
+  const exportAction = (
+    <>
+      {exporting && exportProgress && (
+        <div style={{ marginBottom: '8px' }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '8px',
+              fontSize: '11px',
+              color: 'var(--text-secondary)',
+              marginBottom: '4px',
+            }}
+          >
+            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {exportProgress.label}
+            </span>
+            <span className="font-mono" style={{ flexShrink: 0, color: 'var(--text-primary)' }}>
+              {Math.round(exportProgress.percent)}%
+            </span>
+          </div>
+          <div
+            style={{
+              height: '6px',
+              borderRadius: '9999px',
+              background: 'var(--bg-hover)',
+              overflow: 'hidden',
+            }}
+          >
+            <div
+              style={{
+                height: '100%',
+                width: `${Math.max(2, Math.min(100, exportProgress.percent))}%`,
+                background: 'var(--accent-default)',
+                borderRadius: '9999px',
+                transition: 'width 300ms ease',
+              }}
+            />
+          </div>
+        </div>
+      )}
+      <button
+        type="button"
+        onClick={handleExport}
+        disabled={exporting || pageSelectionInvalid || layoutPending}
+        style={{
+          width: '100%',
+          height: '36px',
+          padding: '0 14px',
+          background: 'var(--accent-default)',
+          border: 'none',
+          borderRadius: '9px',
+          color: 'var(--accent-primary-text)',
+          cursor: exporting
+            ? 'wait'
+            : pageSelectionInvalid || layoutPending
+              ? 'not-allowed'
+              : 'pointer',
+          opacity: pageSelectionInvalid || layoutPending ? 0.5 : 1,
+          fontSize: '12.5px',
+          fontWeight: 700,
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '6px',
+        }}
+      >
+        <Download size={14} />
+        <span>
+          {layoutPending
+            ? 'Calcul de la mise en page…'
+            : exporting
+              ? `Export en cours… ${Math.round(exportProgress?.percent ?? 0)}%`
+              : activeFormat === 'srdoc'
+                ? 'Télécharger (SRDOC)'
+                : `Exporter (${activeFormat.toUpperCase()})`}
+        </span>
+      </button>
+    </>
+  );
+
   const content = (
       <div
         className="sr-export-root"
@@ -715,6 +814,35 @@ html, body {
         }}
       >
         <style>{`.sr-export-root input::placeholder, .sr-export-root textarea::placeholder { color: var(--text-secondary) !important; opacity: 1; }`}</style>
+        {/* Source paginée hors écran : même rendu et même calcul que le mode
+            page, disponible même si l'utilisateur n'a jamais ouvert le carnet. */}
+        {typeof document !== 'undefined' &&
+          createPortal(
+            <div
+              aria-hidden="true"
+              style={{
+                position: 'fixed',
+                left: '-20000px',
+                top: 0,
+                width: '2000px',
+                height: '1200px',
+                overflow: 'hidden',
+                visibility: 'hidden',
+                pointerEvents: 'none',
+                zIndex: -1,
+              }}
+            >
+              <TextualView
+                headless
+                forcePageMode
+                layoutOverride={measurementLayout}
+                exportRootKey="__srCarnetExportMeasuredRoot"
+                onExportRootReady={handleExportRootReady}
+                viewMode="text"
+              />
+            </div>,
+            document.body,
+          )}
         {/* Header (uniquement en mode fenêtre autonome) */}
         {!embedded && (
         <div
@@ -772,18 +900,46 @@ html, body {
         </div>
         )}
 
-        {/* Mobile Tab Switcher */}
+        {/* Mobile : sélecteur de format + onglets Aperçu / Paramètres */}
         {isNarrow && (
           <div
             style={{
               display: 'flex',
-              gap: '4px',
+              alignItems: 'center',
+              gap: '6px',
               margin: '8px 12px',
               padding: 0,
               flexShrink: 0,
             }}
           >
-            {(['format', 'preview', 'params'] as const).map((tab) => (
+            <select
+              aria-label="Format d’export"
+              title="Format d’export"
+              value={activeFormat}
+              onChange={(e) => setActiveFormat(e.target.value as ExportFormatId)}
+              style={{
+                flex: '0 0 96px',
+                width: '96px',
+                height: '30px',
+                padding: '0 6px',
+                borderRadius: '8px',
+                border: '1px solid var(--border-subtle)',
+                background: 'var(--bg-surface)',
+                color: 'var(--text-primary)',
+                colorScheme: 'dark',
+                fontSize: '11.5px',
+                fontWeight: 600,
+                cursor: 'pointer',
+                outline: 'none',
+              }}
+            >
+              {FORMATS.map((fmt) => (
+                <option key={fmt.id} value={fmt.id}>
+                  {fmt.label}
+                </option>
+              ))}
+            </select>
+            {(['preview', 'params'] as const).map((tab) => (
               <button
                 key={tab}
                 type="button"
@@ -801,11 +957,7 @@ html, body {
                   transition: 'background-color 120ms ease, color 120ms ease',
                 }}
               >
-                {tab === 'format'
-                  ? `Format · ${activeFormat.toUpperCase()}`
-                  : tab === 'preview'
-                    ? 'Aperçu'
-                    : 'Paramètres'}
+                {tab === 'preview' ? 'Aperçu' : 'Paramètres'}
               </button>
             ))}
           </div>
@@ -822,8 +974,8 @@ html, body {
             background: 'transparent',
           }}
         >
-          {/* Left: Format selector */}
-          {(!isNarrow || mobileTab === 'format') && (
+          {/* Left: Format selector (desktop) */}
+          {!isNarrow && (
             <div
               style={{
                 width: isNarrow ? '100%' : '196px',
@@ -857,7 +1009,6 @@ html, body {
                     type="button"
                     onClick={() => {
                       setActiveFormat(fmt.id);
-                      if (isNarrow) setMobileTab('preview');
                     }}
                     style={{
                       display: 'flex',
@@ -932,16 +1083,18 @@ html, body {
                   color: 'var(--text-primary)',
                   flexShrink: 0,
                   display: 'flex',
-                  justifyContent: 'space-between',
+                  justifyContent: isNarrow ? 'flex-end' : 'space-between',
                   alignItems: 'center',
                   gap: '10px',
                 }}
               >
-                <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {isCsvLike
-                    ? `Aperçu tableau (${activeFormat.toUpperCase()})`
-                    : 'Aperçu du carnet'}
-                </span>
+                {!isNarrow && (
+                  <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {isCsvLike
+                      ? `Aperçu tableau (${activeFormat.toUpperCase()})`
+                      : 'Aperçu du carnet'}
+                  </span>
+                )}
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
                   {!isCsvLike && (
                     <span
@@ -989,7 +1142,7 @@ html, body {
                           whiteSpace: 'nowrap',
                         }}
                       >
-                        {previewLoading ? '…' : `${previewPageIndex + 1} / ${displayPageCount}`}
+                        {previewLoading && previewPageCount === 0 ? '…' : `${previewPageIndex + 1} / ${displayPageCount}`}
                       </span>
                       <button
                         type="button"
@@ -1108,7 +1261,35 @@ html, body {
                       Aucune donnée à prévisualiser
                     </div>
                   )
-                ) : liveCarnetRoot ? (
+                ) : !measuringRoot || (previewLoading && !rawPreviewHtml) ? (
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '8px',
+                      height: '100%',
+                      padding: '24px',
+                      textAlign: 'center',
+                      color: 'var(--text-dim)',
+                      fontSize: '12px',
+                    }}
+                  >
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        width: '18px',
+                        height: '18px',
+                        borderRadius: '50%',
+                        border: '2px solid var(--border-strong)',
+                        borderTopColor: 'var(--accent-default)',
+                        animation: 'sr-share-spin 800ms linear infinite',
+                      }}
+                    />
+                    <span>Calcul de la mise en page du carnet…</span>
+                  </div>
+                ) : (
                   <iframe
                     ref={previewIframeRef}
                     srcDoc={previewHtmlForDisplay}
@@ -1122,21 +1303,6 @@ html, body {
                     }}
                     title="Aperçu exact du carnet"
                   />
-                ) : (
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      height: '100%',
-                      padding: '24px',
-                      textAlign: 'center',
-                      color: 'var(--text-dim)',
-                      fontSize: '12px',
-                    }}
-                  >
-                    Affichez le panneau du carnet textuel pour prévisualiser et exporter sa mise en page exacte.
-                  </div>
                 )}
               </div>
             </div>
@@ -1691,82 +1857,27 @@ html, body {
                   </div>
                 )}
               </div>
-              <div style={{ paddingTop: '10px', flexShrink: 0 }}>
-                {exporting && exportProgress && (
-                  <div style={{ marginBottom: '8px' }}>
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: '8px',
-                        fontSize: '11px',
-                        color: 'var(--text-secondary)',
-                        marginBottom: '4px',
-                      }}
-                    >
-                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {exportProgress.label}
-                      </span>
-                      <span className="font-mono" style={{ flexShrink: 0, color: 'var(--text-primary)' }}>
-                        {Math.round(exportProgress.percent)}%
-                      </span>
-                    </div>
-                    <div
-                      style={{
-                        height: '6px',
-                        borderRadius: '9999px',
-                        background: 'var(--bg-hover)',
-                        overflow: 'hidden',
-                      }}
-                    >
-                      <div
-                        style={{
-                          height: '100%',
-                          width: `${Math.max(2, Math.min(100, exportProgress.percent))}%`,
-                          background: 'var(--accent-default)',
-                          borderRadius: '9999px',
-                          transition: 'width 300ms ease',
-                        }}
-                      />
-                    </div>
-                  </div>
-                )}
-                <button
-                  type="button"
-                  onClick={handleExport}
-                  disabled={exporting || pageSelectionInvalid}
-                  style={{
-                    width: '100%',
-                    height: '36px',
-                    padding: '0 14px',
-                    background: 'var(--accent-default)',
-                    border: 'none',
-                    borderRadius: '9px',
-                    color: 'var(--accent-primary-text)',
-                    cursor: exporting ? 'wait' : pageSelectionInvalid ? 'not-allowed' : 'pointer',
-                    opacity: pageSelectionInvalid ? 0.5 : 1,
-                    fontSize: '12.5px',
-                    fontWeight: 700,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '6px',
-                  }}
-                >
-                  <Download size={14} />
-                  <span>
-                    {exporting
-                      ? `Export en cours… ${Math.round(exportProgress?.percent ?? 0)}%`
-                      : activeFormat === 'srdoc'
-                        ? 'Télécharger (SRDOC)'
-                        : `Exporter (${activeFormat.toUpperCase()})`}
-                  </span>
-                </button>
-              </div>
+              {!isNarrow && (
+                <div style={{ paddingTop: '10px', flexShrink: 0 }}>
+                  {exportAction}
+                </div>
+              )}
             </div>
           )}
         </div>
+
+        {isNarrow && (
+          <div
+            style={{
+              flexShrink: 0,
+              padding: '10px 12px calc(10px + env(safe-area-inset-bottom, 0px))',
+              background: 'var(--bg-panel)',
+              borderTop: '1px solid var(--border-subtle)',
+            }}
+          >
+            {exportAction}
+          </div>
+        )}
 
       </div>
   );

@@ -389,6 +389,10 @@ export function carnetReducer(state: AppState, action: AppAction): AppState | nu
                         moduleId: modId,
                         solutionText: rawText,
                         encodedText: encoded,
+                        // Une étape issue de la carte doit être marquée comme
+                        // éditée, sinon autoRebuildCarnet la régénère et le
+                        // changement de code est immédiatement perdu.
+                        ...(s.isManual ? {} : { isEdited: true }),
                     };
                 } else {
                     const rawText = s.solutionText || '';
@@ -401,6 +405,7 @@ export function carnetReducer(state: AppState, action: AppAction): AppState | nu
                         moduleId: 'texte_clair',
                         solutionText: htmlContent,
                         encodedText: htmlContent,
+                        ...(s.isManual ? {} : { isEdited: true }),
                     };
                 }
             };

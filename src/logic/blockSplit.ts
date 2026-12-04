@@ -151,12 +151,14 @@ export function normalizeDocumentLineBlocks(doc: CarnetDocument): CarnetDocument
         });
       } else {
         nextBlocks.push({
+          ...block,
           id: `${block.id}_ln${idx}`,
           type: 'markdown',
           stageTag: block.stageTag,
           textAlign: block.textAlign,
           textColor: block.textColor,
           isSolutionOverride: block.isSolutionOverride,
+          anchorSegmentIdx: block.anchorSegmentIdx,
           content: part,
         });
       }

@@ -5,6 +5,36 @@ Tous les changements notables apportés à ce projet seront documentés dans ce 
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.0] - 2026-12-04
+
+### Éditeur — flux unifié carte + blocs libres
+- **Ordre unifié avec ancrage** : les blocs libres (markdown, codes, annexes…) s'intercalent avec les étapes générées par la carte. Chaque bloc mémorise le tronçon après lequel il doit apparaître ; un recalcul de carte le replace automatiquement sans l'écraser.
+- **Déplacement inter-types** : les blocs libres peuvent être glissés au-dessus ou en dessous d'une étape carte, seuls ou en groupe. Le bouton `+` d'une étape carte insère un vrai bloc libre juste après elle.
+- **Ajout de code inline** : le sélecteur de code d'une étape carte crée désormais un bloc libre dans le flux (au lieu d'un bloc manuel invisible).
+
+### Éditeur — sélection multiple
+- **Ctrl/Cmd+A, clic Maj et Ctrl/Cmd+clic** sélectionnent plusieurs blocs de types différents, y compris les étapes générées par la carte.
+- **Actions groupées** : changer le code, supprimer, dupliquer, monter/descendre le groupe (lorsque c'est pertinent), aligner, colorer et chiffrer la sélection.
+- **Surlignage natif** : une sélection qui traverse plusieurs blocs ouvre également la barre d'actions groupées.
+
+### Éditeur — menu contextuel des étapes carte
+- **Même menu que les blocs libres** : clic droit sur un texte généré par la carte ouvre le menu unifié (modifier, chiffrement/codes, couleurs, alignement, actions).
+- **« Transformer en code » corrigé** : le changement de code d'une étape calculée est conservé après recalcul de la carte (l'étape est marquée comme éditée) et peut être édité dans la zone choisie.
+
+### Mise en page & export
+- **Remplissage de page** : l'espace restant sous les cartes est désormais comblé, avec une marge interne éditable et un CSS dédié inclus dans le build.
+- **Pagination stable** : les calculs sont gelés pendant l'édition et le remplissage est verrouillé, ce qui supprime le clignotement et les sauts de page.
+- **Export fidèle** : l'export utilise une instance paginée hors écran du carnet, calculée avec la même fonction que le mode page — y compris sur mobile ou depuis la carte, sans imposer de marges A4.
+
+### Cartes
+- **Découpes conformes** : application des specs de tronçons 400–1200 m, marge de l'échelle réservée et rééquilibrage pour éviter les tronçons trop courts.
+- **Parcours complet** : la carte d'arrivée est conservée en fin de parcours.
+
+### Mobile & responsive
+- **Zone visible fiable** : suivi du `visualViewport` pour que la barre d'outils et le footer restent accessibles quand le clavier ou la barre du navigateur apparaît.
+- **Page projets stabilisée** : plus de sauts de mise en page à l'ouverture.
+- **Réorganisation tactile** : les contrôles d'édition s'adaptent aux petits écrans.
+
 ## [0.9.0] - 2026-12-04
 
 ### Collaboration temps réel (Yjs)
