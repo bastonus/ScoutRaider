@@ -469,6 +469,7 @@ html, body {
   const [csvSeparator, setCsvSeparator] = useState(';');
   const [enrichedAddresses, setEnrichedAddresses] = useState<Record<string, string>>({});
   const [exporting, setExporting] = useState(false);
+  const [exportProgress, setExportProgress] = useState<{ percent: number; label: string } | null>(null);
 
   useEffect(() => {
     if (activeFormat !== 'csv' && activeFormat !== 'tsv') return;
@@ -517,6 +518,8 @@ html, body {
 
   const handleExport = async () => {
     setExporting(true);
+    setExportProgress({ percent: 2, label: 'Préparation de l’export…' });
+    let progressTimer: ReturnType<typeof setInterval> | null = null;
     try {
       if (activeFormat === 'srdoc') {
         const result = await StateManager.saveProject(state);
@@ -557,10 +560,18 @@ html, body {
       if (activeFormat === 'html') {
         // HTML = document continu, comme l'aperçu. Aucune pagination.
         const cont = await ensureContinuous();
+        setExportProgress({ percent: 15, label: 'Assemblage des ressources…' });
         const inlined =
           assetCache.continuousHtml ??
-          (assetCache.continuousHtml = await inlinePageHtmlAssets(cont.fullHtml));
+          (assetCache.continuousHtml = await inlinePageHtmlAssets(cont.fullHtml, (ratio) =>
+            setExportProgress({
+              percent: 15 + Math.round(ratio * 60),
+              label: 'Téléchargement des tuiles haute résolution…',
+            }),
+          ));
+        setExportProgress({ percent: 90, label: 'Écriture du fichier HTML…' });
         await exportCarnetPixelPerfectFromHtml(inlined, [], cont.dims, docTitle, 'html');
+        setExportProgress({ percent: 100, label: 'Fichier prêt' });
         return;
       }
 
@@ -574,17 +585,25 @@ html, body {
         alert('Indiquez au moins une page valide (par exemple 1,3 ou 4-7).');
         return;
       }
+      setExportProgress({ percent: 10, label: 'Pagination du carnet…' });
       const inlinedFull =
         assetCache.paginatedFull ??
-        (assetCache.paginatedFull = await inlinePageHtmlAssets(built.fullHtml));
+        (assetCache.paginatedFull = await inlinePageHtmlAssets(built.fullHtml, (ratio) =>
+          setExportProgress({
+            percent: 10 + Math.round(ratio * 50),
+            label: 'Téléchargement des tuiles haute résolution…',
+          }),
+        ));
 
       if (activeFormat === 'png') {
         // L'encodage Base64 des ressources est différé au moment de l'export.
+        setExportProgress({ percent: 62, label: 'Préparation des pages PNG…' });
         const inlinedPages =
           assetCache.paginatedPages ??
           (assetCache.paginatedPages = await Promise.all(
             built.pageHtmlList.map((page) => inlinePageHtmlAssets(page)),
           ));
+        setExportProgress({ percent: 85, label: 'Génération des images…' });
         await exportCarnetPixelPerfectFromHtml(
           inlinedFull,
           inlinedPages,
@@ -592,10 +611,19 @@ html, body {
           docTitle,
           'png',
         );
+        setExportProgress({ percent: 100, label: 'Images prêtes' });
       } else {
         const fullForExport = selectedPagesForExport.length > 0
           ? filterHtmlPages(inlinedFull, selectedPagesForExport)
           : inlinedFull;
+        setExportProgress({ percent: 62, label: 'Assemblage du PDF sur le serveur…' });
+        progressTimer = setInterval(() => {
+          setExportProgress((prev) =>
+            prev && prev.percent < 95
+              ? { ...prev, percent: Math.min(95, prev.percent + 1) }
+              : prev,
+          );
+        }, 900);
         await exportCarnetPixelPerfectFromHtml(
           fullForExport,
           built.pageHtmlList,
@@ -603,12 +631,17 @@ html, body {
           docTitle,
           'pdf',
         );
+        if (progressTimer) clearInterval(progressTimer);
+        progressTimer = null;
+        setExportProgress({ percent: 100, label: 'PDF prêt' });
       }
     } catch (err: any) {
       console.error('[ExportModal] Export failed:', err);
       alert(`Erreur lors de l'export : ${err?.message || err}`);
     } finally {
+      if (progressTimer) clearInterval(progressTimer);
       setExporting(false);
+      setTimeout(() => setExportProgress(null), 900);
     }
   };
 
@@ -1605,6 +1638,46 @@ html, body {
                 )}
               </div>
               <div style={{ paddingTop: '10px', flexShrink: 0 }}>
+                {exporting && exportProgress && (
+                  <div style={{ marginBottom: '8px' }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '8px',
+                        fontSize: '11px',
+                        color: 'var(--text-secondary)',
+                        marginBottom: '4px',
+                      }}
+                    >
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {exportProgress.label}
+                      </span>
+                      <span className="font-mono" style={{ flexShrink: 0, color: 'var(--text-primary)' }}>
+                        {Math.round(exportProgress.percent)}%
+                      </span>
+                    </div>
+                    <div
+                      style={{
+                        height: '6px',
+                        borderRadius: '9999px',
+                        background: 'var(--bg-hover)',
+                        overflow: 'hidden',
+                      }}
+                    >
+                      <div
+                        style={{
+                          height: '100%',
+                          width: `${Math.max(2, Math.min(100, exportProgress.percent))}%`,
+                          background: 'var(--accent-default)',
+                          borderRadius: '9999px',
+                          transition: 'width 300ms ease',
+                        }}
+                      />
+                    </div>
+                  </div>
+                )}
                 <button
                   type="button"
                   onClick={handleExport}
@@ -1628,7 +1701,13 @@ html, body {
                   }}
                 >
                   <Download size={14} />
-                  <span>{exporting ? 'Export en cours…' : activeFormat === 'srdoc' ? 'Télécharger (SRDOC)' : `Exporter (${activeFormat.toUpperCase()})`}</span>
+                  <span>
+                    {exporting
+                      ? `Export en cours… ${Math.round(exportProgress?.percent ?? 0)}%`
+                      : activeFormat === 'srdoc'
+                        ? 'Télécharger (SRDOC)'
+                        : `Exporter (${activeFormat.toUpperCase()})`}
+                  </span>
                 </button>
               </div>
             </div>

@@ -1791,24 +1791,33 @@ async function fetchAssetAsDataUri(url: string): Promise<string | null> {
   return fetchAsDataUri(url);
 }
 
-async function inlineHtmlImageSources(html: string): Promise<string> {
+async function inlineHtmlImageSources(
+  html: string,
+  onProgress?: (ratio: number) => void,
+): Promise<string> {
   const imgRegex = /(<img\b[^>]*?\bsrc=)(["'])([^"']+)\2/gi;
   const matches = Array.from(html.matchAll(imgRegex));
   if (matches.length === 0) return html;
 
   const replacements = new Map<string, string>();
+  let completed = 0;
   await Promise.all(
     matches.map(async (m) => {
-      const raw = m[3].trim();
-      if (!raw || raw.startsWith('data:') || replacements.has(raw)) return;
-      let abs = raw;
       try {
-        abs = new URL(raw, window.location.href).href;
-      } catch {
-        // URL relative (fichier local) : on la garde telle quelle.
+        const raw = m[3].trim();
+        if (!raw || raw.startsWith('data:') || replacements.has(raw)) return;
+        let abs = raw;
+        try {
+          abs = new URL(raw, window.location.href).href;
+        } catch {
+          // URL relative (fichier local) : on la garde telle quelle.
+        }
+        const dataUri = await fetchAssetAsDataUri(abs);
+        if (dataUri) replacements.set(raw, dataUri);
+      } finally {
+        completed += 1;
+        onProgress?.(completed / matches.length);
       }
-      const dataUri = await fetchAssetAsDataUri(abs);
-      if (dataUri) replacements.set(raw, dataUri);
     }),
   );
   if (replacements.size === 0) return html;
@@ -1823,7 +1832,10 @@ async function inlineHtmlImageSources(html: string): Promise<string> {
  * (polices Base64, images, feuilles distantes). La mise en page n'est pas
  * modifiée : seules les URLs sont remplacées.
  */
-export async function inlinePageHtmlAssets(html: string): Promise<string> {
+export async function inlinePageHtmlAssets(
+  html: string,
+  onProgress?: (ratio: number) => void,
+): Promise<string> {
   // 1. Développer les imports de feuilles distantes (aperçu non encodé).
   const importRegex = /@import\s+url\(\s*(['"]?)([^'")]+)\1\s*\)\s*;?/gi;
   const importMatches = Array.from(html.matchAll(importRegex));
@@ -1860,7 +1872,7 @@ export async function inlinePageHtmlAssets(html: string): Promise<string> {
   }
 
   // 3. Encoder les images.
-  return inlineHtmlImageSources(html);
+  return inlineHtmlImageSources(html, onProgress);
 }
 
 // ─── Export Dispatchers ───────────────────────────────────────────────────────
