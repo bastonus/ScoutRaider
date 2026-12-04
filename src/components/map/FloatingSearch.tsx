@@ -1051,7 +1051,7 @@ export default function FloatingSearch({
                         style={{
                             position: 'fixed',
                             left: 'max(12px, env(safe-area-inset-left, 12px))',
-                            bottom: 'calc(32px + env(safe-area-inset-bottom, 0px))',
+                            bottom: 'calc(32px + env(safe-area-inset-bottom, 0px) + var(--sr-vv-bottom, 0px))',
                             zIndex: 1300,
                             width: '48px',
                             height: '48px',
@@ -1104,7 +1104,7 @@ export default function FloatingSearch({
                                 role="dialog"
                                 aria-modal="true"
                                 aria-label="Étapes et itinéraire"
-                                style={{ ...itinSheetDrag.sheetStyle, height: '68dvh', maxHeight: '82dvh', zIndex: 2600 }}
+                                style={{ ...itinSheetDrag.sheetStyle, height: 'min(68dvh, calc(var(--sr-vvh, 100dvh) - 12px))', maxHeight: 'calc(var(--sr-vvh, 100dvh) - 12px)', zIndex: 2600 }}
                             >
                                 <button
                                     type="button"
@@ -1545,9 +1545,9 @@ export default function FloatingSearch({
                                 position: 'fixed',
                                 left: 0,
                                 right: 0,
-                                bottom: 0,
+                                bottom: 'var(--sr-vv-bottom, 0px)',
                                 zIndex: 10000,
-                                maxHeight: '70dvh',
+                                maxHeight: 'min(70dvh, calc(var(--sr-vvh, 100dvh) - 12px))',
                                 overflowY: 'auto',
                                 background: 'var(--bg-elevated)',
                                 borderTop: '1px solid var(--border-strong)',

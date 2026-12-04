@@ -1358,7 +1358,7 @@ function StageRow({
                             position: 'fixed',
                             left: 0,
                             right: 0,
-                            bottom: 0,
+                            bottom: 'var(--sr-vv-bottom, 0px)',
                             zIndex: 9999,
                             background: 'var(--bg-elevated)',
                             borderTop: '1px solid var(--border-strong)',
@@ -1437,6 +1437,47 @@ function StageRow({
                         >
                             <MapPin size={13} /> Copier les coordonnées
                         </button>
+                        {isMobile && (
+                            <>
+                                <div style={{ height: '1px', background: 'var(--border-subtle)', margin: '2px 4px' }} />
+                                {/* Le glisser-déposer HTML5 ne fonctionne pas au doigt : on
+                                    propose un déplacement explicite dans la feuille. */}
+                                <button
+                                    type="button"
+                                    className="sr-menu-item"
+                                    disabled={idx >= total - 1}
+                                    style={{
+                                        minHeight: '36px', fontSize: '12px', gap: '8px', padding: '0 10px',
+                                        justifyContent: 'flex-start', textAlign: 'left',
+                                        opacity: idx >= total - 1 ? 0.4 : 1,
+                                    }}
+                                    onClick={() => {
+                                        if (idx >= total - 1) return;
+                                        setMenuPos(null);
+                                        onReorderDelta(idx, idx + 1);
+                                    }}
+                                >
+                                    <ArrowUp size={13} /> Déplacer vers le haut
+                                </button>
+                                <button
+                                    type="button"
+                                    className="sr-menu-item"
+                                    disabled={idx <= 0}
+                                    style={{
+                                        minHeight: '36px', fontSize: '12px', gap: '8px', padding: '0 10px',
+                                        justifyContent: 'flex-start', textAlign: 'left',
+                                        opacity: idx <= 0 ? 0.4 : 1,
+                                    }}
+                                    onClick={() => {
+                                        if (idx <= 0) return;
+                                        setMenuPos(null);
+                                        onReorderDelta(idx, idx - 1);
+                                    }}
+                                >
+                                    <ArrowDown size={13} /> Déplacer vers le bas
+                                </button>
+                            </>
+                        )}
                         <div style={{ height: '1px', background: 'var(--border-subtle)', margin: '2px 4px' }} />
                         <button
                             type="button"

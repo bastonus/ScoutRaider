@@ -1399,7 +1399,9 @@ export default function ProjectsHomePage() {
                         aria-live="polite"
                         style={{
                             ...s.selectionBar,
-                            bottom: undoDelete ? '80px' : '24px',
+                            bottom: undoDelete
+                                ? 'calc(80px + var(--sr-vv-bottom, 0px))'
+                                : 'calc(24px + var(--sr-vv-bottom, 0px))',
                         }}
                     >
                         <span style={s.selectionCount}>
@@ -1427,7 +1429,7 @@ export default function ProjectsHomePage() {
                         role="status"
                         style={{
                             position: 'fixed',
-                            bottom: '24px',
+                            bottom: 'calc(24px + var(--sr-vv-bottom, 0px))',
                             left: '50%',
                             transform: 'translateX(-50%)',
                             zIndex: 9999,
@@ -2142,7 +2144,10 @@ function ManagedModuleCard({
 /* ── Styles ───────────────────────────────────────────────────────────── */
 const s: Record<string, React.CSSProperties> = {
     page: {
-        minHeight: '100dvh',
+        minHeight: 'var(--sr-vvh, 100dvh)',
+        width: '100%',
+        maxWidth: '100%',
+        overflowX: 'clip',
         background: 'var(--bg-base)',
         color: 'var(--text-default)',
         fontFamily: 'var(--font-ui)',
@@ -2156,7 +2161,7 @@ const s: Record<string, React.CSSProperties> = {
         borderBottom: '1px solid var(--border-subtle)',
         background: 'var(--bg-dark)',
         position: 'sticky',
-        top: 0,
+        top: 'var(--sr-vv-top, 0px)',
         zIndex: 100,
         flexShrink: 0,
     },

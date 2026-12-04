@@ -694,7 +694,14 @@ export default function UnifiedContextMenu({
                     role="menu"
                     aria-label={`Options du bloc (${blockType})`}
                     style={isMobile
-                        ? { position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 99999, ...sheetDrag.sheetStyle }
+                        ? {
+                            position: 'fixed',
+                            left: 0,
+                            right: 0,
+                            bottom: 'var(--sr-vv-bottom, 0px)',
+                            zIndex: 99999,
+                            ...sheetDrag.sheetStyle,
+                        }
                         : { ...getComputedPosition(), zIndex: 99999 }}
                     onMouseDown={e => e.stopPropagation()}
                     onTouchStart={e => e.stopPropagation()}
@@ -708,7 +715,7 @@ export default function UnifiedContextMenu({
                 >
                     <div style={{
                         width: isMobile ? '100%' : '284px',
-                        maxHeight: isMobile ? '80dvh' : '420px',
+                        maxHeight: isMobile ? 'min(80dvh, calc(var(--sr-vvh, 100dvh) - 12px))' : '420px',
                         overflowY: 'auto',
                         overscrollBehavior: 'contain',
                         background: 'var(--bg-elevated)',

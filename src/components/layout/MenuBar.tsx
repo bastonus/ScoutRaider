@@ -1016,7 +1016,7 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                             setExpandedMobileMenu(null);
                         }} 
                     />
-                    <div className="bottom-sheet-panel" style={{ height: '78dvh', zIndex: 3500 }}>
+                    <div className="bottom-sheet-panel" style={{ height: 'min(78dvh, calc(var(--sr-vvh, 100dvh) - 12px))', zIndex: 3500 }}>
                         <div className="bottom-sheet-handle-bar" />
                         <div className="bottom-sheet-header">
                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>

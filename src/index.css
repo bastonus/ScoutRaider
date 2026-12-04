@@ -170,12 +170,29 @@ maritime, .font-maritime, [data-cipher="maritime"] {
     --sab: env(safe-area-inset-bottom, 0px);
     --sal: env(safe-area-inset-left, 0px);
     --sar: env(safe-area-inset-right, 0px);
+
+    /* Zone réellement visible, mise à jour par useVisualViewport (barres
+       d'URL, clavier virtuel, zoom). Les valeurs de repli gardent le rendu
+       correct sur les navigateurs sans VisualViewport. */
+    --sr-vvh: 100dvh;
+    --sr-vv-top: 0px;
+    --sr-vv-bottom: 0px;
+    --sr-vv-left: 0px;
 }
 
 * {
     box-sizing: border-box;
     margin: 0;
     padding: 0;
+}
+
+/* Évite qu'un débordement ponctuel (ligne de cartes, texte long, marge
+   négative) élargisse le viewport mobile et déplace les boutons fixes hors
+   de l'écran. `clip` ne crée pas de conteneur de défilement. */
+html {
+    max-width: 100%;
+    overflow-x: hidden;
+    overflow-x: clip;
 }
 
 ::selection {
@@ -188,11 +205,14 @@ body {
     background: var(--bg-base);
     background-image: none !important;
     color: var(--text-default);
+    width: 100%;
+    max-width: 100%;
     min-height: 100vh;
     min-height: 100dvh;
     font-size: 13px;
     line-height: 1.45;
     overflow-x: hidden;
+    overflow-x: clip;
     overflow-y: auto;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -203,10 +223,14 @@ body:has(.app-shell) {
 }
 
 #root {
+    width: 100%;
+    max-width: 100%;
     min-height: 100vh;
     min-height: 100dvh;
     display: flex;
     flex-direction: column;
+    overflow-x: hidden;
+    overflow-x: clip;
 }
 
 /* Typographie technique */
@@ -1310,10 +1334,10 @@ path.leaflet-interactive:focus {
     position: fixed;
     left: 0;
     right: 0;
-    bottom: 0;
+    bottom: var(--sr-vv-bottom, 0px);
     max-height: 85vh;
-    max-height: 85dvh;
-    height: 72dvh;
+    max-height: calc(var(--sr-vvh, 100dvh) - 12px);
+    height: min(72dvh, calc(var(--sr-vvh, 100dvh) - 12px));
     background: var(--bg-panel);
     border-top: 1px solid var(--border-strong);
     border-radius: 20px 20px 0 0;
@@ -4429,22 +4453,36 @@ button {
     .app-footer {
         flex-direction: column;
         align-items: stretch;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        overflow-x: clip;
         padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
         gap: 6px;
     }
 
     .app-footer-brand {
         gap: 6px;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        flex-wrap: wrap;
     }
 
     .app-footer-tagline {
         display: none;
     }
 
+    /* La rangée de liens défile horizontalement, mais sa largeur reste celle
+       du viewport : sans largeur explicite, son contenu nowrap élargissait la
+       page et poussait le bouton « + » hors de l'écran. */
     .app-footer-nav {
         flex-wrap: nowrap;
         gap: 16px;
         overflow-x: auto;
+        width: calc(100% + 28px);
+        max-width: calc(100% + 28px);
+        min-width: 0;
         margin: 0 -14px;
         padding: 4px 14px max(2px, env(safe-area-inset-bottom, 0px));
         scrollbar-width: none;
@@ -5177,8 +5215,11 @@ button {
     .sr-new-doc-fab {
         position: fixed;
         right: max(18px, env(safe-area-inset-right, 18px));
-        bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+        /* Au-dessus du pied de page mobile : le « + » ne recouvre plus les
+           liens Projets / Marketplace / Documentation. */
+        bottom: calc(84px + env(safe-area-inset-bottom, 0px) + var(--sr-vv-bottom, 0px));
         z-index: 9000;
+        max-width: calc(100vw - 36px);
         width: 58px;
         height: 58px;
         display: inline-flex;

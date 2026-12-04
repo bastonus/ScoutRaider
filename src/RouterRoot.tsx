@@ -6,6 +6,7 @@
 import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from './AuthContext';
+import { useVisualViewport } from './hooks';
 import LoginPage from './pages/LoginPage';
 import ProjectsHomePage from './pages/ProjectsHomePage';
 import EditorPage from './pages/EditorPage';
@@ -17,6 +18,7 @@ import ResetPasswordPage from './pages/ResetPasswordPage';
 
 export default function RouterRoot() {
     const { isAuthenticated, isLoading } = useAuth();
+    useVisualViewport();
 
     // Show nothing while auth state is resolving
     if (isLoading) {

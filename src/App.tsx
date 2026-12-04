@@ -378,8 +378,8 @@ function App() {
 
   return (
     <div className={`app-shell${isReadOnly ? ' sr-read-only' : ''}`} style={{ 
-      height: '100dvh', 
-      minHeight: '100vh',
+      height: 'var(--sr-vvh, 100dvh)', 
+      minHeight: 0,
       display: 'flex', 
       flexDirection: 'column', 
       overflow: 'hidden',

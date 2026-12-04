@@ -876,9 +876,9 @@ export function SrMenuShell({
           position: 'fixed',
           left: 0,
           right: 0,
-          bottom: 0,
+          bottom: 'var(--sr-vv-bottom, 0px)',
           width: '100%',
-          maxHeight: '86dvh',
+          maxHeight: 'min(86dvh, calc(var(--sr-vvh, 100dvh) - 12px))',
           overflowY: 'auto',
           zIndex: 99990,
           borderRadius: '20px 20px 0 0',
@@ -3092,6 +3092,7 @@ export function SrContextMenu({
   onApplyAnnexeColorToAll,
   extraActions = [],
 }: SrContextMenuProps) {
+  const { isMobile } = useViewport();
   const [activeSubmenu, setActiveSubmenu] = useState<'crypto' | 'params' | null>(null);
   const hasAnchor = Boolean(anchorPosition);
   const anchorX = anchorPosition?.x;
@@ -3423,6 +3424,66 @@ export function SrContextMenu({
                 }}
               />
             </>
+          )}
+
+          {/* Sur mobile, le glisser-déposer HTML5 ne fonctionne pas au doigt.
+              On expose donc des boutons de déplacement explicites, lisibles
+              et accessibles dans la feuille du menu. */}
+          {isMobile && (onMoveUp || onMoveDown) && (
+            <div style={{ display: 'flex', gap: '6px', padding: '2px 0' }}>
+              {onMoveUp && (
+                <button
+                  type="button"
+                  disabled={!canMoveUp}
+                  onClick={() => onMoveUp()}
+                  style={{
+                    flex: 1,
+                    height: '40px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '6px',
+                    borderRadius: '9px',
+                    border: '1px solid var(--border-subtle)',
+                    background: 'rgba(255, 255, 255, 0.04)',
+                    color: 'var(--text-primary)',
+                    fontFamily: 'inherit',
+                    fontSize: '12.5px',
+                    fontWeight: 600,
+                    cursor: canMoveUp ? 'pointer' : 'not-allowed',
+                    opacity: canMoveUp ? 1 : 0.4,
+                  }}
+                >
+                  <ArrowUp size={15} /> Monter
+                </button>
+              )}
+              {onMoveDown && (
+                <button
+                  type="button"
+                  disabled={!canMoveDown}
+                  onClick={() => onMoveDown()}
+                  style={{
+                    flex: 1,
+                    height: '40px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '6px',
+                    borderRadius: '9px',
+                    border: '1px solid var(--border-subtle)',
+                    background: 'rgba(255, 255, 255, 0.04)',
+                    color: 'var(--text-primary)',
+                    fontFamily: 'inherit',
+                    fontSize: '12.5px',
+                    fontWeight: 600,
+                    cursor: canMoveDown ? 'pointer' : 'not-allowed',
+                    opacity: canMoveDown ? 1 : 0.4,
+                  }}
+                >
+                  <ArrowDown size={15} /> Descendre
+                </button>
+              )}
+            </div>
           )}
 
           <SrMenuDivider />

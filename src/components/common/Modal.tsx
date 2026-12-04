@@ -119,8 +119,8 @@ export default function Modal({
         style={{
           width: isFullMobile ? '100%' : width,
           maxWidth: isFullMobile ? '100%' : maxWidth,
-          height: isFullMobile ? '100dvh' : height,
-          maxHeight: isFullMobile ? '100dvh' : maxHeight,
+          height: isFullMobile ? 'var(--sr-vvh, 100dvh)' : height,
+          maxHeight: isFullMobile ? 'var(--sr-vvh, 100dvh)' : maxHeight,
           borderRadius: isFullMobile ? 0 : 'var(--radius-md)',
           background: 'var(--bg-elevated)',
           border: isFullMobile ? 'none' : '1px solid var(--border-subtle)',

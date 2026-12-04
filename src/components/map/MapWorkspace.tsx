@@ -600,7 +600,7 @@ export default function MapWorkspace({ isSplitMode = false, onViewModeChange }: 
                     <>
                         <div className="bottom-sheet-backdrop" onClick={() => setMobileLayersOpen(false)} />
                         <div id="layers-panel-dialog" className="bottom-sheet-panel" role="dialog" aria-modal="true" aria-label="Calques"
-                            style={{ ...layersSheetDrag.sheetStyle, maxHeight: '75dvh', zIndex: 2600, background: 'var(--bg-elevated)' }}>
+                            style={{ ...layersSheetDrag.sheetStyle, maxHeight: 'min(75dvh, calc(var(--sr-vvh, 100dvh) - 12px))', zIndex: 2600, background: 'var(--bg-elevated)' }}>
                             <button type="button" className="bottom-sheet-handle-zone" onClick={() => setMobileLayersOpen(false)}
                                 aria-label="Replier le panneau des calques" style={{ width: '100%', background: 'transparent', border: 'none' }}
                                 {...layersSheetDrag.handleProps}>
