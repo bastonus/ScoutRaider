@@ -11,6 +11,8 @@ ScoutRaider utilise un document **Yjs** par projet pour synchroniser les modific
 
 Chaque clé de premier niveau de l'`AppState` (titre, étapes, itinéraires, blocs de carnet, annotations…) est une entrée indépendante dans la `Y.Map` du document. Deux personnes qui modifient des parties différentes fusionnent donc sans écrasement global. Les champs purement locaux (notifications, statut de sauvegarde, outil actif, historique) sont exclus de la synchronisation.
 
+Les champs texte des blocs (`content` des blocs markdown, `clearText` des blocs chiffrés) sont stockés dans des **`Y.Text`** dédiés (`__carnet_text:<bloc>:<champ>`) : deux personnes peuvent donc saisir dans le **même bloc** et leurs frappes fusionnent caractère par caractère. Les autres champs du bloc (style, options de chiffrement…) restent synchronisés au niveau du bloc.
+
 ## Lancer le serveur
 
 ```bash
@@ -29,10 +31,16 @@ Variables disponibles :
 
 ## Configurer le client
 
-Dans `.env` ou `.env.local` :
+En production, le build pointe directement vers le serveur Yjs Coolify :
 
 ```bash
-VITE_COLLAB_URL=ws://localhost:1234
+VITE_COLLAB_URL=wss://collab-scoutraider.silverhorse.fr
+```
+
+Pour un développement local, surcharger dans `.env.local` :
+
+```bash
+VITE_COLLAB_URL=ws://127.0.0.1:1234
 ```
 
 Pour lancer les deux en développement :

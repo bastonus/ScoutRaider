@@ -16,6 +16,7 @@ import CodeBlockPicker from './CodeBlockPicker';
 import CarnetElevationBlock from './CarnetElevationBlock';
 import { SR_GUTTER_WIDTH } from '../ui/ContextMenuLibrary';
 import TextVisualEditor, { buildBlockFromAction } from '../editor/TextVisualEditor';
+import { collabClient } from '../../collab/collabClient';
 
 const EDITOR_GUTTER_OFFSET = SR_GUTTER_WIDTH + 8;
 import SlashPalette, { type SlashInsertAction } from '../editor/SlashPalette';
@@ -43,6 +44,13 @@ import {
 import PageModeToolbar from './PageModeToolbar';
 import type { ImplementedModuleId } from '../../logic/ModuleEngine';
 import type { CatalogEntry } from '../../modules/plannedCatalog';
+
+/** Champ texte d'un bloc qui fusionne caractère par caractère via Y.Text. */
+function collaborativeBlockText(block: CarnetBlock): { field: string; value: string } | null {
+    if (block.type === 'markdown') return { field: 'content', value: block.content };
+    if (block.type === 'cipher') return { field: 'clearText', value: block.clearText };
+    return null;
+}
 import { mapRef } from '../map/MapComponent';
 import L from 'leaflet';
 import type { ViewMode } from '../../App';
@@ -989,6 +997,8 @@ export default function TextualView({ viewMode = 'split', onViewModeChange, onTo
 
     const doc = history.present;
     const generatedStepModuleKey = generatedStepModuleIds.join(',');
+    /** Dernière valeur texte connue de Yjs, pour ne pas renvoyer les échos. */
+    const collaborativeTextRef = useRef<Map<string, string>>(new Map());
 
     // ─── Synchro temps réel du carnet (blocs libres) ────────────────────────
     // Le carnet vit dans localStorage, hors AppState : on signale chaque
@@ -998,10 +1008,29 @@ export default function TextualView({ viewMode = 'split', onViewModeChange, onTo
         window.dispatchEvent(new CustomEvent('scoutraider:carnet-doc-changed', { detail: { doc } }));
     }, [doc]);
 
+    // Pousse immédiatement les champs texte locaux dans leur Y.Text.
+    useEffect(() => {
+        if (!collabClient.active) return;
+        for (const block of doc.blocks) {
+            const entry = collaborativeBlockText(block);
+            if (!entry) continue;
+            const key = `${block.id}:${entry.field}`;
+            if (collaborativeTextRef.current.get(key) === entry.value) continue;
+            collaborativeTextRef.current.set(key, entry.value);
+            collabClient.applyLocalCarnetText(block.id, entry.field, entry.value);
+        }
+    }, [doc]);
+
     useEffect(() => {
         const onRemoteDoc = (event: Event) => {
             const incoming = (event as CustomEvent)?.detail?.doc as CarnetDocument | undefined;
             if (!incoming || !Array.isArray(incoming.blocks)) return;
+            // Les textes arrivent déjà fusionnés par Yjs : on les mémorise pour
+            // que l'effet local ne les renvoie pas en écho.
+            for (const block of incoming.blocks) {
+                const entry = collaborativeBlockText(block);
+                if (entry) collaborativeTextRef.current.set(`${block.id}:${entry.field}`, entry.value);
+            }
             setHistory((prev) => {
                 if (JSON.stringify(prev.present) === JSON.stringify(incoming)) return prev;
                 // Mise à jour distante : on ne l'ajoute pas à l'historique undo.
@@ -1010,6 +1039,36 @@ export default function TextualView({ viewMode = 'split', onViewModeChange, onTo
         };
         window.addEventListener('scoutraider:remote-carnet-doc', onRemoteDoc);
         return () => window.removeEventListener('scoutraider:remote-carnet-doc', onRemoteDoc);
+    }, []);
+
+    // Fusion caractère par caractère d'un bloc en cours d'édition.
+    useEffect(() => {
+        const onRemoteText = (event: Event) => {
+            const detail = (event as CustomEvent<{ blockId?: string; field?: string; text?: string }>)?.detail;
+            const blockId = detail?.blockId;
+            const text = detail?.text;
+            if (!blockId || typeof text !== 'string') return;
+            const field = detail?.field === 'clearText' ? 'clearText' : 'content';
+            collaborativeTextRef.current.set(`${blockId}:${field}`, text);
+            setHistory((prev) => {
+                const index = prev.present.blocks.findIndex((block) => block.id === blockId);
+                if (index < 0) return prev;
+                const current = prev.present.blocks[index];
+                const blocks = prev.present.blocks.slice();
+                if (field === 'content' && current.type === 'markdown') {
+                    if (current.content === text) return prev;
+                    blocks[index] = { ...current, content: text };
+                } else if (field === 'clearText' && current.type === 'cipher') {
+                    if (current.clearText === text) return prev;
+                    blocks[index] = { ...current, clearText: text };
+                } else {
+                    return prev;
+                }
+                return { past: prev.past, present: { ...prev.present, blocks }, future: [] };
+            });
+        };
+        window.addEventListener('scoutraider:remote-carnet-text', onRemoteText);
+        return () => window.removeEventListener('scoutraider:remote-carnet-text', onRemoteText);
     }, []);
 
     useEffect(() => {

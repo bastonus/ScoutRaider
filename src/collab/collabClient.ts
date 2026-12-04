@@ -19,11 +19,21 @@ const LOCAL_ORIGIN = Symbol('scoutraider-local');
 const CARNET_META_KEY = '__carnet_meta';
 const CARNET_ORDER_KEY = '__carnet_order';
 const CARNET_BLOCK_PREFIX = '__carnet_block:';
+/**
+ * Texte éditable d'un bloc, stocké dans un `Y.Text` pour que deux personnes
+ * puissent saisir dans le MÊME bloc et fusionner caractère par caractère.
+ * Le suffixe permet de gérer plusieurs champs texte par bloc.
+ */
+const CARNET_TEXT_PREFIX = '__carnet_text:';
 /** Ancienne clé (document complet) utilisée par la version précédente. */
 const LEGACY_CARNET_KEY = '__carnet_doc';
 const isCarnetKey = (key: string) =>
-  key === CARNET_META_KEY || key === CARNET_ORDER_KEY || key.startsWith(CARNET_BLOCK_PREFIX);
+  key === CARNET_META_KEY
+  || key === CARNET_ORDER_KEY
+  || key.startsWith(CARNET_BLOCK_PREFIX)
+  || key.startsWith(CARNET_TEXT_PREFIX);
 const blockKey = (id: string) => `${CARNET_BLOCK_PREFIX}${id}`;
+const textKey = (id: string, field = 'content') => `${CARNET_TEXT_PREFIX}${id}:${field}`;
 
 const EXCLUDED_KEYS = new Set([
   'notifications',
@@ -54,6 +64,39 @@ interface CarnetDocLike {
   [key: string]: unknown;
 }
 
+/**
+ * Champs textuels d'un bloc qui doivent fusionner caractère par caractère.
+ * Les autres champs (couleurs, options…) restent stockés en JSON dans la
+ * `Y.Map` et se synchronisent bloc par bloc.
+ */
+function blockTextFieldNames(block: Record<string, unknown>): string[] {
+  if (block.type === 'markdown') return ['content'];
+  if (block.type === 'cipher') return ['clearText'];
+  return [];
+}
+
+function editableTextFields(block: Record<string, unknown>): Array<[string, string]> {
+  const out: Array<[string, string]> = [];
+  for (const field of blockTextFieldNames(block)) {
+    const value = block[field];
+    if (typeof value === 'string') out.push([field, value]);
+  }
+  return out;
+}
+
+/** Retire du JSON les champs gérés par Y.Text (sinon dernier écrivain gagne). */
+function stripEditableTextFields(block: Record<string, unknown>): Record<string, unknown> {
+  if (block.type === 'markdown') {
+    const { content: _content, ...rest } = block;
+    return rest;
+  }
+  if (block.type === 'cipher') {
+    const { clearText: _clearText, ...rest } = block;
+    return rest;
+  }
+  return block;
+}
+
 /** Sépare les blocs des métadonnées du carnet (titre, annexes, mise en page…). */
 function splitCarnetDoc(doc: CarnetDocLike) {
   const { blocks, ...meta } = doc;
@@ -79,6 +122,8 @@ export interface CollabHandlers {
   onRemoteState: (state: Record<string, unknown>) => void;
   /** Le carnet (blocs libres) est stocké hors AppState : callback dédié. */
   onRemoteCarnetDoc?: (doc: unknown) => void;
+  /** Fusion caractère par caractère d'un champ texte d'un bloc. */
+  onRemoteBlockText?: (blockId: string, field: string, text: string) => void;
   onPeers?: (peers: Array<{ clientId: number; user: CollabUser }>) => void;
   onStatus?: (status: 'connecting' | 'connected' | 'disconnected') => void;
 }
@@ -96,6 +141,8 @@ export class CollabClient {
   private carnetTimer: ReturnType<typeof setTimeout> | null = null;
   private pendingCarnetDoc: CarnetDocLike | null = null;
   private lastCarnetBlockIds = new Set<string>();
+  /** Champs Y.Text déjà observés (clé `${blockId}:${field}`). */
+  private observedTextFields = new Set<string>();
   private synced = false;
   private readOnly = false;
   private user: CollabUser | null = null;
@@ -105,13 +152,15 @@ export class CollabClient {
   }
 
   connect(room: string, user: CollabUser, handlers: CollabHandlers, readOnly = false): boolean {
-    const url = (import.meta as any).env?.VITE_COLLAB_URL as string | undefined;
+    const configuredUrl = (import.meta as any).env?.VITE_COLLAB_URL as string | undefined;
+    // En production web, on vise directement le serveur Yjs déployé sur
+    // Coolify. Plus aucune URL localhost n'est embarquée dans le build.
+    const isRemoteWeb = typeof window !== 'undefined'
+      && /^https?:$/.test(window.location.protocol)
+      && !/^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname);
+    const url = configuredUrl?.trim()
+      || (isRemoteWeb ? 'wss://collab-scoutraider.silverhorse.fr' : undefined);
     if (!url || !room || room === 'new') return false;
-    // Un build de production ne doit jamais tenter de joindre un serveur local.
-    const pointsToLocal = /\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(url);
-    const pageIsLocal = typeof window !== 'undefined'
-      && /^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname);
-    if (pointsToLocal && !pageIsLocal) return false;
     if (this.room === room && this.provider) {
       this.readOnly = readOnly;
       this.user = user;
@@ -236,6 +285,72 @@ export class CollabClient {
     this.readOnly = readOnly;
   }
 
+  // ── Champs texte collaboratifs (Y.Text) ──────────────────────────────────
+  /**
+   * Récupère (ou crée) le `Y.Text` d'un champ de bloc. Le champ est adressé
+   * par `blockId` + `field` (ex. `content` pour un bloc markdown, `clearText`
+   * pour un chiffrement).
+   */
+  private getCarnetText(blockId: string, field: string, create = false): Y.Text | null {
+    if (!this.root) return null;
+    const key = textKey(blockId, field);
+    const existing = this.root.get(key);
+    if (existing instanceof Y.Text) {
+      this.observeCarnetText(blockId, field, existing);
+      return existing;
+    }
+    if (!create || this.readOnly || !this.doc) return null;
+    const text = new Y.Text();
+    // Origine locale : sans cela, la création du Y.Text déclencherait
+    // l'observer racine comme une modification distante (boucle d'écho).
+    this.doc.transact(() => {
+      this.root!.set(key, text);
+    }, LOCAL_ORIGIN);
+    this.observeCarnetText(blockId, field, text);
+    return text;
+  }
+
+  private observeCarnetText(blockId: string, field: string, text: Y.Text) {
+    const fieldKey = `${blockId}:${field}`;
+    if (this.observedTextFields.has(fieldKey)) return;
+    this.observedTextFields.add(fieldKey);
+    text.observe((_event, transaction) => {
+      if (transaction.origin === LOCAL_ORIGIN) return;
+      this.handlers?.onRemoteBlockText?.(blockId, field, text.toString());
+    });
+  }
+
+  /**
+   * Applique une modification locale à un `Y.Text` en ne remplaçant que la
+   * plage réellement changée (préfixe/suffixe communs). C'est ce qui permet
+   * à deux personnes de taper dans le même bloc sans que l'une écrase l'autre.
+   */
+  applyLocalCarnetText(blockId: string, field: string, next: string): void {
+    // Avant le premier sync, on ne crée pas de Y.Text : le document distant
+    // peut déjà en contenir un et la résolution de conflit écraserait le texte.
+    if (!this.doc || !this.root || this.readOnly || !this.synced) return;
+    const text = this.getCarnetText(blockId, field, true);
+    if (!text) return;
+    const prev = text.toString();
+    if (prev === next) return;
+
+    let start = 0;
+    const maxStart = Math.min(prev.length, next.length);
+    while (start < maxStart && prev[start] === next[start]) start += 1;
+
+    let endPrev = prev.length;
+    let endNext = next.length;
+    while (endPrev > start && endNext > start && prev[endPrev - 1] === next[endNext - 1]) {
+      endPrev -= 1;
+      endNext -= 1;
+    }
+
+    this.doc.transact(() => {
+      if (endPrev > start) text.delete(start, endPrev - start);
+      if (endNext > start) text.insert(start, next.slice(start, endNext));
+    }, LOCAL_ORIGIN);
+  }
+
   /** Envoie l'état local vers Yjs (debounced, uniquement les clés modifiées). */
   pushState(state: Record<string, unknown>) {
     this.pendingState = state;
@@ -272,8 +387,21 @@ export class CollabClient {
    */
   pushCarnetDoc(doc: unknown) {
     if (!doc || typeof doc !== 'object') return;
-    this.pendingCarnetDoc = doc as CarnetDocLike;
+    const carnet = doc as CarnetDocLike;
+    this.pendingCarnetDoc = carnet;
     if (this.readOnly || !this.active || !this.synced) return;
+
+    // Les champs texte partent immédiatement dans Y.Text : la fusion
+    // caractère par caractère ne doit pas attendre le debounce des métadonnées.
+    if (Array.isArray(carnet.blocks)) {
+      for (const block of carnet.blocks) {
+        if (!block || typeof block.id !== 'string') continue;
+        for (const [field, value] of editableTextFields(block)) {
+          this.applyLocalCarnetText(block.id, field, value);
+        }
+      }
+    }
+
     if (this.carnetTimer) clearTimeout(this.carnetTimer);
     this.carnetTimer = setTimeout(() => {
       this.carnetTimer = null;
@@ -299,11 +427,20 @@ export class CollabClient {
       write(CARNET_META_KEY, meta);
       write(CARNET_ORDER_KEY, order);
       for (const [id, block] of byId) {
-        write(blockKey(id), block);
+        for (const [field, value] of editableTextFields(block)) {
+          this.applyLocalCarnetText(id, field, value);
+        }
+        // Le texte vit dans Y.Text : on ne réécrit pas `content`/`clearText`
+        // dans le JSON, sinon le dernier écrivain écraserait la fusion.
+        write(blockKey(id), stripEditableTextFields(block));
       }
       for (const id of deletions) {
         this.root!.delete(blockKey(id));
+        this.root!.delete(textKey(id, 'content'));
+        this.root!.delete(textKey(id, 'clearText'));
         this.lastPushed.delete(blockKey(id));
+        this.observedTextFields.delete(`${id}:content`);
+        this.observedTextFields.delete(`${id}:clearText`);
       }
     }, LOCAL_ORIGIN);
 
@@ -323,12 +460,24 @@ export class CollabClient {
     const blocks: Array<Record<string, unknown>> = [];
     const seen = new Set<string>();
 
+    const hydrate = (block: Record<string, unknown>): Record<string, unknown> => {
+      const id = block.id;
+      if (typeof id !== 'string') return block;
+      const out = { ...block };
+      for (const field of blockTextFieldNames(block)) {
+        const text = this.getCarnetText(id, field, false);
+        if (text) out[field] = text.toString();
+        else if (typeof out[field] !== 'string') out[field] = '';
+      }
+      return out;
+    };
+
     if (Array.isArray(orderValue)) {
       for (const rawId of orderValue) {
         if (typeof rawId !== 'string' || seen.has(rawId)) continue;
         const block = this.root.get(blockKey(rawId));
         if (block && typeof block === 'object') {
-          blocks.push(block as Record<string, unknown>);
+          blocks.push(hydrate(block as Record<string, unknown>));
           seen.add(rawId);
         }
       }
@@ -340,7 +489,7 @@ export class CollabClient {
       if (!key.startsWith(CARNET_BLOCK_PREFIX)) return;
       const id = key.slice(CARNET_BLOCK_PREFIX.length);
       if (seen.has(id) || !value || typeof value !== 'object') return;
-      blocks.push(value as Record<string, unknown>);
+      blocks.push(hydrate(value as Record<string, unknown>));
       seen.add(id);
     });
 
@@ -369,6 +518,7 @@ export class CollabClient {
     this.pendingState = null;
     this.pendingCarnetDoc = null;
     this.lastCarnetBlockIds.clear();
+    this.observedTextFields.clear();
     this.synced = false;
     if (typeof window !== 'undefined') (window as any).__srCollabActive = false;
   }

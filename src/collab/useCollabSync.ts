@@ -82,6 +82,14 @@ export function useCollabSync<TState extends Record<string, any>>({
           window.dispatchEvent(new CustomEvent('scoutraider:remote-carnet-doc', { detail: { doc } }));
         }
       },
+      onRemoteBlockText: (blockId, field, text) => {
+        if (typeof window !== 'undefined') {
+          (window as any).__srRemoteAppliedAt = Date.now();
+          window.dispatchEvent(new CustomEvent('scoutraider:remote-carnet-text', {
+            detail: { blockId, field, text },
+          }));
+        }
+      },
       onPeers: (peers) => setPeerCount(peers.length),
       onStatus: setStatus,
     }, readOnly);

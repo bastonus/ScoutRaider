@@ -674,6 +674,53 @@ function setCaretAt(node: Node, offset: number) {
   sel.addRange(r);
 }
 
+/** Texte réellement éditable (on ignore les puces de chiffrement). */
+function isEditableTextNode(node: Text): boolean {
+  const parent = node.parentElement;
+  if (!parent) return false;
+  if (parent.closest('[contenteditable="false"], [data-cipher-node="true"]')) return false;
+  return true;
+}
+
+/** Position du curseur en caractères, tous nœuds texte éditables confondus. */
+function getCaretTextOffset(root: HTMLElement): number | null {
+  const sel = window.getSelection();
+  if (!sel || sel.rangeCount === 0) return null;
+  const range = sel.getRangeAt(0);
+  if (!root.contains(range.startContainer)) return null;
+  let acc = 0;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let node: Node | null;
+  while ((node = walker.nextNode())) {
+    const tn = node as Text;
+    if (!isEditableTextNode(tn)) continue;
+    if (tn === range.startContainer) return acc + range.startOffset;
+    acc += tn.data.length;
+  }
+  return acc;
+}
+
+/** Replace le curseur à la même position logique après un rendu externe. */
+function setCaretTextOffset(root: HTMLElement, offset: number) {
+  const target = Math.max(0, offset);
+  let acc = 0;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let node: Node | null;
+  let last: Text | null = null;
+  while ((node = walker.nextNode())) {
+    const tn = node as Text;
+    if (!isEditableTextNode(tn)) continue;
+    last = tn;
+    if (acc + tn.data.length >= target) {
+      setCaretAt(tn, Math.max(0, Math.min(tn.data.length, target - acc)));
+      return;
+    }
+    acc += tn.data.length;
+  }
+  if (last) setCaretAt(last, last.data.length);
+  else setCaretAt(root, 0);
+}
+
 function setCaretAfterNode(node: Node) {
   const parent = node.parentNode;
   if (!parent) return;
@@ -1302,6 +1349,10 @@ const WysiwygMarkdownEditor = forwardRef<WysiwygMarkdownEditorHandle, WysiwygMar
         root.dataset.focused = document.activeElement === root ? 'true' : 'false';
         return;
       }
+      // Rendu externe (mise à jour distante Yjs, changement de style…) :
+      // mémorise la position logique du curseur avant de reconstruire le DOM.
+      const wasFocused = document.activeElement === root;
+      const caretOffset = wasFocused ? getCaretTextOffset(root) : null;
       setSlashSuggest(null);
       root.innerHTML = markdownToEditorHtml(content);
       lastEmittedMdRef.current = content;
@@ -1328,7 +1379,12 @@ const WysiwygMarkdownEditor = forwardRef<WysiwygMarkdownEditorHandle, WysiwygMar
           });
         }
       } else {
-        root.dataset.focused = document.activeElement === root ? 'true' : 'false';
+        if (wasFocused && caretOffset !== null) {
+          setCaretTextOffset(root, caretOffset);
+          root.dataset.focused = 'true';
+        } else {
+          root.dataset.focused = document.activeElement === root ? 'true' : 'false';
+        }
       }
     }, [
       blockId,
