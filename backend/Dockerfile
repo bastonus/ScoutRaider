@@ -16,6 +16,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libgdk-pixbuf-2.0-0 \
     libffi-dev \
     shared-mime-info \
+    # Moteur d'impression PDF côté serveur (rendu identique à Chrome)
+    chromium \
+    fonts-dejavu-core \
+    fonts-liberation \
+    fonts-noto-color-emoji \
+    fontconfig \
     # Pillow dependencies
     libjpeg-dev \
     libpng-dev \

@@ -5,6 +5,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 from fastapi.responses import StreamingResponse
+import asyncio
+import time
 import uuid
 import json
 import math
@@ -37,15 +39,27 @@ async def render_html_to_pdf(payload: RenderPdfRequest):
     if not payload.html or len(payload.html) > 100_000_000:
         raise HTTPException(status_code=400, detail="HTML manquant ou trop volumineux")
 
+    started_at = time.monotonic()
+    html_size = len(payload.html)
+    logger.info("render_pdf_started", html_bytes=html_size)
+
     try:
-        pdf_bytes = pdf_generator.generate_pdf_raw(payload.html)
+        # Chromium est un processus lourd et bloquant : on le lance hors de la
+        # boucle asyncio pour ne pas geler les autres requêtes de l'API.
+        pdf_bytes = await asyncio.to_thread(pdf_generator.generate_pdf_raw, payload.html)
+        logger.info(
+            "render_pdf_completed",
+            html_bytes=html_size,
+            pdf_bytes=len(pdf_bytes),
+            elapsed_s=round(time.monotonic() - started_at, 2),
+        )
         return StreamingResponse(
             io.BytesIO(pdf_bytes),
             media_type="application/pdf",
             headers={"Content-Disposition": 'attachment; filename="carnet.pdf"'},
         )
     except Exception as e:
-        logger.exception("render_pdf_failed")
+        logger.exception("render_pdf_failed", html_bytes=html_size)
         raise HTTPException(status_code=500, detail=f"Erreur génération PDF: {e}")
 
 

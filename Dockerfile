@@ -15,7 +15,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 # DATABASE_URL must be provided at runtime via Coolify environment variables
 # No hardcoded default — fail-fast if not configured (security requirement)
 
-# Install system dependencies (WeasyPrint, fonts, Nginx, curl)
+# Install system dependencies (WeasyPrint, Chromium, fonts, Nginx, curl)
+# Chromium est le moteur d'impression PDF côté serveur : même rendu que
+# Chrome, indispensable pour les cartes Leaflet et les transformations CSS.
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     libcairo2 \
@@ -26,7 +28,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     shared-mime-info \
     fonts-dejavu-core \
     fonts-liberation \
+    fonts-noto-color-emoji \
     fontconfig \
+    chromium \
     nginx \
     curl \
     && rm -rf /var/lib/apt/lists/*

@@ -7,7 +7,36 @@ import type { DocumentV2, DocumentAssets, FontAsset, ImageAsset, PendingSyncOper
 
 export type { DocumentV2, DocumentAssets, FontAsset, ImageAsset, PendingSyncOperation };
 
-export const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+/**
+ * Base de l'API résolue à l'exécution.
+ *
+ * Le build web est déployé sur le même domaine que l'API (nginx proxy /api) :
+ * on doit donc utiliser des URLs relatives en production. Sinon le bundle
+ * committé sans VITE_API_URL appellerait http://localhost:8000 depuis le
+ * navigateur de l'utilisateur, ce qui casse les exports et les synchros.
+ */
+function resolveApiBase(): string {
+  const configured = import.meta.env.VITE_API_URL?.trim();
+  if (configured) return configured.replace(/\/+$/, '');
+
+  if (typeof window !== 'undefined' && window.location) {
+    const { protocol, hostname } = window.location;
+    // Electron / fichiers locaux : le backend local écoute sur 8000.
+    if (protocol === 'file:' || protocol === 'app:' || protocol === 'capacitor:') {
+      return 'http://localhost:8000';
+    }
+    // Développement Vite : backend local.
+    if (hostname === 'localhost' || hostname === '127.0.0.1') {
+      return 'http://localhost:8000';
+    }
+    // Production web : même origine, nginx route /api vers FastAPI.
+    return '';
+  }
+
+  return 'http://localhost:8000';
+}
+
+export const API_BASE = resolveApiBase();
 export const S3_PUBLIC_URL = import.meta.env.VITE_S3_PUBLIC_URL || 'https://s3-scoutraider.silverhorse.fr';
 
 export class ApiError extends Error {
@@ -260,10 +289,11 @@ export const exportApi = {
   async renderPdfHtml(html: string): Promise<Blob> {
     const token = localStorage.getItem('scoutraider_token');
     const bases = [API_BASE];
-    // En développement local, si le backend local n'est pas lancé, on tente
-    // le backend de production pour éviter le panneau d'impression navigateur.
-    if (/localhost|127\.0\.0\.1/.test(API_BASE)) {
-      bases.push('https://scoutraider.silverhorse.fr');
+    // En développement local (ou prévisualisation statique sans proxy /api),
+    // on tente le backend de production si le backend local est absent.
+    if (!API_BASE || /localhost|127\.0\.0\.1/.test(API_BASE)) {
+      const production = 'https://scoutraider.silverhorse.fr';
+      if (!bases.includes(production)) bases.push(production);
     }
 
     let lastError: Error | null = null;
@@ -285,6 +315,9 @@ export const exportApi = {
             detail = err.detail || detail;
           } catch {
             /* ignore */
+          }
+          if (response.status === 413) {
+            detail = 'Document trop volumineux pour le serveur de rendu PDF.';
           }
           lastError = new ApiError(response.status, detail);
           if ([404, 405, 502, 503, 504].includes(response.status)) continue;
