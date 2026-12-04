@@ -17,6 +17,12 @@ export const TILE_SIZE = 256;
 export const METERS_PER_PIXEL_AT_96DPI = 0.0254 / 96;
 /** Dénominateur de l'échelle par défaut du carnet. */
 export const DEFAULT_MAP_SCALE = '1:25000';
+/**
+ * Longueur minimale d'un tronçon de carte. En dessous, les points de départ et
+ * d'arrivée sont visuellement côte à côte et le tronçon n'apporte rien : on
+ * fusionne ou on rééquilibre les découpes.
+ */
+export const DEFAULT_MIN_CHUNK_DISTANCE_M = 400;
 
 export const MAP_SCALE_OPTIONS = [
     { id: '1:10000', denominator: 10000, label: '1:10 000' },
@@ -59,6 +65,8 @@ export interface MapSplitOptions {
     enabled?: boolean;
     /** Limite de sécurité du nombre de tronçons. */
     maxChunks?: number;
+    /** Longueur minimale d'un tronçon, en mètres (défaut : 400 m). */
+    minChunkDistanceM?: number;
 }
 
 export interface MapLayoutOptions {
@@ -77,6 +85,8 @@ export interface MapLayoutOptions {
     maxHeightPx?: number;
     /** Latitude de référence pour le calcul d'échelle (défaut : milieu du tracé). */
     latForScale?: number;
+    /** Longueur minimale d'un tronçon, en mètres (défaut : 400 m). */
+    minChunkDistanceM?: number;
 }
 
 export interface MapLayout {
@@ -402,6 +412,129 @@ function makeChunk(latLngs: [number, number][], index: number, count: number): M
     };
 }
 
+function chunkRouteLength(latLngs: [number, number][]): number {
+    let total = 0;
+    for (let i = 1; i < latLngs.length; i++) {
+        total += haversineMeters(latLngs[i - 1], latLngs[i]);
+    }
+    return total;
+}
+
+function chunkFitsWindow(
+    latLngs: [number, number][],
+    zoom: number,
+    availableWidthPx: number,
+    availableHeightPx: number,
+): boolean {
+    const size = getBoundsPixelSize(getBounds(latLngs), zoom);
+    return size.width <= availableWidthPx && size.height <= availableHeightPx;
+}
+
+function buildChunksFromBoundaries(
+    points: [number, number][],
+    boundaries: number[],
+): [number, number][][] {
+    const chunks: [number, number][][] = [];
+    for (let i = 0; i < boundaries.length - 1; i++) {
+        const start = boundaries[i];
+        const end = boundaries[i + 1];
+        if (end <= start) continue;
+        const slice = points.slice(start, end + 1);
+        if (slice.length >= 2) chunks.push(slice);
+    }
+    return chunks;
+}
+
+/**
+ * Après la découpe gloutonne, le dernier tronçon peut être minuscule (le
+ * glouton remplit chaque page au maximum et laisse « ce qui reste »).
+ * On répartit alors les points en tronçons de longueur équivalente, ce qui
+ * supprime les fins de tracé ridicules. Si un tronçon équilibré ne tient pas
+ * dans la fenêtre, on retombe sur une fusion locale des tronçons trop courts.
+ */
+function rebalanceShortChunks(
+    rawChunks: [number, number][][],
+    points: [number, number][],
+    zoom: number,
+    availableWidthPx: number,
+    availableHeightPx: number,
+    minChunkDistanceM: number,
+): [number, number][][] {
+    if (rawChunks.length <= 1) return rawChunks;
+
+    const lengths = rawChunks.map(chunkRouteLength);
+    if (lengths.every((length) => length >= minChunkDistanceM)) return rawChunks;
+
+    const totalLength = lengths.reduce((sum, length) => sum + length, 0);
+    const chunkCount = rawChunks.length;
+
+    // Répartition équilibrée en `chunkCount` tronçons de même longueur.
+    if (totalLength / chunkCount >= minChunkDistanceM) {
+        const targets = Array.from(
+            { length: chunkCount - 1 },
+            (_, index) => (totalLength * (index + 1)) / chunkCount,
+        );
+        const boundaries: number[] = [0];
+        let traveled = 0;
+        let targetIndex = 0;
+        for (let i = 1; i < points.length - 1 && targetIndex < targets.length; i++) {
+            traveled += haversineMeters(points[i - 1], points[i]);
+            while (
+                targetIndex < targets.length
+                && traveled >= targets[targetIndex]
+            ) {
+                const boundary = i;
+                if (boundary > boundaries[boundaries.length - 1]) boundaries.push(boundary);
+                targetIndex++;
+            }
+        }
+        boundaries.push(points.length - 1);
+
+        if (boundaries.length === chunkCount + 1) {
+            const balanced = buildChunksFromBoundaries(points, boundaries);
+            if (
+                balanced.length === chunkCount
+                && balanced.every((chunk) =>
+                    chunkFitsWindow(chunk, zoom, availableWidthPx, availableHeightPx),
+                )
+            ) {
+                return balanced;
+            }
+        }
+    }
+
+    // Repli : fusionner les tronçons trop courts avec un voisin si le résultat
+    // tient encore dans la fenêtre à l'échelle demandée.
+    const chunks = rawChunks.map((chunk) => [...chunk]);
+    let changed = true;
+    while (changed) {
+        changed = false;
+        for (let i = 0; i < chunks.length; i++) {
+            if (chunkRouteLength(chunks[i]) >= minChunkDistanceM) continue;
+            const neighbors = [
+                i > 0 ? i - 1 : -1,
+                i < chunks.length - 1 ? i + 1 : -1,
+            ].filter((value) => value >= 0);
+            // Fusionner d'abord avec le voisin le plus court.
+            neighbors.sort(
+                (a, b) => chunkRouteLength(chunks[a]) - chunkRouteLength(chunks[b]),
+            );
+            for (const neighbor of neighbors) {
+                const first = Math.min(i, neighbor);
+                const second = Math.max(i, neighbor);
+                const merged = [...chunks[first], ...chunks[second].slice(1)];
+                if (chunkFitsWindow(merged, zoom, availableWidthPx, availableHeightPx)) {
+                    chunks.splice(first, 2, merged);
+                    changed = true;
+                    break;
+                }
+            }
+            if (changed) break;
+        }
+    }
+    return chunks;
+}
+
 /**
  * Découpe une polyligne en tronçons contigus tenant chacun dans la fenêtre
  * à l'échelle demandée. Un même sommet est partagé entre deux tronçons pour
@@ -422,6 +555,7 @@ export function splitRouteIntoMapChunks(
         paddingPx = DEFAULT_PADDING,
         enabled = true,
         maxChunks = 60,
+        minChunkDistanceM = DEFAULT_MIN_CHUNK_DISTANCE_M,
     } = options;
 
     if (!enabled) {
@@ -448,7 +582,7 @@ export function splitRouteIntoMapChunks(
         (Math.min(availableWidthPx, availableHeightPx) * mpp) / 8,
     );
 
-    const rawChunks: [number, number][][] = [];
+    let rawChunks: [number, number][][] = [];
     let current: [number, number][] = [resampled[0]];
     let firstPixel = latLngToWorldPixel(resampled[0][0], resampled[0][1], zoom);
     let currentMinX = firstPixel.x;
@@ -488,6 +622,17 @@ export function splitRouteIntoMapChunks(
     if (current.length >= 2 || rawChunks.length === 0) {
         rawChunks.push(current);
     }
+
+    // Éviter les tronçons ridicules (départ et arrivée côte à côte) : on
+    // rééquilibre la découpe ou on fusionne avec un voisin.
+    rawChunks = rebalanceShortChunks(
+        rawChunks,
+        resampled,
+        zoom,
+        availableWidthPx,
+        availableHeightPx,
+        minChunkDistanceM,
+    );
 
     // Garde-fou : si un tracé démesuré produit trop de tronçons, on fusionne
     // uniquement les paires dont le résultat tient encore à l'échelle demandée.
@@ -578,6 +723,7 @@ export function computeMapLayout(
         heightPx: splitHeight,
         paddingPx: padding,
         enabled: options.split !== false && safeLatLngs.length >= 2,
+        minChunkDistanceM: options.minChunkDistanceM,
     });
 
     const zoom = calculateZoomForScale(denominator, lat);

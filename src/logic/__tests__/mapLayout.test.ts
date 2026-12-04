@@ -105,6 +105,32 @@ describe('mapLayout', () => {
         }
     });
 
+    it('ne produit pas de tronçon plus court que 400 m', () => {
+        const layout = computeMapLayout(straightRoute(), {
+            scaleName: '1:25000',
+            availableWidth: 700,
+            maxHeightPx: 320,
+        });
+        expect(layout.chunks.length).toBeGreaterThan(1);
+        const meters = (a: [number, number], b: [number, number]) => {
+            const R = 6371000;
+            const phi1 = (a[0] * Math.PI) / 180;
+            const phi2 = (b[0] * Math.PI) / 180;
+            const dPhi = phi2 - phi1;
+            const dLambda = ((b[1] - a[1]) * Math.PI) / 180;
+            const h = Math.sin(dPhi / 2) ** 2
+                + Math.cos(phi1) * Math.cos(phi2) * Math.sin(dLambda / 2) ** 2;
+            return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+        };
+        for (const chunk of layout.chunks) {
+            let total = 0;
+            for (let i = 1; i < chunk.latLngs.length; i++) {
+                total += meters(chunk.latLngs[i - 1], chunk.latLngs[i]);
+            }
+            expect(total).toBeGreaterThanOrEqual(399);
+        }
+    });
+
     it('rassemble les tronçons quand une page plus haute libère de la place', () => {
         const compact = computeMapLayout(straightRoute(), {
             scaleName: '1:25000',
