@@ -133,6 +133,22 @@ export function useCollabSync<TState extends Record<string, any>>({
     return () => window.removeEventListener('scoutraider:carnet-doc-changed', onDocChanged);
   }, [documentId, readOnly]);
 
+  // Les éditeurs signalent la frappe locale en synchrone (avant le state
+  // React) pour que Y.Text soit toujours à jour face aux deltas distants.
+  useEffect(() => {
+    const onLocalText = (event: Event) => {
+      const detail = (event as CustomEvent<{ blockId?: string; field?: string; text?: string }>)?.detail;
+      if (!detail?.blockId || typeof detail.text !== 'string') return;
+      collabClient.applyLocalCarnetText(
+        detail.blockId,
+        detail.field === 'clearText' ? 'clearText' : 'content',
+        detail.text,
+      );
+    };
+    window.addEventListener('scoutraider:carnet-block-text-input', onLocalText);
+    return () => window.removeEventListener('scoutraider:carnet-block-text-input', onLocalText);
+  }, []);
+
   useEffect(() => {
     collabClient.setReadOnly(readOnly);
   }, [readOnly]);

@@ -2998,6 +2998,17 @@ export default function TextVisualEditor({
                         onStopEdit={() => setEditingBlockId(null)}
                         onClosePopup={() => setPopupBlockId(null)}
                         onChange={(u) => {
+                          // Fusion caractère par caractère du texte clair.
+                          if (
+                            u.type === 'cipher' &&
+                            typeof u.clearText === 'string' &&
+                            u.clearText !== block.clearText &&
+                            typeof window !== 'undefined'
+                          ) {
+                            window.dispatchEvent(new CustomEvent('scoutraider:carnet-block-text-input', {
+                              detail: { blockId: block.id, field: 'clearText', text: u.clearText },
+                            }));
+                          }
                           if (
                             block.moduleId === 'beale_cipher' &&
                             u.type === 'cipher' &&

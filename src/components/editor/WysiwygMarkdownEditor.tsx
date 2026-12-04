@@ -1262,8 +1262,15 @@ const WysiwygMarkdownEditor = forwardRef<WysiwygMarkdownEditorHandle, WysiwygMar
       if (!root) return;
       const nextMd = serializeChildrenAsBlocks(root);
       lastEmittedMdRef.current = nextMd;
+      // Pousse le texte local dans Y.Text immédiatement, avant le state React :
+      // une frappe distante reçue entre-temps ne peut plus l'écraser.
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('scoutraider:carnet-block-text-input', {
+          detail: { blockId, field: 'content', text: nextMd },
+        }));
+      }
       onChangeContent(nextMd);
-    }, [onChangeContent]);
+    }, [blockId, onChangeContent]);
 
     const placeCaretAtInitialTarget = useCallback(
       (root: HTMLElement) => {
