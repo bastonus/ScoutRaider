@@ -119,6 +119,21 @@ export default function AICopilotModal({ isOpen, onClose, initialTab = 'narrativ
         }
     };
 
+    const refreshConnectorStatus = async () => {
+        if (!connectorLink) return;
+        try {
+            setConnectorStatus(await mcpApi.getConnectionStatus(connectorLink.key_id));
+        } catch {
+            /* réseau : on réessaiera au prochain tick */
+        }
+    };
+
+    useEffect(() => {
+        if (!isOpen || !connectorLink || connectorStatus?.connected || connectorStatus?.expired) return;
+        const timer = window.setInterval(refreshConnectorStatus, 4000);
+        return () => window.clearInterval(timer);
+    }, [isOpen, connectorLink, connectorStatus?.connected, connectorStatus?.expired]);
+
     if (!isOpen) return null;
 
     // Collect current stages info
@@ -233,21 +248,6 @@ export default function AICopilotModal({ isOpen, onClose, initialTab = 'narrativ
             setCreatingLink(false);
         }
     };
-
-    const refreshConnectorStatus = async () => {
-        if (!connectorLink) return;
-        try {
-            setConnectorStatus(await mcpApi.getConnectionStatus(connectorLink.key_id));
-        } catch {
-            /* réseau : on réessaiera au prochain tick */
-        }
-    };
-
-    useEffect(() => {
-        if (!isOpen || !connectorLink || connectorStatus?.connected || connectorStatus?.expired) return;
-        const timer = window.setInterval(refreshConnectorStatus, 4000);
-        return () => window.clearInterval(timer);
-    }, [isOpen, connectorLink, connectorStatus?.connected, connectorStatus?.expired]);
 
     const copyConnectorUrl = async () => {
         if (!connectorLink) return;
