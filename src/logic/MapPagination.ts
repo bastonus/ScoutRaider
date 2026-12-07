@@ -461,7 +461,7 @@ export class MapPagination {
             ];
         };
 
-        let svg = `<svg viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg" style="width: 100%; height: auto; font-family: 'Goudy Bookletter 1911', Georgia, serif; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">`;
+        let svg = `<svg viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg" style="width: 100%; height: auto; font-family: 'Adwaita Sans', Cantarell, system-ui, sans-serif; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">`;
 
         svg += `<defs>
             <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">

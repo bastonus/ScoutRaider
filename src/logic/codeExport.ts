@@ -450,8 +450,8 @@ function resolveCssColorsAndFonts(svgFragment: string, fgColor: string, bgColor:
     .replace(/var\(--accent-hover(?:\s*,\s*([^)]+))?\)/gi, (_m, fb) => fb?.trim() || '#2F7D4F')
     .replace(/var\(--accent-primary(?:\s*,\s*([^)]+))?\)/gi, (_m, fb) => fb?.trim() || '#2F7D4F')
     .replace(/var\(--font-mono(?:\s*,\s*[^)]+)?\)/gi, "'JetBrains Mono', ui-monospace, monospace")
-    .replace(/var\(--font-ui(?:\s*,\s*[^)]+)?\)/gi, "'Goudy Bookletter 1911', Georgia, serif")
-    .replace(/var\(--font-serif(?:\s*,\s*[^)]+)?\)/gi, "'Goudy Bookletter 1911', Georgia, serif");
+    .replace(/var\(--font-ui(?:\s*,\s*[^)]+)?\)/gi, "'Adwaita Sans', Cantarell, system-ui, sans-serif")
+    .replace(/var\(--font-serif(?:\s*,\s*[^)]+)?\)/gi, "'Adwaita Sans', Cantarell, system-ui, sans-serif");
 }
 
 interface FontStyleSpec {
@@ -466,10 +466,10 @@ interface FontStyleSpec {
 
 const STATIC_FONT_SPECS: Record<string, Partial<FontStyleSpec>> = {
   'font-mono': { fontFamily: "'JetBrains Mono', ui-monospace, monospace", fontSizePx: 16, letterSpacingEm: 0.02, lineHeight: 1.45 },
-  'font-ui-clean': { fontFamily: "'Goudy Bookletter 1911', Georgia, serif", fontSizePx: 16, letterSpacingEm: 0.01, lineHeight: 1.45 },
-  'font-editorial': { fontFamily: "'Goudy Bookletter 1911', Georgia, serif", fontSizePx: 17, letterSpacingEm: 0.01, lineHeight: 1.5 },
+  'font-ui-clean': { fontFamily: "'Adwaita Sans', Cantarell, system-ui, sans-serif", fontSizePx: 16, letterSpacingEm: 0.01, lineHeight: 1.45 },
+  'font-editorial': { fontFamily: "'Adwaita Sans', Cantarell, system-ui, sans-serif", fontSizePx: 17, letterSpacingEm: 0.01, lineHeight: 1.5 },
   'font-morse': { fontFamily: "'Morse', 'JetBrains Mono', monospace", primaryFamily: 'Morse', fontSizePx: 22, letterSpacingEm: 0.1, lineHeight: 1.35 },
-  'font-templier': { fontFamily: "'TemplarsCipherPlus', 'Goudy Bookletter 1911', serif", primaryFamily: 'TemplarsCipherPlus', fontSizePx: 24, letterSpacingEm: 0.08, lineHeight: 1.35 },
+  'font-templier': { fontFamily: "'TemplarsCipherPlus', 'Adwaita Sans', Cantarell, system-ui, sans-serif", primaryFamily: 'TemplarsCipherPlus', fontSizePx: 24, letterSpacingEm: 0.08, lineHeight: 1.35 },
   'font-maritime': { fontFamily: "'Maritime', 'JetBrains Mono', monospace", primaryFamily: 'Maritime', fontSizePx: 24, letterSpacingEm: 0.08, lineHeight: 1.35 },
   'font-cistercien': { fontFamily: "'FRBCistercian', monospace", primaryFamily: 'FRBCistercian', fontSizePx: 24, letterSpacingEm: 0.14, lineHeight: 1.25 },
   'font-maya': { fontFamily: "'Noto Sans Mayan Numerals', sans-serif", primaryFamily: 'Noto Sans Mayan Numerals', fontSizePx: 24, letterSpacingEm: 0.1, lineHeight: 1.25 },

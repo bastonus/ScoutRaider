@@ -1692,7 +1692,7 @@ html, body {
   right: 0;
   text-align: center;
   font-size: 9pt;
-  font-family: var(--font-ui, 'Goudy Bookletter 1911', Georgia, serif);
+  font-family: var(--font-ui, 'Adwaita Sans', Cantarell, system-ui, sans-serif);
   color: var(--text-dim, #71717a);
   pointer-events: none;
 }

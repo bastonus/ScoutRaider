@@ -292,7 +292,7 @@ export default function ElementInspectorPopover({
         <Section title="Police (globale)">
           <InputRow label="Famille">
             <select value={config.fontFamily} onChange={(e) => onUpdateConfig({ fontFamily: e.target.value })} className={selectStyles}>
-              {['"Goudy Bookletter 1911", Georgia, serif', 'JetBrains Mono, monospace'].map((f) => <option key={f} value={f}>{f.split(',')[0].replace(/"/g, '')}</option>)}
+              {['"Adwaita Sans", Cantarell, system-ui, sans-serif', 'JetBrains Mono, monospace'].map((f) => <option key={f} value={f}>{f.split(',')[0].replace(/"/g, '')}</option>)}
             </select>
           </InputRow>
           <InputRow label="Taille base">
@@ -377,7 +377,7 @@ export default function ElementInspectorPopover({
           </InputRow>
           <InputRow label="Police">
             <select value={config.fontFamily} onChange={(e) => onUpdateConfig({ fontFamily: e.target.value })} className={selectStyles}>
-              {['"Goudy Bookletter 1911", Georgia, serif', 'JetBrains Mono, monospace'].map((f) => <option key={f} value={f}>{f.split(',')[0].replace(/"/g, '')}</option>)}
+              {['"Adwaita Sans", Cantarell, system-ui, sans-serif', 'JetBrains Mono, monospace'].map((f) => <option key={f} value={f}>{f.split(',')[0].replace(/"/g, '')}</option>)}
             </select>
           </InputRow>
           <InputRow label="Poids">
@@ -432,7 +432,7 @@ export default function ElementInspectorPopover({
           </InputRow>
           <InputRow label="Police">
             <select value={config.fontFamily} onChange={(e) => onUpdateConfig({ fontFamily: e.target.value })} className={selectStyles}>
-              {['"Goudy Bookletter 1911", Georgia, serif', 'JetBrains Mono, monospace'].map((f) => <option key={f} value={f}>{f.split(',')[0].replace(/"/g, '')}</option>)}
+              {['"Adwaita Sans", Cantarell, system-ui, sans-serif', 'JetBrains Mono, monospace'].map((f) => <option key={f} value={f}>{f.split(',')[0].replace(/"/g, '')}</option>)}
             </select>
           </InputRow>
           <InputRow label="Poids">

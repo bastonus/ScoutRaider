@@ -358,7 +358,7 @@ export class ElevationService {
         for (let z = startZ; z <= maxZ; z += zStep) {
             const y = getY(z);
             gridLines += `<line x1="${padLeft}" y1="${y.toFixed(1)}" x2="${w - padRight}" y2="${y.toFixed(1)}" stroke="${gridCol}" stroke-dasharray="3,3" />`;
-            gridLines += `<text x="${padLeft - 6}" y="${(y + 3).toFixed(1)}" font-size="9" fill="${textCol}" opacity="0.75" text-anchor="end" font-family="Goudy Bookletter 1911, Georgia, serif">${z}m</text>`;
+            gridLines += `<text x="${padLeft - 6}" y="${(y + 3).toFixed(1)}" font-size="9" fill="${textCol}" opacity="0.75" text-anchor="end" font-family="Adwaita Sans, Cantarell, system-ui, sans-serif">${z}m</text>`;
         }
 
         // Stage markers on profile
@@ -371,7 +371,7 @@ export class ElevationService {
                     <line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${x.toFixed(1)}" y2="${padTop + plotH}" stroke="${accent}" stroke-width="1.5" stroke-dasharray="2,2" opacity="0.6"/>
                     <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" fill="${accent}" stroke="#ffffff" stroke-width="1.5"/>
                     <circle cx="${x.toFixed(1)}" cy="${padTop - 8}" r="9" fill="${accent}"/>
-                    <text x="${x.toFixed(1)}" y="${padTop - 4.5}" font-size="9" font-weight="700" fill="#ffffff" text-anchor="middle" font-family="Goudy Bookletter 1911, Georgia, serif">${p.stageLabel}</text>
+                    <text x="${x.toFixed(1)}" y="${padTop - 4.5}" font-size="9" font-weight="700" fill="#ffffff" text-anchor="middle" font-family="Adwaita Sans, Cantarell, system-ui, sans-serif">${p.stageLabel}</text>
                 `;
             }
         });
@@ -381,13 +381,13 @@ export class ElevationService {
         let distLabels = '';
         for (let km = 0; km * 1000 <= maxD; km += kmStep) {
             const x = getX(km * 1000);
-            distLabels += `<text x="${x.toFixed(1)}" y="${h - 10}" font-size="9" fill="${textCol}" opacity="0.75" text-anchor="middle" font-family="Goudy Bookletter 1911, Georgia, serif">${km} km</text>`;
+            distLabels += `<text x="${x.toFixed(1)}" y="${h - 10}" font-size="9" fill="${textCol}" opacity="0.75" text-anchor="middle" font-family="Adwaita Sans, Cantarell, system-ui, sans-serif">${km} km</text>`;
         }
 
         const gradientId = `alti_grad_${Math.random().toString(36).substring(2, 7)}`;
 
         return `
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="100%" height="${h}" style="overflow: visible; font-family: 'Goudy Bookletter 1911', Georgia, serif;">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="100%" height="${h}" style="overflow: visible; font-family: 'Adwaita Sans', Cantarell, system-ui, sans-serif;">
             <defs>
                 <linearGradient id="${gradientId}" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stop-color="${accent}" stop-opacity="0.35"/>

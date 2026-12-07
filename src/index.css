@@ -1,8 +1,16 @@
 @font-face {
-  font-family: 'Goudy Bookletter 1911';
-  src: url('/fonts/GoudyBookletter1911-Regular.woff2') format('woff2');
-  font-weight: 400;
+  font-family: 'Adwaita Sans';
+  src: url('/fonts/AdwaitaSans-Regular.ttf') format('truetype');
+  font-weight: 100 900;
   font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Adwaita Sans';
+  src: url('/fonts/AdwaitaSans-Italic.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: italic;
   font-display: swap;
 }
 
@@ -153,10 +161,10 @@ maritime, .font-maritime, [data-cipher="maritime"] {
     --radius-toolbar: 16px;
     --radius-pill:    9999px;
 
-    /* Typographie — Goudy Bookletter 1911 est la seule police d'interface
-       et de texte courant. Les polices de codes (mono, Morse, Templier,
-       Maritime, runes, etc.) restent inchangées. */
-    --font-ui:      'Goudy Bookletter 1911', Georgia, 'Times New Roman', serif;
+    /* Typographie — Adwaita Sans (GNOME) est la police d'interface et de
+       texte courant. Les polices de codes (mono, Morse, Templier, Maritime,
+       runes, etc.) restent inchangées. */
+    --font-ui:      'Adwaita Sans', Cantarell, system-ui, -apple-system, 'Segoe UI', sans-serif;
     --font-sans:    var(--font-ui);
     --font-serif:   var(--font-ui);
     --font-heading: var(--font-ui);
@@ -214,8 +222,8 @@ html {
 
 body {
     font-family: var(--font-ui);
-    /* Goudy Bookletter 1911 n'existe qu'en 400 : on interdit la synthèse
-       du gras par le navigateur (pas de faux bold). */
+    /* Les graisses d'Adwaita Sans sont réelles : on interdit tout de même
+       la synthèse du gras par le navigateur (pas de faux bold). */
     font-synthesis: style;
     font-synthesis-weight: none;
     background: var(--bg-base);
@@ -1967,7 +1975,7 @@ div.sr-decode-dashed {
 }
 
 .font-templier {
-  font-family: 'TemplarsCipherPlus', 'Goudy Bookletter 1911', serif;
+  font-family: 'TemplarsCipherPlus', 'Adwaita Sans', Cantarell, system-ui, sans-serif;
   font-size: 1.4em;
   letter-spacing: 0.08em;
   line-height: 1.35;

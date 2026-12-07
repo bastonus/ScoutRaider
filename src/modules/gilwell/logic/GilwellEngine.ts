@@ -28,7 +28,7 @@ import type {
 export const PX_PER_CM = 38;
 
 export const FONT_FAMILY_OPTIONS: { id: string; label: string }[] = [
-  { id: '"Goudy Bookletter 1911", Georgia, serif', label: 'Carnet (Goudy Bookletter 1911)' },
+  { id: '"Adwaita Sans", Cantarell, system-ui, sans-serif', label: 'Carnet (Adwaita Sans)' },
   { id: 'Arial, Helvetica, sans-serif', label: 'Classique (Arial)' },
   { id: 'Georgia, Cambria, serif', label: 'Éditorial (Georgia)' },
   { id: '"Trebuchet MS", sans-serif', label: 'Carnet Scout (Trebuchet)' },
@@ -162,7 +162,7 @@ export const DEFAULT_GILWELL_CONFIG: GilwellConfig = {
   wrapWidth: 20,
   transparentBackground: true,
   responsiveDarkModeSvg: true,
-  fontFamily: '"Goudy Bookletter 1911", Georgia, serif',
+  fontFamily: '"Adwaita Sans", Cantarell, system-ui, sans-serif',
   fontSizeMode: 'auto',
   fontSizeBase: 12,
   fontSizeTitle: 15,

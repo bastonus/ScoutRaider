@@ -2721,7 +2721,7 @@ const s: Record<string, React.CSSProperties> = {
         lineHeight: 1.25,
         letterSpacing: '-0.01em',
         color: '#18181b',
-        fontFamily: 'var(--font-heading, "Goudy Bookletter 1911", Georgia, serif)',
+        fontFamily: 'var(--font-heading, "Adwaita Sans", Cantarell, system-ui, sans-serif)',
         overflow: 'hidden',
         whiteSpace: 'normal',
     },

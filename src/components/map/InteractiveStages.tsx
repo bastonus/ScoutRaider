@@ -48,10 +48,10 @@ const StageMarker = React.memo(function StageMarker({
     const cursorStyle = isMovable ? 'grab' : 'pointer';
 
     const markerHtml = isHighlighted
-        ? `<div style="width:40px;height:40px;border-radius:12px;background:var(--accent-default);border:3px solid #ffffff;color:#141519;font-weight:900;font-size:15px;display:flex;align-items:center;justify-content:center;font-family:'Goudy Bookletter 1911',Georgia,serif;cursor:${cursorStyle};transform:scale(1.06);">${stage.label}</div>`
+        ? `<div style="width:40px;height:40px;border-radius:12px;background:var(--accent-default);border:3px solid #ffffff;color:#141519;font-weight:900;font-size:15px;display:flex;align-items:center;justify-content:center;font-family:'Adwaita Sans',Cantarell,system-ui,sans-serif;cursor:${cursorStyle};transform:scale(1.06);">${stage.label}</div>`
         : isAnchored
-            ? `<div style="width:36px;height:36px;border-radius:10px;background:#fff;border:3px solid #2F7D4F;color:#2F7D4F;font-weight:900;font-size:14px;display:flex;align-items:center;justify-content:center;font-family:'Goudy Bookletter 1911',Georgia,serif;cursor:${cursorStyle};">${stage.label}</div>`
-            : `<div style="width:32px;height:32px;border-radius:10px;background:#fff;border:2.5px solid ${dotColor};color:${dotColor};font-weight:900;font-size:13.5px;display:flex;align-items:center;justify-content:center;font-family:'Goudy Bookletter 1911',Georgia,serif;cursor:${cursorStyle};">${stage.label}</div>`;
+            ? `<div style="width:36px;height:36px;border-radius:10px;background:#fff;border:3px solid #2F7D4F;color:#2F7D4F;font-weight:900;font-size:14px;display:flex;align-items:center;justify-content:center;font-family:'Adwaita Sans',Cantarell,system-ui,sans-serif;cursor:${cursorStyle};">${stage.label}</div>`
+            : `<div style="width:32px;height:32px;border-radius:10px;background:#fff;border:2.5px solid ${dotColor};color:${dotColor};font-weight:900;font-size:13.5px;display:flex;align-items:center;justify-content:center;font-family:'Adwaita Sans',Cantarell,system-ui,sans-serif;cursor:${cursorStyle};">${stage.label}</div>`;
 
     const icon = L.divIcon({
         className: 'custom-stage-marker',

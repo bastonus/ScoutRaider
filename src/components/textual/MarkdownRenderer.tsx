@@ -43,11 +43,11 @@ interface MarkdownRendererProps {
  */
 export const FONT_PRESETS = {
     base: [
-        { id: 'goudy', label: 'Goudy Bookletter 1911', font: '"Goudy Bookletter 1911", Georgia, serif' },
+        { id: 'adwaita', label: 'Adwaita Sans', font: '"Adwaita Sans", Cantarell, system-ui, sans-serif' },
     ],
     heading: [
         { id: 'system', label: 'Héritée', font: 'inherit' },
-        { id: 'goudy', label: 'Goudy Bookletter 1911', font: '"Goudy Bookletter 1911", Georgia, serif' },
+        { id: 'adwaita', label: 'Adwaita Sans', font: '"Adwaita Sans", Cantarell, system-ui, sans-serif' },
     ],
     mono: [
         { id: 'system', label: 'Système', font: 'ui-monospace, SFMono-Regular, monospace' },
@@ -68,8 +68,8 @@ export const CIPHER_FONTS: Record<string, string> = {
     cassis: '"Kalam", cursive, sans-serif',
     avocat: '"Kalam", cursive, sans-serif',
     maritime: '"Maritime", "Courier New", monospace',
-    gilwell: '"Goudy Bookletter 1911", Georgia, serif',
-    drapeaux: '"Goudy Bookletter 1911", Georgia, serif',
+    gilwell: '"Adwaita Sans", Cantarell, system-ui, sans-serif',
+    drapeaux: '"Adwaita Sans", Cantarell, system-ui, sans-serif',
 };
 
 // Tailles par défaut pour les polices de chiffrement
@@ -316,12 +316,12 @@ function generateFontStyles(fontConfig?: MarkdownRendererProps['fontConfig']): s
 
     let styles = '';
 
-    // Texte courant : Goudy Bookletter 1911 uniquement, même si une ancienne
+    // Texte courant : Adwaita Sans uniquement, même si une ancienne
     // configuration de document référence une autre police.
-    styles += `.markdown-renderer { font-family: 'Goudy Bookletter 1911', Georgia, serif !important; }`;
+    styles += `.markdown-renderer { font-family: 'Adwaita Sans', Cantarell, system-ui, sans-serif !important; }`;
 
     // Titres : même police que le texte courant.
-    styles += `.markdown-renderer :is(h1, h2, h3, h4, h5, h6) { font-family: 'Goudy Bookletter 1911', Georgia, serif !important; }`;
+    styles += `.markdown-renderer :is(h1, h2, h3, h4, h5, h6) { font-family: 'Adwaita Sans', Cantarell, system-ui, sans-serif !important; }`;
 
     // Police monospace
     if (fontConfig.monoFont) {

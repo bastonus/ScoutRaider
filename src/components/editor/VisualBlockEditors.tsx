@@ -292,7 +292,7 @@ export function getBlockSettingsValues(block: CarnetBlock): ModuleSettingsValues
       subsequentStartMode: block.subsequentStartMode ?? 'repeat-start',
       suiteTemplate: block.suiteTemplate ?? 'SUITE ({firstStep}–{lastStep})',
       stepTextTemplate: block.stepTextTemplate ?? '{azimut}° sur {distance}m',
-      fontFamily: block.fontFamily ?? '"Goudy Bookletter 1911", Georgia, serif',
+      fontFamily: block.fontFamily ?? '"Adwaita Sans", Cantarell, system-ui, sans-serif',
       fontSizeMode: block.fontSizeMode ?? 'auto',
       fontSizeBase: block.fontSizeBase ?? 12,
     };

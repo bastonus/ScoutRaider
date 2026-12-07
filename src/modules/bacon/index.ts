@@ -111,8 +111,8 @@ export function renderBaconAnnexeFiguresSVG(
   const labels = options.customLabels || {};
   const lbl = (key: string, fallback: string) => escapeXml(labels[key] ?? fallback);
 
-  const uiFont = "var(--font-ui), 'Goudy Bookletter 1911', Georgia, serif";
-  const serifStyle = "font-family:var(--font-serif), 'Goudy Bookletter 1911', Georgia, serif;";
+  const uiFont = "var(--font-ui), 'Adwaita Sans', Cantarell, system-ui, sans-serif";
+  const serifStyle = "font-family:var(--font-serif), 'Adwaita Sans', Cantarell, system-ui, sans-serif;";
 
   const W = 258;
   const H = 290;

@@ -635,7 +635,7 @@ const styles: Record<string, React.CSSProperties> = {
         alignItems: 'center',
         justifyContent: 'center',
         padding: '24px 16px 72px',
-        fontFamily: "'Goudy Bookletter 1911', Georgia, 'Times New Roman', serif",
+        fontFamily: "'Adwaita Sans', Cantarell, system-ui, sans-serif",
     },
     card: {
         width: '100%',
@@ -665,14 +665,14 @@ const styles: Record<string, React.CSSProperties> = {
         fontWeight: 800,
         letterSpacing: '-2px',
         color: '#52525B',
-        fontFamily: "'Goudy Bookletter 1911', Georgia, 'Times New Roman', serif",
+        fontFamily: "'Adwaita Sans', Cantarell, system-ui, sans-serif",
     },
     wordRaider: {
         fontSize: '48px',
         fontWeight: 800,
         letterSpacing: '-2px',
         color: 'var(--accent-hover)',
-        fontFamily: "'Goudy Bookletter 1911', Georgia, 'Times New Roman', serif",
+        fontFamily: "'Adwaita Sans', Cantarell, system-ui, sans-serif",
     },
     tagline: {
         margin: 0,

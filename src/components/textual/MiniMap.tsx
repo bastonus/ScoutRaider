@@ -325,7 +325,7 @@ function buildMapLabelIcon(
     const height = fontSize + 10;
     return L.divIcon({
         className: 'sr-map-label-icon',
-        html: `<span style="display:inline-flex;align-items:center;justify-content:center;padding:2px 8px;border-radius:${radius}px;background:${colorWithAlpha(background, backgroundOpacity)};color:${color};font-family:var(--font-ui,'Goudy Bookletter 1911',Georgia,serif);font-size:${fontSize}px;font-weight:600;line-height:1.4;white-space:nowrap;border:1px solid rgba(15,23,42,0.12);box-sizing:border-box;">${safeText}</span>`,
+        html: `<span style="display:inline-flex;align-items:center;justify-content:center;padding:2px 8px;border-radius:${radius}px;background:${colorWithAlpha(background, backgroundOpacity)};color:${color};font-family:var(--font-ui,'Adwaita Sans',Cantarell,system-ui,sans-serif);font-size:${fontSize}px;font-weight:600;line-height:1.4;white-space:nowrap;border:1px solid rgba(15,23,42,0.12);box-sizing:border-box;">${safeText}</span>`,
         iconSize: [width, height],
         iconAnchor: [width / 2, height + 28],
     });

@@ -906,7 +906,7 @@ function CarnetDocumentTitle({
                             fontWeight: 700,
                             letterSpacing: '-0.03em',
                             color: 'var(--text-primary)',
-                            fontFamily: 'var(--font-heading, "Goudy Bookletter 1911", Georgia, serif)',
+                            fontFamily: 'var(--font-heading, "Adwaita Sans", Cantarell, system-ui, sans-serif)',
                             lineHeight: 1.15,
                             padding: 0,
                             margin: 0,

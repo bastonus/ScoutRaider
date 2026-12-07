@@ -26,7 +26,7 @@ function createPointIcon(color: string, title: string, isSelected = false, point
             <div style="
                 position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);
                 white-space:nowrap;color:#fff;font-size:13px;font-weight:800;
-                font-family:'Goudy Bookletter 1911',Georgia,serif;letter-spacing:0.02em;
+                font-family:'Adwaita Sans',Cantarell,system-ui,sans-serif;letter-spacing:0.02em;
                 pointer-events:none;line-height:1;
             ">${escaped}</div>
             <svg width="26" height="34" viewBox="0 0 26 34" xmlns="http://www.w3.org/2000/svg"

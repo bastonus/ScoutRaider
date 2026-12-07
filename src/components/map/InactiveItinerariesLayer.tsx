@@ -151,7 +151,7 @@ export default function InactiveItinerariesLayer() {
                                         display: flex;
                                         align-items: center;
                                         justify-content: center;
-                                        font-family: 'Goudy Bookletter 1911', Georgia, serif;
+                                        font-family: 'Adwaita Sans', Cantarell, system-ui, sans-serif;
                                         cursor: ${isCreationTool ? 'default' : 'pointer'};
                                     ">
                                         ${stage.label}
