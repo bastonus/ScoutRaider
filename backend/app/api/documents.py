@@ -14,6 +14,7 @@ from app.schemas.document import (
 )
 from app.api.auth import get_current_user_dependency
 from app.models.user import User
+from app.services.yjs_versions import record_version
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 
@@ -158,6 +159,21 @@ async def update_document(
         document.page_layout = doc_update.page_layout
 
     document.version += 1
+
+    await db.flush()
+    try:
+        await record_version(
+            db,
+            document,
+            document.json_data,
+            created_by=current_user.id,
+            kind="autosave",
+            label="Mise à jour",
+            dedupe=True,
+            commit=False,
+        )
+    except Exception:
+        pass
 
     await db.commit()
     await db.refresh(document)

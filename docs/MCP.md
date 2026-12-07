@@ -1,0 +1,196 @@
+# MCP ScoutRaider — Guide d’intégration agent autonome
+
+ScoutRaider expose **l’application entière** via le Model Context Protocol :
+projets, blocs, codes, cartes, exports, versions Yjs, fichiers temporaires,
+extractions PDF/images/SVG/GeoJSON/GPX/KML, recherche de code, connecteurs et IA.
+
+- Endpoint : `POST /api/mcp` (JSON-RPC 2.0, Streamable HTTP + SSE)
+- Découverte : `GET /api/mcp`, `GET /api/mcp/info`, `GET /api/mcp/schema`
+- Session invitée : `POST /api/mcp/session`
+- Artefacts : `GET /api/mcp/artifacts/{id}`
+- Version MCP annoncée : `2024-11-05` (accepte aussi `2025-03-26` et `2025-06-18`)
+
+## 1. Authentification
+
+Trois modes, du plus simple au plus durable :
+
+| Mode | Entête | Usage |
+| --- | --- | --- |
+| Session invitée | `Authorization: Bearer sr_guest_…` | Démonstration, tests, agent sans compte |
+| Clé API | `Authorization: Bearer sr_live_…` ou `X-API-Key: sr_live_…` | Automatisation durable sur un compte |
+| JWT navigateur | `Authorization: Bearer <access_token>` | Intégration depuis l’application web |
+
+### Démarrer sans clé
+
+```bash
+curl -X POST https://scoutraider.silverhorse.fr/api/mcp/session \
+  -H 'Content-Type: application/json' \
+  -d '{"label":"Assistant raid","ttl_hours":24}'
+```
+
+La réponse contient `access_token` (`sr_guest_…`) et `expires_at`. Tous les
+appels suivants réutilisent ce jeton. Les documents invités sont temporaires :
+exportez-les avant expiration (24 h par défaut, 168 h maximum).
+
+### Créer une clé durable
+
+Dans **Mon compte → Accès IA & MCP**, ou via `POST /api/api-keys` :
+
+```json
+{
+  "name": "Agent Claude",
+  "scopes": ["read", "write", "export", "ai", "connectors"],
+  "expires_in_days": 365
+}
+```
+
+Scopes disponibles : `read`, `write`, `export`, `ai`, `connectors`, `keys`, `admin`, `*`.
+La valeur secrète n’est révélée **qu’une fois**.
+
+## 2. Configuration client
+
+```json
+{
+  "mcpServers": {
+    "scoutraider": {
+      "type": "http",
+      "url": "https://scoutraider.silverhorse.fr/api/mcp",
+      "headers": { "Authorization": "Bearer sr_live_VOTRE_CLE" }
+    }
+  }
+}
+```
+
+Pour un client stdio local (sans base de données, outils publics uniquement) :
+
+```bash
+cd backend
+python -m app.mcp.server
+```
+
+## 3. Outils exposés
+
+### Session & compte
+`scout_guest_start`, `scout_whoami`, `scout_api_key_list`,
+`scout_api_key_create`, `scout_api_key_revoke`
+
+### Projets
+`scout_list_projects`, `scout_get_project`, `scout_get_project_summary`,
+`scout_create_project`, `scout_update_project`, `scout_patch_project`,
+`scout_delete_project`, `scout_duplicate_project`, `scout_search_documents`
+
+### Blocs & carnet
+`scout_list_blocks`, `scout_add_block`, `scout_update_block`,
+`scout_delete_block`, `scout_move_block`
+
+### Codes, Hub & code source
+`scout_list_cryptographic_modules`, `scout_encode_text`, `scout_decode_text`,
+`scout_hub_query_catalog`, `scout_hub_get_manifest`,
+`scout_hub_validate_manifest`, `scout_hub_resolve_dependencies`,
+`scout_hub_generate_template`, `scout_hub_publish`, `scout_search_code`,
+`scout_read_code`, `scout_preview_module`, `scout_solve_diffraction`
+
+### Géo, connecteurs & IA
+`scout_search_pois`, `scout_query_connector`, `scout_weather_risk`,
+`scout_compute_route`, `scout_ai_narrative`, `scout_ai_riddle`,
+`scout_audit_safety`, `scout_ai_status`
+
+### Versioning Yjs
+`scout_project_versions`, `scout_create_project_version`,
+`scout_restore_project_version`, `scout_diff_project_versions`,
+`scout_yjs_append_update`, `scout_yjs_get_updates`
+
+### Fichiers temporaires & extraction
+`scout_artifact_put`, `scout_artifact_list`, `scout_artifact_get`,
+`scout_artifact_delete`, `scout_artifact_cleanup`, `scout_extract_content`
+
+`scout_extract_content` détecte et traite :
+- **PDF** : texte page par page, métadonnées, images embarquées ;
+- **images** (PNG/JPEG/WebP/GIF/TIFF) : dimensions, EXIF, couleurs dominantes, vignette ;
+- **SVG** : assainissement (scripts/on*/href externes retirés), dimensions, textes ;
+- **cartes** GeoJSON/GPX/KML : bornes, tracés, points, distance, aperçu SVG ;
+- **archives** .srproj/ZIP : index, manifeste, textes, images extraites ;
+- **sources** : langage, plan des fonctions/classes, extrait lisible.
+
+### Export & assets
+`scout_export_project` (PDF, HTML, .srproj, JSON, Markdown),
+`scout_preview_project`, `scout_list_assets`, `scout_upload_asset`,
+`scout_delete_asset`
+
+### Partage
+`scout_get_sharing`, `scout_set_public_access`,
+`scout_invite_collaborator`, `scout_remove_collaborator`,
+`scout_request_access`, `scout_respond_access_request`
+
+## 4. Ressources & prompts
+
+Ressources :
+`scoutraider://catalog/presets`, `scoutraider://catalog/modules`,
+`scoutraider://catalog/connectors`, `scoutraider://projects`,
+`scoutraider://projects/{id}`, `scoutraider://projects/{id}/versions`,
+`scoutraider://artifacts`, `scoutraider://schema/tools`
+
+Prompts :
+`scout_create_raid_storyline`, `scout_build_autonomous_raid`,
+`scout_fix_module`, `scout_extract_and_summarize`
+
+## 5. Workflow autonome recommandé
+
+```text
+scout_guest_start
+  → scout_create_project (template: raid)
+  → scout_add_block / scout_update_block
+  → scout_encode_text (morse, vigenere, templier…)
+  → scout_audit_safety + scout_weather_risk
+  → scout_compute_route / scout_extract_content (GPX/PDF/image)
+  → scout_preview_project
+  → scout_create_project_version (label)
+  → scout_export_project (pdf/html/srproj/json/markdown)
+```
+
+Chaque écriture incrémente la version du document et crée un instantané JSON.
+Si le client fournit `yjs_update` (base64), l’update CRDT est journalisé avec
+l’instantané ; `scout_diff_project_versions` fournit un diff lisible et
+`scout_restore_project_version` restaure un état antérieur.
+
+## 6. Exemple d’appel JSON-RPC
+
+```bash
+curl -X POST https://scoutraider.silverhorse.fr/api/mcp \
+  -H 'Authorization: Bearer sr_guest_…' \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "tools/call",
+    "params": {
+      "name": "scout_encode_text",
+      "arguments": { "module_id": "morse", "text": "SOS" }
+    }
+  }'
+```
+
+Réponse :
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": [{ "type": "text", "text": "... --- ..." }],
+    "structuredContent": { "encoded_text": "... --- ..." },
+    "isError": false
+  }
+}
+```
+
+## 7. Limites & sécurité
+
+- Taille d’artefact : `ARTIFACT_MAX_SIZE_MB` (50 Mo par défaut).
+- TTL artefacts : `ARTIFACT_TTL_HOURS` (24 h par défaut).
+- Updates Yjs : 10 Mo maximum par update.
+- Isolation : chemins de code limités à `src/`, `backend/`, `legacy/`, `server/`,
+  `electron/`, `docs/`, `scripts/` ; zip-slip et zip-bomb bloqués.
+- Les sessions invitées ne peuvent ni gérer les clés API ni inviter des
+  collaborateurs.

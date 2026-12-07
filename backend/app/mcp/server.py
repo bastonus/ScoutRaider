@@ -1,507 +1,3551 @@
 """
-Model Context Protocol (MCP) Server for ScoutRaider Suite.
-Exposes ScoutRaider tools, resources and prompts according to the MCP specification.
-Compatible with stdio runner and HTTP / SSE endpoints.
+Model Context Protocol (MCP) server for ScoutRaider Suite.
+
+The server is agent-first: an assistant can bootstrap a temporary guest
+workspace, create and edit documents, encode/decode messages, search the code
+base, upload/extract PDFs, images, SVG and maps, manage Yjs versions, export
+artefacts and query external connectors — all through one JSON-RPC surface.
+
+Protocol notes
+--------------
+* JSON-RPC 2.0, MCP ``tools`` / ``resources`` / ``prompts`` capabilities.
+* Transport-agnostic: the FastAPI adapter exposes Streamable HTTP + SSE and a
+  stdio runner is included for desktop clients.
+* Tool failures are returned as ``isError: true`` (per MCP spec); transport
+  failures use JSON-RPC error codes.
 """
+from __future__ import annotations
 
-import sys
+import asyncio
+import base64
+import hashlib
+import html as html_lib
+import io
 import json
-import logging
-from typing import Dict, Any, List, Optional
+import math
+import re
+import uuid
+import zipfile
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from typing import Any, Dict, Iterable, List, Optional
 
-logger = logging.getLogger("scoutraider.mcp")
+from sqlalchemy import select, func
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
+from sqlalchemy.orm.attributes import flag_modified
 
-# MCP Protocol Definitions
+from app.config import settings
+from app.models.document import Document
+
+logger = __import__("logging").getLogger("scoutraider.mcp")
+
 MCP_VERSION = "2024-11-05"
+SUPPORTED_PROTOCOL_VERSIONS = ["2024-11-05", "2025-03-26", "2025-06-18"]
+SERVER_NAME = "ScoutRaider Suite MCP Server"
+SERVER_VERSION = "2.0.0"
 
-TOOLS_SCHEMA = [
-    {
-        "name": "scout_get_project_summary",
-        "description": "Récupère le résumé et les statistiques du projet ou raid actif (nombre d'étapes, distance totale, dénivelé, thématique).",
+# Tools that never require persistence/authentication. They are also available
+# through the legacy synchronous ``handle_request`` API used by unit tests.
+PUBLIC_TOOLS = {
+    "scout_get_project_summary",
+    "scout_encode_text",
+    "scout_decode_text",
+    "scout_list_cryptographic_modules",
+    "scout_audit_safety",
+    "scout_hub_query_catalog",
+    "scout_hub_get_manifest",
+    "scout_hub_validate_manifest",
+    "scout_hub_resolve_dependencies",
+    "scout_hub_generate_template",
+    "scout_solve_diffraction",
+    "scout_ai_status",
+    "scout_whoami",
+    "scout_guest_start",
+}
+
+SCOPE_READ = "read"
+SCOPE_WRITE = "write"
+SCOPE_EXPORT = "export"
+SCOPE_AI = "ai"
+SCOPE_CONNECTORS = "connectors"
+SCOPE_KEYS = "keys"
+SCOPE_ADMIN = "admin"
+
+
+def _utc_now() -> datetime:
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+# ─── Tool schema helpers ─────────────────────────────────────────────────────
+
+def _p(type_: str, description: str, **extra: Any) -> dict:
+    payload = {"type": type_, "description": description}
+    payload.update({key: value for key, value in extra.items() if value is not None})
+    return payload
+
+
+def _tool(
+    name: str,
+    title: str,
+    description: str,
+    properties: Optional[dict] = None,
+    required: Optional[list[str]] = None,
+    *,
+    read_only: bool = False,
+    destructive: bool = False,
+    idempotent: bool = True,
+    open_world: bool = False,
+    scopes: Optional[list[str]] = None,
+) -> dict:
+    return {
+        "name": name,
+        "title": title,
+        "description": description,
         "inputSchema": {
             "type": "object",
-            "properties": {
-                "project_id": {"type": "string", "description": "ID facultatif du projet. Si omis, projet actif en mémoire."}
-            }
-        }
-    },
-    {
-        "name": "scout_solve_diffraction",
-        "description": "Exécute le solveur CSP probabiliste pour affecter automatiquement des modules cryptographiques (Morse, César, Polybe, Templier, etc.) aux étapes selon un preset de difficulté.",
-        "inputSchema": {
-            "type": "object",
-            "properties": {
-                "preset_name": {
-                    "type": "string",
-                    "description": "Nom du preset (ex: 'Raid Découverte', 'Raid Initié', 'Grand Raid Expert')"
-                },
-                "stages_count": {
-                    "type": "integer",
-                    "description": "Nombre d'étapes à diffuser"
-                }
-            },
-            "required": ["preset_name"]
-        }
-    },
-    {
-        "name": "scout_audit_safety",
-        "description": "Audite la sécurité topographique et logistique de l'itinéraire (distances max selon l'âge, dénivelé, recommandations d'eau et de sécurité).",
-        "inputSchema": {
-            "type": "object",
-            "properties": {
-                "total_distance_km": {"type": "number", "description": "Distance totale en kilomètres"},
-                "total_elevation_gain_m": {"type": "number", "description": "Dénivelé positif en mètres"},
-                "age_category": {
-                    "type": "string",
-                    "enum": ["louveteaux", "eclaireurs", "ainés"],
-                    "description": "Tranche d'âge de la patrouille"
-                }
-            },
-            "required": ["total_distance_km"]
-        }
-    },
-    {
-        "name": "scout_list_cryptographic_modules",
-        "description": "Liste tous les modules cryptographiques disponibles dans ScoutRaider avec leurs caractéristiques et contraintes.",
-        "inputSchema": {
-            "type": "object",
-            "properties": {}
-        }
-    },
-    {
-        "name": "scout_encode_text",
-        "description": "Encode un texte de navigation ou un message secret avec l'un des modules cryptographiques (ex: morse, avocat, cassis, templier, polybe, vigenere).",
-        "inputSchema": {
-            "type": "object",
-            "properties": {
-                "module_id": {"type": "string", "description": "ID du module (morse, avocat, cassis, templier, polybe, etc.)"},
-                "text": {"type": "string", "description": "Texte clair à encoder"},
-                "key": {"type": "string", "description": "Clé secrète éventuelle (pour Vigenère)"}
-            },
-            "required": ["module_id", "text"]
-        }
-    },
-    {
-        "name": "scout_hub_query_catalog",
-        "description": "Interroge le catalogue unifié du Hub ScoutRaider (modules de chiffrement, topographie/altimétrie, fonds de cartes, trames de raid, thèmes).",
-        "inputSchema": {
-            "type": "object",
-            "properties": {
-                "resource_type": {"type": "string", "enum": ["all", "crypto_module", "map_provider", "raid_trame", "theme_style", "syntax_extension"]},
-                "capability": {"type": "string", "enum": ["all", "map_path", "elevation_profile", "map_overview", "numeric", "alphabetic", "alphanumeric", "symbolic_visual"]},
-                "query": {"type": "string", "description": "Recherche textuelle"}
-            }
-        }
-    },
-    {
-        "name": "scout_hub_get_manifest",
-        "description": "Récupère le manifeste JSON complet v2.0 d'un module ou d'une ressource du Hub.",
-        "inputSchema": {
-            "type": "object",
-            "properties": {
-                "resource_id": {"type": "string", "description": "ID de la ressource (ex: gilwell, morse, trame_premiere_classe)"}
-            },
-            "required": ["resource_id"]
-        }
-    },
-    {
-        "name": "scout_hub_validate_manifest",
-        "description": "Valide formellement un manifeste JSON selon les règles du standard Hub v2.0.",
-        "inputSchema": {
-            "type": "object",
-            "properties": {
-                "manifest_data": {"type": "object", "description": "JSON du manifeste à vérifier"}
-            },
-            "required": ["manifest_data"]
-        }
-    },
-    {
-        "name": "scout_hub_resolve_dependencies",
-        "description": "Résout le graphe de dépendances d'une Trame de Raid (modules requis, fonds de cartes, thèmes).",
-        "inputSchema": {
-            "type": "object",
-            "properties": {
-                "trame_id": {"type": "string", "description": "ID de la Trame de Raid"},
-                "dependencies": {"type": "object", "description": "Bloc optionnel de dépendances à évaluer"}
-            },
-            "required": ["trame_id"]
-        }
-    },
-    {
-        "name": "scout_hub_generate_template",
-        "description": "Génère un squelette complet de module conforme v2.0 pour la création autonome par une IA.",
-        "inputSchema": {
-            "type": "object",
-            "properties": {
-                "module_id": {"type": "string", "description": "ID technique du module"},
-                "data_capability": {"type": "string", "enum": ["map_path", "elevation_profile", "map_overview", "numeric", "alphabetic", "alphanumeric", "symbolic_visual"]}
-            },
-            "required": ["module_id"]
-        }
-    },
-    {
-        "name": "scout_search_pois",
-        "description": "Recherche les POIs d'intérêt (eau potable, abris, calvaires, monuments historiques) le long des coordonnées du tracé via les connecteurs OpenStreetMap et Base Mérimée.",
-        "inputSchema": {
-            "type": "object",
-            "properties": {
-                "latitude": {"type": "number", "description": "Latitude du point central"},
-                "longitude": {"type": "number", "description": "Longitude du point central"},
-                "radius_meters": {"type": "integer", "description": "Rayon de recherche en mètres (défaut: 2000)"},
-                "categories": {
-                    "type": "array",
-                    "items": {"type": "string"},
-                    "description": "Catégories ciblées: drinking_water, shelter, historic, monument"
-                }
-            },
-            "required": ["latitude", "longitude"]
-        }
+            "properties": properties or {},
+            "required": required or [],
+            "additionalProperties": False,
+        },
+        "annotations": {
+            "title": title,
+            "readOnlyHint": read_only,
+            "destructiveHint": destructive,
+            "idempotentHint": idempotent,
+            "openWorldHint": open_world,
+        },
+        "_meta": {"scoutraider/scopes": scopes or []},
     }
+
+
+PROJECT_ID = _p("string", "Identifiant UUID du projet (ou identifiant de partage).")
+STATE = _p("object", "État complet AppState/editor_doc du document (JSON).")
+EXPECTED_VERSION = _p("integer", "Version attendue pour le verrouillage optimiste.", minimum=1)
+
+TOOLS_SCHEMA: list[dict] = [
+    # ── Session / identity ────────────────────────────────────────────────
+    _tool(
+        "scout_guest_start", "Démarrer une session invité",
+        "Crée un espace de travail temporaire sans compte ni email et renvoie une clé API éphémère utilisable immédiatement avec MCP. À utiliser en premier si aucune clé n'est configurée.",
+        {
+            "label": _p("string", "Libellé lisible de la session."),
+            "ttl_hours": _p("integer", f"Durée de vie en heures (défaut 24, max 168).", minimum=1, maximum=168),
+        },
+        read_only=False,
+    ),
+    _tool(
+        "scout_whoami", "Identité MCP",
+        "Retourne l'identité authentifiée (compte ou invité), les scopes, la version du serveur et les limites actives.",
+        {}, read_only=True,
+    ),
+    _tool(
+        "scout_api_key_list", "Lister les clés API",
+        "Liste les clés API du compte (préfixe et métadonnées uniquement, jamais le secret).",
+        {}, read_only=True, scopes=[SCOPE_KEYS],
+    ),
+    _tool(
+        "scout_api_key_create", "Créer une clé API",
+        "Crée une clé API durable pour un compte. La valeur secrète n'est renvoyée qu'une seule fois.",
+        {
+            "name": _p("string", "Nom de la clé."),
+            "scopes": _p("array", "Scopes autorisés.", items={"type": "string"}),
+            "expires_in_days": _p("integer", "Validité en jours (1–3650).", minimum=1, maximum=3650),
+        },
+        read_only=False, scopes=[SCOPE_KEYS],
+    ),
+    _tool(
+        "scout_api_key_revoke", "Révoquer une clé API",
+        "Désactive immédiatement une clé API du compte.",
+        {"key_id": _p("string", "UUID de la clé.")}, ["key_id"],
+        read_only=False, destructive=True, scopes=[SCOPE_KEYS],
+    ),
+
+    # ── Projects ──────────────────────────────────────────────────────────
+    _tool(
+        "scout_list_projects", "Lister les projets",
+        "Liste les projets possédés et partagés, avec rôle, aperçu textuel et version.",
+        {"limit": _p("integer", "Nombre maximum (1–200).", minimum=1, maximum=200)},
+        read_only=True, scopes=[SCOPE_READ],
+    ),
+    _tool(
+        "scout_get_project", "Lire un projet",
+        "Retourne le document complet (état, blocs, versions optionnelles). Utiliser include_blocks=false pour un résumé léger.",
+        {
+            "project_id": PROJECT_ID,
+            "include_state": _p("boolean", "Inclure l'état complet (défaut true)."),
+            "include_versions": _p("boolean", "Inclure les 20 dernières versions."),
+            "include_blocks": _p("boolean", "Ajouter une vue simplifiée des blocs du carnet."),
+        },
+        ["project_id"], read_only=True, scopes=[SCOPE_READ],
+    ),
+    _tool(
+        "scout_get_project_summary", "Résumé du projet actif",
+        "Résumé et statistiques du projet actif (étapes, distances, dénivelé, blocs, thématique).",
+        {"project_id": _p("string", "ID facultatif ; sinon le projet le plus récent.")},
+        read_only=True, scopes=[SCOPE_READ],
+    ),
+    _tool(
+        "scout_create_project", "Créer un projet",
+        "Crée un document ScoutRaider vide ou pré-rempli (titre, modèle, état initial).",
+        {
+            "title": _p("string", "Titre du document."),
+            "template": _p("string", "Modèle : empty, raid, carnet.", enum=["empty", "raid", "carnet"]),
+            "state": STATE,
+        },
+        ["title"], read_only=False, scopes=[SCOPE_WRITE],
+    ),
+    _tool(
+        "scout_update_project", "Mettre à jour un projet",
+        "Remplace le titre et/ou l'état complet, avec verrouillage optimiste optionnel. Crée automatiquement une version.",
+        {
+            "project_id": PROJECT_ID,
+            "title": _p("string", "Nouveau titre."),
+            "state": STATE,
+            "expected_version": EXPECTED_VERSION,
+            "label": _p("string", "Libellé de la version créée."),
+            "yjs_update": _p("string", "Update Yjs base64 optionnel à journaliser avec l'instantané."),
+            "state_vector": _p("string", "State vector Yjs optionnel."),
+        },
+        ["project_id"], read_only=False, scopes=[SCOPE_WRITE],
+    ),
+    _tool(
+        "scout_patch_project", "Patch JSON d'un projet",
+        "Applique une fusion profonde (JSON Merge Patch) à l'état sans envoyer tout le document. Les tableaux sont remplacés.",
+        {
+            "project_id": PROJECT_ID,
+            "patch": _p("object", "Fragment JSON à fusionner."),
+            "expected_version": EXPECTED_VERSION,
+            "label": _p("string", "Libellé de version."),
+        },
+        ["project_id", "patch"], read_only=False, scopes=[SCOPE_WRITE],
+    ),
+    _tool(
+        "scout_delete_project", "Supprimer un projet",
+        "Supprime (soft delete) un projet dont l'appelant est propriétaire.",
+        {"project_id": PROJECT_ID}, ["project_id"],
+        read_only=False, destructive=True, scopes=[SCOPE_WRITE],
+    ),
+    _tool(
+        "scout_duplicate_project", "Dupliquer un projet",
+        "Crée une copie modifiable d'un projet accessible.",
+        {"project_id": PROJECT_ID, "new_title": _p("string", "Titre de la copie.")},
+        ["project_id"], read_only=False, scopes=[SCOPE_WRITE],
+    ),
+    _tool(
+        "scout_search_documents", "Rechercher dans les documents",
+        "Recherche plein texte dans les titres et contenus des projets accessibles.",
+        {
+            "query": _p("string", "Texte recherché."),
+            "limit": _p("integer", "Nombre de résultats (1–100).", minimum=1, maximum=100),
+            "project_id": _p("string", "Restreindre à un projet."),
+        },
+        ["query"], read_only=True, scopes=[SCOPE_READ],
+    ),
+
+    # ── Blocks & carnet ───────────────────────────────────────────────────
+    _tool(
+        "scout_list_blocks", "Lister les blocs",
+        "Liste les blocs du carnet éditeur (editor_doc.blocks) et/ou les étapes historiques (carnet_steps).",
+        {
+            "project_id": PROJECT_ID,
+            "target": _p("string", "editor_doc, carnet_steps ou both.", enum=["editor_doc", "carnet_steps", "both"]),
+        },
+        ["project_id"], read_only=True, scopes=[SCOPE_READ],
+    ),
+    _tool(
+        "scout_add_block", "Ajouter un bloc",
+        "Insère un bloc markdown, chiffré ou autre dans le carnet à une position donnée.",
+        {
+            "project_id": PROJECT_ID,
+            "type": _p("string", "Type de bloc (markdown, cipher, map_general…)."),
+            "content": _p("string", "Contenu texte pour un bloc markdown."),
+            "block": _p("object", "Bloc complet (id, type, champs spécifiques)."),
+            "index": _p("integer", "Position d'insertion (défaut fin).", minimum=0),
+            "after_block_id": _p("string", "Insérer après ce bloc."),
+            "target": _p("string", "editor_doc ou carnet_steps.", enum=["editor_doc", "carnet_steps"]),
+        },
+        ["project_id"], read_only=False, scopes=[SCOPE_WRITE],
+    ),
+    _tool(
+        "scout_update_block", "Modifier un bloc",
+        "Fusionne un patch dans un bloc identifié par son id.",
+        {
+            "project_id": PROJECT_ID,
+            "block_id": _p("string", "Identifiant du bloc."),
+            "patch": _p("object", "Champs à modifier."),
+        },
+        ["project_id", "block_id", "patch"], read_only=False, scopes=[SCOPE_WRITE],
+    ),
+    _tool(
+        "scout_delete_block", "Supprimer un bloc",
+        "Supprime un bloc du carnet.",
+        {"project_id": PROJECT_ID, "block_id": _p("string", "Identifiant du bloc.")},
+        ["project_id", "block_id"], read_only=False, destructive=True, scopes=[SCOPE_WRITE],
+    ),
+    _tool(
+        "scout_move_block", "Déplacer un bloc",
+        "Déplace un bloc vers un nouvel index.",
+        {
+            "project_id": PROJECT_ID,
+            "block_id": _p("string", "Identifiant du bloc."),
+            "index": _p("integer", "Nouvel index.", minimum=0),
+        },
+        ["project_id", "block_id", "index"], read_only=False, scopes=[SCOPE_WRITE],
+    ),
+
+    # ── Crypto & Hub ──────────────────────────────────────────────────────
+    _tool(
+        "scout_list_cryptographic_modules", "Lister les modules",
+        "Liste tous les modules cryptographiques disponibles avec leurs capacités.",
+        {}, read_only=True,
+    ),
+    _tool(
+        "scout_encode_text", "Encoder un texte",
+        "Encode un texte avec un module (morse, avocat, cassis, templier, polybe, vigenere, maritime, gilwell…).",
+        {
+            "module_id": _p("string", "ID du module."),
+            "text": _p("string", "Texte clair."),
+            "key": _p("string", "Clé éventuelle (Vigenère)."),
+            "options": _p("object", "Options du module."),
+            "segments": _p("array", "Segments topographiques pour les modules carte/Gilwell.", items={"type": "object"}),
+        },
+        ["module_id", "text"], read_only=True,
+    ),
+    _tool(
+        "scout_decode_text", "Décoder un texte",
+        "Décode les modules réversibles (Morse, Vigenère, César, Polybe, Templier).",
+        {
+            "module_id": _p("string", "ID du module."),
+            "text": _p("string", "Texte encodé."),
+            "key": _p("string", "Clé éventuelle (Vigenère)."),
+        },
+        ["module_id", "text"], read_only=True,
+    ),
+    _tool(
+        "scout_hub_query_catalog", "Explorer le catalogue Hub",
+        "Recherche unifiée des modules, trames, cartes et thèmes.",
+        {
+            "resource_type": _p("string", "Type de ressource.", enum=["all", "crypto_module", "map_provider", "routing_engine", "path_provider", "raid_trame", "theme_style", "syntax_extension"]),
+            "capability": _p("string", "Capacité de données.", enum=["all", "map_path", "elevation_profile", "map_overview", "panoramic_sketch", "numeric", "alphabetic", "alphanumeric", "symbolic_visual"]),
+            "query": _p("string", "Recherche textuelle."),
+        }, read_only=True,
+    ),
+    _tool(
+        "scout_hub_get_manifest", "Manifeste d'une ressource",
+        "Retourne le manifeste JSON v2 d'un module ou d'une ressource du Hub.",
+        {"resource_id": _p("string", "ID de la ressource.")}, ["resource_id"], read_only=True,
+    ),
+    _tool(
+        "scout_hub_validate_manifest", "Valider un manifeste",
+        "Valide un manifeste Hub v2 et renvoie les erreurs/corrections pour auto-réparation.",
+        {"manifest_data": _p("object", "Manifeste JSON.")}, ["manifest_data"], read_only=True,
+    ),
+    _tool(
+        "scout_hub_resolve_dependencies", "Résoudre les dépendances",
+        "Résout les modules requis par une Trame de Raid.",
+        {"trame_id": _p("string", "ID de la trame."), "dependencies": _p("object", "Dépendances.")},
+        ["trame_id"], read_only=True,
+    ),
+    _tool(
+        "scout_hub_generate_template", "Générer un squelette de module",
+        "Génère un module conforme Hub v2 (manifest + logique + README) prêt à être édité.",
+        {
+            "module_id": _p("string", "ID technique."),
+            "data_capability": _p("string", "Capacité.", enum=["map_path", "elevation_profile", "map_overview", "panoramic_sketch", "numeric", "alphabetic", "alphanumeric", "symbolic_visual"]),
+            "name": _p("string", "Nom lisible."),
+        },
+        ["module_id"], read_only=True,
+    ),
+    _tool(
+        "scout_hub_publish", "Publier un module",
+        "Empaquette et publie (ou simule) un module Hub v2 vers Garage S3.",
+        {
+            "manifest": _p("object", "Manifeste v2."),
+            "files": _p("object", "Fichiers additionnels (nom → contenu)."),
+            "dry_run": _p("boolean", "Simulation sans upload (défaut true)."),
+        },
+        ["manifest"], read_only=False, scopes=[SCOPE_WRITE],
+    ),
+    _tool(
+        "scout_search_code", "Rechercher dans le code",
+        "Recherche du code source, des modules ou des implémentations (regex ou littéral) avec extraits et numéros de ligne.",
+        {
+            "query": _p("string", "Motif recherché."),
+            "scopes": _p("array", "Dossiers : src, backend, legacy, server, electron, docs, scripts.", items={"type": "string"}),
+            "regex": _p("boolean", "Interpréter comme regex."),
+            "case_sensitive": _p("boolean", "Sensible à la casse."),
+            "max_results": _p("integer", "Résultats max (1–500).", minimum=1, maximum=500),
+        },
+        ["query"], read_only=True, scopes=[SCOPE_READ],
+    ),
+    _tool(
+        "scout_read_code", "Lire un fichier de code",
+        "Lit une plage de lignes d'un fichier source autorisé.",
+        {
+            "path": _p("string", "Chemin relatif (src/modules/morse/…)."),
+            "start_line": _p("integer", "Première ligne.", minimum=1),
+            "end_line": _p("integer", "Dernière ligne.", minimum=1),
+        },
+        ["path"], read_only=True, scopes=[SCOPE_READ],
+    ),
+    _tool(
+        "scout_preview_module", "Prévisualiser un module",
+        "Encode un texte et stocke le rendu SVG/texte comme artefact consultable.",
+        {
+            "module_id": _p("string", "ID du module."),
+            "text": _p("string", "Texte à encoder."),
+            "key": _p("string", "Clé éventuelle."),
+        },
+        ["module_id", "text"], read_only=True,
+    ),
+    _tool(
+        "scout_solve_diffraction", "Diffuser les modules",
+        "Répartit automatiquement les modules cryptographiques sur les étapes selon un preset.",
+        {
+            "preset_name": _p("string", "Preset (id ou nom)."),
+            "stages_count": _p("integer", "Nombre d'étapes si aucun segment fourni.", minimum=1),
+            "segments": _p("array", "Segments [{distance, azimut, poi_count}]", items={"type": "object"}),
+            "project_id": _p("string", "Utiliser l'itinéraire d'un projet."),
+            "random_seed": _p("integer", "Graine déterministe."),
+        },
+        ["preset_name"], read_only=True,
+    ),
+
+    # ── Geo / connectors / AI ─────────────────────────────────────────────
+    _tool(
+        "scout_search_pois", "Rechercher des POIs",
+        "Recherche eau potable, abris et monuments autour de coordonnées (OSM + Mérimée).",
+        {
+            "latitude": _p("number", "Latitude."),
+            "longitude": _p("number", "Longitude."),
+            "radius_meters": _p("integer", "Rayon en mètres.", minimum=100, maximum=20000),
+            "categories": _p("array", "Catégories ciblées.", items={"type": "string"}),
+        },
+        ["latitude", "longitude"], read_only=True, open_world=True, scopes=[SCOPE_CONNECTORS],
+    ),
+    _tool(
+        "scout_query_connector", "Interroger un connecteur",
+        "Requête directe d'un connecteur (osm_overpass, merimee_heritage, weather_risk, scout_pedagogy).",
+        {"connector_id": _p("string", "ID du connecteur."), "query": _p("object", "Paramètres du connecteur.")},
+        ["connector_id"], read_only=True, open_world=True, scopes=[SCOPE_CONNECTORS],
+    ),
+    _tool(
+        "scout_weather_risk", "Risque météo",
+        "Prévisions et évaluation du risque de bivouac sur quelques jours.",
+        {
+            "latitude": _p("number", "Latitude."),
+            "longitude": _p("number", "Longitude."),
+            "days": _p("integer", "Jours (1–7).", minimum=1, maximum=7),
+        },
+        ["latitude", "longitude"], read_only=True, open_world=True, scopes=[SCOPE_CONNECTORS],
+    ),
+    _tool(
+        "scout_compute_route", "Calculer un itinéraire",
+        "Calcule distances cumulées, azimuts et statistiques depuis une liste de points GPS.",
+        {
+            "points": _p("array", "Points [{lat,lon}] ou [[lat,lon]].", items={"type": "object"}),
+            "elevations": _p("array", "Altitudes optionnelles.", items={"type": "number"}),
+        },
+        ["points"], read_only=True,
+    ),
+    _tool(
+        "scout_ai_narrative", "Générer une narration",
+        "Génère une histoire de raid cohérente avec l'itinéraire (Gemini/Claude/OpenAI/Ollama, repli hors-ligne).",
+        {
+            "theme": _p("string", "Thème."),
+            "stages": _p("array", "Étapes.", items={"type": "object"}),
+            "target_tone": _p("string", "Ton.", enum=["epic", "mysterious", "scout_classic", "humorous"]),
+            "scout_branch": _p("string", "Branche.", enum=["louveteaux", "eclaireurs", "ainés", "patrouille_libre"]),
+            "provider": _p("string", "Fournisseur IA.", enum=["gemini", "claude", "openai", "ollama"]),
+        },
+        ["theme"], read_only=False, open_world=True, scopes=[SCOPE_AI],
+    ),
+    _tool(
+        "scout_ai_riddle", "Générer une énigme",
+        "Génère une énigme liée à un POI et à un module de chiffrement.",
+        {
+            "poi_name": _p("string", "Nom du lieu."),
+            "poi_type": _p("string", "Type de lieu."),
+            "historical_hint": _p("string", "Indice historique."),
+            "target_module": _p("string", "Module cible."),
+            "difficulty": _p("string", "Difficulté.", enum=["easy", "medium", "hard"]),
+            "provider": _p("string", "Fournisseur IA.", enum=["gemini", "claude", "openai", "ollama"]),
+        },
+        ["poi_name"], read_only=False, open_world=True, scopes=[SCOPE_AI],
+    ),
+    _tool(
+        "scout_audit_safety", "Auditer la sécurité",
+        "Audite distance, dénivelé, météo et catégorie d'âge (moteur déterministe hors-ligne).",
+        {
+            "total_distance_km": _p("number", "Distance totale."),
+            "total_elevation_gain_m": _p("number", "Dénivelé positif."),
+            "age_category": _p("string", "Catégorie d'âge.", enum=["louveteaux", "eclaireurs", "ainés"]),
+            "stages": _p("array", "Étapes détaillées.", items={"type": "object"}),
+            "season_or_weather": _p("string", "Saison/météo."),
+        },
+        ["total_distance_km"], read_only=True,
+    ),
+    _tool(
+        "scout_ai_status", "État des fournisseurs IA",
+        "Détecte Ollama local et les providers cloud configurés.",
+        {}, read_only=True, open_world=True,
+    ),
+
+    # ── Versions Yjs ──────────────────────────────────────────────────────
+    _tool(
+        "scout_project_versions", "Historique des versions",
+        "Liste les instantanés JSON et updates Yjs d'un projet.",
+        {
+            "project_id": PROJECT_ID,
+            "limit": _p("integer", "Nombre (1–500).", minimum=1, maximum=500),
+            "include_updates": _p("boolean", "Inclure les updates Yjs base64."),
+        },
+        ["project_id"], read_only=True, scopes=[SCOPE_READ],
+    ),
+    _tool(
+        "scout_create_project_version", "Créer une version",
+        "Crée un instantané manuel, avec update Yjs optionnel.",
+        {
+            "project_id": PROJECT_ID,
+            "label": _p("string", "Libellé."),
+            "state": STATE,
+            "yjs_update": _p("string", "Update Yjs base64."),
+            "state_vector": _p("string", "State vector."),
+        },
+        ["project_id"], read_only=False, scopes=[SCOPE_WRITE],
+    ),
+    _tool(
+        "scout_restore_project_version", "Restaurer une version",
+        "Restaure un instantané JSON et crée une nouvelle version de restauration.",
+        {"project_id": PROJECT_ID, "version": _p("integer", "Numéro de version.", minimum=1)},
+        ["project_id", "version"], read_only=False, destructive=True, scopes=[SCOPE_WRITE],
+    ),
+    _tool(
+        "scout_diff_project_versions", "Comparer deux versions",
+        "Diff JSON lisible entre deux versions.",
+        {
+            "project_id": PROJECT_ID,
+            "from_version": _p("integer", "Version source.", minimum=1),
+            "to_version": _p("integer", "Version destination.", minimum=1),
+        },
+        ["project_id", "from_version", "to_version"], read_only=True, scopes=[SCOPE_READ],
+    ),
+    _tool(
+        "scout_yjs_append_update", "Ajouter un update Yjs",
+        "Journalise un update Yjs binaire (base64) dans l'historique du document.",
+        {
+            "project_id": PROJECT_ID,
+            "yjs_update": _p("string", "Update Yjs base64."),
+            "state_vector": _p("string", "State vector."),
+            "state": STATE,
+            "label": _p("string", "Libellé."),
+        },
+        ["project_id", "yjs_update"], read_only=False, scopes=[SCOPE_WRITE],
+    ),
+    _tool(
+        "scout_yjs_get_updates", "Lire les updates Yjs",
+        "Retourne les updates Yjs à rejouer côté client pour reconstruire l'état.",
+        {
+            "project_id": PROJECT_ID,
+            "limit": _p("integer", "Nombre (1–2000).", minimum=1, maximum=2000),
+        },
+        ["project_id"], read_only=True, scopes=[SCOPE_READ],
+    ),
+
+    # ── Artifacts, extraction & export ────────────────────────────────────
+    _tool(
+        "scout_artifact_put", "Créer un fichier temporaire",
+        "Stocke un fichier temporaire depuis du texte ou du base64 et renvoie son identifiant.",
+        {
+            "filename": _p("string", "Nom du fichier."),
+            "mime_type": _p("string", "Type MIME."),
+            "kind": _p("string", "Catégorie libre (upload, export, code…)."),
+            "text": _p("string", "Contenu texte."),
+            "content_base64": _p("string", "Contenu binaire base64."),
+            "expires_hours": _p("integer", "Durée de vie (1–720).", minimum=1, maximum=720),
+        },
+        ["filename"], read_only=False, scopes=[SCOPE_WRITE],
+    ),
+    _tool(
+        "scout_artifact_list", "Lister les fichiers temporaires",
+        "Liste les artefacts de la session avec taille, type et expiration.",
+        {"limit": _p("integer", "Nombre (1–200).", minimum=1, maximum=200), "kind": _p("string", "Filtrer par type.")},
+        read_only=True, scopes=[SCOPE_READ],
+    ),
+    _tool(
+        "scout_artifact_get", "Lire un fichier temporaire",
+        "Retourne les métadonnées et, pour les fichiers texte, le contenu.",
+        {
+            "artifact_id": _p("string", "UUID de l'artefact."),
+            "as": _p("string", "text, base64 ou metadata.", enum=["text", "base64", "metadata"]),
+        },
+        ["artifact_id"], read_only=True, scopes=[SCOPE_READ],
+    ),
+    _tool(
+        "scout_artifact_delete", "Supprimer un fichier temporaire",
+        "Supprime définitivement un artefact.",
+        {"artifact_id": _p("string", "UUID de l'artefact.")}, ["artifact_id"],
+        read_only=False, destructive=True, scopes=[SCOPE_WRITE],
+    ),
+    _tool(
+        "scout_artifact_cleanup", "Nettoyer les fichiers expirés",
+        "Supprime les artefacts expirés de la session.",
+        {}, read_only=False, destructive=True, scopes=[SCOPE_WRITE],
+    ),
+    _tool(
+        "scout_extract_content", "Extraire un contenu",
+        "Extrait texte, images et métadonnées d'un PDF, image, SVG, carte GeoJSON/GPX/KML, archive .srproj/ZIP ou source. Accepte un artefact existant ou du base64.",
+        {
+            "artifact_id": _p("string", "Artefact source existant."),
+            "asset_id": _p("string", "Asset S3 d'un document (avec project_id)."),
+            "project_id": _p("string", "Projet contenant l'asset."),
+            "filename": _p("string", "Nom du fichier si base64."),
+            "mime_type": _p("string", "Type MIME."),
+            "content_base64": _p("string", "Contenu binaire base64."),
+            "text": _p("string", "Contenu texte brut."),
+            "kind": _p("string", "Forcer le type : pdf, image, svg, geojson, gpx, kml, archive, code, text."),
+        }, read_only=False, scopes=[SCOPE_WRITE],
+    ),
+    _tool(
+        "scout_export_project", "Exporter un projet",
+        "Exporte en PDF, HTML, .srproj, JSON ou Markdown. Retourne un artefact téléchargeable.",
+        {
+            "project_id": PROJECT_ID,
+            "format": _p("string", "Format.", enum=["pdf", "html", "srproj", "json", "markdown"]),
+            "version": _p("string", "Version du carnet.", enum=["participant", "solution", "both"]),
+            "include_assets": _p("boolean", "Inclure les assets dans .srproj."),
+        },
+        ["project_id"], read_only=False, scopes=[SCOPE_EXPORT],
+    ),
+    _tool(
+        "scout_preview_project", "Prévisualiser un projet",
+        "Retourne un aperçu texte, Markdown ou HTML paginé du document.",
+        {
+            "project_id": PROJECT_ID,
+            "format": _p("string", "Format.", enum=["text", "markdown", "html", "summary"]),
+            "max_chars": _p("integer", "Troncature (1000–120000).", minimum=1000, maximum=120000),
+        },
+        ["project_id"], read_only=True, scopes=[SCOPE_READ],
+    ),
+    _tool(
+        "scout_list_assets", "Lister les assets",
+        "Liste les images et polices d'un document.",
+        {"project_id": PROJECT_ID}, ["project_id"], read_only=True, scopes=[SCOPE_READ],
+    ),
+    _tool(
+        "scout_upload_asset", "Uploader un asset",
+        "Téléverse une image/police vers Garage S3, avec repli automatique en artefact temporaire si S3 est indisponible.",
+        {
+            "project_id": PROJECT_ID,
+            "filename": _p("string", "Nom du fichier."),
+            "content_base64": _p("string", "Contenu base64."),
+            "mime_type": _p("string", "Type MIME."),
+        },
+        ["project_id", "filename", "content_base64"], read_only=False, scopes=[SCOPE_WRITE],
+    ),
+    _tool(
+        "scout_delete_asset", "Supprimer un asset",
+        "Supprime un asset S3 et sa métadonnée.",
+        {"project_id": PROJECT_ID, "asset_id": _p("string", "Identifiant d'asset.")},
+        ["project_id", "asset_id"], read_only=False, destructive=True, scopes=[SCOPE_WRITE],
+    ),
+
+    # ── Sharing ───────────────────────────────────────────────────────────
+    _tool(
+        "scout_get_sharing", "Voir le partage",
+        "Détails des collaborateurs, lien public et demandes d'accès.",
+        {"project_id": PROJECT_ID}, ["project_id"], read_only=True, scopes=[SCOPE_READ],
+    ),
+    _tool(
+        "scout_set_public_access", "Configurer l'accès public",
+        "Active/désactive le lien public et choisit lecteur/éditeur (propriétaire uniquement).",
+        {
+            "project_id": PROJECT_ID,
+            "is_public": _p("boolean", "Activer le lien public."),
+            "public_role": _p("string", "Rôle public.", enum=["viewer", "editor"]),
+        },
+        ["project_id", "is_public"], read_only=False, scopes=[SCOPE_WRITE],
+    ),
+    _tool(
+        "scout_invite_collaborator", "Inviter un collaborateur",
+        "Ajoute un utilisateur par pseudo ou email (propriétaire uniquement).",
+        {
+            "project_id": PROJECT_ID,
+            "username_or_email": _p("string", "Pseudo ou email."),
+            "role": _p("string", "Rôle.", enum=["viewer", "editor"]),
+        },
+        ["project_id", "username_or_email"], read_only=False, scopes=[SCOPE_WRITE],
+    ),
+    _tool(
+        "scout_remove_collaborator", "Retirer un collaborateur",
+        "Retire l'accès d'un utilisateur (propriétaire uniquement).",
+        {"project_id": PROJECT_ID, "user_id": _p("string", "UUID utilisateur.")},
+        ["project_id", "user_id"], read_only=False, destructive=True, scopes=[SCOPE_WRITE],
+    ),
+    _tool(
+        "scout_request_access", "Demander l'accès",
+        "Envoie une demande d'accès au propriétaire d'un document restreint.",
+        {
+            "project_id": PROJECT_ID,
+            "message": _p("string", "Message."),
+            "requester_name": _p("string", "Nom affiché."),
+            "requester_email": _p("string", "Email."),
+        },
+        ["project_id"], read_only=False, scopes=[SCOPE_READ],
+    ),
+    _tool(
+        "scout_respond_access_request", "Répondre à une demande",
+        "Accepte ou refuse une demande d'accès (propriétaire uniquement).",
+        {
+            "project_id": PROJECT_ID,
+            "request_id": _p("string", "UUID de la demande."),
+            "action": _p("string", "approve ou reject.", enum=["approve", "reject"]),
+            "role": _p("string", "Rôle accordé.", enum=["viewer", "editor"]),
+        },
+        ["project_id", "request_id", "action"], read_only=False, scopes=[SCOPE_WRITE],
+    ),
 ]
+
+TOOL_BY_NAME = {tool["name"]: tool for tool in TOOLS_SCHEMA}
 
 RESOURCES_SCHEMA = [
     {
-        "uri": "scoutraider://presets/catalog",
-        "name": "Catalogue des Presets Pédagogiques",
-        "description": "Liste des presets officiels ScoutRaider avec leurs poids et contraintes de modules.",
-        "mimeType": "application/json"
+        "uri": "scoutraider://catalog/presets",
+        "name": "Catalogue des presets pédagogiques",
+        "description": "Presets de difficulté et contraintes de modules.",
+        "mimeType": "application/json",
+    },    {
+        "uri": "scoutraider://catalog/modules",
+        "name": "Catalogue des modules",
+        "description": "Documentation technique des modules de chiffrement et topographie.",
+        "mimeType": "application/json",
     },
     {
-        "uri": "scoutraider://modules/catalog",
-        "name": "Catalogue des Modules Cryptographiques",
-        "description": "Documentation technique de chaque module de chiffrement supporté.",
-        "mimeType": "application/json"
-    }
+        "uri": "scoutraider://catalog/connectors",
+        "name": "Connecteurs externes",
+        "description": "OSM, Base Mérimée, météo et pédagogie scoute.",
+        "mimeType": "application/json",
+    },
+    {
+        "uri": "scoutraider://projects",
+        "name": "Projets de l'utilisateur",
+        "description": "Liste dynamique des documents accessibles.",
+        "mimeType": "application/json",
+    },
+    {
+        "uri": "scoutraider://artifacts",
+        "name": "Artefacts temporaires",
+        "description": "Fichiers produits par la session MCP.",
+        "mimeType": "application/json",
+    },
+    {
+        "uri": "scoutraider://schema/tools",
+        "name": "Schéma des outils MCP",
+        "description": "Liste complète des outils et de leurs paramètres.",
+        "mimeType": "application/json",
+    },
+]
+
+RESOURCE_TEMPLATES_SCHEMA = [
+    {
+        "uriTemplate": "scoutraider://projects/{projectId}",
+        "name": "Projet ScoutRaider",
+        "description": "Document complet, blocs et statistiques d'un projet accessible.",
+        "mimeType": "application/json",
+    },
+    {
+        "uriTemplate": "scoutraider://projects/{projectId}/versions",
+        "name": "Versions d'un projet",
+        "description": "Instantanés JSON et journal d'updates Yjs.",
+        "mimeType": "application/json",
+    },
 ]
 
 PROMPTS_SCHEMA = [
     {
         "name": "scout_create_raid_storyline",
-        "description": "Guide l'IA pour scénariser un raid complet avec une thématique historique ou imaginaire scoute.",
+        "description": "Scénariser un raid complet avec une thématique historique ou imaginaire.",
         "arguments": [
-            {"name": "theme", "description": "Thème du raid (ex: Les Templiers, Résistance, Explorateurs)", "required": True},
-            {"name": "target_age", "description": "Louveteaux (8-12 ans), Éclaireurs (12-17 ans) ou Routiers (17+)", "required": False}
-        ]
-    }
+            {"name": "theme", "description": "Thème du raid.", "required": True},
+            {"name": "target_age", "description": "Louveteaux, Éclaireurs ou Routiers.", "required": False},
+        ],
+    },
+    {
+        "name": "scout_build_autonomous_raid",
+        "description": "Workflow autonome : créer un projet, générer les étapes, coder les messages, vérifier la sécurité et exporter.",
+        "arguments": [
+            {"name": "brief", "description": "Cahier des charges du raid.", "required": True},
+            {"name": "distance_km", "description": "Distance cible.", "required": False},
+        ],
+    },
+    {
+        "name": "scout_fix_module",
+        "description": "Diagnostiquer et corriger un module du Hub à partir de son manifeste et de la recherche de code.",
+        "arguments": [
+            {"name": "module_id", "description": "ID du module.", "required": True},
+            {"name": "bug", "description": "Symptôme observé.", "required": False},
+        ],
+    },
+    {
+        "name": "scout_extract_and_summarize",
+        "description": "Extraire un PDF/image/carte et en faire un résumé pédagogique intégrable au carnet.",
+        "arguments": [
+            {"name": "artifact_id", "description": "Artefact source.", "required": True},
+        ],
+    },
 ]
 
 
+@dataclass
+class MCPContext:
+    """Per-request identity & database handles."""
+
+    db: Optional[AsyncSession] = None
+    user: Any = None
+    scopes: set[str] = field(default_factory=set)
+    is_guest: bool = False
+    api_key_id: Optional[str] = None
+    auth_type: str = "anonymous"
+    request_id: Optional[str] = None
+
+    @property
+    def authenticated(self) -> bool:
+        return self.user is not None
+
+    def has_scope(self, scope: str) -> bool:
+        if not self.authenticated:
+            return False
+        return "*" in self.scopes or scope in self.scopes
+
+
+class ToolError(Exception):
+    """Expected tool failure (returned as MCP isError content)."""
+
+    def __init__(self, message: str, code: str = "tool_error"):
+        super().__init__(message)
+        self.code = code
+
+
+def _json_default(value: Any) -> Any:
+    if isinstance(value, (uuid.UUID, datetime)):
+        return str(value)
+    if isinstance(value, bytes):
+        return base64.b64encode(value).decode("ascii")
+    return str(value)
+
+
+def _bounded_text(value: Any, limit: int) -> str:
+    text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, indent=2, default=_json_default)
+    if len(text) > limit:
+        return text[:limit] + f"\n… tronqué ({len(text) - limit} caractères omis)"
+    return text
+
+
+def _tool_result(data: Any, text: Optional[str] = None, *, limit: int = 120_000) -> dict:
+    payload_text = _bounded_text(text if text is not None else data, limit)
+    result = {
+        "content": [{"type": "text", "text": payload_text}],
+        "isError": False,
+    }
+    if isinstance(data, dict):
+        result["structuredContent"] = data
+    return result
+
+
+def _tool_error(message: str, code: str = "tool_error", **extra: Any) -> dict:
+    payload = {"error": code, "message": message, **extra}
+    return {
+        "content": [{"type": "text", "text": json.dumps(payload, ensure_ascii=False, indent=2)}],
+        "isError": True,
+        "structuredContent": payload,
+    }
+
+
+def _is_uuid(value: Any) -> Optional[uuid.UUID]:
+    try:
+        return uuid.UUID(str(value))
+    except (ValueError, TypeError, AttributeError):
+        return None
+
+
+def _uuid_or_namespace(value: Any) -> uuid.UUID:
+    parsed = _is_uuid(value)
+    if parsed:
+        return parsed
+    return uuid.uuid5(uuid.NAMESPACE_DNS, str(value))
+
+
+def _deep_merge(base: dict, patch: dict) -> dict:
+    result = dict(base or {})
+    for key, value in (patch or {}).items():
+        if isinstance(value, dict) and isinstance(result.get(key), dict):
+            result[key] = _deep_merge(result[key], value)
+        else:
+            result[key] = value
+    return result
+
+
+def _default_state(title: str) -> dict:
+    return {
+        "version": "5.0.0",
+        "document_title": title,
+        "active_mode": "textual",
+        "routes": [],
+        "active_route_id": None,
+        "route_chain": [],
+        "itineraries": [],
+        "active_itinerary_id": "",
+        "annotation_layers": [],
+        "point_annotations": [],
+        "area_annotations": [],
+        "draw_annotations": [],
+        "text_annotations": [],
+        "stages": [],
+        "geojson_data": None,
+        "polygonalization_settings": {},
+        "polygonal_steps": [],
+        "polygonal_legs": {},
+        "pending_azimut_legs": [],
+        "distribution_mode": "auto",
+        "active_preset_id": "",
+        "custom_assignments": {},
+        "custom_languages": {},
+        "active_ign_layer": "",
+        "theme_id": "",
+        "theme_overrides": {},
+        "carnet_steps": [],
+        "carnet_view": "participant",
+        "enabled_annexes": [],
+        "export_queue": [],
+        "map_defaults": {},
+        "editor_doc": {
+            "title": title,
+            "blocks": [],
+        },
+        "settings": {},
+    }
+
+
+def _editor_doc(state: dict, create: bool = True) -> Optional[dict]:
+    editor = state.get("editor_doc")
+    if isinstance(editor, dict):
+        if not isinstance(editor.get("blocks"), list):
+            editor["blocks"] = []
+        return editor
+    if create:
+        state["editor_doc"] = {"title": state.get("document_title") or "Document", "blocks": []}
+        return state["editor_doc"]
+    return None
+
+
+def _reindex(blocks: list[dict]) -> None:
+    for index, block in enumerate(blocks):
+        block["order"] = index
+
+
+def _find_block(state: dict, block_id: str) -> tuple[Optional[list], Optional[dict], Optional[str]]:
+    editor = _editor_doc(state, create=False)
+    if editor:
+        for block in editor.get("blocks", []):
+            if str(block.get("id")) == str(block_id):
+                return editor["blocks"], block, "editor_doc"
+    steps = state.get("carnet_steps")
+    if isinstance(steps, list):
+        for step in steps:
+            if str(step.get("id")) == str(block_id):
+                return steps, step, "carnet_steps"
+    return None, None, None
+
+
+def _merge_patch(target: dict, patch: dict) -> dict:
+    """RFC 7386 style merge patch. None removes a key."""
+    result = dict(target or {})
+    for key, value in (patch or {}).items():
+        if value is None:
+            result.pop(key, None)
+        elif isinstance(value, dict) and isinstance(result.get(key), dict):
+            result[key] = _merge_patch(result[key], value)
+        else:
+            result[key] = value
+    return result
+
+
+def _plain_text(value: Any) -> str:
+    if not isinstance(value, str):
+        return ""
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", value)).strip()
+
+
+def _blocks_summary(state: dict) -> list[dict]:
+    summary = []
+    editor = _editor_doc(state, create=False)
+    for index, block in enumerate((editor or {}).get("blocks", [])[:500]):
+        if not isinstance(block, dict):
+            continue
+        summary.append({
+            "id": block.get("id"),
+            "type": block.get("type"),
+            "title": block.get("title"),
+            "order": block.get("order", index),
+            "chars": len(str(block.get("content") or block.get("clearText") or "")),
+        })
+    return summary
+
+
+def _document_text(state: dict, max_chars: int = 60_000) -> str:
+    parts: list[str] = []
+    editor = _editor_doc(state, create=False)
+    for block in (editor or {}).get("blocks", []):
+        if not isinstance(block, dict):
+            continue
+        title = block.get("title")
+        content = block.get("content") or block.get("clearText") or ""
+        if title:
+            parts.append(f"## {title}")
+        if content:
+            parts.append(_plain_text(content) if block.get("type") == "markdown" else str(content))
+    for step in state.get("carnet_steps", []) or []:
+        if not isinstance(step, dict):
+            continue
+        text = step.get("solutionText") or step.get("encodedText") or ""
+        if text:
+            parts.append(_plain_text(text) if "<" in str(text) else str(text))
+    return "\n\n".join(part for part in parts if part)[:max_chars]
+
+
+def _markdown_to_html(text: str) -> str:
+    """Very small, dependency-free renderer for carnet markdown blocks."""
+    escaped = html_lib.escape(text or "")
+    lines = escaped.split("\n")
+    out: list[str] = []
+    paragraph: list[str] = []
+    list_open = False
+
+    def flush_paragraph() -> None:
+        if paragraph:
+            out.append("<p>" + "<br/>".join(paragraph) + "</p>")
+            paragraph.clear()
+
+    for line in lines:
+        stripped = line.strip()
+        if not stripped:
+            flush_paragraph()
+            if list_open:
+                out.append("</ul>")
+                list_open = False
+            continue
+        heading = re.match(r"^(#{1,6})\s+(.*)$", stripped)
+        if heading:
+            flush_paragraph()
+            level = len(heading.group(1))
+            out.append(f"<h{level}>{heading.group(2)}</h{level}>")
+            continue
+        if stripped.startswith(("- ", "* ")):
+            flush_paragraph()
+            if not list_open:
+                out.append("<ul>")
+                list_open = True
+            out.append(f"<li>{stripped[2:]}</li>")
+            continue
+        if list_open:
+            out.append("</ul>")
+            list_open = False
+        paragraph.append(stripped)
+    flush_paragraph()
+    if list_open:
+        out.append("</ul>")
+    rendered = "\n".join(out)
+    rendered = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", rendered)
+    rendered = re.sub(r"\*(.+?)\*", r"<em>\1</em>", rendered)
+    rendered = re.sub(r"`(.+?)`", r"<code>\1</code>", rendered)
+    return rendered or "<p></p>"
+
+
+def build_project_export_html(document, version_mode: str = "participant") -> str:
+    """Build a printable HTML carnet from AppState (editor_doc) or DocumentV2."""
+    state = document.json_data or {}
+    # Legacy DocumentV2 documents can reuse the rich existing exporter.
+    if state.get("blocks") and not state.get("editor_doc"):
+        try:
+            from app.api.export import build_export_html
+            return build_export_html(document, version_mode)
+        except Exception:
+            pass
+
+    def render_view(mode: str) -> str:
+        parts: list[str] = []
+        editor = _editor_doc(state, create=False) or {}
+        for block in editor.get("blocks", []):
+            if not isinstance(block, dict) or block.get("isHidden"):
+                continue
+            block_type = str(block.get("type") or "markdown")
+            title = block.get("title")
+            if title:
+                parts.append(f"<h2>{html_lib.escape(str(title))}</h2>")
+            if block_type == "markdown":
+                parts.append(_markdown_to_html(str(block.get("content") or "")))
+            elif block_type == "cipher":
+                if mode == "solution":
+                    text = block.get("clearText") or block.get("solutionText") or ""
+                else:
+                    text = block.get("encodedText") or block.get("clearText") or ""
+                parts.append(f'<pre class="cipher">{html_lib.escape(str(text))}</pre>')
+            elif block_type in ("map_general", "map_overview", "elevation"):
+                parts.append(f'<div class="placeholder">[{html_lib.escape(block_type)}] {html_lib.escape(str(title or ""))}</div>')
+            else:
+                text = block.get("content") or block.get("clearText") or ""
+                if text:
+                    parts.append(_markdown_to_html(str(text)))
+        if not parts:
+            for step in state.get("carnet_steps", []) or []:
+                if not isinstance(step, dict) or step.get("isHidden"):
+                    continue
+                text = (step.get("solutionText") if mode == "solution" else step.get("encodedText")) or step.get("solutionText") or ""
+                label = " → ".join(filter(None, [str(step.get("fromLabel") or ""), str(step.get("toLabel") or "")]))
+                if label:
+                    parts.append(f"<h3>{html_lib.escape(label)}</h3>")
+                parts.append(_markdown_to_html(str(text)))
+        return "\n".join(parts) or "<p>Document vide.</p>"
+
+    title = html_lib.escape(str(document.title or state.get("document_title") or "Carnet"))
+    views = [("participant", "Participant"), ("solution", "Solution")] if version_mode == "both" else [(version_mode, "Participant" if version_mode == "participant" else "Solution")]
+    body_parts = []
+    for index, (mode, label) in enumerate(views):
+        body_parts.append(f'<section class="view"><div class="view-label">{label}</div>{render_view(mode)}</section>')
+        if index == 0 and len(views) > 1:
+            body_parts.append('<div class="page-break"></div>')
+
+    return f"""<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>{title}</title>
+<style>
+@page {{ size: A4; margin: 18mm 16mm 18mm 16mm; }}
+* {{ box-sizing: border-box; }}
+body {{ font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #111827; font-size: 11.5pt; line-height: 1.55; margin: 0; }}
+h1, h2, h3 {{ line-height: 1.25; color: #0f172a; }}
+h1 {{ font-size: 26pt; margin: 0 0 18px; }}
+h2 {{ font-size: 16pt; margin: 20px 0 8px; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; }}
+h3 {{ font-size: 13pt; margin: 16px 0 6px; }}
+p {{ margin: 0 0 9px; }}
+pre {{ background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px; white-space: pre-wrap; overflow-wrap: anywhere; }}
+pre.cipher {{ font-family: ui-monospace, "Courier New", monospace; font-size: 11pt; letter-spacing: .04em; }}
+.placeholder {{ border: 1px dashed #94a3b8; border-radius: 6px; padding: 14px; margin: 10px 0; color: #475569; }}
+.view-label {{ text-transform: uppercase; letter-spacing: .12em; font-size: 9pt; color: #64748b; margin-bottom: 8px; }}
+.page-break {{ page-break-after: always; }}
+ul {{ margin: 0 0 9px 20px; padding: 0; }}
+code {{ background: #f1f5f9; padding: 1px 4px; border-radius: 4px; font-family: ui-monospace, monospace; }}
+</style>
+</head>
+<body>
+<h1>{title}</h1>
+{''.join(body_parts)}
+</body>
+</html>"""
+
+
+def _state_stats(state: dict) -> dict:
+    editor = _editor_doc(state, create=False) or {}
+    blocks = [b for b in editor.get("blocks", []) if isinstance(b, dict)]
+    steps = [s for s in state.get("carnet_steps", []) if isinstance(s, dict)]
+    routes = state.get("routes") or []
+    stages = state.get("stages") or []
+    distance = 0.0
+    elevation = 0.0
+    for step in steps:
+        try:
+            distance += float(step.get("distanceM") or 0)
+        except (TypeError, ValueError):
+            pass
+    for itin in state.get("itineraries") or []:
+        if isinstance(itin, dict):
+            for step in itin.get("carnet_steps") or []:
+                try:
+                    distance += float(step.get("distanceM") or 0)
+                except (TypeError, ValueError):
+                    pass
+    for stage in stages:
+        if isinstance(stage, dict):
+            try:
+                elevation += float(stage.get("elevationGain") or stage.get("ele_gain") or 0)
+            except (TypeError, ValueError):
+                pass
+    by_type: dict[str, int] = {}
+    for block in blocks:
+        by_type[str(block.get("type") or "unknown")] = by_type.get(str(block.get("type") or "unknown"), 0) + 1
+    return {
+        "title": state.get("document_title") or "Document sans titre",
+        "theme": state.get("theme_id") or state.get("active_preset_id") or None,
+        "stages_count": len(stages),
+        "routes_count": len(routes),
+        "carnet_steps_count": len(steps),
+        "blocks_count": len(blocks),
+        "block_types": by_type,
+        "total_distance_km": round(distance / 1000, 3),
+        "elevation_gain_m": round(elevation, 1),
+    }
+
+
+def _decode_text(module_id: str, text: str, key: Optional[str] = None) -> str:
+    from app.modules.sandbox import encode_vigenere, encode_caesar, normalize_text, MORSE_TABLE
+
+    mid = (module_id or "").lower().strip()
+    if mid in ("morse", "morse_fractionne"):
+        reverse = {value: key_ for key_, value in MORSE_TABLE.items()}
+        words = []
+        for word in text.replace("/", " / ").split():
+            if word == "/":
+                words.append(" ")
+            else:
+                words.append(reverse.get(word, "?"))
+        return "".join(words).replace("  ", " ").strip()
+    if mid == "vigenere":
+        return encode_vigenere(text, key=key or "MOUSTACHE", decode=True)
+    if mid == "avocat":
+        return encode_caesar(text, shift=-10)
+    if mid == "cassis":
+        return encode_caesar(text, shift=-21)
+    if mid == "templier":
+        from app.modules.sandbox import TEMPLAR_SYMBOLS
+        reverse = {value: key_ for key_, value in TEMPLAR_SYMBOLS.items()}
+        return "".join(reverse.get(char, char) for char in text)
+    if mid == "polybe":
+        chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+        out = []
+        for token in text.split():
+            if len(token) == 2 and token.isdigit():
+                index = (int(token[0]) - 1) * 6 + (int(token[1]) - 1)
+                out.append(chars[index] if 0 <= index < len(chars) else "?")
+            elif token == "/":
+                out.append(" ")
+            else:
+                out.append(token)
+        return "".join(out)
+    raise ToolError(f"Le module '{module_id}' n'est pas réversible.", "not_reversible")
+
+
+def _haversine_m(a: tuple[float, float], b: tuple[float, float]) -> float:
+    lon1, lat1, lon2, lat2 = map(math.radians, (a[0], a[1], b[0], b[1]))
+    dlon, dlat = lon2 - lon1, lat2 - lat1
+    h = math.sin(dlat / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin(dlon / 2) ** 2
+    return 2 * 6_371_000 * math.asin(min(1, math.sqrt(h)))
+
+
+def _bearing_deg(a: tuple[float, float], b: tuple[float, float]) -> float:
+    lon1, lat1, lon2, lat2 = map(math.radians, (a[0], a[1], b[0], b[1]))
+    dlon = lon2 - lon1
+    x = math.sin(dlon) * math.cos(lat2)
+    y = math.cos(lat1) * math.sin(lat2) - math.sin(lat1) * math.cos(lat2) * math.cos(dlon)
+    return (math.degrees(math.atan2(x, y)) + 360) % 360
+
+
 class ScoutRaiderMCPServer:
-    """Core logic for handling MCP JSON-RPC requests."""
+    """Core MCP JSON-RPC dispatcher."""
 
     def __init__(self, module_registry=None, ai_service=None):
         self.module_registry = module_registry
         self.ai_service = ai_service
 
+    # ─── Public sync API (backwards-compatible) ────────────────────────────
+
     def handle_request(self, request: Dict[str, Any]) -> Dict[str, Any]:
-        """Process an incoming JSON-RPC 2.0 MCP request."""
+        """Synchronous handler used by stdio and legacy tests."""
+        try:
+            return asyncio.run(self.handle_request_async(request, None))
+        except RuntimeError:
+            # Already inside an event loop: only stateless methods are safe.
+            return self._handle_sync_fallback(request)
+
+    def _handle_sync_fallback(self, request: Dict[str, Any]) -> Dict[str, Any]:
         req_id = request.get("id")
         method = request.get("method", "")
-        params = request.get("params", {})
+        try:
+            if method == "initialize":
+                return self._response(req_id, self._initialize_result(request.get("params") or {}))
+            if method == "tools/list":
+                return self._response(req_id, {"tools": TOOLS_SCHEMA})
+            if method == "resources/list":
+                return self._response(req_id, {"resources": RESOURCES_SCHEMA})
+            if method == "resources/templates/list":
+                return self._response(req_id, {"resourceTemplates": RESOURCE_TEMPLATES_SCHEMA})
+            if method == "prompts/list":
+                return self._response(req_id, {"prompts": PROMPTS_SCHEMA})
+            if method == "ping":
+                return self._response(req_id, {})
+            if method == "tools/call":
+                name = (request.get("params") or {}).get("name")
+                args = (request.get("params") or {}).get("arguments") or {}
+                if name not in PUBLIC_TOOLS:
+                    return self._response(req_id, _tool_error(
+                        "Cette opération nécessite une authentification (compte ou session invitée).",
+                        "auth_required",
+                    ))
+                return self._response(req_id, self._execute_public_tool(name, args))
+            if method in ("notifications/initialized", "notifications/cancelled"):
+                return {"jsonrpc": "2.0"}
+            return self._error(req_id, -32601, f"Méthode inconnue: {method}")
+        except Exception as exc:
+            logger.exception("MCP sync fallback error")
+            return self._error(req_id, -32603, f"Erreur interne: {exc}")
+
+    # ─── Async JSON-RPC entry point ────────────────────────────────────────
+
+    async def handle_request_async(
+        self, request: Dict[str, Any], context: Optional[MCPContext] = None
+    ) -> Optional[Dict[str, Any]]:
+        if not isinstance(request, dict):
+            return self._error(None, -32600, "Requête JSON-RPC invalide.")
+        req_id = request.get("id")
+        method = request.get("method", "")
+        params = request.get("params") or {}
 
         try:
             if method == "initialize":
-                return self._response(req_id, {
-                    "protocolVersion": MCP_VERSION,
-                    "serverInfo": {
-                        "name": "ScoutRaider Suite MCP Server",
-                        "version": "1.0.0"
-                    },
-                    "capabilities": {
-                        "tools": {},
-                        "resources": {},
-                        "prompts": {}
-                    }
-                })
-
-            elif method == "tools/list":
+                return self._response(req_id, self._initialize_result(params))
+            if method == "ping":
+                return self._response(req_id, {})
+            if method == "tools/list":
                 return self._response(req_id, {"tools": TOOLS_SCHEMA})
-
-            elif method == "tools/call":
-                tool_name = params.get("name")
-                tool_args = params.get("arguments", {})
-                result = self._execute_tool(tool_name, tool_args)
-                return self._response(req_id, {"content": [{"type": "text", "text": json.dumps(result, ensure_ascii=False, indent=2)}]})
-
-            elif method == "resources/list":
+            if method == "tools/call":
+                name = params.get("name")
+                arguments = params.get("arguments") or {}
+                if not name or name not in TOOL_BY_NAME:
+                    return self._response(req_id, _tool_error(f"Outil inconnu: {name}", "unknown_tool"))
+                result = await self._execute_tool_async(name, arguments, context)
+                return self._response(req_id, result)
+            if method == "resources/list":
                 return self._response(req_id, {"resources": RESOURCES_SCHEMA})
-
-            elif method == "resources/read":
-                uri = params.get("uri")
-                content = self._read_resource(uri)
-                return self._response(req_id, {
-                    "contents": [{
-                        "uri": uri,
-                        "mimeType": "application/json",
-                        "text": json.dumps(content, ensure_ascii=False, indent=2)
-                    }]
-                })
-
-            elif method == "prompts/list":
+            if method == "resources/templates/list":
+                return self._response(req_id, {"resourceTemplates": RESOURCE_TEMPLATES_SCHEMA})
+            if method == "resources/read":
+                uri = params.get("uri") or ""
+                content = await self._read_resource(uri, context)
+                return self._response(req_id, {"contents": [content]})
+            if method == "prompts/list":
                 return self._response(req_id, {"prompts": PROMPTS_SCHEMA})
+            if method == "prompts/get":
+                return self._response(req_id, self._get_prompt(params.get("name"), params.get("arguments") or {}))
+            if method in ("notifications/initialized", "notifications/cancelled", "notifications/roots/list_changed"):
+                return None
+            if method == "logging/setLevel":
+                return self._response(req_id, {})
+            if method == "completion/complete":
+                return self._response(req_id, {"completion": {"values": [], "total": 0, "hasMore": False}})
+            return self._error(req_id, -32601, f"Méthode inconnue: {method}")
+        except ToolError as exc:
+            return self._response(req_id, _tool_error(str(exc), exc.code))
+        except Exception as exc:  # pragma: no cover - defensive
+            logger.exception("MCP request failed")
+            return self._error(req_id, -32603, f"Erreur interne: {exc}")
 
-            elif method == "prompts/get":
-                prompt_name = params.get("name")
-                args = params.get("arguments", {})
-                prompt_data = self._get_prompt(prompt_name, args)
-                return self._response(req_id, prompt_data)
-
-            elif method == "notifications/initialized":
-                return {"jsonrpc": "2.0"}
-
-            else:
-                return self._error(req_id, -32601, f"Method not found: {method}")
-
-        except Exception as e:
-            logger.exception("Error handling MCP request")
-            return self._error(req_id, -32603, f"Internal error: {str(e)}")
-
-    def _execute_tool(self, name: str, args: Dict[str, Any]) -> Any:
-        if name == "scout_get_project_summary":
-            return {
-                "status": "ready",
-                "app": "ScoutRaider Suite",
-                "active_project": {
-                    "title": "Raid des 3 Vallées",
-                    "stages_count": 5,
-                    "total_distance_km": 14.8,
-                    "elevation_gain_m": 320,
-                    "theme": "Exploration & Piste"
-                }
-            }
-
-        elif name == "scout_list_cryptographic_modules":
-            if self.module_registry:
-                return [
-                    {"id": m.id, "name": m.name, "category": getattr(m, "category", "crypto"), "description": m.description}
-                    for m in self.module_registry.list_all()
-                ]
-            return [
-                {"id": "morse", "name": "Code Morse", "type": "acoustique/visuel"},
-                {"id": "avocat", "name": "Chiffre Avocat (A=K)", "type": "substitution"},
-                {"id": "cassis", "name": "Chiffre Cassis (K=6)", "type": "substitution"},
-                {"id": "templier", "name": "Code des Templiers", "type": "symbole"},
-                {"id": "polybe", "name": "Carré de Polybe", "type": "grille"},
-                {"id": "vigenere", "name": "Chiffre de Vigenère", "type": "polyalphabétique"}
-            ]
-
-        elif name == "scout_audit_safety":
-            dist = float(args.get("total_distance_km", 10))
-            elev = float(args.get("total_elevation_gain_m", 0))
-            age = args.get("age_category", "eclaireurs")
-
-            is_safe = dist <= (15 if age == "eclaireurs" else (10 if age == "louveteaux" else 25))
-            return {
-                "status": "safe" if is_safe else "challenging",
-                "total_distance_km": dist,
-                "total_elevation_gain_m": elev,
-                "age_category": age,
-                "max_recommended_km": 15 if age == "eclaireurs" else (10 if age == "louveteaux" else 25),
-                "warnings": [] if is_safe else ["Distance supérieure au seuil recommandé pour cette tranche d'âge."]
-            }
-
-        elif name == "scout_encode_text":
-            mod_id = args.get("module_id", "").lower()
-            text = args.get("text", "")
-            # Basic builtin encoder demonstration
-            if mod_id == "morse":
-                morse_dict = {'A': '.-', 'B': '-...', 'C': '-.-.', 'D': '-..', 'E': '.', 'F': '..-.', 'G': '--.', 'H': '....', 'I': '..', 'J': '.---', 'K': '-.-', 'L': '.-..', 'M': '--', 'N': '-.', 'O': '---', 'P': '.--.', 'Q': '--.-', 'R': '.-.', 'S': '...', 'T': '-', 'U': '..-', 'V': '...-', 'W': '.--', 'X': '-..-', 'Y': '-.--', 'Z': '--..', ' ': '/'}
-                encoded = " ".join(morse_dict.get(c.upper(), c) for c in text)
-                return {"module": "morse", "plain": text, "encoded": encoded}
-            elif mod_id == "avocat":
-                # A=K (shift +10)
-                res = []
-                for c in text.upper():
-                    if 'A' <= c <= 'Z':
-                        res.append(chr((ord(c) - ord('A') + 10) % 26 + ord('A')))
-                    else:
-                        res.append(c)
-                return {"module": "avocat", "plain": text, "encoded": "".join(res)}
-            return {"module": mod_id, "plain": text, "encoded": f"[{mod_id.upper()}]{text}"}
-
-        elif name == "scout_solve_diffraction":
-            return {
-                "preset": args.get("preset_name"),
-                "status": "solved",
-                "assigned_modules": ["carte_ign", "morse", "avocat", "templier", "vigenere"]
-            }
-
-        elif name == "scout_hub_query_catalog":
-            res_type = args.get("resource_type", "all")
-            capability = args.get("capability", "all")
-            query = args.get("query", "").lower()
-
-            modules = []
-            if self.module_registry:
-                for m in self.module_registry.list_all():
-                    cap = m.data_capability.value if getattr(m, "data_capability", None) else "alphabetic"
-                    if capability != "all" and cap != capability:
-                        continue
-                    if query and query not in m.name.lower() and query not in m.description.lower():
-                        continue
-                    modules.append({
-                        "id": m.id,
-                        "name": m.name,
-                        "version": m.version,
-                        "resource_type": "crypto_module",
-                        "data_capability": cap,
-                        "description": m.description,
-                        "s3_url": f"https://s3-scoutraider.silverhorse.fr/scoutraider-assets/modules/{m.id}-{m.version}.zip"
-                    })
-            else:
-                modules = [
-                    {"id": "gilwell", "name": "Relevé Gilwell", "data_capability": "map_path", "resource_type": "crypto_module"},
-                    {"id": "morse", "name": "Code Morse", "data_capability": "alphabetic", "resource_type": "crypto_module"},
-                    {"id": "templier", "name": "Code Templier", "data_capability": "symbolic_visual", "resource_type": "crypto_module"},
-                    {"id": "polybe", "name": "Carré de Polybe", "data_capability": "alphanumeric", "resource_type": "crypto_module"},
-                    {"id": "profil_alti", "name": "Profil Altimétrique", "data_capability": "elevation_profile", "resource_type": "crypto_module"},
-                    {"id": "vue_synoptique", "name": "Aperçu Carte Synoptique", "data_capability": "map_overview", "resource_type": "crypto_module"}
-                ]
-
-            if res_type in ("all", "raid_trame"):
-                modules.extend([
-                    {"id": "trame_premiere_classe", "name": "Trame Raid 1re Classe", "resource_type": "raid_trame", "target": "eclaireurs"},
-                    {"id": "trame_seconde_classe", "name": "Trame Raid 2de Classe", "resource_type": "raid_trame", "target": "eclaireurs"}
-                ])
-            return modules
-
-        elif name == "scout_hub_get_manifest":
-            res_id = args.get("resource_id", "").lower().strip()
-            if self.module_registry:
-                meta = self.module_registry.get(res_id)
-                if meta:
-                    return meta.model_dump()
-            return {
-                "id": res_id,
-                "schema_version": "2.0",
-                "resource_type": "crypto_module",
-                "name": res_id.replace("_", " ").title(),
-                "description": f"Module {res_id} standard v2"
-            }
-
-        elif name == "scout_hub_validate_manifest":
-            from app.modules.registry import ModuleRegistry
-            return ModuleRegistry.validate_manifest_payload(args.get("manifest_data", {}))
-
-        elif name == "scout_hub_resolve_dependencies":
-            trame_id = args.get("trame_id", "trame")
-            raw_deps = args.get("dependencies", {})
-            if self.module_registry:
-                from app.modules.schema import TrameDependencies
-                parsed = TrameDependencies(**raw_deps) if raw_deps else None
-                return self.module_registry.resolve_trame_dependencies(trame_id, parsed)
-            return {
-                "trame_id": trame_id,
-                "status": "ready",
-                "satisfied": [{"id": "morse"}, {"id": "carte_ign"}],
-                "to_download": [],
-                "missing": []
-            }
-
-        elif name == "scout_hub_generate_template":
-            mod_id = args.get("module_id", "mon_module").lower().strip()
-            cap = args.get("data_capability", "alphabetic")
-            return {
-                "module_id": mod_id,
-                "manifest.json": {
-                    "schema_version": "2.0",
-                    "id": mod_id,
-                    "name": mod_id.replace("_", " ").title(),
-                    "version": "1.0.0",
-                    "resource_type": "crypto_module",
-                    "data_capability": cap
-                },
-                "logic/index.ts": f"// Logic for {mod_id} ({cap})\nexport function transform(input: any) {{ return {{ result: input }}; }}"
-            }
-
-        elif name == "scout_search_pois":
-            lat = float(args.get("latitude", 48.8566))
-            lon = float(args.get("longitude", 2.3522))
-            radius = int(args.get("radius_meters", 2000))
-            # Mock or sync lookup for POIs
-            return {
-                "latitude": lat,
-                "longitude": lon,
-                "radius_meters": radius,
-                "pois": [
-                    {
-                        "source": "osm",
-                        "name": "Fontaine potable communale",
-                        "type": "drinking_water",
-                        "lat": lat + 0.001,
-                        "lon": lon + 0.002
-                    },
-                    {
-                        "source": "osm",
-                        "name": "Abri forestier du Chêne Rond",
-                        "type": "shelter",
-                        "lat": lat + 0.004,
-                        "lon": lon - 0.003
-                    },
-                    {
-                        "source": "merimee",
-                        "name": "Chapelle Saint-Hubert et Calvaire",
-                        "type": "historic_monument",
-                        "lat": lat - 0.002,
-                        "lon": lon + 0.001,
-                        "epoch": "XIVe siècle"
-                    }
-                ],
-                "count": 3,
-                "status": "ok"
-            }
-
-        raise ValueError(f"Unknown tool: {name}")
-
-    def _read_resource(self, uri: str) -> Any:
-        if uri == "scoutraider://presets/catalog":
-            return [
-                {"name": "Raid Découverte", "target": "Première année / Louveteaux", "modules": ["morse", "texte_clair", "carte_simple"]},
-                {"name": "Raid Initié", "target": "Patrouille 2e/3e année", "modules": ["avocat", "cassis", "morse", "gilwell"]},
-                {"name": "Grand Raid Expert", "target": "Raiders / Compagnons", "modules": ["templier", "polybe", "vigenere", "maritime"]}
-            ]
-        elif uri == "scoutraider://modules/catalog":
-            return self._execute_tool("scout_list_cryptographic_modules", {})
-        raise ValueError(f"Unknown resource URI: {uri}")
-
-    def _get_prompt(self, name: str, args: Dict[str, Any]) -> Dict[str, Any]:
-        theme = args.get("theme", "Exploration scoute")
-        target_age = args.get("target_age", "Éclaireurs (12-17 ans)")
+    def _initialize_result(self, params: dict) -> dict:
+        requested = params.get("protocolVersion")
+        protocol = requested if requested in SUPPORTED_PROTOCOL_VERSIONS else MCP_VERSION
         return {
-            "description": f"Scénario de raid scout basé sur '{theme}'",
-            "messages": [
-                {
-                    "role": "user",
-                    "content": {
-                        "type": "text",
-                        "text": f"Génère une trame immersive pour un raid scout de 2 jours sur le thème '{theme}' pour des jeunes de la tranche '{target_age}'. Inclus 4 balises avec énigmes topographiques."
-                    }
-                }
-            ]
+            "protocolVersion": protocol,
+            "serverInfo": {
+                "name": SERVER_NAME,
+                "version": SERVER_VERSION,
+            },
+            "capabilities": {
+                "tools": {"listChanged": False},
+                "resources": {"subscribe": False, "listChanged": False},
+                "prompts": {"listChanged": False},
+                "logging": {},
+                "completions": {},
+            },
+            "instructions": (
+                "ScoutRaider MCP expose l'application complète. Sans clé, appelez "
+                "scout_guest_start pour créer un espace temporaire, puis utilisez "
+                "le jeton renvoyé en Authorization: Bearer. Workflow autonome : "
+                "scout_list_projects → scout_get_project → scout_add_block → "
+                "scout_preview_project → scout_export_project. Les fichiers "
+                "(PDF/images/SVG/cartes/archives) passent par scout_extract_content."
+            ),
         }
 
-    def _response(self, req_id: Any, result: Any) -> Dict[str, Any]:
+    # ─── Execution dispatch ────────────────────────────────────────────────
+
+    def _execute_tool(self, name: str, args: Dict[str, Any], ctx: Optional[MCPContext] = None):
+        """Legacy synchronous API returning raw Python payloads.
+
+        Kept for internal tests and simple Python integrations. The MCP HTTP
+        transport uses ``_execute_tool_async`` and receives MCP tool results.
+        """
+        if name in PUBLIC_TOOLS:
+            return self._execute_public_raw(name, args)
+        raise ValueError(
+            "Cette opération nécessite une authentification et le transport "
+            "asynchrone (HTTP MCP)."
+        )
+
+    def _unwrap(self, result: dict) -> Any:
+        if isinstance(result, dict) and "structuredContent" in result:
+            return result["structuredContent"]
+        return result
+
+    def _execute_public_raw(self, name: str, args: dict) -> Any:
+        if name == "scout_get_project_summary":
+            return self._demo_summary()
+        if name == "scout_list_cryptographic_modules":
+            return self._unwrap(self._tool_list_modules()).get("modules")
+        if name == "scout_encode_text":
+            return self._unwrap(self._tool_encode(args))
+        if name == "scout_decode_text":
+            return self._unwrap(self._tool_decode(args))
+        if name == "scout_audit_safety":
+            return self._audit_safety_sync(args)
+        if name == "scout_hub_query_catalog":
+            return self._unwrap(self._tool_hub_query(args)).get("resources", [])
+        if name == "scout_hub_get_manifest":
+            return self._unwrap(self._tool_hub_manifest(args))
+        if name == "scout_hub_validate_manifest":
+            from app.modules.registry import ModuleRegistry
+            return ModuleRegistry.validate_manifest_payload(args.get("manifest_data") or {})
+        if name == "scout_hub_resolve_dependencies":
+            return self._unwrap(self._tool_hub_dependencies(args))
+        if name == "scout_hub_generate_template":
+            return self._unwrap(self._tool_hub_template(args))
+        if name == "scout_solve_diffraction":
+            return {"status": "requires_async_engine", "message": "Transport HTTP requis."}
+        if name == "scout_ai_status":
+            return {
+                "offline_mode_ready": True,
+                "ollama": {"available": False, "endpoint": "http://localhost:11434", "models": []},
+                "gemini": {"configured": False},
+                "claude": {"configured": False},
+                "openai": {"configured": False},
+            }
+        if name == "scout_whoami":
+            return self._unwrap(self._tool_whoami(None))
+        if name == "scout_guest_start":
+            raise ValueError("La création de session invitée nécessite le transport HTTP MCP.")
+        raise ValueError(f"Unknown tool: {name}")
+
+    async def _execute_tool_async(self, name: str, args: Dict[str, Any], ctx: Optional[MCPContext]) -> dict:
+        try:
+            if name == "scout_guest_start":
+                return await self._tool_guest_start(args, ctx)
+            if name == "scout_whoami":
+                return self._tool_whoami(ctx)
+            if name == "scout_api_key_list":
+                self._require(ctx, SCOPE_KEYS, "La gestion des clés API nécessite une clé disposant du scope 'keys'.")
+                return await self._tool_api_key_list(ctx)
+            if name == "scout_api_key_create":
+                self._require(ctx, SCOPE_KEYS, "La création de clé API nécessite le scope 'keys'.")
+                return await self._tool_api_key_create(args, ctx)
+            if name == "scout_api_key_revoke":
+                self._require(ctx, SCOPE_KEYS, "La révocation de clé API nécessite le scope 'keys'.")
+                return await self._tool_api_key_revoke(args, ctx)
+
+            # Projects
+            if name == "scout_list_projects":
+                self._require(ctx, SCOPE_READ)
+                return await self._tool_list_projects(args, ctx)
+            if name == "scout_get_project":
+                self._require(ctx, SCOPE_READ)
+                return await self._tool_get_project(args, ctx)
+            if name == "scout_get_project_summary":
+                return await self._tool_project_summary(args, ctx)
+            if name == "scout_create_project":
+                self._require(ctx, SCOPE_WRITE)
+                return await self._tool_create_project(args, ctx)
+            if name == "scout_update_project":
+                self._require(ctx, SCOPE_WRITE)
+                return await self._tool_update_project(args, ctx)
+            if name == "scout_patch_project":
+                self._require(ctx, SCOPE_WRITE)
+                return await self._tool_patch_project(args, ctx)
+            if name == "scout_delete_project":
+                self._require(ctx, SCOPE_WRITE)
+                return await self._tool_delete_project(args, ctx)
+            if name == "scout_duplicate_project":
+                self._require(ctx, SCOPE_WRITE)
+                return await self._tool_duplicate_project(args, ctx)
+            if name == "scout_search_documents":
+                self._require(ctx, SCOPE_READ)
+                return await self._tool_search_documents(args, ctx)
+
+            # Blocks
+            if name == "scout_list_blocks":
+                self._require(ctx, SCOPE_READ)
+                return await self._tool_list_blocks(args, ctx)
+            if name == "scout_add_block":
+                self._require(ctx, SCOPE_WRITE)
+                return await self._tool_add_block(args, ctx)
+            if name == "scout_update_block":
+                self._require(ctx, SCOPE_WRITE)
+                return await self._tool_update_block(args, ctx)
+            if name == "scout_delete_block":
+                self._require(ctx, SCOPE_WRITE)
+                return await self._tool_delete_block(args, ctx)
+            if name == "scout_move_block":
+                self._require(ctx, SCOPE_WRITE)
+                return await self._tool_move_block(args, ctx)
+
+            # Crypto / Hub / code
+            if name == "scout_list_cryptographic_modules":
+                return self._tool_list_modules()
+            if name == "scout_encode_text":
+                return self._tool_encode(args)
+            if name == "scout_decode_text":
+                return self._tool_decode(args)
+            if name == "scout_hub_query_catalog":
+                return self._tool_hub_query(args)
+            if name == "scout_hub_get_manifest":
+                return self._tool_hub_manifest(args)
+            if name == "scout_hub_validate_manifest":
+                from app.modules.registry import ModuleRegistry
+                return _tool_result(ModuleRegistry.validate_manifest_payload(args.get("manifest_data") or {}))
+            if name == "scout_hub_resolve_dependencies":
+                return self._tool_hub_dependencies(args)
+            if name == "scout_hub_generate_template":
+                return self._tool_hub_template(args)
+            if name == "scout_hub_publish":
+                self._require(ctx, SCOPE_WRITE)
+                return await self._tool_hub_publish(args, ctx)
+            if name == "scout_search_code":
+                self._require(ctx, SCOPE_READ)
+                return await self._tool_search_code(args)
+            if name == "scout_read_code":
+                self._require(ctx, SCOPE_READ)
+                return await self._tool_read_code(args)
+            if name == "scout_preview_module":
+                self._require(ctx, SCOPE_READ)
+                return await self._tool_preview_module(args, ctx)
+            if name == "scout_solve_diffraction":
+                return await self._tool_solve_diffraction(args, ctx)
+
+            # Geo / AI / connectors
+            if name == "scout_search_pois":
+                return await self._tool_search_pois(args)
+            if name == "scout_query_connector":
+                self._require(ctx, SCOPE_CONNECTORS)
+                return await self._tool_query_connector(args)
+            if name == "scout_weather_risk":
+                self._require(ctx, SCOPE_CONNECTORS)
+                return await self._tool_weather(args)
+            if name == "scout_compute_route":
+                return self._tool_compute_route(args)
+            if name == "scout_ai_narrative":
+                self._require(ctx, SCOPE_AI)
+                return await self._tool_ai_narrative(args)
+            if name == "scout_ai_riddle":
+                self._require(ctx, SCOPE_AI)
+                return await self._tool_ai_riddle(args)
+            if name == "scout_audit_safety":
+                return await self._tool_audit_safety(args)
+            if name == "scout_ai_status":
+                return await self._tool_ai_status()
+
+            # Versions
+            if name == "scout_project_versions":
+                self._require(ctx, SCOPE_READ)
+                return await self._tool_versions(args, ctx)
+            if name == "scout_create_project_version":
+                self._require(ctx, SCOPE_WRITE)
+                return await self._tool_create_version(args, ctx)
+            if name == "scout_restore_project_version":
+                self._require(ctx, SCOPE_WRITE)
+                return await self._tool_restore_version(args, ctx)
+            if name == "scout_diff_project_versions":
+                self._require(ctx, SCOPE_READ)
+                return await self._tool_diff_versions(args, ctx)
+            if name == "scout_yjs_append_update":
+                self._require(ctx, SCOPE_WRITE)
+                return await self._tool_yjs_append(args, ctx)
+            if name == "scout_yjs_get_updates":
+                self._require(ctx, SCOPE_READ)
+                return await self._tool_yjs_get(args, ctx)
+
+            # Artifacts / extraction / export
+            if name == "scout_artifact_put":
+                self._require(ctx, SCOPE_WRITE)
+                return await self._tool_artifact_put(args, ctx)
+            if name == "scout_artifact_list":
+                self._require(ctx, SCOPE_READ)
+                return await self._tool_artifact_list(args, ctx)
+            if name == "scout_artifact_get":
+                self._require(ctx, SCOPE_READ)
+                return await self._tool_artifact_get(args, ctx)
+            if name == "scout_artifact_delete":
+                self._require(ctx, SCOPE_WRITE)
+                return await self._tool_artifact_delete(args, ctx)
+            if name == "scout_artifact_cleanup":
+                self._require(ctx, SCOPE_WRITE)
+                return await self._tool_artifact_cleanup(args, ctx)
+            if name == "scout_extract_content":
+                self._require(ctx, SCOPE_WRITE)
+                return await self._tool_extract(args, ctx)
+            if name == "scout_export_project":
+                self._require(ctx, SCOPE_EXPORT)
+                return await self._tool_export(args, ctx)
+            if name == "scout_preview_project":
+                self._require(ctx, SCOPE_READ)
+                return await self._tool_preview_project(args, ctx)
+            if name == "scout_list_assets":
+                self._require(ctx, SCOPE_READ)
+                return await self._tool_list_assets(args, ctx)
+            if name == "scout_upload_asset":
+                self._require(ctx, SCOPE_WRITE)
+                return await self._tool_upload_asset(args, ctx)
+            if name == "scout_delete_asset":
+                self._require(ctx, SCOPE_WRITE)
+                return await self._tool_delete_asset(args, ctx)
+
+            # Sharing
+            if name == "scout_get_sharing":
+                self._require(ctx, SCOPE_READ)
+                return await self._tool_get_sharing(args, ctx)
+            if name == "scout_set_public_access":
+                self._require(ctx, SCOPE_WRITE)
+                return await self._tool_set_public(args, ctx)
+            if name == "scout_invite_collaborator":
+                self._require(ctx, SCOPE_WRITE)
+                return await self._tool_invite(args, ctx)
+            if name == "scout_remove_collaborator":
+                self._require(ctx, SCOPE_WRITE)
+                return await self._tool_remove_collaborator(args, ctx)
+            if name == "scout_request_access":
+                self._require(ctx, SCOPE_READ)
+                return await self._tool_request_access(args, ctx)
+            if name == "scout_respond_access_request":
+                self._require(ctx, SCOPE_WRITE)
+                return await self._tool_respond_access(args, ctx)
+
+            return _tool_error(f"Outil inconnu: {name}", "unknown_tool")
+        except ToolError as exc:
+            return _tool_error(str(exc), exc.code)
+        except PermissionError as exc:
+            return _tool_error(str(exc), "forbidden")
+        except (ValueError, FileNotFoundError) as exc:
+            return _tool_error(str(exc), "invalid_request")
+        except Exception as exc:  # pragma: no cover - defensive
+            logger.exception("MCP tool %s failed", name)
+            return _tool_error(f"Erreur interne: {exc}", "internal_error")
+
+    def _require(self, ctx: Optional[MCPContext], scope: str, message: Optional[str] = None) -> None:
+        if not ctx or not ctx.user:
+            raise ToolError(
+                message or "Authentification requise. Appelez scout_guest_start pour une session temporaire.",
+                "auth_required",
+            )
+        if scope and not ctx.has_scope(scope):
+            raise ToolError(
+                message or f"Scope '{scope}' requis pour cette opération.",
+                "insufficient_scope",
+            )
+
+    # ─── Public-tool sync implementations ─────────────────────────────────
+
+    def _execute_public_tool(self, name: str, args: dict) -> dict:
+        # Response objects are already MCP tool results (dict with content).
+        if name == "scout_get_project_summary":
+            return _tool_result(self._demo_summary())
+        if name == "scout_encode_text":
+            return self._tool_encode(args)
+        if name == "scout_decode_text":
+            return self._tool_decode(args)
+        if name == "scout_list_cryptographic_modules":
+            return self._tool_list_modules()
+        if name == "scout_audit_safety":
+            return _tool_result(self._audit_safety_sync(args))
+        if name == "scout_hub_query_catalog":
+            return self._tool_hub_query(args)
+        if name == "scout_hub_get_manifest":
+            return self._tool_hub_manifest(args)
+        if name == "scout_hub_validate_manifest":
+            from app.modules.registry import ModuleRegistry
+            return _tool_result(ModuleRegistry.validate_manifest_payload(args.get("manifest_data") or {}))
+        if name == "scout_hub_resolve_dependencies":
+            return self._tool_hub_dependencies(args)
+        if name == "scout_hub_generate_template":
+            return self._tool_hub_template(args)
+        if name == "scout_solve_diffraction":
+            return _tool_result({"status": "requires_async_engine", "message": "Utilisez l'endpoint HTTP MCP pour le solveur complet."})
+        if name == "scout_ai_status":
+            return _tool_result({
+                "offline_mode_ready": True,
+                "ollama": {"available": False, "endpoint": "http://localhost:11434", "models": []},
+                "gemini": {"configured": False},
+                "claude": {"configured": False},
+                "openai": {"configured": False},
+            })
+        if name == "scout_whoami":
+            return self._tool_whoami(None)
+        if name == "scout_guest_start":
+            return _tool_error("La création de session invitée nécessite le transport HTTP MCP.", "async_required")
+        return _tool_error(f"Outil inconnu: {name}", "unknown_tool")
+
+    # ─── Identity / keys ───────────────────────────────────────────────────
+
+    async def _tool_guest_start(self, args: dict, ctx: Optional[MCPContext]) -> dict:
+        if not ctx or not ctx.db:
+            raise ToolError("Base de données indisponible pour créer une session invitée.", "unavailable")
+        from app.services.api_keys import create_guest_session
+        user, key, raw, expires_at = await create_guest_session(
+            ctx.db,
+            ttl_hours=args.get("ttl_hours"),
+            label=args.get("label"),
+        )
+        payload = {
+            "guest": True,
+            "access_token": raw,
+            "token": raw,
+            "api_key": raw,
+            "token_type": "bearer",
+            "user": {"id": str(user.id), "username": user.username, "email": user.email},
+            "scopes": key.scope_list,
+            "expires_at": expires_at.isoformat(),
+            "usage": {"header": "Authorization", "value_prefix": "Bearer "},
+            "next_steps": [
+                "Réutilisez ce jeton pour tous les appels MCP.",
+                "Appelez scout_create_project pour démarrer un carnet.",
+                "Exportez avant expiration : les documents invités sont temporaires.",
+            ],
+        }
+        return _tool_result(payload)
+
+    def _tool_whoami(self, ctx: Optional[MCPContext]) -> dict:
+        if not ctx or not ctx.user:
+            payload = {
+                "authenticated": False,
+                "guest": False,
+                "auth_type": "anonymous",
+                "scopes": [],
+                "server": {"name": SERVER_NAME, "version": SERVER_VERSION, "mcp_version": MCP_VERSION},
+                "tools_count": len(TOOLS_SCHEMA),
+                "limits": {
+                    "artifact_max_mb": settings.ARTIFACT_MAX_SIZE_MB,
+                    "artifact_ttl_hours": settings.ARTIFACT_TTL_HOURS,
+                    "guest_ttl_hours": settings.MCP_GUEST_TTL_HOURS,
+                },
+                "hint": "Appelez scout_guest_start (sans clé) ou créez une clé API dans votre compte.",
+            }
+            return _tool_result(payload)
+        user = ctx.user
+        return _tool_result({
+            "authenticated": True,
+            "guest": bool(ctx.is_guest),
+            "auth_type": ctx.auth_type,
+            "user": {
+                "id": str(user.id),
+                "username": user.username,
+                "email": user.email,
+                "email_verified": bool(user.email_verified),
+            },
+            "scopes": sorted(ctx.scopes),
+            "api_key_id": ctx.api_key_id,
+            "server": {"name": SERVER_NAME, "version": SERVER_VERSION, "mcp_version": MCP_VERSION},
+            "tools_count": len(TOOLS_SCHEMA),
+        })
+
+    async def _tool_api_key_list(self, ctx: MCPContext) -> dict:
+        from app.services.api_keys import list_api_keys, serialize_api_key
+        keys = await list_api_keys(ctx.db, ctx.user.id, include_guest=True)
+        return _tool_result({"count": len(keys), "keys": [serialize_api_key(key) for key in keys]})
+
+    async def _tool_api_key_create(self, args: dict, ctx: MCPContext) -> dict:
+        if ctx.is_guest:
+            raise ToolError("Un invité ne peut pas créer de clé permanente.", "guest_forbidden")
+        from app.services.api_keys import create_api_key, serialize_api_key
+        key, raw = await create_api_key(
+            ctx.db,
+            ctx.user,
+            name=args.get("name") or "Clé MCP",
+            scopes=args.get("scopes"),
+            expires_in_days=args.get("expires_in_days") or 365,
+        )
+        payload = serialize_api_key(key)
+        payload["key"] = raw
+        payload["warning"] = "Copiez cette clé : elle ne sera plus jamais affichée."
+        return _tool_result(payload)
+
+    async def _tool_api_key_revoke(self, args: dict, ctx: MCPContext) -> dict:
+        from app.services.api_keys import revoke_api_key
+        key_id = _is_uuid(args.get("key_id"))
+        if not key_id:
+            raise ToolError("key_id invalide.", "invalid_request")
+        ok = await revoke_api_key(ctx.db, ctx.user.id, key_id)
+        if not ok:
+            raise ToolError("Clé introuvable.", "not_found")
+        return _tool_result({"revoked": True, "key_id": str(key_id)})
+
+    # ─── Document access helpers ───────────────────────────────────────────
+
+    async def _role_for(self, db: AsyncSession, document, user) -> Optional[str]:
+        if user and document.owner_id == user.id:
+            return "owner"
+        if not user:
+            return None
+        from app.models.document import DocumentShare, ShareLink
+        share = (
+            await db.execute(
+                select(DocumentShare.role).where(
+                    DocumentShare.document_id == document.id,
+                    DocumentShare.user_id == user.id,
+                )
+            )
+        ).scalar_one_or_none()
+        if share:
+            return "editor" if str(share).lower() in ("editor", "edit", "write") else "viewer"
+        link = (
+            await db.execute(
+                select(ShareLink).where(
+                    ShareLink.document_id == document.id,
+                    ShareLink.is_revoked == False,  # noqa: E712
+                ).limit(1)
+            )
+        ).scalar_one_or_none()
+        if link:
+            return "editor" if str(link.permissions).lower() in ("editor", "edit", "write") else "viewer"
+        return None
+
+    async def _get_document(
+        self, ctx: MCPContext, project_id: str, write: bool = False, with_assets: bool = False
+    ) -> tuple[Any, str]:
+        if not ctx or not ctx.db:
+            raise ToolError("Base de données indisponible.", "unavailable")
+        query = select(Document).where(
+            Document.id == _uuid_or_namespace(project_id),
+            Document.is_deleted == False,  # noqa: E712
+        )
+        if with_assets:
+            query = query.options(selectinload(Document.assets))
+        document = (await ctx.db.execute(query)).scalar_one_or_none()
+        if not document:
+            raise ToolError("Projet introuvable.", "not_found")
+        role = await self._role_for(ctx.db, document, ctx.user)
+        if not role:
+            raise ToolError("Accès refusé à ce projet.", "forbidden")
+        if write and role == "viewer":
+            raise ToolError("Droits d'édition requis.", "forbidden")
+        return document, role
+
+    async def _persist(
+        self,
+        ctx: MCPContext,
+        document,
+        *,
+        state: Optional[dict] = None,
+        title: Optional[str] = None,
+        kind: str = "mcp",
+        label: Optional[str] = None,
+        yjs_update: Optional[str] = None,
+        state_vector: Optional[str] = None,
+        expected_version: Optional[int] = None,
+        commit: bool = True,
+    ):
+        from app.services.yjs_versions import record_version
+
+        if expected_version is not None and int(document.version) != int(expected_version):
+            raise ToolError(
+                f"Conflit de version : document v{document.version}, attendu v{expected_version}.",
+                "version_conflict",
+            )
+        if state is not None:
+            document.json_data = state
+            flag_modified(document, "json_data")
+            state_title = state.get("document_title") if isinstance(state, dict) else None
+            if state_title and not title:
+                title = str(state_title)
+        if title:
+            document.title = title[:255]
+            if isinstance(document.json_data, dict):
+                document.json_data["document_title"] = document.title
+        document.version = int(document.version or 0) + 1
+        document.updated_at = _utc_now()
+        await ctx.db.flush()
+        version = await record_version(
+            ctx.db,
+            document,
+            document.json_data,
+            created_by=ctx.user.id if ctx.user else None,
+            kind=kind,
+            label=label,
+            yjs_update=yjs_update,
+            state_vector=state_vector,
+            dedupe=False,
+            commit=False,
+        )
+        if commit:
+            await ctx.db.commit()
+            await ctx.db.refresh(document)
+        return version
+
+    def _project_payload(self, document, role: str) -> dict:
+        return {
+            "id": str(document.id),
+            "title": document.title,
+            "role": role,
+            "is_owner": role == "owner",
+            "owner_id": str(document.owner_id),
+            "version": document.version,
+            "created_at": document.created_at.isoformat() if document.created_at else None,
+            "updated_at": document.updated_at.isoformat() if document.updated_at else None,
+            "stats": _state_stats(document.json_data or {}),
+        }
+
+    # ─── Projects ──────────────────────────────────────────────────────────
+
+    async def _tool_list_projects(self, args: dict, ctx: MCPContext) -> dict:
+        from app.models.document import DocumentShare
+        limit = max(1, min(int(args.get("limit") or 50), 200))
+        owned = (
+            await ctx.db.execute(
+                select(Document)
+                .where(Document.owner_id == ctx.user.id, Document.is_deleted == False)  # noqa: E712
+                .order_by(Document.updated_at.desc())
+                .limit(limit)
+            )
+        ).scalars().all()
+        shared_rows = (
+            await ctx.db.execute(
+                select(Document, DocumentShare.role)
+                .join(DocumentShare, DocumentShare.document_id == Document.id)
+                .where(DocumentShare.user_id == ctx.user.id, Document.is_deleted == False)  # noqa: E712
+                .order_by(Document.updated_at.desc())
+                .limit(limit)
+            )
+        ).all()
+        items = [self._project_payload(doc, "owner") for doc in owned]
+        seen = {str(doc.id) for doc in owned}
+        for doc, role in shared_rows:
+            if str(doc.id) in seen:
+                continue
+            items.append(self._project_payload(doc, "editor" if str(role).lower() in ("editor", "edit", "write") else "viewer"))
+        items.sort(key=lambda item: item.get("updated_at") or "", reverse=True)
+        return _tool_result({"count": len(items), "projects": items})
+
+    async def _tool_get_project(self, args: dict, ctx: MCPContext) -> dict:
+        document, role = await self._get_document(ctx, args["project_id"])
+        payload = self._project_payload(document, role)
+        include_state = args.get("include_state", True)
+        payload["state"] = document.json_data if include_state else None
+        if args.get("include_blocks"):
+            payload["blocks"] = _blocks_summary(document.json_data or {})
+        if args.get("include_versions"):
+            from app.services.yjs_versions import list_versions
+            payload["versions"] = await list_versions(ctx.db, document.id, limit=20)
+        return _tool_result(payload)
+
+    def _demo_summary(self) -> dict:
+        return {
+            "status": "ready",
+            "app": "ScoutRaider Suite",
+            "authenticated": False,
+            "active_project": {
+                "title": "Raid des 3 Vallées (démo)",
+                "stages_count": 5,
+                "total_distance_km": 14.8,
+                "elevation_gain_m": 320,
+                "theme": "Exploration & Piste",
+            },
+            "hint": "Authentifiez-vous ou appelez scout_guest_start pour accéder à vos documents réels.",
+        }
+
+    async def _tool_project_summary(self, args: dict, ctx: Optional[MCPContext]) -> dict:
+        if not ctx or not ctx.user:
+            return _tool_result(self._demo_summary())
+        project_id = args.get("project_id")
+        if project_id:
+            document, role = await self._get_document(ctx, project_id)
+        else:
+            document = (
+                await ctx.db.execute(
+                    select(Document)
+                    .where(Document.owner_id == ctx.user.id, Document.is_deleted == False)  # noqa: E712
+                    .order_by(Document.updated_at.desc())
+                    .limit(1)
+                )
+            ).scalar_one_or_none()
+            if not document:
+                return _tool_result({
+                    "status": "empty",
+                    "authenticated": True,
+                    "message": "Aucun projet. Appelez scout_create_project.",
+                })
+            role = "owner"
+        payload = self._project_payload(document, role)
+        payload["status"] = "ready"
+        payload["preview"] = _document_text(document.json_data or {}, 800)
+        return _tool_result(payload)
+
+    async def _tool_create_project(self, args: dict, ctx: MCPContext) -> dict:
+        from app.models.document import Document
+
+        title = (args.get("title") or "Document sans titre").strip()[:255]
+        state = args.get("state")
+        if state is None:
+            state = _default_state(title)
+            template = (args.get("template") or "empty").lower()
+            if template in ("raid", "carnet"):
+                block_id = f"blk_{uuid.uuid4().hex[:10]}"
+                state["editor_doc"]["blocks"] = [{
+                    "id": block_id,
+                    "type": "markdown",
+                    "title": "Briefing",
+                    "content": "## Briefing\n\nDécrivez ici le thème, les équipes et les consignes de sécurité.",
+                    "order": 0,
+                }]
+        document = Document(
+            id=uuid.uuid4(),
+            owner_id=ctx.user.id,
+            title=title,
+            schema_version="2.0",
+            json_data=state,
+            page_layout=(state.get("pageLayout") if isinstance(state, dict) else {}) or {},
+            version=1,
+            created_at=_utc_now(),
+            updated_at=_utc_now(),
+        )
+        ctx.db.add(document)
+        await ctx.db.flush()
+        from app.services.yjs_versions import record_version
+        await record_version(
+            ctx.db, document, state, created_by=ctx.user.id, kind="mcp",
+            label="Création MCP", dedupe=False, commit=False,
+        )
+        await ctx.db.commit()
+        await ctx.db.refresh(document)
+        payload = self._project_payload(document, "owner")
+        payload["state"] = state
+        payload["message"] = "Projet créé. Utilisez scout_add_block pour le compléter."
+        return _tool_result(payload)
+
+    async def _tool_update_project(self, args: dict, ctx: MCPContext) -> dict:
+        document, role = await self._get_document(ctx, args["project_id"], write=True)
+        version = await self._persist(
+            ctx,
+            document,
+            state=args.get("state"),
+            title=args.get("title"),
+            kind="mcp",
+            label=args.get("label") or "Mise à jour MCP",
+            yjs_update=args.get("yjs_update"),
+            state_vector=args.get("state_vector"),
+            expected_version=args.get("expected_version"),
+        )
+        payload = self._project_payload(document, role)
+        payload["recorded_version"] = version.version if version else None
+        return _tool_result(payload)
+
+    async def _tool_patch_project(self, args: dict, ctx: MCPContext) -> dict:
+        document, role = await self._get_document(ctx, args["project_id"], write=True)
+        state = _merge_patch(document.json_data or {}, args.get("patch") or {})
+        version = await self._persist(
+            ctx, document, state=state, kind="mcp",
+            label=args.get("label") or "Patch JSON MCP",
+            expected_version=args.get("expected_version"),
+        )
+        payload = self._project_payload(document, role)
+        payload["recorded_version"] = version.version if version else None
+        return _tool_result(payload)
+
+    async def _tool_delete_project(self, args: dict, ctx: MCPContext) -> dict:
+        document, role = await self._get_document(ctx, args["project_id"], write=True)
+        if role != "owner":
+            raise ToolError("Seul le propriétaire peut supprimer ce projet.", "forbidden")
+        document.is_deleted = True
+        document.deleted_at = _utc_now()
+        await ctx.db.commit()
+        return _tool_result({"deleted": True, "project_id": str(document.id)})
+
+    async def _tool_duplicate_project(self, args: dict, ctx: MCPContext) -> dict:
+        from app.models.document import Document
+
+        source, _ = await self._get_document(ctx, args["project_id"])
+        new_doc = Document(
+            id=uuid.uuid4(),
+            owner_id=ctx.user.id,
+            title=(args.get("new_title") or f"{source.title} (Copie)")[:255],
+            schema_version=source.schema_version,
+            json_data=json.loads(json.dumps(source.json_data or {})),
+            page_layout=json.loads(json.dumps(source.page_layout or {})),
+            version=1,
+            created_at=_utc_now(),
+            updated_at=_utc_now(),
+        )
+        ctx.db.add(new_doc)
+        await ctx.db.flush()
+        from app.services.yjs_versions import record_version
+        await record_version(
+            ctx.db, new_doc, new_doc.json_data, created_by=ctx.user.id,
+            kind="mcp", label="Duplication MCP", dedupe=False, commit=False,
+        )
+        await ctx.db.commit()
+        await ctx.db.refresh(new_doc)
+        return _tool_result(self._project_payload(new_doc, "owner"))
+
+    async def _tool_search_documents(self, args: dict, ctx: MCPContext) -> dict:
+        from app.models.document import Document, DocumentShare
+
+        query_text = (args.get("query") or "").strip().lower()
+        if not query_text:
+            raise ToolError("Requête vide.", "invalid_request")
+        limit = max(1, min(int(args.get("limit") or 20), 100))
+        docs = (
+            await ctx.db.execute(
+                select(Document)
+                .where(Document.owner_id == ctx.user.id, Document.is_deleted == False)  # noqa: E712
+                .order_by(Document.updated_at.desc())
+                .limit(200)
+            )
+        ).scalars().all()
+        shared = (
+            await ctx.db.execute(
+                select(Document)
+                .join(DocumentShare, DocumentShare.document_id == Document.id)
+                .where(DocumentShare.user_id == ctx.user.id, Document.is_deleted == False)  # noqa: E712
+                .limit(200)
+            )
+        ).scalars().all()
+        seen = set()
+        results = []
+        for document in list(docs) + list(shared):
+            if str(document.id) in seen or (args.get("project_id") and str(document.id) != str(_uuid_or_namespace(args["project_id"]))):
+                continue
+            seen.add(str(document.id))
+            title_match = query_text in (document.title or "").lower()
+            text = _document_text(document.json_data or {}, 200_000)
+            index = text.lower().find(query_text)
+            if not title_match and index < 0:
+                continue
+            excerpt = ""
+            if index >= 0:
+                start = max(0, index - 120)
+                excerpt = text[start:index + 240].replace("\n", " ").strip()
+            results.append({
+                "project_id": str(document.id),
+                "title": document.title,
+                "updated_at": document.updated_at.isoformat() if document.updated_at else None,
+                "title_match": title_match,
+                "excerpt": excerpt,
+            })
+            if len(results) >= limit:
+                break
+        return _tool_result({"query": query_text, "count": len(results), "results": results})
+
+    # ─── Blocks ────────────────────────────────────────────────────────────
+
+    async def _tool_list_blocks(self, args: dict, ctx: MCPContext) -> dict:
+        document, _ = await self._get_document(ctx, args["project_id"])
+        state = document.json_data or {}
+        target = args.get("target") or "both"
+        payload = {"project_id": str(document.id)}
+        if target in ("editor_doc", "both"):
+            payload["editor_doc"] = _blocks_summary(state)
+        if target in ("carnet_steps", "both"):
+            payload["carnet_steps"] = [
+                {
+                    "id": step.get("id"),
+                    "fromLabel": step.get("fromLabel"),
+                    "toLabel": step.get("toLabel"),
+                    "moduleId": step.get("moduleId"),
+                    "distanceM": step.get("distanceM"),
+                    "isManual": step.get("isManual"),
+                }
+                for step in state.get("carnet_steps", []) if isinstance(step, dict)
+            ]
+        return _tool_result(payload)
+
+    async def _tool_add_block(self, args: dict, ctx: MCPContext) -> dict:
+        document, role = await self._get_document(ctx, args["project_id"], write=True)
+        state = document.json_data or {}
+        target = (args.get("target") or "editor_doc").lower()
+        index = args.get("index")
+
+        if target == "carnet_steps":
+            steps = state.get("carnet_steps")
+            if not isinstance(steps, list):
+                steps = []
+                state["carnet_steps"] = steps
+            step = dict(args.get("block") or {})
+            step.setdefault("id", f"step_{uuid.uuid4().hex[:10]}")
+            if "content" in args and "solutionText" not in step:
+                step["solutionText"] = args.get("content") or ""
+            step.setdefault("solutionText", "")
+            step.setdefault("encodedText", "")
+            step.setdefault("fromLabel", "")
+            step.setdefault("toLabel", "")
+            step.setdefault("moduleId", "texte_clair")
+            step.setdefault("distanceM", 0)
+            step.setdefault("azimuth", 0)
+            step.setdefault("coords", [])
+            step.setdefault("warnings", [])
+            step.setdefault("isManual", True)
+            steps.append(step)
+            if isinstance(index, int):
+                steps.insert(max(0, min(index, len(steps) - 1)), steps.pop())
+            container, block = steps, step
+        else:
+            editor = _editor_doc(state, create=True)
+            blocks = editor["blocks"]
+            block = dict(args.get("block") or {})
+            if args.get("type"):
+                block["type"] = args["type"]
+            block.setdefault("id", f"blk_{uuid.uuid4().hex[:10]}")
+            block.setdefault("type", "markdown")
+            if args.get("content") is not None and "content" not in block:
+                block["content"] = args.get("content")
+            blocks.append(block)
+            if isinstance(index, int):
+                blocks.insert(max(0, min(index, len(blocks) - 1)), blocks.pop())
+            elif args.get("after_block_id"):
+                after_id = str(args["after_block_id"])
+                position = next((i for i, item in enumerate(blocks) if str(item.get("id")) == after_id), len(blocks) - 1)
+                blocks.insert(min(position + 1, len(blocks) - 1), blocks.pop())
+            _reindex(blocks)
+            container = blocks
+
+        version = await self._persist(
+            ctx, document, state=state, kind="mcp",
+            label=f"Ajout bloc {block.get('id')}",
+        )
+        return _tool_result({
+            "project_id": str(document.id),
+            "block": block,
+            "count": len(container),
+            "recorded_version": version.version if version else None,
+        })
+
+    async def _tool_update_block(self, args: dict, ctx: MCPContext) -> dict:
+        document, _ = await self._get_document(ctx, args["project_id"], write=True)
+        state = document.json_data or {}
+        container, block, where = _find_block(state, str(args["block_id"]))
+        if block is None:
+            raise ToolError("Bloc introuvable.", "not_found")
+        block.update(args.get("patch") or {})
+        if where == "editor_doc":
+            _reindex(container)
+        version = await self._persist(
+            ctx, document, state=state, kind="mcp",
+            label=f"Modification bloc {args['block_id']}",
+        )
+        return _tool_result({
+            "project_id": str(document.id),
+            "where": where,
+            "block": block,
+            "recorded_version": version.version if version else None,
+        })
+
+    async def _tool_delete_block(self, args: dict, ctx: MCPContext) -> dict:
+        document, _ = await self._get_document(ctx, args["project_id"], write=True)
+        state = document.json_data or {}
+        container, block, where = _find_block(state, str(args["block_id"]))
+        if block is None:
+            raise ToolError("Bloc introuvable.", "not_found")
+        container.remove(block)
+        if where == "editor_doc":
+            _reindex(container)
+        version = await self._persist(
+            ctx, document, state=state, kind="mcp",
+            label=f"Suppression bloc {args['block_id']}",
+        )
+        return _tool_result({
+            "deleted": True,
+            "project_id": str(document.id),
+            "where": where,
+            "remaining": len(container),
+            "recorded_version": version.version if version else None,
+        })
+
+    async def _tool_move_block(self, args: dict, ctx: MCPContext) -> dict:
+        document, _ = await self._get_document(ctx, args["project_id"], write=True)
+        state = document.json_data or {}
+        container, block, where = _find_block(state, str(args["block_id"]))
+        if block is None:
+            raise ToolError("Bloc introuvable.", "not_found")
+        container.remove(block)
+        target = max(0, min(int(args.get("index") or 0), len(container)))
+        container.insert(target, block)
+        if where == "editor_doc":
+            _reindex(container)
+        version = await self._persist(
+            ctx, document, state=state, kind="mcp",
+            label=f"Déplacement bloc {args['block_id']}",
+        )
+        return _tool_result({
+            "moved": True,
+            "project_id": str(document.id),
+            "where": where,
+            "index": target,
+            "recorded_version": version.version if version else None,
+        })
+
+    # ─── Crypto / Hub / code ───────────────────────────────────────────────
+
+    def _tool_list_modules(self) -> dict:
+        modules = []
+        if self.module_registry:
+            for module in self.module_registry.list_all():
+                modules.append({
+                    "id": module.id,
+                    "name": module.name,
+                    "version": module.version,
+                    "category": getattr(module, "category", None).value if hasattr(getattr(module, "category", None), "value") else str(getattr(module, "category", "crypto")),
+                    "description": module.description,
+                    "data_capability": module.data_capability.value if getattr(module, "data_capability", None) else None,
+                })
+        if not modules:
+            modules = [
+                {"id": "morse", "name": "Code Morse", "type": "acoustique/visuel"},
+                {"id": "avocat", "name": "Chiffre Avocat", "type": "substitution"},
+                {"id": "cassis", "name": "Chiffre Cassis", "type": "substitution"},
+                {"id": "templier", "name": "Code des Templiers", "type": "symbole"},
+                {"id": "polybe", "name": "Carré de Polybe", "type": "grille"},
+                {"id": "vigenere", "name": "Chiffre de Vigenère", "type": "polyalphabétique"},
+                {"id": "maritime", "name": "Pavillons maritimes", "type": "visuel"},
+                {"id": "gilwell", "name": "Relevé Gilwell", "type": "topographique"},
+                {"id": "carte_simple", "name": "Carte simple", "type": "carte"},
+            ]
+        return _tool_result({"count": len(modules), "modules": modules})
+
+    def _tool_encode(self, args: dict) -> dict:
+        from app.modules.sandbox import execute_builtin_transform
+
+        module_id = (args.get("module_id") or "texte_clair").lower().strip()
+        text = str(args.get("text") or "")
+        options = dict(args.get("options") or {})
+        if args.get("key") and "vigenere_key" not in options:
+            options["vigenere_key"] = args["key"]
+        segments = args.get("segments") or []
+        output = execute_builtin_transform(module_id, text, segments, options)
+        payload = output.model_dump() if hasattr(output, "model_dump") else dict(output)
+        payload["module"] = module_id
+        payload["plain"] = text
+        return _tool_result(payload, text=payload.get("encoded_text") or text)
+
+    def _tool_decode(self, args: dict) -> dict:
+        module_id = (args.get("module_id") or "").lower().strip()
+        text = str(args.get("text") or "")
+        decoded = _decode_text(module_id, text, args.get("key"))
+        return _tool_result({
+            "module": module_id,
+            "encoded": text,
+            "decoded": decoded,
+        }, text=decoded)
+
+    def _modules_for_hub(self) -> list[Any]:
+        if self.module_registry:
+            return self.module_registry.list_all()
+        from app.modules.registry import module_registry
+        return module_registry.list_all()
+
+    def _tool_hub_query(self, args: dict) -> dict:
+        resource_type = (args.get("resource_type") or "all").lower()
+        capability = (args.get("capability") or "all").lower()
+        query = (args.get("query") or "").lower()
+        modules = []
+        for module in self._modules_for_hub():
+            cap = module.data_capability.value if getattr(module, "data_capability", None) else "alphabetic"
+            if capability != "all" and cap != capability:
+                continue
+            if query and query not in (module.name or "").lower() and query not in (module.description or "").lower() and query not in module.id:
+                continue
+            modules.append({
+                "id": module.id,
+                "name": module.name,
+                "version": module.version,
+                "resource_type": "crypto_module",
+                "data_capability": cap,
+                "description": module.description,
+            })
+        if not modules and capability == "all":
+            modules = [
+                {"id": "gilwell", "name": "Relevé Gilwell", "data_capability": "map_path", "resource_type": "crypto_module"},
+                {"id": "morse", "name": "Code Morse", "data_capability": "alphabetic", "resource_type": "crypto_module"},
+                {"id": "templier", "name": "Code Templier", "data_capability": "symbolic_visual", "resource_type": "crypto_module"},
+                {"id": "polybe", "name": "Carré de Polybe", "data_capability": "alphanumeric", "resource_type": "crypto_module"},
+            ]
+        if resource_type in ("all", "raid_trame"):
+            modules.extend([
+                {"id": "trame_premiere_classe", "name": "Trame Raid 1re Classe", "resource_type": "raid_trame", "target": "eclaireurs"},
+                {"id": "trame_seconde_classe", "name": "Trame Raid 2de Classe", "resource_type": "raid_trame", "target": "eclaireurs"},
+            ])
+        return _tool_result({"count": len(modules), "resources": modules})
+
+    def _tool_hub_manifest(self, args: dict) -> dict:
+        res_id = (args.get("resource_id") or "").lower().strip()
+        if self.module_registry:
+            meta = self.module_registry.get(res_id)
+            if meta:
+                return _tool_result(meta.model_dump())
+        from app.modules.registry import module_registry
+        meta = module_registry.get(res_id)
+        if meta:
+            return _tool_result(meta.model_dump())
+        return _tool_result({
+            "id": res_id,
+            "schema_version": "2.0",
+            "resource_type": "crypto_module",
+            "name": res_id.replace("_", " ").title(),
+            "description": f"Module {res_id} standard v2",
+            "note": "Module non chargé localement : manifeste synthétique.",
+        })
+
+    def _tool_hub_dependencies(self, args: dict) -> dict:
+        from app.modules.schema import TrameDependencies
+        trame_id = args.get("trame_id") or "trame"
+        raw = args.get("dependencies") or {}
+        dependencies = None
+        if raw:
+            dependencies = TrameDependencies(**raw)
+        if self.module_registry:
+            return _tool_result(self.module_registry.resolve_trame_dependencies(trame_id, dependencies))
+        from app.modules.registry import module_registry
+        return _tool_result(module_registry.resolve_trame_dependencies(trame_id, dependencies))
+
+    def _tool_hub_template(self, args: dict) -> dict:
+        module_id = (args.get("module_id") or "mon_module").lower().strip()
+        capability = args.get("data_capability") or "alphabetic"
+        name = args.get("name") or module_id.replace("_", " ").title()
+        payload = {
+            "module_id": module_id,
+            "files": {
+                "manifest.json": {
+                    "schema_version": "2.0",
+                    "id": module_id,
+                    "name": name,
+                    "version": "1.0.0",
+                    "resource_type": "crypto_module",
+                    "data_capability": capability,
+                    "entrypoint": "logic/index.ts",
+                },
+                "logic/index.ts": f"// {name} ({capability})\nexport function transform(input: string): {{ encoded_text: string }} {{\n  return {{ encoded_text: `[{module_id.upper()}] ${{input}}` }};\n}}\n",
+                "README.md": f"# {name}\n\nModule Hub v2 généré pour ScoutRaider.",
+            },
+        }
+        # Compatibilité avec les agents/tests qui lisent encore les fichiers à la racine.
+        payload.update(payload["files"])
+        return _tool_result(payload)
+
+    async def _tool_hub_publish(self, args: dict, ctx: MCPContext) -> dict:
+        import hashlib
+
+        from app.modules.schema import HubResourceMetadata
+        if ctx.is_guest:
+            raise ToolError("Un compte est requis pour publier un module sur le Hub.", "guest_forbidden")
+        manifest = args.get("manifest")
+        if not isinstance(manifest, dict):
+            raise ToolError("Champ 'manifest' obligatoire.", "invalid_request")
+        try:
+            meta = HubResourceMetadata.model_validate(manifest)
+        except Exception as exc:
+            raise ToolError(f"Manifeste invalide: {exc}", "invalid_manifest")
+        files = args.get("files") or {}
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("manifest.json", meta.model_dump_json(indent=2))
+            if files:
+                for path, content in files.items():
+                    if isinstance(content, (str, bytes)):
+                        archive.writestr(str(path), content)
+            else:
+                archive.writestr(meta.entrypoint or "logic/index.ts", f"export function transform(text: string) {{ return {{ encoded_text: text }}; }}\n")
+                archive.writestr("README.md", f"# {meta.name}\n\n{meta.description}")
+        data = buffer.getvalue()
+        digest = hashlib.sha256(data).hexdigest()
+        package = {
+            "module_id": meta.id,
+            "version": meta.version,
+            "sha256": digest,
+            "size_bytes": len(data),
+            "dry_run": args.get("dry_run", True) is not False,
+        }
+        if args.get("dry_run", True) is False:
+            from app.services.s3_client import garage_client
+            url = await garage_client.upload_module_package(
+                module_id=meta.id, version=meta.version, data=data,
+                metadata={"module_id": meta.id, "version": meta.version, "sha256": digest},
+            )
+            package["url"] = url
+        return _tool_result(package)
+
+    async def _tool_search_code(self, args: dict) -> dict:
+        from app.services.code_search import search_code
+        result = await asyncio.to_thread(
+            search_code,
+            args.get("query") or "",
+            args.get("scopes"),
+            bool(args.get("regex")),
+            bool(args.get("case_sensitive")),
+            int(args.get("max_results") or 50),
+            2,
+        )
+        return _tool_result(result)
+
+    async def _tool_read_code(self, args: dict) -> dict:
+        from app.services.code_search import read_code
+        result = await asyncio.to_thread(
+            read_code,
+            args.get("path") or "",
+            int(args.get("start_line") or 1),
+            args.get("end_line"),
+        )
+        return _tool_result(result, text=result.get("content"))
+
+    async def _tool_preview_module(self, args: dict, ctx: MCPContext) -> dict:
+        from app.modules.sandbox import execute_builtin_transform
+        from app.services.artifacts import artifact_service
+
+        module_id = (args.get("module_id") or "texte_clair").lower().strip()
+        text = str(args.get("text") or "")
+        options = {"vigenere_key": args["key"]} if args.get("key") else {}
+        output = execute_builtin_transform(module_id, text, [], options)
+        payload = output.model_dump() if hasattr(output, "model_dump") else dict(output)
+        artifacts = []
+        if payload.get("svg_content"):
+            artifact = await artifact_service.save(
+                ctx.db, ctx.user.id, payload["svg_content"].encode("utf-8"),
+                f"{module_id}-preview.svg", "image/svg+xml", kind="module_preview",
+            )
+            artifacts.append(artifact_service.serialize(artifact))
+        elif payload.get("encoded_text"):
+            artifact = await artifact_service.save(
+                ctx.db, ctx.user.id, str(payload["encoded_text"]).encode("utf-8"),
+                f"{module_id}-preview.txt", "text/plain; charset=utf-8", kind="module_preview",
+            )
+            artifacts.append(artifact_service.serialize(artifact))
+        payload["artifacts"] = artifacts
+        return _tool_result(payload)
+
+    async def _tool_solve_diffraction(self, args: dict, ctx: Optional[MCPContext]) -> dict:
+        from app.diffraction.models import ItinerarySegment, PresetConfig
+        from app.diffraction.presets import BUILTIN_PRESETS
+        from app.diffraction.solver import DiffractionSolver
+
+        segments_raw = args.get("segments")
+        if not segments_raw and args.get("project_id") and ctx and ctx.user:
+            document, _ = await self._get_document(ctx, args["project_id"])
+            state = document.json_data or {}
+            segments_raw = [
+                {
+                    "distance": step.get("distanceM") or 0,
+                    "azimut": step.get("azimuth") or 0,
+                    "coords": step.get("coords") or [],
+                }
+                for step in state.get("carnet_steps", []) if isinstance(step, dict)
+            ]
+        if not segments_raw:
+            count = max(1, int(args.get("stages_count") or 4))
+            segments_raw = [
+                {"distance": 1200, "azimut": (index * 47) % 360, "poi_count": 1 if index % 2 == 0 else 0}
+                for index in range(count)
+            ]
+        segments = [ItinerarySegment(index=index, **item) for index, item in enumerate(segments_raw[:500])]
+
+        preset_key = args.get("preset_name") or "seconde_classe_1"
+        preset = BUILTIN_PRESETS.get(preset_key)
+        if not preset:
+            for candidate in BUILTIN_PRESETS.values():
+                if preset_key.lower() in candidate.name.lower() or preset_key.lower() == candidate.id:
+                    preset = candidate
+                    break
+        if not preset:
+            preset = PresetConfig(
+                id="custom", name=str(preset_key),
+                weights={"texte_clair": 60, "morse": 20, "polybe": 20},
+            )
+
+        modules = {}
+        for module in self._modules_for_hub():
+            try:
+                modules[module.id] = module
+            except Exception:
+                continue
+        if not modules:
+            modules = {}
+            from app.modules.schema import ModuleMetadata, ModuleCategory
+            for mapping in (
+                ("texte_clair", "Texte clair", ModuleCategory.EXPLICIT_MESSAGE),
+                ("morse", "Morse", ModuleCategory.CRYPTED_MESSAGE),
+                ("polybe", "Polybe", ModuleCategory.GRID),
+            ):
+                modules[mapping[0]] = ModuleMetadata(
+                    id=mapping[0], name=mapping[1], description=f"Module {mapping[1]}",
+                    category=mapping[2],
+                )
+        result = DiffractionSolver(modules).solve(
+            segments, preset, random_seed=args.get("random_seed")
+        )
+        return _tool_result(result.model_dump())
+
+    # ─── Geo / AI / connectors ─────────────────────────────────────────────
+
+    async def _tool_search_pois(self, args: dict) -> dict:
+        from app.connectors.registry import connector_registry
+        latitude = float(args.get("latitude"))
+        longitude = float(args.get("longitude"))
+        radius = int(args.get("radius_meters") or 2000)
+        try:
+            pois = await connector_registry.search_pois(
+                lat=latitude, lon=longitude, radius_m=radius,
+                categories=args.get("categories"),
+            )
+        except Exception as exc:
+            return _tool_result({
+                "latitude": latitude,
+                "longitude": longitude,
+                "radius_meters": radius,
+                "pois": [],
+                "count": 0,
+                "warning": f"Connecteurs indisponibles: {exc}",
+            })
+        return _tool_result({
+            "latitude": latitude,
+            "longitude": longitude,
+            "radius_meters": radius,
+            "pois": pois,
+            "count": len(pois),
+        })
+
+    async def _tool_query_connector(self, args: dict) -> dict:
+        from app.connectors.registry import connector_registry
+        connector = connector_registry.get(args.get("connector_id"))
+        if not connector:
+            raise ToolError("Connecteur introuvable.", "not_found")
+        return _tool_result(await connector.fetch(args.get("query") or {}))
+
+    async def _tool_weather(self, args: dict) -> dict:
+        from app.connectors.registry import connector_registry
+        connector = connector_registry.get("weather_risk")
+        if not connector:
+            raise ToolError("Connecteur météo indisponible.", "unavailable")
+        return _tool_result(await connector.fetch({
+            "lat": args.get("latitude"),
+            "lon": args.get("longitude"),
+            "days": args.get("days") or 3,
+        }))
+
+    def _tool_compute_route(self, args: dict) -> dict:
+        raw_points = args.get("points") or []
+        points: list[tuple[float, float]] = []
+        for point in raw_points:
+            if isinstance(point, dict):
+                try:
+                    points.append((float(point.get("lon", point.get("lng"))), float(point.get("lat"))))
+                except (TypeError, ValueError):
+                    continue
+            elif isinstance(point, (list, tuple)) and len(point) >= 2:
+                try:
+                    points.append((float(point[1]), float(point[0])))
+                except (TypeError, ValueError):
+                    continue
+        if len(points) < 2:
+            raise ToolError("Au moins deux points valides sont requis.", "invalid_request")
+        elevations = args.get("elevations") or []
+        segments = []
+        total = 0.0
+        gain = 0.0
+        loss = 0.0
+        for index in range(len(points) - 1):
+            distance = _haversine_m(points[index], points[index + 1])
+            total += distance
+            elevation = None
+            if index < len(elevations) - 1:
+                try:
+                    delta = float(elevations[index + 1]) - float(elevations[index])
+                    elevation = round(delta, 1)
+                    if delta > 0:
+                        gain += delta
+                    else:
+                        loss += abs(delta)
+                except (TypeError, ValueError):
+                    pass
+            segments.append({
+                "index": index,
+                "from": {"lon": points[index][0], "lat": points[index][1]},
+                "to": {"lon": points[index + 1][0], "lat": points[index + 1][1]},
+                "distance_m": round(distance, 1),
+                "azimuth_deg": round(_bearing_deg(points[index], points[index + 1]), 1),
+                "elevation_delta_m": elevation,
+            })
+        return _tool_result({
+            "points_count": len(points),
+            "total_distance_m": round(total, 1),
+            "total_distance_km": round(total / 1000, 3),
+            "elevation_gain_m": round(gain, 1),
+            "elevation_loss_m": round(loss, 1),
+            "segments": segments,
+        })
+
+    def _ai_config(self, provider: Optional[str]):
+        from app.ai.models import AIProviderConfig
+        if not provider:
+            return None
+        return AIProviderConfig(provider=provider)
+
+    async def _tool_ai_narrative(self, args: dict) -> dict:
+        from app.ai.models import GenerateNarrativeRequest
+        from app.ai.service import ai_service
+
+        request = GenerateNarrativeRequest(
+            theme=args.get("theme") or "Exploration scoute",
+            stages=args.get("stages") or [],
+            target_tone=args.get("target_tone") or "epic",
+            scout_branch=args.get("scout_branch") or "eclaireurs",
+            config=self._ai_config(args.get("provider")),
+        )
+        response = await ai_service.generate_narrative(request)
+        return _tool_result(response.model_dump())
+
+    async def _tool_ai_riddle(self, args: dict) -> dict:
+        from app.ai.models import GenerateRiddleRequest
+        from app.ai.service import ai_service
+
+        request = GenerateRiddleRequest(
+            poi_name=args.get("poi_name") or "Lieu remarquable",
+            poi_type=args.get("poi_type"),
+            historical_hint=args.get("historical_hint"),
+            target_module=args.get("target_module") or "morse",
+            difficulty=args.get("difficulty") or "medium",
+            config=self._ai_config(args.get("provider")),
+        )
+        response = await ai_service.generate_riddle(request)
+        return _tool_result(response.model_dump())
+
+    async def _tool_audit_safety(self, args: dict) -> dict:
+        from app.ai.models import SafetyAuditRequest
+        from app.ai.service import ai_service
+
+        request = SafetyAuditRequest(
+            stages=args.get("stages") or [],
+            total_distance_km=float(args.get("total_distance_km") or 0),
+            total_elevation_gain_m=float(args.get("total_elevation_gain_m") or 0),
+            age_category=args.get("age_category") or "eclaireurs",
+            season_or_weather=args.get("season_or_weather") or "printemps_sec",
+        )
+        response = await ai_service.audit_safety(request)
+        payload = response.model_dump()
+        payload.update({
+            "total_distance_km": request.total_distance_km,
+            "total_elevation_gain_m": request.total_elevation_gain_m or 0,
+            "age_category": request.age_category,
+        })
+        return _tool_result(payload)
+
+    def _audit_safety_sync(self, args: dict) -> dict:
+        distance = float(args.get("total_distance_km") or 0)
+        elevation = float(args.get("total_elevation_gain_m") or 0)
+        age = args.get("age_category") or "eclaireurs"
+        maximum = {"louveteaux": 10, "eclaireurs": 15, "ainés": 25}.get(age, 15)
+        warnings = []
+        rating = "safe"
+        if distance > maximum:
+            rating = "challenging"
+            warnings.append("Distance supérieure au seuil recommandé pour cette tranche d'âge.")
+        if elevation > 600:
+            rating = "challenging"
+            warnings.append("Dénivelé significatif : prévoir des pauses.")
+        return {
+            "status": rating,
+            "global_rating": rating,
+            "total_distance_km": distance,
+            "total_elevation_gain_m": elevation,
+            "age_category": age,
+            "max_recommended_km": maximum,
+            "warnings": warnings,
+            "summary": f"Itinéraire de {distance:.1f} km, dénivelé +{elevation:.0f} m.",
+            "water_points_advice": "Prévoir 1,5 à 2 L d'eau par personne et repérer les points d'eau.",
+            "emergency_contacts_needed": ["112", "15"],
+        }
+
+    async def _tool_ai_status(self) -> dict:
+        from app.ai.service import ai_service
+        return _tool_result(await ai_service.check_provider_status())
+
+    # ─── Versions ──────────────────────────────────────────────────────────
+
+    async def _tool_versions(self, args: dict, ctx: MCPContext) -> dict:
+        from app.services.yjs_versions import list_versions
+        document, _ = await self._get_document(ctx, args["project_id"])
+        versions = await list_versions(
+            ctx.db, document.id,
+            limit=int(args.get("limit") or 50),
+            include_updates=bool(args.get("include_updates")),
+        )
+        return _tool_result({
+            "project_id": str(document.id),
+            "current_version": document.version,
+            "count": len(versions),
+            "versions": versions,
+        })
+
+    async def _tool_create_version(self, args: dict, ctx: MCPContext) -> dict:
+        from app.services.yjs_versions import record_version
+        document, _ = await self._get_document(ctx, args["project_id"], write=True)
+        state = args.get("state")
+        if state is None and not args.get("yjs_update"):
+            state = document.json_data
+        version = await record_version(
+            ctx.db, document, state, created_by=ctx.user.id,
+            kind="manual", label=args.get("label") or "Version manuelle MCP",
+            yjs_update=args.get("yjs_update"), state_vector=args.get("state_vector"),
+            dedupe=False, commit=True,
+        )
+        return _tool_result({
+            "id": str(version.id),
+            "version": version.version,
+            "kind": version.kind,
+            "label": version.label,
+            "content_hash": version.content_hash,
+        })
+
+    async def _tool_restore_version(self, args: dict, ctx: MCPContext) -> dict:
+        from app.services.yjs_versions import restore_version
+        document, _ = await self._get_document(ctx, args["project_id"], write=True)
+        restored = await restore_version(ctx.db, document, int(args["version"]), created_by=ctx.user.id)
+        return _tool_result({
+            "restored_from": int(args["version"]),
+            "new_version": restored.version,
+            "project_id": str(document.id),
+            "title": document.title,
+        })
+
+    async def _tool_diff_versions(self, args: dict, ctx: MCPContext) -> dict:
+        from app.services.yjs_versions import diff_versions
+        document, _ = await self._get_document(ctx, args["project_id"])
+        return _tool_result(await diff_versions(
+            ctx.db, document.id, int(args["from_version"]), int(args["to_version"])
+        ))
+
+    async def _tool_yjs_append(self, args: dict, ctx: MCPContext) -> dict:
+        from app.services.yjs_versions import append_yjs_update
+        document, _ = await self._get_document(ctx, args["project_id"], write=True)
+        version = await append_yjs_update(
+            ctx.db, document, args["yjs_update"],
+            state=args.get("state"), state_vector=args.get("state_vector"),
+            created_by=ctx.user.id, label=args.get("label"),
+        )
+        return _tool_result({
+            "id": str(version.id),
+            "version": version.version,
+            "kind": version.kind,
+            "content_hash": version.content_hash,
+        })
+
+    async def _tool_yjs_get(self, args: dict, ctx: MCPContext) -> dict:
+        from app.services.yjs_versions import list_yjs_updates
+        document, _ = await self._get_document(ctx, args["project_id"])
+        return _tool_result(await list_yjs_updates(
+            ctx.db, document.id, limit=int(args.get("limit") or 200)
+        ))
+
+    # ─── Artifacts / extraction / export ───────────────────────────────────
+
+    async def _tool_artifact_put(self, args: dict, ctx: MCPContext) -> dict:
+        from app.services.artifacts import artifact_service, safe_b64decode
+        if args.get("content_base64"):
+            content = safe_b64decode(args["content_base64"])
+        elif args.get("text") is not None:
+            content = str(args["text"]).encode("utf-8")
+        else:
+            raise ToolError("Fournir 'text' ou 'content_base64'.", "invalid_request")
+        artifact = await artifact_service.save(
+            ctx.db, ctx.user.id, content,
+            args.get("filename") or "artifact.txt",
+            args.get("mime_type"), kind=args.get("kind") or "file",
+            expires_hours=args.get("expires_hours"),
+        )
+        payload = artifact_service.serialize(artifact)
+        if len(content) <= 100_000:
+            try:
+                payload["text"] = content.decode("utf-8")
+            except UnicodeDecodeError:
+                pass
+        return _tool_result(payload)
+
+    async def _tool_artifact_list(self, args: dict, ctx: MCPContext) -> dict:
+        from app.services.artifacts import artifact_service
+        items = await artifact_service.list(
+            ctx.db, ctx.user.id, limit=int(args.get("limit") or 50), kind=args.get("kind")
+        )
+        return _tool_result({"count": len(items), "artifacts": items})
+
+    async def _tool_artifact_get(self, args: dict, ctx: MCPContext) -> dict:
+        from app.services.artifacts import artifact_service
+        artifact_id = _is_uuid(args.get("artifact_id"))
+        if not artifact_id:
+            raise ToolError("artifact_id invalide.", "invalid_request")
+        artifact = await artifact_service.get(ctx.db, artifact_id, ctx.user.id)
+        if not artifact:
+            raise ToolError("Artefact introuvable ou expiré.", "not_found")
+        payload = artifact_service.serialize(artifact)
+        mode = args.get("as") or "metadata"
+        if mode in ("text", "base64"):
+            _, content = await artifact_service.read_bytes(ctx.db, artifact_id, ctx.user.id)
+            if mode == "base64":
+                payload["content_base64"] = base64.b64encode(content).decode("ascii")
+            else:
+                try:
+                    payload["text"] = content.decode("utf-8")
+                except UnicodeDecodeError:
+                    payload["error"] = "Contenu binaire : utilisez as='base64'."
+        return _tool_result(payload)
+
+    async def _tool_artifact_delete(self, args: dict, ctx: MCPContext) -> dict:
+        from app.services.artifacts import artifact_service
+        artifact_id = _is_uuid(args.get("artifact_id"))
+        if not artifact_id:
+            raise ToolError("artifact_id invalide.", "invalid_request")
+        deleted = await artifact_service.delete(ctx.db, artifact_id, ctx.user.id)
+        if not deleted:
+            raise ToolError("Artefact introuvable.", "not_found")
+        return _tool_result({"deleted": True, "artifact_id": str(artifact_id)})
+
+    async def _tool_artifact_cleanup(self, args: dict, ctx: MCPContext) -> dict:
+        from app.services.artifacts import artifact_service
+        removed = await artifact_service.cleanup(ctx.db, owner_id=ctx.user.id)
+        return _tool_result({"removed": removed})
+
+    async def _tool_extract(self, args: dict, ctx: MCPContext) -> dict:
+        from app.services.artifacts import artifact_service, safe_b64decode
+
+        source_id = None
+        if args.get("asset_id") and args.get("project_id"):
+            from app.models.document import Asset
+            from app.services.s3_client import garage_client
+            document, _ = await self._get_document(ctx, args["project_id"])
+            asset = (
+                await ctx.db.execute(
+                    select(Asset).where(
+                        Asset.document_id == document.id,
+                        Asset.asset_id == args["asset_id"],
+                    )
+                )
+            ).scalar_one_or_none()
+            if not asset:
+                raise ToolError("Asset introuvable.", "not_found")
+            try:
+                content = await garage_client.download_asset(asset.asset_id, asset.asset_type)
+            except Exception as exc:
+                raise ToolError(f"Asset S3 indisponible: {exc}", "unavailable")
+            filename = args.get("filename") or asset.filename
+            mime_type = args.get("mime_type") or asset.mime_type
+        elif args.get("artifact_id"):
+            source_id = _is_uuid(args["artifact_id"])
+            if not source_id:
+                raise ToolError("artifact_id invalide.", "invalid_request")
+            artifact, content = await artifact_service.read_bytes(ctx.db, source_id, ctx.user.id)
+            filename = args.get("filename") or artifact.filename
+            mime_type = args.get("mime_type") or artifact.mime_type
+        elif args.get("content_base64"):
+            content = safe_b64decode(args["content_base64"])
+            filename = args.get("filename") or "input.bin"
+            mime_type = args.get("mime_type")
+        elif args.get("text") is not None:
+            content = str(args["text"]).encode("utf-8")
+            filename = args.get("filename") or "input.txt"
+            mime_type = args.get("mime_type") or "text/plain; charset=utf-8"
+        else:
+            raise ToolError("Fournir 'artifact_id', 'content_base64' ou 'text'.", "invalid_request")
+
+        result = await artifact_service.extract(
+            ctx.db, ctx.user.id, content, filename, mime_type,
+            kind=args.get("kind"), source_artifact_id=source_id,
+        )
+        return _tool_result(result)
+
+    async def _tool_export(self, args: dict, ctx: MCPContext) -> dict:
+        import asyncio as _asyncio
+
+        from app.services.archive import archive_service
+        from app.services.artifacts import artifact_service
+        from app.services.pdf_generator import pdf_generator
+
+        document, _ = await self._get_document(ctx, args["project_id"], with_assets=True)
+        fmt = (args.get("format") or "pdf").lower()
+        version_mode = args.get("version") or "participant"
+        filename_base = re.sub(r"[^\w.-]+", "_", document.title or "document")[:80]
+        artifacts = []
+
+        async def save(data: bytes, name: str, mime: str) -> dict:
+            artifact = await artifact_service.save(
+                ctx.db, ctx.user.id, data, name, mime, kind="export",
+                metadata={"project_id": str(document.id), "format": fmt},
+            )
+            payload = artifact_service.serialize(artifact)
+            artifacts.append(payload)
+            return payload
+
+        payload: dict[str, Any] = {"project_id": str(document.id), "format": fmt}
+        if fmt == "pdf":
+            html = build_project_export_html(document, version_mode)
+            page_layout = document.page_layout or {}
+            try:
+                pdf_bytes = await _asyncio.to_thread(
+                    pdf_generator.generate_pdf,
+                    html,
+                    "",
+                    page_layout.get("format", "A4"),
+                    page_layout.get("margins"),
+                    "",
+                )
+            except Exception as exc:
+                raise ToolError(f"Échec de génération PDF: {exc}", "export_failed")
+            payload["artifact"] = await save(pdf_bytes, f"{filename_base}.pdf", "application/pdf")
+        elif fmt == "html":
+            html = build_project_export_html(document, version_mode)
+            payload["artifact"] = await save(html.encode("utf-8"), f"{filename_base}.html", "text/html; charset=utf-8")
+            payload["html_preview"] = html[:20_000]
+        elif fmt == "srproj":
+            manifest = json.loads(json.dumps(document.json_data or {}))
+            manifest["id"] = str(document.id)
+            manifest["title"] = document.title
+            assets: dict[str, bytes] = {}
+            if args.get("include_assets", True):
+                from app.services.s3_client import garage_client
+                for asset in document.assets or []:
+                    try:
+                        assets[asset.asset_id] = await garage_client.download_asset(asset.asset_id, asset.asset_type)
+                    except Exception:
+                        continue
+            data = archive_service.create_srproj(manifest, assets)
+            payload["artifact"] = await save(data, f"{filename_base}.srproj", "application/zip")
+            payload["assets_included"] = len(assets)
+        elif fmt == "json":
+            data = json.dumps(document.json_data or {}, ensure_ascii=False, indent=2).encode("utf-8")
+            payload["artifact"] = await save(data, f"{filename_base}.json", "application/json")
+        elif fmt in ("markdown", "md"):
+            text = _document_text(document.json_data or {}, 500_000)
+            payload["artifact"] = await save(text.encode("utf-8"), f"{filename_base}.md", "text/markdown; charset=utf-8")
+            payload["markdown"] = text[:20_000]
+        else:
+            raise ToolError("Format d'export non supporté.", "invalid_request")
+        payload["artifacts"] = artifacts
+        return _tool_result(payload)
+
+    async def _tool_preview_project(self, args: dict, ctx: MCPContext) -> dict:
+        document, _ = await self._get_document(ctx, args["project_id"])
+        fmt = (args.get("format") or "summary").lower()
+        max_chars = max(1000, min(int(args.get("max_chars") or 20_000), 120_000))
+        state = document.json_data or {}
+        payload: dict[str, Any] = {
+            "project_id": str(document.id),
+            "title": document.title,
+            "format": fmt,
+            "stats": _state_stats(state),
+        }
+        if fmt == "summary":
+            payload["text"] = _document_text(state, max_chars)
+        elif fmt == "text":
+            payload["text"] = _document_text(state, max_chars)
+        elif fmt == "markdown":
+            payload["markdown"] = _document_text(state, max_chars)
+        elif fmt == "html":
+            html = build_project_export_html(document, "participant")
+            payload["html"] = html[:max_chars]
+            payload["truncated"] = len(html) > max_chars
+        payload["blocks"] = _blocks_summary(state)
+        return _tool_result(payload)
+
+    async def _tool_list_assets(self, args: dict, ctx: MCPContext) -> dict:
+        from app.models.document import Asset
+        document, _ = await self._get_document(ctx, args["project_id"])
+        assets = (
+            await ctx.db.execute(select(Asset).where(Asset.document_id == document.id))
+        ).scalars().all()
+        return _tool_result({
+            "project_id": str(document.id),
+            "count": len(assets),
+            "assets": [
+                {
+                    "asset_id": asset.asset_id,
+                    "filename": asset.filename,
+                    "mime_type": asset.mime_type,
+                    "size_bytes": asset.size_bytes,
+                    "asset_type": asset.asset_type,
+                    "width": asset.width,
+                    "height": asset.height,
+                    "url": f"/api/assets/{asset.asset_id}",
+                }
+                for asset in assets
+            ],
+        })
+
+    async def _tool_upload_asset(self, args: dict, ctx: MCPContext) -> dict:
+        import uuid as _uuid
+
+        from app.models.document import Asset
+        from app.services.artifacts import artifact_service, safe_b64decode
+        from app.services.image_processor import optimize_image, validate_image
+        from app.services.s3_client import garage_client
+
+        document, _ = await self._get_document(ctx, args["project_id"], write=True)
+        try:
+            content = safe_b64decode(args["content_base64"])
+        except ValueError as exc:
+            raise ToolError(str(exc), "invalid_request")
+        if len(content) > settings.ARTIFACT_MAX_SIZE_MB * 1024 * 1024:
+            raise ToolError("Fichier trop volumineux.", "invalid_request")
+        filename = args.get("filename") or "upload.bin"
+        mime_type = args.get("mime_type") or "application/octet-stream"
+        asset_type = "font" if mime_type.startswith("font/") or filename.lower().endswith((".woff2", ".ttf", ".otf")) else "image"
+        width = height = None
+        if asset_type == "image":
+            if not validate_image(content):
+                raise ToolError("Format d'image non supporté.", "invalid_request")
+            content, mime_type, width, height = optimize_image(content, mime_type)
+        asset_id = f"{asset_type}_{_uuid.uuid4().hex[:16]}"
+        try:
+            url = await garage_client.upload_asset(
+                asset_id=asset_id, data=content, mime_type=mime_type,
+                asset_type=asset_type,
+                metadata={"document_id": str(document.id), "uploaded_by": str(ctx.user.id)},
+            )
+            asset = Asset(
+                document_id=document.id,
+                asset_id=asset_id,
+                filename=filename,
+                mime_type=mime_type,
+                size_bytes=len(content),
+                width=width,
+                height=height,
+                asset_type=asset_type,
+                archive_path=f"assets/{asset_type}s/{asset_id}",
+            )
+            ctx.db.add(asset)
+            await ctx.db.commit()
+            return _tool_result({
+                "stored": "s3",
+                "asset_id": asset_id,
+                "url": url,
+                "mime_type": mime_type,
+                "size": len(content),
+                "width": width,
+                "height": height,
+            })
+        except Exception as exc:
+            artifact = await artifact_service.save(
+                ctx.db, ctx.user.id, content, filename, mime_type, kind="asset_fallback",
+                metadata={"project_id": str(document.id), "s3_error": str(exc)},
+            )
+            return _tool_result({
+                "stored": "artifact",
+                "warning": f"Garage S3 indisponible ({exc}); le fichier reste disponible temporairement.",
+                "artifact": artifact_service.serialize(artifact),
+                "mime_type": mime_type,
+                "size": len(content),
+            })
+
+    async def _tool_delete_asset(self, args: dict, ctx: MCPContext) -> dict:
+        from app.models.document import Asset
+        from app.services.s3_client import garage_client
+
+        document, _ = await self._get_document(ctx, args["project_id"], write=True)
+        asset = (
+            await ctx.db.execute(
+                select(Asset).where(Asset.document_id == document.id, Asset.asset_id == args["asset_id"])
+            )
+        ).scalar_one_or_none()
+        if not asset:
+            raise ToolError("Asset introuvable.", "not_found")
+        try:
+            await garage_client.delete_asset(asset.asset_id, asset.asset_type)
+        except Exception:
+            pass
+        await ctx.db.delete(asset)
+        await ctx.db.commit()
+        return _tool_result({"deleted": True, "asset_id": args["asset_id"]})
+
+    # ─── Sharing ───────────────────────────────────────────────────────────
+
+    async def _tool_get_sharing(self, args: dict, ctx: MCPContext) -> dict:
+        from app.models.document import DocumentAccessRequest, DocumentShare, ShareLink, User
+
+        document, role = await self._get_document(ctx, args["project_id"])
+        active_link = (
+            await ctx.db.execute(
+                select(ShareLink).where(
+                    ShareLink.document_id == document.id,
+                    ShareLink.is_revoked == False,  # noqa: E712
+                ).limit(1)
+            )
+        ).scalar_one_or_none()
+        collaborator_rows = (
+            await ctx.db.execute(
+                select(DocumentShare, User)
+                .join(User, User.id == DocumentShare.user_id)
+                .where(DocumentShare.document_id == document.id)
+            )
+        ).all()
+        requests = []
+        if role == "owner":
+            requests = (
+                await ctx.db.execute(
+                    select(DocumentAccessRequest).where(
+                        DocumentAccessRequest.document_id == document.id,
+                        DocumentAccessRequest.status == "pending",
+                    )
+                )
+            ).scalars().all()
+        return _tool_result({
+            "project_id": str(document.id),
+            "title": document.title,
+            "is_public": bool(active_link),
+            "share_token": active_link.token if active_link else None,
+            "public_role": ("editor" if str(active_link.permissions).lower() in ("editor", "edit") else "viewer") if active_link else "viewer",
+            "collaborators": [
+                {
+                    "user_id": str(user.id),
+                    "username": user.username,
+                    "email": user.email,
+                    "role": "editor" if str(share.role).lower() in ("editor", "edit") else "viewer",
+                }
+                for share, user in collaborator_rows
+            ],
+            "access_requests": [
+                {
+                    "id": str(request.id),
+                    "requester_name": request.requester_name,
+                    "requester_email": request.requester_email,
+                    "message": request.message,
+                    "status": request.status,
+                    "created_at": request.created_at.isoformat() if request.created_at else None,
+                }
+                for request in requests
+            ],
+        })
+
+    async def _tool_set_public(self, args: dict, ctx: MCPContext) -> dict:
+        import secrets
+
+        from app.models.document import ShareLink
+
+        document, role = await self._get_document(ctx, args["project_id"], write=True)
+        if role != "owner":
+            raise ToolError("Seul le propriétaire peut modifier l'accès public.", "forbidden")
+        links = (
+            await ctx.db.execute(
+                select(ShareLink).where(ShareLink.document_id == document.id, ShareLink.is_revoked == False)  # noqa: E712
+            )
+        ).scalars().all()
+        active = links[0] if links else None
+        public_role = "editor" if (args.get("public_role") == "editor") else "viewer"
+        if args.get("is_public"):
+            if active:
+                active.permissions = public_role
+            else:
+                active = ShareLink(
+                    document_id=document.id,
+                    creator_id=ctx.user.id,
+                    token=f"doc_{secrets.token_urlsafe(16)}",
+                    permissions=public_role,
+                    is_revoked=False,
+                )
+                ctx.db.add(active)
+            token = active.token
+        else:
+            for link in links:
+                link.is_revoked = True
+            token = None
+        await ctx.db.commit()
+        return _tool_result({
+            "project_id": str(document.id),
+            "is_public": bool(args.get("is_public")),
+            "public_role": public_role,
+            "share_token": token,
+        })
+
+    async def _tool_invite(self, args: dict, ctx: MCPContext) -> dict:
+        from app.models.document import DocumentShare
+        from app.models.user import User
+        from app.services.auth import get_user_by_email, get_user_by_username
+
+        document, role = await self._get_document(ctx, args["project_id"], write=True)
+        if role != "owner":
+            raise ToolError("Seul le propriétaire peut inviter des collaborateurs.", "forbidden")
+        if ctx.is_guest:
+            raise ToolError("Créez un compte pour inviter des collaborateurs.", "guest_forbidden")
+        identifier = (args.get("username_or_email") or "").strip()
+        if not identifier:
+            raise ToolError("Pseudo ou email requis.", "invalid_request")
+        target = await get_user_by_username(ctx.db, identifier) or await get_user_by_email(ctx.db, identifier)
+        if not target:
+            raise ToolError("Utilisateur introuvable.", "not_found")
+        if target.id == ctx.user.id:
+            raise ToolError("Vous êtes déjà propriétaire.", "invalid_request")
+        wanted_role = "editor" if args.get("role") == "editor" else "viewer"
+        share = (
+            await ctx.db.execute(
+                select(DocumentShare).where(
+                    DocumentShare.document_id == document.id,
+                    DocumentShare.user_id == target.id,
+                )
+            )
+        ).scalar_one_or_none()
+        if share:
+            share.role = wanted_role
+        else:
+            ctx.db.add(DocumentShare(document_id=document.id, user_id=target.id, role=wanted_role))
+        await ctx.db.commit()
+        return _tool_result({
+            "success": True,
+            "user_id": str(target.id),
+            "username": target.username,
+            "role": wanted_role,
+        })
+
+    async def _tool_remove_collaborator(self, args: dict, ctx: MCPContext) -> dict:
+        from sqlalchemy import delete as sql_delete
+
+        from app.models.document import DocumentShare
+
+        document, role = await self._get_document(ctx, args["project_id"], write=True)
+        if role != "owner":
+            raise ToolError("Seul le propriétaire peut retirer un collaborateur.", "forbidden")
+        if ctx.is_guest:
+            raise ToolError("Créez un compte pour gérer des collaborateurs.", "guest_forbidden")
+        user_id = _is_uuid(args.get("user_id"))
+        if not user_id:
+            raise ToolError("user_id invalide.", "invalid_request")
+        await ctx.db.execute(
+            sql_delete(DocumentShare).where(
+                DocumentShare.document_id == document.id,
+                DocumentShare.user_id == user_id,
+            )
+        )
+        await ctx.db.commit()
+        return _tool_result({"removed": True, "user_id": str(user_id)})
+
+    async def _tool_request_access(self, args: dict, ctx: MCPContext) -> dict:
+        from app.models.document import DocumentAccessRequest
+
+        # Unlike normal reads, a requester has *no* access yet: load directly.
+        document = (
+            await ctx.db.execute(
+                select(Document).where(
+                    Document.id == _uuid_or_namespace(args["project_id"]),
+                    Document.is_deleted == False,  # noqa: E712
+                )
+            )
+        ).scalar_one_or_none()
+        if not document:
+            raise ToolError("Document introuvable.", "not_found")
+        role = await self._role_for(ctx.db, document, ctx.user)
+        if role:
+            return _tool_result({"already_has_access": True, "role": role})
+        request = DocumentAccessRequest(
+            document_id=document.id,
+            requester_user_id=ctx.user.id,
+            requester_name=args.get("requester_name") or ctx.user.username,
+            requester_email=args.get("requester_email") or ctx.user.email,
+            message=args.get("message"),
+            status="pending",
+        )
+        ctx.db.add(request)
+        await ctx.db.commit()
+        return _tool_result({"success": True, "request_id": str(request.id)})
+
+    async def _tool_respond_access(self, args: dict, ctx: MCPContext) -> dict:
+        from app.models.document import DocumentAccessRequest, DocumentShare
+
+        document, role = await self._get_document(ctx, args["project_id"], write=True)
+        if role != "owner":
+            raise ToolError("Seul le propriétaire peut répondre aux demandes.", "forbidden")
+        request_id = _is_uuid(args.get("request_id"))
+        if not request_id:
+            raise ToolError("request_id invalide.", "invalid_request")
+        request = (
+            await ctx.db.execute(
+                select(DocumentAccessRequest).where(
+                    DocumentAccessRequest.id == request_id,
+                    DocumentAccessRequest.document_id == document.id,
+                )
+            )
+        ).scalar_one_or_none()
+        if not request:
+            raise ToolError("Demande introuvable.", "not_found")
+        action = (args.get("action") or "").lower()
+        if action not in ("approve", "reject"):
+            raise ToolError("Action invalide.", "invalid_request")
+        if action == "approve":
+            request.status = "approved"
+            if request.requester_user_id:
+                wanted_role = "editor" if args.get("role") == "editor" else "viewer"
+                existing = (
+                    await ctx.db.execute(
+                        select(DocumentShare).where(
+                            DocumentShare.document_id == document.id,
+                            DocumentShare.user_id == request.requester_user_id,
+                        )
+                    )
+                ).scalar_one_or_none()
+                if existing:
+                    existing.role = wanted_role
+                else:
+                    ctx.db.add(DocumentShare(
+                        document_id=document.id,
+                        user_id=request.requester_user_id,
+                        role=wanted_role,
+                    ))
+        else:
+            request.status = "rejected"
+        await ctx.db.commit()
+        return _tool_result({"request_id": str(request.id), "status": request.status})
+
+    # ─── Resources & prompts ───────────────────────────────────────────────
+
+    async def _read_resource(self, uri: str, ctx: Optional[MCPContext]) -> dict:
+        content: Any
+        mime = "application/json"
+        if uri == "scoutraider://catalog/presets":
+            content = self._presets()
+        elif uri == "scoutraider://catalog/modules":
+            from app.services.code_search import REPO_ROOT  # noqa: F401
+            content = self._modules_for_hub()
+            content = [
+                {
+                    "id": module.id,
+                    "name": module.name,
+                    "version": module.version,
+                    "description": module.description,
+                    "data_capability": module.data_capability.value if getattr(module, "data_capability", None) else None,
+                }
+                for module in content
+            ]
+        elif uri == "scoutraider://catalog/connectors":
+            from app.connectors.registry import connector_registry
+            content = [
+                {
+                    "id": connector.id,
+                    "name": connector.name,
+                    "description": connector.description,
+                }
+                for connector in connector_registry.list_all()
+            ]
+        elif uri == "scoutraider://schema/tools":
+            content = {"tools": TOOLS_SCHEMA, "resources": RESOURCES_SCHEMA, "prompts": PROMPTS_SCHEMA}
+        elif uri == "scoutraider://projects":
+            if not ctx or not ctx.user:
+                raise ToolError("Authentification requise pour lire les projets.", "auth_required")
+            result = await self._tool_list_projects({"limit": 100}, ctx)
+            content = result.get("structuredContent", {})
+        elif uri == "scoutraider://artifacts":
+            if not ctx or not ctx.user:
+                raise ToolError("Authentification requise pour lire les artefacts.", "auth_required")
+            from app.services.artifacts import artifact_service
+            content = await artifact_service.list(ctx.db, ctx.user.id, limit=100)
+        elif uri.startswith("scoutraider://projects/"):
+            if not ctx or not ctx.user:
+                raise ToolError("Authentification requise.", "auth_required")
+            parts = uri.replace("scoutraider://projects/", "").strip("/").split("/")
+            project_id = parts[0]
+            if len(parts) > 1 and parts[1] == "versions":
+                result = await self._tool_versions({"project_id": project_id, "limit": 50}, ctx)
+                content = result.get("structuredContent", {})
+            else:
+                result = await self._tool_get_project(
+                    {"project_id": project_id, "include_blocks": True, "include_state": True}, ctx
+                )
+                content = result.get("structuredContent", {})
+        else:
+            raise ToolError(f"URI de ressource inconnue: {uri}", "not_found")
+
+        if isinstance(content, str):
+            text = content
+            mime = "text/markdown"
+        else:
+            text = json.dumps(content, ensure_ascii=False, indent=2, default=_json_default)
+        return {"uri": uri, "mimeType": mime, "text": text}
+
+    @staticmethod
+    def _presets() -> list[dict]:
+        from app.diffraction.presets import BUILTIN_PRESETS
+        return [
+            {
+                "id": preset.id,
+                "name": preset.name,
+                "description": preset.description,
+                "weights": preset.weights,
+                "overrides": preset.overrides,
+            }
+            for preset in BUILTIN_PRESETS.values()
+        ]
+
+    def _get_prompt(self, name: str, args: dict) -> dict:
+        if name == "scout_create_raid_storyline":
+            theme = args.get("theme") or "Exploration scoute"
+            age = args.get("target_age") or "Éclaireurs (12-17 ans)"
+            text = (
+                f"Conçois un raid scout immersif sur le thème « {theme} » pour {age}. "
+                "Utilise scout_create_project, scout_add_block, scout_encode_text et "
+                "scout_audit_safety. Vérifie chaque étape (distance, azimut, sécurité) "
+                "et termine par scout_export_project en PDF."
+            )
+        elif name == "scout_build_autonomous_raid":
+            brief = args.get("brief") or "Raid de 15 km pour éclaireurs"
+            distance = args.get("distance_km") or 15
+            text = (
+                f"Construis de bout en bout un raid : {brief} (~{distance} km). "
+                "1) scout_create_project. 2) Ajoute les étapes et les messages. "
+                "3) Encode avec plusieurs modules. 4) scout_audit_safety. "
+                "5) scout_preview_project puis scout_export_project. "
+                "Travaille par petites modifications et vérifie les versions Yjs."
+            )
+        elif name == "scout_fix_module":
+            module_id = args.get("module_id") or "morse"
+            bug = args.get("bug") or "résultat inattendu"
+            text = (
+                f"Diagnostique le module « {module_id} » ({bug}). "
+                f"Utilise scout_hub_get_manifest('{module_id}'), scout_search_code('{module_id}'), "
+                "scout_read_code pour lire l'implémentation, puis propose un patch minimal. "
+                "Valide avec scout_hub_validate_manifest et scout_encode_text."
+            )
+        elif name == "scout_extract_and_summarize":
+            artifact_id = args.get("artifact_id") or "<artifact_id>"
+            text = (
+                f"Extrais l'artefact {artifact_id} avec scout_extract_content, "
+                "résume les informations utiles (texte, images, coordonnées, distances), "
+                "puis intègre-les dans le carnet via scout_add_block."
+            )
+        else:
+            raise ToolError(f"Prompt inconnu: {name}", "not_found")
+        return {
+            "description": name.replace("_", " "),
+            "messages": [{"role": "user", "content": {"type": "text", "text": text}}],
+        }
+
+    # ─── JSON-RPC helpers ──────────────────────────────────────────────────
+
+    @staticmethod
+    def _response(req_id: Any, result: Any) -> Dict[str, Any]:
         return {"jsonrpc": "2.0", "id": req_id, "result": result}
 
-    def _error(self, req_id: Any, code: int, message: str) -> Dict[str, Any]:
-        return {"jsonrpc": "2.0", "id": req_id, "error": {"code": code, "message": message}}
+    @staticmethod
+    def _error(req_id: Any, code: int, message: str, data: Any = None) -> Dict[str, Any]:
+        error = {"code": code, "message": message}
+        if data is not None:
+            error["data"] = data
+        return {"jsonrpc": "2.0", "id": req_id, "error": error}
 
 
-def run_stdio_server():
-    """Run MCP server in stdio mode (e.g. for Claude Desktop, Cursor, Antigravity)."""
+def run_stdio_server() -> None:
+    """Run the MCP server over stdio (Claude Desktop, Cursor, local agents).
+
+    The stdio transport exposes stateless/public tools only unless the host
+    injects a database-backed MCPContext; full document editing is available
+    through the HTTP transport with an API key or guest session.
+    """
+    import sys
+
     server = ScoutRaiderMCPServer()
     for line in sys.stdin:
         line = line.strip()
         if not line:
             continue
         try:
-            req = json.loads(line)
-            res = server.handle_request(req)
-            sys.stdout.write(json.dumps(res) + "\n")
-            sys.stdout.flush()
-        except Exception as e:
-            err_resp = {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": str(e)}}
-            sys.stdout.write(json.dumps(err_resp) + "\n")
+            request = json.loads(line)
+            response = server.handle_request(request)
+            if response is not None:
+                sys.stdout.write(json.dumps(response, ensure_ascii=False) + "\n")
+                sys.stdout.flush()
+        except Exception as exc:
+            error = {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": str(exc)}}
+            sys.stdout.write(json.dumps(error, ensure_ascii=False) + "\n")
             sys.stdout.flush()
 
 

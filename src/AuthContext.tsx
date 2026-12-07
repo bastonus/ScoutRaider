@@ -6,6 +6,7 @@ import React, { createContext, useContext, useState, useEffect, useRef, useCallb
 import { CloudAuthService, AccessDeniedError, normalizeProjectRole, type UserProfile, type CloudProjectSummary } from './logic/CloudAuthService';
 import { useApp } from './AppContext';
 import { StateManager } from './logic/StateManager';
+import { collabClient } from './collab/collabClient';
 
 export type CloudSyncStatus = 'idle' | 'saving' | 'saved' | 'error' | 'guest';
 
@@ -497,6 +498,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 stateForSave,
                 cloudProjectId,
                 null,
+                collabClient.encodeSnapshot(),
             );
             setCloudProjectId(saved.id);
             dispatch({ type: 'SET_CLOUD_PROJECT_ID', projectId: saved.id });

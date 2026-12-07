@@ -451,7 +451,7 @@ export class CloudAuthService {
         return { ...data, role: normalizeProjectRole(data.role) };
     }
 
-    static async saveProject(title: string, state: AppState, projectId?: string | null, expectedVersion?: number | null): Promise<CloudProjectSummary> {
+    static async saveProject(title: string, state: AppState, projectId?: string | null, expectedVersion?: number | null, yjsSnapshot?: { yjs_update: string; state_vector?: string } | null): Promise<CloudProjectSummary> {
         // Strip transient/local fields
         const cleanState: any = { ...state };
         delete cleanState.is_loading;
@@ -469,6 +469,9 @@ export class CloudAuthService {
                 state: cleanState,
                 ...(expectedVersion !== undefined && expectedVersion !== null
                     ? { expected_version: expectedVersion }
+                    : {}),
+                ...(yjsSnapshot?.yjs_update
+                    ? { yjs_update: yjsSnapshot.yjs_update, state_vector: yjsSnapshot.state_vector }
                     : {}),
             })
         });

@@ -1,6 +1,12 @@
 # Spécification Technique : Architecture « Agent-First » & Protocole MCP
 *Exposition du Hub ScoutRaider pour les Agents IA & Automatisation Complète de la Création de Modules*
 
+> **Mise à jour 2026-12** : le serveur MCP couvre désormais l’application
+> complète (projets, blocs, exports, Yjs, fichiers, extraction PDF/images/SVG/
+> cartes, recherche de code, connecteurs, clés API et sessions invitées).
+> Voir le guide opérationnel [`MCP.md`](./MCP.md) ; ce document conserve la
+> spécification historique du Hub v2.
+
 ---
 
 ## 1. Philosophie « Agent-First »

@@ -21,7 +21,10 @@ from app.api import (
     marketplace_router,
     ai_router,
     connectors_router,
-    mcp_router
+    mcp_router,
+    api_keys_router,
+    versions_router,
+    artifacts_router
 )
 
 
@@ -74,6 +77,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["Mcp-Session-Id", "MCP-Protocol-Version"],
 )
 
 
@@ -132,6 +136,9 @@ app.include_router(marketplace_router, prefix=settings.API_PREFIX)
 app.include_router(ai_router, prefix=settings.API_PREFIX)
 app.include_router(connectors_router, prefix=settings.API_PREFIX)
 app.include_router(mcp_router, prefix=settings.API_PREFIX)
+app.include_router(api_keys_router, prefix=settings.API_PREFIX)
+app.include_router(versions_router, prefix=settings.API_PREFIX)
+app.include_router(artifacts_router, prefix=settings.API_PREFIX)
 
 
 if __name__ == "__main__":

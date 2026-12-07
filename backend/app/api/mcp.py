@@ -1,63 +1,345 @@
 """
-Model Context Protocol (MCP) HTTP Endpoint for ScoutRaider.
-Enables external agents (Antigravity, Cursor, Claude Desktop) and in-app components
-to communicate with ScoutRaider via JSON-RPC 2.0.
+Model Context Protocol (MCP) HTTP transport for ScoutRaider.
+
+Supports the MCP Streamable HTTP pattern:
+* ``POST /api/mcp`` — JSON-RPC requests, JSON or single-event SSE response.
+* ``GET  /api/mcp`` — discovery JSON, or an SSE hello when requested.
+* ``DELETE /api/mcp`` — stateless session termination.
+* ``POST /api/mcp/session`` — temporary guest workspace (no account/key).
+* ``GET  /api/mcp/info`` — ready-to-paste client configuration.
+
+Authentication accepts:
+* ``Authorization: Bearer <JWT>`` (browser account session)
+* ``Authorization: Bearer sr_live_…`` / ``sr_guest_…`` (API key)
+* ``X-API-Key: sr_…`` (portable header)
 """
+from __future__ import annotations
 
-from fastapi import APIRouter, Request, HTTPException
-from typing import Dict, Any
-import structlog
+import asyncio
+import json
+import uuid
+from typing import Any, Optional
 
-from app.mcp.server import ScoutRaiderMCPServer
-from app.modules.registry import module_registry
+from fastapi import APIRouter, Body, Depends, HTTPException, Request
+from fastapi.responses import JSONResponse, Response, StreamingResponse
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.ai.service import ai_service
-
-logger = structlog.get_logger()
+from app.api.auth import _extract_bearer_token, get_current_user_dependency
+from app.config import settings
+from app.database import get_db
+from app.mcp.server import (
+    MCP_VERSION,
+    PROMPTS_SCHEMA,
+    RESOURCES_SCHEMA,
+    SERVER_NAME,
+    SERVER_VERSION,
+    TOOLS_SCHEMA,
+    MCPContext,
+    ScoutRaiderMCPServer,
+)
+from app.models.user import User
+from app.modules.registry import module_registry
+from app.services.api_keys import (
+    create_guest_session,
+    get_api_key_for_user,
+    is_guest_user,
+    resolve_api_key,
+)
+from app.services.artifacts import artifact_service
+from app.services.auth import decode_token, get_user_by_id
 
 router = APIRouter(prefix="/mcp", tags=["Model Context Protocol (MCP)"])
 
-# Shared server instance wired with backend modules and AI engine
 mcp_server_instance = ScoutRaiderMCPServer(
     module_registry=module_registry,
-    ai_service=ai_service
+    ai_service=ai_service,
 )
 
 
+async def build_mcp_context(request: Request, db: AsyncSession) -> MCPContext:
+    """Resolve JWT or API key into an MCP request identity."""
+    token = _extract_bearer_token(
+        request.headers.get("authorization"),
+        request.headers.get("x-api-key"),
+    )
+    if not token:
+        return MCPContext(
+            db=db,
+            auth_type="anonymous",
+            request_id=request.headers.get("mcp-session-id"),
+        )
+
+    if token.startswith(("sr_live_", "sr_guest_", "sr_")):
+        key = await get_api_key_for_user(db, token)
+        user = await resolve_api_key(db, token) if key else None
+        if not key or not user:
+            return MCPContext(db=db, auth_type="invalid", request_id=request.headers.get("mcp-session-id"))
+        return MCPContext(
+            db=db,
+            user=user,
+            scopes=set(key.scope_list),
+            is_guest=bool(key.is_guest or is_guest_user(user)),
+            api_key_id=str(key.id),
+            auth_type="api_key",
+            request_id=request.headers.get("mcp-session-id"),
+        )
+
+    payload = decode_token(token)
+    user = await get_user_by_id(db, payload.sub) if payload and payload.type == "access" else None
+    if not user or not user.is_active:
+        return MCPContext(db=db, auth_type="invalid", request_id=request.headers.get("mcp-session-id"))
+    return MCPContext(
+        db=db,
+        user=user,
+        scopes={"*"},
+        is_guest=is_guest_user(user),
+        auth_type="jwt",
+        request_id=request.headers.get("mcp-session-id"),
+    )
+
+
+def _jsonrpc_error(message: str, code: int = -32700) -> dict:
+    return {"jsonrpc": "2.0", "id": None, "error": {"code": code, "message": message}}
+
+
+async def _process_payload(payload: Any, context: MCPContext) -> Any:
+    if isinstance(payload, list):
+        responses = []
+        for item in payload:
+            result = await mcp_server_instance.handle_request_async(item, context)
+            if result is not None:
+                responses.append(result)
+        return responses
+    return await mcp_server_instance.handle_request_async(payload, context)
+
+
+def _sse_event(payload: Any, event: str = "message") -> str:
+    return f"event: {event}\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n"
+
+
 @router.post("")
-async def handle_mcp_request(request: Request) -> Dict[str, Any]:
-    """
-    JSON-RPC 2.0 Endpoint for Model Context Protocol.
-    Supports methods:
-    - initialize
-    - tools/list
-    - tools/call
-    - resources/list
-    - resources/read
-    - prompts/list
-    - prompts/get
-    """
+async def handle_mcp_request(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+):
+    """JSON-RPC 2.0 / MCP Streamable HTTP endpoint."""
     try:
         body = await request.json()
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Invalid JSON payload: {str(e)}")
+    except Exception as exc:
+        return JSONResponse(
+            _jsonrpc_error(f"Payload JSON invalide: {exc}"),
+            status_code=400,
+            headers={"Content-Type": "application/json"},
+        )
+    if not isinstance(body, (dict, list)):
+        return JSONResponse(_jsonrpc_error("Objet JSON-RPC attendu."), status_code=400)
 
-    if not isinstance(body, dict):
-        raise HTTPException(status_code=400, detail="Expected a JSON-RPC 2.0 object.")
+    context = await build_mcp_context(request, db)
+    result = await _process_payload(body, context)
 
-    response = mcp_server_instance.handle_request(body)
-    return response
+    session_id = request.headers.get("mcp-session-id") or f"mcp_{uuid.uuid4().hex}"
+    headers = {
+        "Mcp-Session-Id": session_id,
+        "MCP-Protocol-Version": MCP_VERSION,
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "no-store",
+    }
+    accept = request.headers.get("accept", "")
+    if "text/event-stream" in accept.lower():
+        async def stream():
+            if result is None:
+                yield ": notification accepted\n\n"
+            elif isinstance(result, list):
+                for item in result:
+                    yield _sse_event(item)
+            else:
+                yield _sse_event(result)
+        return StreamingResponse(
+            stream(),
+            media_type="text/event-stream",
+            headers={**headers, "X-Accel-Buffering": "no"},
+        )
+
+    if result is None:
+        return Response(status_code=202, headers=headers)
+    return JSONResponse(result, headers=headers)
+
+
+@router.get("")
+async def mcp_get(request: Request):
+    """Discovery or SSE-ready probe (stateless server, POST is the transport)."""
+    accept = request.headers.get("accept", "")
+    if "text/event-stream" in accept.lower():
+        async def stream():
+            # Streamable HTTP server-initiated channel: keep the connection
+            # alive with comments. The app does not push unsolicited tools, but
+            # clients may rely on the channel for transport health.
+            yield ": scoutraider mcp ready\n\n"
+            try:
+                while True:
+                    await asyncio.sleep(25)
+                    yield ": ping\n\n"
+            except asyncio.CancelledError:
+                return
+        return StreamingResponse(
+            stream(), media_type="text/event-stream",
+            headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        )
+    return {
+        "server": SERVER_NAME,
+        "version": SERVER_VERSION,
+        "mcp_version": MCP_VERSION,
+        "transport": "streamable-http",
+        "endpoint": f"{settings.API_PREFIX}/mcp",
+        "authentication": ["Authorization: Bearer <jwt|sr_live_…|sr_guest_…>", "X-API-Key: sr_…"],
+        "guest_endpoint": f"{settings.API_PREFIX}/mcp/session",
+        "tools_count": len(TOOLS_SCHEMA),
+        "resources_count": len(RESOURCES_SCHEMA),
+        "prompts_count": len(PROMPTS_SCHEMA),
+    }
+
+
+@router.delete("")
+async def mcp_delete():
+    """Stateless transport: acknowledge session termination."""
+    return Response(status_code=200, headers={"Cache-Control": "no-store"})
+
+
+@router.post("/session")
+async def create_mcp_guest_session(
+    payload: Optional[dict] = Body(default=None),
+    db: AsyncSession = Depends(get_db),
+):
+    """Create a temporary guest workspace without an account or API key."""
+    try:
+        user, key, raw, expires_at = await create_guest_session(
+            db,
+            ttl_hours=(payload or {}).get("ttl_hours"),
+            label=(payload or {}).get("label"),
+        )
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc))
+
+    base = str(_public_base())
+    return {
+        "access_token": raw,
+        "token": raw,
+        "api_key": raw,
+        "token_type": "bearer",
+        "guest": True,
+        "user": {"id": str(user.id), "username": user.username, "email": user.email},
+        "scopes": key.scope_list,
+        "expires_at": expires_at.isoformat(),
+        "mcp_endpoint": f"{base}{settings.API_PREFIX}/mcp",
+        "http": {
+            "method": "POST",
+            "url": f"{base}{settings.API_PREFIX}/mcp",
+            "headers": {
+                "Authorization": f"Bearer {raw}",
+                "Content-Type": "application/json",
+                "Accept": "application/json, text/event-stream",
+            },
+        },
+        "warning": "Session temporaire : exportez vos documents avant expiration.",
+    }
+
+
+def _public_base() -> str:
+    return settings.FRONTEND_URL.rstrip("/")
+
+
+@router.get("/info")
+async def mcp_info(request: Request):
+    """Connection information and copy-pastable MCP client snippets."""
+    base = str(request.base_url).rstrip("/")
+    endpoint = f"{base}{settings.API_PREFIX}/mcp"
+    return {
+        "server": SERVER_NAME,
+        "version": SERVER_VERSION,
+        "mcp_version": MCP_VERSION,
+        "endpoint": endpoint,
+        "authentication": {
+            "account_jwt": "Authorization: Bearer <access_token>",
+            "api_key": "Authorization: Bearer sr_live_… (ou X-API-Key: sr_live_…)",
+            "temporary_guest": f"POST {base}{settings.API_PREFIX}/mcp/session → utilisez access_token",
+            "anonymous_discovery": "initialize / tools/list fonctionnent sans clé ; les actions exigent une identité.",
+        },
+        "clients": {
+            "claude_desktop": {
+                "mcpServers": {
+                    "scoutraider": {
+                        "type": "http",
+                        "url": endpoint,
+                        "headers": {"Authorization": "Bearer sr_live_VOTRE_CLE"},
+                    }
+                }
+            },
+            "cursor": {
+                "mcpServers": {
+                    "scoutraider": {
+                        "url": endpoint,
+                        "headers": {"Authorization": "Bearer sr_live_VOTRE_CLE"},
+                    }
+                }
+            },
+            "stdio": {
+                "command": "python",
+                "args": ["-m", "app.mcp.server"],
+                "note": "Depuis le dossier backend (transport stdio, sans base de données).",
+            },
+        },
+        "capabilities": {
+            "tools": len(TOOLS_SCHEMA),
+            "resources": len(RESOURCES_SCHEMA),
+            "prompts": len(PROMPTS_SCHEMA),
+        },
+        "limits": {
+            "artifact_max_mb": settings.ARTIFACT_MAX_SIZE_MB,
+            "artifact_ttl_hours": settings.ARTIFACT_TTL_HOURS,
+            "guest_ttl_hours": settings.MCP_GUEST_TTL_HOURS,
+        },
+    }
 
 
 @router.get("/schema")
 async def get_mcp_capabilities():
-    """Summary of tools, resources, and prompts exposed by the ScoutRaider MCP server."""
-    from app.mcp.server import TOOLS_SCHEMA, RESOURCES_SCHEMA, PROMPTS_SCHEMA, MCP_VERSION
+    """Summary of tools, resources and prompts exposed by the server."""
+    from app.mcp.server import RESOURCE_TEMPLATES_SCHEMA
     return {
         "mcp_version": MCP_VERSION,
+        "server": {"name": SERVER_NAME, "version": SERVER_VERSION},
         "tools_count": len(TOOLS_SCHEMA),
         "tools": TOOLS_SCHEMA,
         "resources_count": len(RESOURCES_SCHEMA),
         "resources": RESOURCES_SCHEMA,
+        "resource_templates": RESOURCE_TEMPLATES_SCHEMA,
         "prompts_count": len(PROMPTS_SCHEMA),
-        "prompts": PROMPTS_SCHEMA
+        "prompts": PROMPTS_SCHEMA,
     }
+
+
+@router.get("/artifacts/{artifact_id}")
+async def download_mcp_artifact(
+    artifact_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user_dependency),
+):
+    """Download an artifact produced by an MCP tool."""
+    try:
+        artifact_uuid = uuid.UUID(artifact_id)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Identifiant d'artefact invalide.")
+    try:
+        artifact, content = await artifact_service.read_bytes(db, artifact_uuid, current_user.id)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    return Response(
+        content=content,
+        media_type=artifact.mime_type,
+        headers={
+            "Content-Disposition": f'attachment; filename="{artifact.filename}"',
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "private, no-store",
+        },
+    )

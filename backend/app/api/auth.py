@@ -5,7 +5,7 @@ from pydantic import EmailStr
 import re
 from urllib.parse import quote
 from sqlalchemy.ext.asyncio import AsyncSession
-from typing import Annotated
+from typing import Optional
 
 from app.database import get_db
 from app.services.auth import (
@@ -28,48 +28,67 @@ from app.services.email import (
 )
 from app.config import settings
 from app.models.user import User
+from app.services.api_keys import resolve_api_key, create_guest_session
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-# Dependency pour récupérer l'utilisateur courant
-async def get_current_user_dependency(
-    authorization: Annotated[str | None, Header()] = None,
-    db: AsyncSession = Depends(get_db)
-) -> User:
-    if not authorization or not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="Token manquant")
+def _extract_bearer_token(
+    authorization: Optional[str] = None,
+    x_api_key: Optional[str] = None,
+) -> Optional[str]:
+    """Accept ``Authorization: Bearer …`` and the portable ``X-API-Key`` header."""
+    if x_api_key and x_api_key.strip():
+        return x_api_key.strip()
+    if authorization and authorization.startswith("Bearer "):
+        token = authorization.split(" ", 1)[1].strip()
+        return token or None
+    return None
 
-    token = authorization.split(" ")[1]
+
+async def _resolve_user_from_token(db: AsyncSession, token: str) -> User | None:
+    # Personal / guest API keys use a recognisable prefix and are hashed in DB.
+    if token.startswith(("sr_live_", "sr_guest_", "sr_")):
+        return await resolve_api_key(db, token)
     payload = decode_token(token)
     if not payload or payload.type != "access":
-        raise HTTPException(status_code=401, detail="Token invalide ou expiré")
-
+        return None
     user = await get_user_by_id(db, payload.sub)
     if not user or not user.is_active:
-        raise HTTPException(status_code=401, detail="Utilisateur inactif")
+        return None
+    return user
 
+
+# Dependency pour récupérer l'utilisateur courant
+async def get_current_user_dependency(
+    authorization: Optional[str] = Header(default=None),
+    x_api_key: Optional[str] = Header(default=None, alias="X-API-Key"),
+    db: AsyncSession = Depends(get_db)
+) -> User:
+    token = _extract_bearer_token(authorization, x_api_key)
+    if not token:
+        raise HTTPException(status_code=401, detail="Token manquant")
+
+    user = await _resolve_user_from_token(db, token)
+    if not user:
+        raise HTTPException(
+            status_code=401,
+            detail="Token ou clé API invalide ou expiré",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     return user
 
 
 async def get_current_user_optional(
-    authorization: Annotated[str | None, Header()] = None,
+    authorization: Optional[str] = Header(default=None),
+    x_api_key: Optional[str] = Header(default=None, alias="X-API-Key"),
     db: AsyncSession = Depends(get_db)
 ) -> User | None:
     """Récupère l'utilisateur s'il est authentifié, sinon None (accès invité/public)."""
-    if not authorization or not authorization.startswith("Bearer "):
+    token = _extract_bearer_token(authorization, x_api_key)
+    if not token:
         return None
-
-    token = authorization.split(" ")[1]
-    payload = decode_token(token)
-    if not payload or payload.type != "access":
-        return None
-
-    user = await get_user_by_id(db, payload.sub)
-    if not user or not user.is_active:
-        return None
-
-    return user
+    return await _resolve_user_from_token(db, token)
 
 
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
@@ -313,6 +332,7 @@ async def reset_password(payload: PasswordReset, db: AsyncSession = Depends(get_
 
 @router.patch("/me", response_model=UserResponse)
 async def update_current_user(
+    payload: UserUpdate,
     current_user: User = Depends(get_current_user_dependency),
     db: AsyncSession = Depends(get_db),
 ):
@@ -361,3 +381,41 @@ async def change_password(
     await db.commit()
     await send_password_changed_email(current_user)
     return {"message": "Mot de passe modifié."}
+
+
+@router.post("/guest")
+async def create_guest_access(
+    payload: dict | None = Body(default=None),
+    db: AsyncSession = Depends(get_db),
+):
+    """Crée un espace de travail temporaire, sans compte ni email.
+
+    Le jeton renvoyé est une clé API éphémère (préfixe ``sr_guest_``) utilisable
+    partout où un Bearer token est accepté, y compris par le serveur MCP. Les
+    documents créés restent accessibles jusqu'à expiration de la clé.
+    """
+    try:
+        user, key, raw, expires_at = await create_guest_session(
+            db,
+            ttl_hours=(payload or {}).get("ttl_hours"),
+            label=(payload or {}).get("label"),
+        )
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc))
+
+    return {
+        "access_token": raw,
+        "token": raw,
+        "token_type": "bearer",
+        "api_key": raw,
+        "guest": True,
+        "user": {
+            "id": str(user.id),
+            "username": user.username,
+            "email": user.email,
+        },
+        "scopes": key.scope_list,
+        "expires_at": expires_at.isoformat(),
+        "mcp_endpoint": f"{settings.API_PREFIX}/mcp",
+        "warning": "Session temporaire : exportez ou copiez vos documents avant expiration.",
+    }

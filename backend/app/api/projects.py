@@ -21,6 +21,7 @@ from app.services.email import (
     send_collaborator_added_email,
     send_collaborator_removed_email,
 )
+from app.services.yjs_versions import record_version
 
 router = APIRouter(prefix="/projects", tags=["projects"])
 
@@ -332,6 +333,26 @@ async def save_project(
             updated_at=datetime.now(timezone.utc).replace(tzinfo=None)
         )
         db.add(document)
+
+    # Versioning Yjs : chaque sauvegarde crée un instantané JSON (dédupliqué)
+    # et journalise l'update Yjs fourni par le client, s'il y en a un.
+    await db.flush()
+    try:
+        await record_version(
+            db,
+            document,
+            document.json_data,
+            created_by=current_user.id,
+            kind="autosave",
+            label="Sauvegarde",
+            yjs_update=payload.get("yjs_update"),
+            state_vector=payload.get("state_vector"),
+            dedupe=True,
+            commit=False,
+        )
+    except Exception:
+        # Le versioning ne doit jamais empêcher la sauvegarde du document.
+        pass
 
     await db.commit()
     await db.refresh(document)

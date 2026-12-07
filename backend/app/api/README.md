@@ -37,7 +37,12 @@ FastAPI REST API router endpoints handling auth, documents, assets, export, and 
 - `[hub.py] def generate_template()` — `GET /api/hub/template/{type}` : génère un squelette de module
 - `[hub.py] def publish_module()` — `POST /api/hub/publish` : valide le manifeste, construit le ZIP et l'upload vers Garage S3 (`scoutraider-assets/modules/{id}-{version}.zip`)
 - `[hub.py] def get_s3_catalog()` — `GET /api/hub/catalog/s3` : lit le catalogue global `catalog_v2.json` depuis Garage S3 et le retourne
-- `[mcp.py] def mcp_catalog()` — `GET /api/mcp/catalog` : catalogue exposé aux clients MCP (URLs S3 Garage incluses)
+- `[mcp.py] POST /api/mcp` — transport MCP Streamable HTTP + SSE (outils projets, blocs, Yjs, artefacts, extraction, exports)
+- `[mcp.py] POST /api/mcp/session` — session invitée temporaire sans clé
+- `[mcp.py] GET /api/mcp/info` — configuration client et capacités
+- `[api_keys.py] def list_keys()` / `create_key()` / `delete_key()` — clés API personnelles
+- `[versions.py] GET/POST /api/projects/{id}/versions` — instantanés JSON + updates Yjs
+- `[artifacts.py] POST /api/artifacts` / `/extract` — fichiers temporaires et extraction PDF/images/SVG/cartes/archives
 - *(and other exported symbols)*
 
 ## Invariants

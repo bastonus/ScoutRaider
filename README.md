@@ -4,7 +4,7 @@
 
 # ScoutRaider — Créateur d'énigmes & carnets de raid
 
-> **Version 0.7.1** · L'éditeur de codes et d'énigmes pour les scouts, disponible sur navigateur et en application de bureau (Electron).
+> **Version 0.12.0** · L'éditeur de codes et d'énigmes pour les scouts, disponible sur navigateur et en application de bureau (Electron), avec un serveur MCP pour les agents IA.
 
 ---
 
@@ -12,11 +12,39 @@
 
 ScoutRaider is a dual-target (Web Single-Page App & Electron Desktop) suite built around a Notion-style **enigma & code editor**. Scout leaders compose puzzle trails block by block, chain **370+ cipher, graphic & historical writing modules** (Morse, Vigenère, Avocat, Templier, Maritime, Cistercien, etc.), browse a unified Cryptographic Marketplace with live previews, saved resources and backend sync, and compile print-ready documents (*carnets de raid*) into PDF, HTML, and CSV. When a trail needs terrain, an optional mapping workspace adds hiking itineraries, topological navigation legs (distances, bearings, azimuths, elevation profiles) and route-generated instructions — the map is never required to create or share a puzzle.
 
+The same application is exposed to autonomous AI agents through a **Model Context Protocol server** (`/api/mcp`): project and block editing, cipher encoding, code search, previews, exports, Yjs versioning, temporary artifacts, PDF/image/SVG/map extraction, external connectors and AI generation. Account API keys and temporary guest sessions are both supported.
+
 The repository is organized into four primary architectural subsystems:
 1. **Frontend (`src/`)**: Modern React 18 + TypeScript + Vite SPA centered on the block editor and cipher marketplace, with optional interactive Leaflet/OpenLayers mapping, vector annotations, and client-side puzzle algorithms.
 2. **Desktop Runtime (`electron/`)**: Electron wrapper providing secure context isolation, offline filesystem persistence (`.srdoc`, `.scoutproj`), and desktop WeasyPrint execution.
 3. **Cloud Backend (`backend/`)**: Asynchronous FastAPI + PostgreSQL 16 + SQLAlchemy 2.0 + Garage S3 service providing optional cloud document synchronization, asset management, and server-side PDF generation.
 4. **Legacy Core (`legacy/`)**: Historical Python 3.9 + PySide6 desktop application providing reference algorithms for BRouter routing, polygonization, and classic raid themes.
+
+---
+
+## MCP & agents autonomes
+
+ScoutRaider expose l’application complète via le **Model Context Protocol** :
+`POST /api/mcp` (JSON-RPC 2.0 / Streamable HTTP + SSE), clés API personnelles,
+sessions invitées temporaires sans clé, versioning Yjs, artefacts temporaires et
+extraction PDF/images/SVG/cartes/archives, recherche de code et exports.
+
+- Guide complet : [`docs/MCP.md`](./docs/MCP.md)
+- Découverte : `GET /api/mcp/info` · schéma : `GET /api/mcp/schema`
+- Sans compte : `POST /api/mcp/session` puis `Authorization: Bearer sr_guest_…`
+- Avec compte : créer une clé dans **Mon compte → Accès IA & MCP**
+
+```json
+{
+  "mcpServers": {
+    "scoutraider": {
+      "type": "http",
+      "url": "https://scoutraider.silverhorse.fr/api/mcp",
+      "headers": { "Authorization": "Bearer sr_live_VOTRE_CLE" }
+    }
+  }
+}
+```
 
 ---
 

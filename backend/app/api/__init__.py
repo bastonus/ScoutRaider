@@ -12,6 +12,9 @@ from app.api.marketplace import router as marketplace_router
 from app.api.ai import router as ai_router
 from app.api.connectors import router as connectors_router
 from app.api.mcp import router as mcp_router
+from app.api.api_keys import router as api_keys_router
+from app.api.versions import router as versions_router
+from app.api.artifacts import router as artifacts_router
 
 __all__ = [
     "auth_router",
@@ -27,4 +30,7 @@ __all__ = [
     "ai_router",
     "connectors_router",
     "mcp_router",
+    "api_keys_router",
+    "versions_router",
+    "artifacts_router",
 ]

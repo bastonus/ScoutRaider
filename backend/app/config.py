@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     )
     # App
     APP_NAME: str = "ScoutRaider API"
-    APP_VERSION: str = "0.3.14"
+    APP_VERSION: str = "0.12.0"
     DEBUG: bool = False
     API_PREFIX: str = "/api"
 
@@ -55,6 +55,17 @@ class Settings(BaseSettings):
     # Rate limiting
     RATE_LIMIT_REQUESTS: int = 100
     RATE_LIMIT_WINDOW: int = 60  # seconds
+
+    # MCP, artefacts temporaires & sessions invité
+    MCP_VERSION: str = Field(default="2024-11-05", description="MCP protocol version advertised by the server")
+    MCP_ALLOW_GUEST: bool = Field(default=True, description="Allow temporary guest workspaces without an account")
+    MCP_GUEST_TTL_HOURS: int = Field(default=24, ge=1, le=168, description="Lifetime of a temporary guest API key")
+    MCP_MAX_OUTPUT_CHARS: int = Field(default=120_000, description="Maximum text returned by one MCP tool")
+    TEMP_DIR: str = Field(default="", description="Root directory for temporary artifacts (empty = OS temp dir)")
+    ARTIFACT_MAX_SIZE_MB: int = Field(default=50, ge=1, le=512)
+    ARTIFACT_TTL_HOURS: int = Field(default=24, ge=1, le=720)
+    ARTIFACT_MAX_FILES: int = Field(default=200, ge=1, le=5000)
+    CODE_SEARCH_MAX_RESULTS: int = Field(default=50, ge=1, le=500)
 
     # Email / SMTP (Brevo ou autre relais)
     SMTP_HOST: str = Field(default="", description="SMTP relay host")

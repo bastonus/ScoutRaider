@@ -1,0 +1,252 @@
+"""End-to-end tests for the agent-first MCP layer.
+
+Covers guest bootstrap, project editing, blocks, Yjs versions, exports and
+artifact extraction — the workflows an autonomous assistant relies on.
+"""
+import base64
+import json
+
+import pytest
+from httpx import ASGITransport, AsyncClient
+
+from app.main import app
+
+
+async def _rpc(client, token, name, arguments, req_id=1):
+    response = await client.post(
+        "/api/mcp",
+        headers={"Authorization": f"Bearer {token}"},
+        json={
+            "jsonrpc": "2.0",
+            "id": req_id,
+            "method": "tools/call",
+            "params": {"name": name, "arguments": arguments},
+        },
+    )
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert "result" in data, data
+    return data["result"]
+
+
+def _structured(result):
+    assert result.get("isError") is False, result
+    return result.get("structuredContent") or json.loads(result["content"][0]["text"])
+
+
+@pytest.mark.asyncio
+async def test_guest_session_and_autonomous_workflow():
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        session = await client.post("/api/mcp/session", json={"label": "test-agent", "ttl_hours": 2})
+        assert session.status_code == 200, session.text
+        token = session.json()["access_token"]
+        assert token.startswith("sr_guest_")
+
+        who = _structured(await _rpc(client, token, "scout_whoami", {}))
+        assert who["authenticated"] is True
+        assert who["guest"] is True
+        assert "write" in who["scopes"]
+
+        created = _structured(await _rpc(client, token, "scout_create_project", {
+            "title": "Raid agent de test",
+            "template": "raid",
+        }))
+        project_id = created["id"]
+        assert created["stats"]["blocks_count"] == 1
+
+        added = _structured(await _rpc(client, token, "scout_add_block", {
+            "project_id": project_id,
+            "type": "markdown",
+            "content": "## Étape 1\n\nRejoins la fontaine puis déchiffre le message.",
+        }))
+        block_id = added["block"]["id"]
+
+        updated = _structured(await _rpc(client, token, "scout_update_block", {
+            "project_id": project_id,
+            "block_id": block_id,
+            "patch": {"title": "Briefing terrain"},
+        }))
+        assert updated["block"]["title"] == "Briefing terrain"
+
+        patched = _structured(await _rpc(client, token, "scout_patch_project", {
+            "project_id": project_id,
+            "patch": {"document_title": "Raid agent — modifié", "theme_id": "templiers"},
+        }))
+        assert patched["title"] == "Raid agent — modifié"
+
+        project = _structured(await _rpc(client, token, "scout_get_project", {
+            "project_id": project_id,
+            "include_blocks": True,
+            "include_state": True,
+            "include_versions": True,
+        }))
+        assert project["stats"]["blocks_count"] == 2
+        assert project["versions"]
+
+        versions = _structured(await _rpc(client, token, "scout_project_versions", {
+            "project_id": project_id,
+        }))
+        assert versions["count"] >= 3
+        first_version = versions["versions"][-1]["version"]
+        latest_version = versions["versions"][0]["version"]
+
+        yjs = _structured(await _rpc(client, token, "scout_yjs_append_update", {
+            "project_id": project_id,
+            "yjs_update": base64.b64encode(b"fake-yjs-update").decode("ascii"),
+            "label": "Sync test",
+        }))
+        assert yjs["kind"] == "yjs_update"
+
+        diff = _structured(await _rpc(client, token, "scout_diff_project_versions", {
+            "project_id": project_id,
+            "from_version": first_version,
+            "to_version": latest_version,
+        }))
+        assert diff["changes_count"] >= 1
+
+        restored = _structured(await _rpc(client, token, "scout_restore_project_version", {
+            "project_id": project_id,
+            "version": first_version,
+        }))
+        assert restored["restored_from"] == first_version
+
+        preview = _structured(await _rpc(client, token, "scout_preview_project", {
+            "project_id": project_id,
+            "format": "markdown",
+        }))
+        assert "text" in preview or "markdown" in preview
+
+        export = _structured(await _rpc(client, token, "scout_export_project", {
+            "project_id": project_id,
+            "format": "json",
+        }))
+        artifact_id = export["artifact"]["id"]
+        assert export["artifact"]["mime_type"] == "application/json"
+
+        fetched = _structured(await _rpc(client, token, "scout_artifact_get", {
+            "artifact_id": artifact_id,
+            "as": "text",
+        }))
+        assert "Raid agent" in fetched["text"]
+
+        html_export = _structured(await _rpc(client, token, "scout_export_project", {
+            "project_id": project_id,
+            "format": "html",
+        }))
+        assert "<html" in html_export["html_preview"]
+        assert "html_preview" in html_export
+
+
+@pytest.mark.asyncio
+async def test_mcp_extraction_svg_text_and_map():
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        session = await client.post("/api/mcp/session", json={"ttl_hours": 1})
+        token = session.json()["access_token"]
+
+        svg = '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60"><script>alert(1)</script><text x="5" y="20">Bonjour</text></svg>'
+        extracted = _structured(await _rpc(client, token, "scout_extract_content", {
+            "filename": "test.svg",
+            "content_base64": base64.b64encode(svg.encode()).decode(),
+            "kind": "svg",
+        }))
+        assert extracted["kind"] == "svg"
+        assert extracted["svg"]["texts"] == ["Bonjour"]
+        assert "<script" not in extracted["sanitized_svg"]
+        assert extracted["artifacts"]
+
+        geojson = {
+            "type": "LineString",
+            "coordinates": [[2.35, 48.85], [2.36, 48.86], [2.37, 48.865]],
+        }
+        route = _structured(await _rpc(client, token, "scout_extract_content", {
+            "filename": "trace.geojson",
+            "content_base64": base64.b64encode(json.dumps(geojson).encode()).decode(),
+        }))
+        assert route["kind"] == "geojson"
+        assert route["line_count"] == 1
+        assert route["distance_m"] > 0
+        assert any(a["kind"] == "map_svg" for a in route["artifacts"])
+
+        text = _structured(await _rpc(client, token, "scout_extract_content", {
+            "filename": "sample.py",
+            "text": "def hello():\n    return 'world'\n",
+        }))
+        assert text["language"] == "python"
+        assert text["outline"][0]["name"] == "hello"
+
+
+@pytest.mark.asyncio
+async def test_api_key_scope_and_code_search():
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        # Register + login a real account (no email verification required for auth).
+        username = "mcp_tester"
+        password = "StrongPass1"
+        register = await client.post("/api/auth/register", json={
+            "username": username,
+            "email": "mcp_tester@example.com",
+            "password": password,
+        })
+        assert register.status_code in (201, 400), register.text
+        login = await client.post("/api/auth/login", json={"username": username, "password": password})
+        assert login.status_code == 200, login.text
+        jwt = login.json()["access_token"]
+
+        created_key = await client.post(
+            "/api/api-keys",
+            headers={"Authorization": f"Bearer {jwt}"},
+            json={"name": "Test agent", "scopes": ["read", "write", "export"], "expires_in_days": 1},
+        )
+        assert created_key.status_code == 201, created_key.text
+        key = created_key.json()["key"]
+        assert key.startswith("sr_live_")
+
+        who = _structured(await _rpc(client, key, "scout_whoami", {}))
+        assert who["auth_type"] == "api_key"
+        assert "keys" not in who["scopes"]
+
+        denied = await _rpc(client, key, "scout_api_key_create", {"name": "forbidden"})
+        assert denied["isError"] is True
+
+        search = _structured(await _rpc(client, key, "scout_search_code", {
+            "query": "execute_builtin_transform",
+            "scopes": ["backend"],
+            "max_results": 5,
+        }))
+        assert search["count"] >= 1
+        assert search["results"][0]["path"].startswith("backend/")
+
+        read = _structured(await _rpc(client, key, "scout_read_code", {
+            "path": "backend/app/modules/sandbox.py",
+            "start_line": 1,
+            "end_line": 5,
+        }))
+        assert "content" in read
+
+
+@pytest.mark.asyncio
+async def test_mcp_sse_and_info_endpoints():
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        info = await client.get("/api/mcp/info")
+        assert info.status_code == 200
+        assert info.json()["capabilities"]["tools"] > 30
+        assert "claude_desktop" in info.json()["clients"]
+
+        tools = await client.post("/api/mcp", json={
+            "jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}
+        })
+        names = [tool["name"] for tool in tools.json()["result"]["tools"]]
+        for expected in (
+            "scout_guest_start", "scout_create_project", "scout_add_block",
+            "scout_extract_content", "scout_export_project", "scout_yjs_append_update",
+            "scout_search_code", "scout_api_key_create",
+        ):
+            assert expected in names
+
+        sse = await client.post(
+            "/api/mcp",
+            headers={"Accept": "text/event-stream"},
+            json={"jsonrpc": "2.0", "id": 9, "method": "ping", "params": {}},
+        )
+        assert sse.status_code == 200
+        assert "text/event-stream" in sse.headers["content-type"]
+        assert "event: message" in sse.text

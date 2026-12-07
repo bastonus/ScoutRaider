@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, CheckCircle2, MailCheck, ShieldCheck, UserRound, KeyRound, AlertCircle } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, MailCheck, ShieldCheck, UserRound, KeyRound, AlertCircle, Bot, Copy, Plus, Trash2, Sparkles, Clock } from 'lucide-react';
 import { useAuth } from '../AuthContext';
 import { useApp } from '../AppContext';
 import { CloudAuthService } from '../logic/CloudAuthService';
 import { getPasswordChecks, isStrongPassword } from '../logic/passwordPolicy';
+import { mcpApi, type ApiKeyRecord, type GuestSession } from '../services/mcpService';
 import MarketplaceLogoIcon from '../components/marketplace/MarketplaceLogoIcon';
 import AccountButton from '../components/layout/AccountButton';
 import AppFooter from '../components/layout/AppFooter';
@@ -82,11 +83,27 @@ export default function AccountPage() {
   const [busy, setBusy] = useState<'profile' | 'password' | 'resend' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [debugVerificationUrl, setDebugVerificationUrl] = useState<string | null>(null);
+  const [apiKeys, setApiKeys] = useState<ApiKeyRecord[]>([]);
+  const [keyName, setKeyName] = useState('Assistant IA');
+  const [createdKey, setCreatedKey] = useState<string | null>(null);
+  const [guestSession, setGuestSession] = useState<GuestSession | null>(null);
+  const [mcpBusy, setMcpBusy] = useState<'keys' | 'create' | 'guest' | null>(null);
+  const [copied, setCopied] = useState<string | null>(null);
+
+  const loadKeys = async () => {
+    try {
+      const data = await mcpApi.listKeys();
+      setApiKeys(data.keys.filter((key) => !key.is_guest));
+    } catch {
+      /* section optionnelle : ne bloque pas le profil */
+    }
+  };
 
   useEffect(() => {
     if (user) {
       setUsername(user.username);
       setEmail(user.email || '');
+      void loadKeys();
     }
   }, [user]);
 
@@ -172,6 +189,59 @@ export default function AccountPage() {
       setError(err.message || 'Impossible de modifier le mot de passe.');
     } finally {
       setBusy(null);
+    }
+  };
+
+  const copyText = async (value: string, label: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(label);
+      window.setTimeout(() => setCopied(null), 1800);
+    } catch {
+      notify('Copie impossible : sélectionnez le texte manuellement.', 'warning');
+    }
+  };
+
+  const handleCreateKey = async () => {
+    setError(null);
+    setMcpBusy('create');
+    try {
+      const created = await mcpApi.createKey(keyName.trim() || 'Assistant IA', ['read', 'write', 'export', 'ai', 'connectors']);
+      setCreatedKey(created.key);
+      await loadKeys();
+      notify('Clé API créée. Copiez-la maintenant : elle ne sera plus affichée.', 'success');
+    } catch (err: any) {
+      setError(err.message || 'Création de la clé impossible.');
+    } finally {
+      setMcpBusy(null);
+    }
+  };
+
+  const handleRevokeKey = async (keyId: string) => {
+    setError(null);
+    setMcpBusy('keys');
+    try {
+      await mcpApi.revokeKey(keyId);
+      setApiKeys((keys) => keys.filter((key) => key.id !== keyId));
+      notify('Clé API révoquée.');
+    } catch (err: any) {
+      setError(err.message || 'Révocation impossible.');
+    } finally {
+      setMcpBusy(null);
+    }
+  };
+
+  const handleGuestSession = async () => {
+    setError(null);
+    setMcpBusy('guest');
+    try {
+      const session = await mcpApi.createGuestSession('Session IA temporaire', 24);
+      setGuestSession(session);
+      notify('Session invitée créée pour 24 h.', 'success');
+    } catch (err: any) {
+      setError(err.message || 'Création de la session impossible.');
+    } finally {
+      setMcpBusy(null);
     }
   };
 
@@ -319,6 +389,103 @@ export default function AccountPage() {
             </button>
           </div>
         </form>
+
+        <section style={cardStyle}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>
+            <Bot size={16} /> Accès IA & MCP
+          </div>
+          <p style={{ margin: 0, fontSize: '12px', lineHeight: 1.55, color: 'var(--text-dim)' }}>
+            Connectez Claude, Cursor ou un agent autonome à votre compte. Les clés donnent accès aux projets, à l’édition,
+            aux exports, à la recherche de code et aux extractions PDF/images/cartes.
+          </p>
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px', padding: '10px 12px', borderRadius: '9px', background: 'var(--bg-hover)' }}>
+            <code style={{ fontSize: '11.5px', color: 'var(--text-primary)', overflowWrap: 'anywhere', flex: '1 1 260px' }}>
+              {mcpApi.endpoint()}
+            </code>
+            <button type="button" style={secondaryButton} onClick={() => copyText(mcpApi.endpoint(), 'endpoint')}>
+              <Copy size={13} style={{ verticalAlign: '-2px', marginRight: '5px' }} />
+              {copied === 'endpoint' ? 'Copié' : 'Copier l’adresse'}
+            </button>
+          </div>
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'flex-end' }}>
+            <label style={{ ...labelStyle, flex: '1 1 220px' }}>
+              Nom de la nouvelle clé
+              <input style={inputStyle} value={keyName} onChange={(e) => setKeyName(e.target.value)} maxLength={100} />
+            </label>
+            <button type="button" style={primaryButton} onClick={handleCreateKey} disabled={mcpBusy === 'create'}>
+              <Plus size={13} style={{ verticalAlign: '-2px', marginRight: '5px' }} />
+              {mcpBusy === 'create' ? 'Création…' : 'Créer une clé API'}
+            </button>
+            <button type="button" style={secondaryButton} onClick={handleGuestSession} disabled={mcpBusy === 'guest'}>
+              <Sparkles size={13} style={{ verticalAlign: '-2px', marginRight: '5px' }} />
+              {mcpBusy === 'guest' ? 'Ouverture…' : 'Session temporaire sans clé'}
+            </button>
+          </div>
+
+          {createdKey && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: '12px', borderRadius: '9px', background: 'var(--semantic-success-bg)' }}>
+              <div style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--semantic-green)' }}>
+                Clé créée — copiez-la maintenant, elle ne sera plus jamais affichée.
+              </div>
+              <code style={{ fontSize: '11.5px', color: 'var(--text-primary)', overflowWrap: 'anywhere' }}>{createdKey}</code>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                <button type="button" style={secondaryButton} onClick={() => copyText(createdKey, 'key')}>
+                  {copied === 'key' ? 'Clé copiée' : 'Copier la clé'}
+                </button>
+                <button type="button" style={secondaryButton} onClick={() => copyText(mcpApi.configSnippet(createdKey), 'config')}>
+                  {copied === 'config' ? 'Configuration copiée' : 'Copier la configuration MCP'}
+                </button>
+                <button type="button" style={secondaryButton} onClick={() => setCreatedKey(null)}>Masquer</button>
+              </div>
+            </div>
+          )}
+
+          {guestSession && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: '12px', borderRadius: '9px', background: 'var(--semantic-orange-bg)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11.5px', fontWeight: 700, color: 'var(--semantic-orange)' }}>
+                <Clock size={13} /> Session invitée temporaire — expire le {new Date(guestSession.expires_at).toLocaleString('fr-FR')}
+              </div>
+              <code style={{ fontSize: '11.5px', color: 'var(--text-primary)', overflowWrap: 'anywhere' }}>{guestSession.access_token}</code>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                <button type="button" style={secondaryButton} onClick={() => copyText(guestSession.access_token, 'guest')}>
+                  {copied === 'guest' ? 'Jeton copié' : 'Copier le jeton invité'}
+                </button>
+                <button type="button" style={secondaryButton} onClick={() => copyText(mcpApi.configSnippet(guestSession.access_token), 'guest-config')}>
+                  {copied === 'guest-config' ? 'Configuration copiée' : 'Copier la configuration'}
+                </button>
+              </div>
+              <span style={{ fontSize: '11px', color: 'var(--text-dim)' }}>
+                Les documents invités sont temporaires : exportez-les avant l’expiration.
+              </span>
+            </div>
+          )}
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-primary)' }}>Clés actives</div>
+            {apiKeys.length === 0 ? (
+              <span style={{ fontSize: '11.5px', color: 'var(--text-dim)' }}>Aucune clé pour le moment.</span>
+            ) : (
+              apiKeys.map((key) => (
+                <div key={key.id} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px', padding: '9px 10px', borderRadius: '8px', background: 'var(--bg-hover)' }}>
+                  <KeyRound size={13} style={{ color: 'var(--text-dim)' }} />
+                  <div style={{ flex: '1 1 220px', minWidth: 0 }}>
+                    <div style={{ fontSize: '12px', fontWeight: 650, color: 'var(--text-primary)' }}>{key.name}</div>
+                    <div style={{ fontSize: '10.5px', color: 'var(--text-dim)', overflowWrap: 'anywhere' }}>
+                      {key.prefix}… · {key.scopes.join(', ')}
+                      {key.expires_at ? ` · expire le ${new Date(key.expires_at).toLocaleDateString('fr-FR')}` : ' · sans expiration'}
+                    </div>
+                  </div>
+                  <button type="button" style={secondaryButton} onClick={() => handleRevokeKey(key.id)} disabled={mcpBusy === 'keys'}>
+                    <Trash2 size={12} style={{ verticalAlign: '-2px', marginRight: '4px' }} />
+                    Révoquer
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
+        </section>
 
         <section style={{ ...cardStyle, display: 'flex', flexDirection: 'row', alignItems: 'flex-start', gap: '10px' }}>
           <ShieldCheck size={17} color="var(--accent-default)" style={{ flexShrink: 0, marginTop: '1px' }} />

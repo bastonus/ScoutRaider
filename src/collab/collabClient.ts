@@ -128,6 +128,20 @@ export interface CollabHandlers {
   onStatus?: (status: 'connecting' | 'connected' | 'disconnected') => void;
 }
 
+export interface YjsSnapshot {
+  yjs_update: string;
+  state_vector: string;
+}
+
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = '';
+  const chunk = 0x8000;
+  for (let index = 0; index < bytes.length; index += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(index, index + chunk));
+  }
+  return btoa(binary);
+}
+
 export class CollabClient {
   private doc: Y.Doc | null = null;
   private provider: WebsocketProvider | null = null;
@@ -149,6 +163,19 @@ export class CollabClient {
 
   get active(): boolean {
     return Boolean(this.doc && this.provider && this.room);
+  }
+
+  /** Extrait l'état CRDT complet pour le versioning serveur (base64). */
+  encodeSnapshot(): YjsSnapshot | null {
+    if (!this.doc) return null;
+    try {
+      return {
+        yjs_update: bytesToBase64(Y.encodeStateAsUpdate(this.doc)),
+        state_vector: bytesToBase64(Y.encodeStateVector(this.doc)),
+      };
+    } catch {
+      return null;
+    }
   }
 
   connect(room: string, user: CollabUser, handlers: CollabHandlers, readOnly = false): boolean {

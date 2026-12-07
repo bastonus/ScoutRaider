@@ -5,6 +5,39 @@ Tous les changements notables apportés à ce projet seront documentés dans ce 
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.12.0] - 2026-12-07
+
+### MCP complet & agents autonomes
+- **Serveur MCP universel** : `POST /api/mcp` en JSON-RPC 2.0 / Streamable HTTP, réponses SSE, découverte `GET /api/mcp`, `GET /api/mcp/info` et schéma complet.
+- **Plus de 60 outils** couvrant projets, blocs du carnet, encodage/décodage, Hub, solveur, POI/météo, IA, partage, assets, exports et recherche de code.
+- **Sessions invitées sans clé** : `POST /api/mcp/session` crée un espace temporaire (24 h par défaut) avec jeton `sr_guest_…`, sans email ni mot de passe.
+- **Clés API de compte** : création/liste/révocation, scopes (`read`, `write`, `export`, `ai`, `connectors`, `keys`, `admin`), stockage SHA-256 et affichage unique.
+- **Interface compte** : section « Accès IA & MCP », adresse de connexion, création de clé, session temporaire et configuration client copiable.
+
+### Versioning Yjs
+- **Instantanés automatiques** : chaque sauvegarde enregistre une version JSON dédupliquée et, si disponible, l’update Yjs base64 + state vector.
+- **API et outils** : liste, création, restauration, diff lisible, journal d’updates Yjs.
+- **Client** : `collabClient.encodeSnapshot()` transmet l’état CRDT lors de la sauvegarde cloud.
+
+### Fichiers temporaires & extraction
+- **Artefacts** : upload texte/base64, métadonnées, téléchargement, TTL, quotas et nettoyage.
+- **Extraction PDF** : texte page par page, métadonnées, images embarquées.
+- **Images** : dimensions, EXIF, couleurs dominantes, vignette WebP.
+- **SVG** : assainissement (scripts/on*/href externes), dimensions, textes.
+- **Cartes** : GeoJSON/GPX/KML → bornes, distance, points, aperçu SVG.
+- **Archives** : `.srproj`/ZIP en lecture sécurisée (anti zip-slip / zip-bomb), index et manifeste.
+- **Code** : plan des fonctions/classes et extraction de texte.
+
+### Recherche & prévisualisation
+- **Recherche de code** restreinte aux dossiers autorisés (littéral ou regex), extraits et numéros de ligne.
+- **Prévisualisation** projet (texte/Markdown/HTML) et module (SVG/texte) via artefacts.
+- **Exports agent** : PDF, HTML, `.srproj`, JSON et Markdown directement téléchargeables.
+
+### Infrastructure
+- Nouvelles tables Alembic `api_keys`, `document_versions`, `temp_artifacts` (migration `004_mcp_integration`).
+- Nginx : route MCP dédiée sans buffering pour le streaming SSE.
+- Tests backend dédiés : session invitée, édition autonome, versions Yjs, extraction SVG/carte, scopes API et SSE.
+
 ## [0.11.0] - 2026-12-07
 
 ### Fonds de carte personnalisés
