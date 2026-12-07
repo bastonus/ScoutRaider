@@ -461,7 +461,7 @@ async def test_claude_connector_link_and_deferred_connection_status():
             json={"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
         )
         assert init.status_code == 200
-        assert init.json()["result"]["serverInfo"]["name"] == "ScoutRaider Suite MCP Server"
+        assert init.json()["result"]["serverInfo"]["name"] == "ScoutRaider"
 
         status_after = await client.get(f"/api/mcp/connection-status?key_id={link['key_id']}")
         assert status_after.status_code == 200

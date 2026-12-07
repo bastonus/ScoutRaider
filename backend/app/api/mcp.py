@@ -19,6 +19,7 @@ import asyncio
 import json
 import uuid
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from typing import Any, Optional
 from urllib.parse import quote
 
@@ -151,6 +152,7 @@ async def handle_mcp_request(
         return JSONResponse(_jsonrpc_error("Objet JSON-RPC attendu."), status_code=400)
 
     context = await build_mcp_context(request, db)
+    context.base_url = _request_public_base(request)
     result = await _process_payload(body, context)
 
     session_id = request.headers.get("mcp-session-id") or f"mcp_{uuid.uuid4().hex}"
@@ -385,6 +387,7 @@ async def mcp_brief(request: Request, db: AsyncSession = Depends(get_db)):
 
     return {
         "server": {"name": SERVER_NAME, "version": SERVER_VERSION, "mcp_version": MCP_VERSION},
+        "icon_url": f"{_request_public_base(request)}{settings.API_PREFIX}/mcp/icon.svg",
         "identity": identity,
         "documents": documents,
         "documents_count": len(documents),
@@ -458,6 +461,7 @@ async def mcp_info(request: Request):
         "server": SERVER_NAME,
         "version": SERVER_VERSION,
         "mcp_version": MCP_VERSION,
+        "icon_url": f"{_request_public_base(request)}{settings.API_PREFIX}/mcp/icon.svg",
         "endpoint": endpoint,
         "authentication": {
             "account_jwt": "Authorization: Bearer <access_token>",
@@ -521,6 +525,29 @@ async def get_mcp_capabilities():
         "prompts_count": len(PROMPTS_SCHEMA),
         "prompts": PROMPTS_SCHEMA,
     }
+
+
+@router.get("/icon.svg")
+async def mcp_icon():
+    """Declared ScoutRaider icon for MCP clients / connector directories."""
+    icon_path = Path(__file__).resolve().parents[3] / "public" / "favicon.svg"
+    try:
+        content = icon_path.read_bytes()
+    except OSError:
+        content = (
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
+            '<circle cx="32" cy="32" r="30" fill="#abf1ba"/>'
+            '<path d="M32 12l5 15 15 5-15 5-5 15-5-15-15-5 15-5z" fill="#0f172a"/>'
+            '</svg>'
+        ).encode("utf-8")
+    return Response(
+        content=content,
+        media_type="image/svg+xml",
+        headers={
+            "Cache-Control": "public, max-age=86400",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
 
 
 @router.get("/artifacts/{artifact_id}")

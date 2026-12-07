@@ -20,7 +20,7 @@ def test_mcp_initialize():
     res = server.handle_request(req)
     assert res["id"] == 1
     assert "serverInfo" in res["result"]
-    assert res["result"]["serverInfo"]["name"] == "ScoutRaider Suite MCP Server"
+    assert res["result"]["serverInfo"]["name"] == "ScoutRaider"
 
 
 def test_mcp_tools_list():

@@ -349,9 +349,9 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
             { label: 'Texte seul', shortcut: 'Alt+2', action: () => onViewModeChange?.('text') },
             { label: 'Vue côte à côte', shortcut: 'Alt+3', action: () => onViewModeChange?.('split') },
         ],
-        'IA & MCP': [
-            { label: 'Ouvrir le cockpit IA & MCP...', shortcut: 'Ctrl+I', action: () => setAiModalOpen(true) },
-            { label: 'Clés API, liens directs & documents du compte...', action: () => setAiModalOpen(true) },
+        'ScoutRaider': [
+            { label: 'Ouvrir ScoutRaider...', shortcut: 'Ctrl+I', action: () => setAiModalOpen(true) },
+            { label: 'Clés API, liens & documents...', action: () => setAiModalOpen(true) },
         ],
         'Marketplace': [
             { label: 'Ouvrir la Marketplace & Hub...', shortcut: 'Ctrl+M', action: () => onOpenMarketplace?.() },
@@ -833,7 +833,7 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                                     onClick={() => toggleMenu(name)}
                                     onMouseEnter={() => openMenu && setOpenMenu(name)}
                                 >
-                                    {name === 'IA & MCP' && <Sparkles size={12} color="var(--accent-default)" aria-hidden="true" />}
+                                    {name === 'ScoutRaider' && <Sparkles size={12} color="var(--accent-default)" aria-hidden="true" />}
                                     <span>{name}</span>
                                 </button>
                                 {openMenu === name && (
@@ -1287,7 +1287,7 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                 </>
             )}
 
-            {/* AI Copilot & MCP Hub Modal */}
+            {/* ScoutRaider modal */}
             <AICopilotModal
                 isOpen={aiModalOpen}
                 onClose={() => setAiModalOpen(false)}

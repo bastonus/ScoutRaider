@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import {
-    X, Sparkles, Bot, Server, KeyRound, Copy, Check, Trash2, RefreshCw,
+    X, Sparkles, Server, KeyRound, Copy, Check, Trash2, RefreshCw,
     ExternalLink, Loader2, FileText, ArrowRight, ShieldCheck, Link2,
-    AlertCircle, Wrench, Clock, UserRound,
+    AlertCircle, Clock, UserRound,
 } from 'lucide-react';
 import { useAuth } from '../../AuthContext';
 import { useApp } from '../../AppContext';
@@ -32,7 +32,7 @@ interface ProjectSummary {
     stats?: Record<string, any>;
 }
 
-const AI_PROMPT = `Tu es connecté à ScoutRaider via MCP.
+const AI_PROMPT = `Tu es connecté à ScoutRaider. Utilise les outils ScoutRaider exposés par le serveur.
 Objectif : gérer mes itinéraires, mes textes, mes codes et le rendu final de mes segments.
 
 Règles :
@@ -53,7 +53,6 @@ export default function AICopilotModal({ isOpen, onClose }: AICopilotModalProps)
     const { dispatch } = useApp();
 
     const [mcpInfo, setMcpInfo] = useState<McpInfo | null>(null);
-    const [tools, setTools] = useState<Array<{ name: string; title?: string; description: string }>>([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [keys, setKeys] = useState<ApiKeyRecord[]>([]);
@@ -123,11 +122,10 @@ export default function AICopilotModal({ isOpen, onClose }: AICopilotModalProps)
         setLoading(true);
         setError(null);
         try {
-            const [info, toolsList] = await Promise.all([mcpApi.getInfo(), mcpApi.listTools()]);
+            const info = await mcpApi.getInfo();
             setMcpInfo(info);
-            setTools(toolsList);
         } catch (e: any) {
-            setError(e?.message || 'Serveur MCP indisponible.');
+            setError(e?.message || 'Serveur indisponible.');
         } finally {
             setLoading(false);
         }
@@ -188,7 +186,7 @@ export default function AICopilotModal({ isOpen, onClose }: AICopilotModalProps)
         setCreatingGuest(true);
         setError(null);
         try {
-            const session = await mcpApi.createGuestSession('Cockpit IA temporaire', 24);
+            const session = await mcpApi.createGuestSession('ScoutRaider temporaire', 24);
             setGuestSession(session);
             notify('Session invitée créée pour 24 h.', 'success');
         } catch (e: any) {
@@ -231,30 +229,23 @@ export default function AICopilotModal({ isOpen, onClose }: AICopilotModalProps)
         window.location.hash = `#/d/${id}`;
     };
 
-    const currentToken = createdKey || guestSession?.access_token || connectorLink?.token || 'sr_live_VOTRE_CLE';
-
     return (
         <div style={{ position: 'fixed', inset: 0, zIndex: 9999, backgroundColor: 'rgba(0,0,0,0.72)', backdropFilter: 'blur(5px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '18px' }}>
             <div style={{ width: '100%', maxWidth: '980px', height: '88vh', maxHeight: '860px', backgroundColor: 'var(--bg-canvas, #18191c)', border: '1px solid var(--border-subtle, rgba(255,255,255,0.12))', borderRadius: '12px', display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: '0 20px 50px rgba(0,0,0,0.65)' }}>
                 <div style={{ padding: '14px 20px', borderBottom: '1px solid rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', backgroundColor: 'rgba(255,255,255,0.02)' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
-                        <div style={{ padding: '7px', borderRadius: '9px', background: 'linear-gradient(135deg,#10b981,#059669)', color: '#fff', display: 'flex' }}>
-                            <Bot size={19} />
-                        </div>
+                        <img src="/favicon.svg" alt="" width={28} height={28} style={{ width: '28px', height: '28px', borderRadius: '8px', flexShrink: 0 }} />
                         <div style={{ minWidth: 0 }}>
                             <div style={{ fontSize: '15px', fontWeight: 700, color: '#fff', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                Cockpit IA & MCP
-                                <span style={{ fontSize: '10px', padding: '2px 6px', borderRadius: '4px', background: 'rgba(16,185,129,0.2)', color: '#34d399', fontWeight: 600 }}>
-                                    {mcpInfo?.mcp_version || 'MCP'}
-                                </span>
+                                ScoutRaider
                                 {isAuthenticated && (
                                     <span style={{ fontSize: '10px', padding: '2px 7px', borderRadius: '999px', background: 'rgba(99,102,241,0.18)', color: '#a5b4fc', fontWeight: 600 }}>
                                         {user?.username}
                                     </span>
                                 )}
                             </div>
-                            <div style={{ fontSize: '11.5px', color: '#888', marginTop: '2px' }}>
-                                Lister et modifier tes documents, itinéraires, textes et codes.
+                            <div style={{ fontSize: '11px', color: '#888', marginTop: '1px' }}>
+                                Documents, itinéraires, textes et codes.
                             </div>
                         </div>
                     </div>
@@ -275,31 +266,22 @@ export default function AICopilotModal({ isOpen, onClose }: AICopilotModalProps)
                         </div>
                     )}
 
-                    <div style={{ padding: '13px 14px', borderRadius: '9px', background: error ? 'rgba(239,68,68,0.07)' : 'rgba(16,185,129,0.07)', border: `1px solid ${error ? 'rgba(239,68,68,0.22)' : 'rgba(16,185,129,0.2)'}`, display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
+                    <div style={{ padding: '13px 14px', borderRadius: '9px', background: error ? 'rgba(239,68,68,0.07)' : 'rgba(16,185,129,0.07)', border: `1px solid ${error ? 'rgba(239,68,68,0.22)' : 'rgba(16,185,129,0.2)'}`, display: 'flex', alignItems: 'flex-start', gap: '12px', flexWrap: 'wrap' }}>
                         <div style={{ minWidth: 0, flex: '1 1 340px' }}>
                             <div style={{ fontSize: '13px', fontWeight: 650, color: '#fff', display: 'flex', alignItems: 'center', gap: '7px' }}>
                                 <Server size={15} color={error ? '#f87171' : '#34d399'} />
-                                {error ? 'Serveur MCP indisponible' : 'Serveur MCP prêt'}
-                                {mcpInfo && <span style={{ fontSize: '10px', color: '#34d399', background: 'rgba(16,185,129,0.15)', padding: '2px 6px', borderRadius: '4px' }}>v{mcpInfo.version}</span>}
+                                {error ? 'Serveur indisponible' : 'Serveur prêt'}
                             </div>
                             <code style={{ display: 'block', marginTop: '5px', fontSize: '11px', color: '#cbd5e1', overflowWrap: 'anywhere' }}>
                                 {mcpInfo?.endpoint || mcpApi.endpoint()}
                             </code>
                         </div>
-                        <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
-                            <div style={{ textAlign: 'center' }}><div style={{ fontSize: '17px', fontWeight: 700, color: '#fff' }}>{mcpInfo?.catalog?.modules ?? '—'}</div><div style={{ fontSize: '9.5px', color: '#888', textTransform: 'uppercase' }}>modules</div></div>
-                            <div style={{ textAlign: 'center' }}><div style={{ fontSize: '17px', fontWeight: 700, color: '#fff' }}>{mcpInfo?.capabilities.tools ?? tools.length}</div><div style={{ fontSize: '9.5px', color: '#888', textTransform: 'uppercase' }}>outils</div></div>
-                            <div style={{ textAlign: 'center' }}><div style={{ fontSize: '17px', fontWeight: 700, color: '#fff' }}>{documents.length}</div><div style={{ fontSize: '9.5px', color: '#888', textTransform: 'uppercase' }}>documents</div></div>
-                        </div>
                     </div>
 
                     <section style={{ padding: '14px', borderRadius: '9px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', fontWeight: 700, color: '#fff' }}>
-                            <KeyRound size={15} color="#34d399" /> Clé API sérieuse
+                            <KeyRound size={15} color="#34d399" /> Clé API
                         </div>
-                        <p style={{ margin: 0, fontSize: '11.5px', color: '#9ca3af', lineHeight: 1.55 }}>
-                            Une clé durable permet à l’IA de <strong>lister tous les documents du compte</strong>, de les lire et de les modifier. Scopes utilisés : lecture, écriture, export, IA, connecteurs.
-                        </p>
 
                         {isAuthenticated ? (
                             <>
@@ -322,7 +304,7 @@ export default function AICopilotModal({ isOpen, onClose }: AICopilotModalProps)
                                         <code style={{ fontSize: '10.5px', color: '#e5e7eb', overflowWrap: 'anywhere' }}>{createdKey}</code>
                                         <div style={{ display: 'flex', gap: '7px', flexWrap: 'wrap' }}>
                                             <button onClick={() => copy(createdKey, 'key')} style={smallButton}>{copied === 'key' ? 'Clé copiée' : 'Copier la clé'}</button>
-                                            <button onClick={() => copy(mcpApi.configSnippet(createdKey), 'config')} style={smallButton}>{copied === 'config' ? 'Config copiée' : 'Copier la config MCP'}</button>
+                                            <button onClick={() => copy(mcpApi.configSnippet(createdKey), 'config')} style={smallButton}>{copied === 'config' ? 'Config copiée' : 'Copier la config ScoutRaider'}</button>
                                         </div>
                                     </div>
                                 )}
@@ -369,14 +351,14 @@ export default function AICopilotModal({ isOpen, onClose }: AICopilotModalProps)
                                 {creatingLink ? <Loader2 size={12} className="animate-spin" /> : <ExternalLink size={12} />} {connectorLink ? 'Nouveau lien' : 'Générer le lien'}
                             </button>
                         </div>
-                        <p style={{ margin: 0, fontSize: '11.5px', color: '#b6b9c9', lineHeight: 1.55 }}>
-                            Deux usages : <strong>URL MCP directe</strong> pour les clients qui demandent un « Server URL » (Claude, Cursor…), ou <strong>URL JSON</strong> à lire directement par n’importe quelle IA.
+                        <p style={{ margin: 0, fontSize: '11px', color: '#b6b9c9', lineHeight: 1.5 }}>
+                            URL ScoutRaider directe, ou URL JSON lisible par n’importe quelle IA.
                         </p>
 
                         {connectorLink ? (
                             <>
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
-                                    <div style={{ fontSize: '10px', fontWeight: 700, textTransform: 'uppercase', color: '#a5b4fc' }}>1. URL MCP directe (Server URL)</div>
+                                    <div style={{ fontSize: '10px', fontWeight: 700, textTransform: 'uppercase', color: '#a5b4fc' }}>1. URL ScoutRaider (Server URL)</div>
                                     <div style={{ display: 'flex', gap: '7px', flexWrap: 'wrap' }}>
                                         <code style={{ flex: '1 1 320px', minWidth: 0, padding: '7px 9px', borderRadius: '6px', background: 'rgba(0,0,0,0.35)', border: '1px solid rgba(255,255,255,0.1)', color: '#e5e7eb', fontSize: '10px', overflowWrap: 'anywhere' }}>{connectorLink.server_url}</code>
                                         <button onClick={() => copy(connectorLink.server_url, 'server')} style={smallButton}>{copied === 'server' ? <Check size={11} /> : <Copy size={11} />} Copier</button>
@@ -430,36 +412,13 @@ export default function AICopilotModal({ isOpen, onClose }: AICopilotModalProps)
                         )}
                     </section>
 
-                    <section style={{ padding: '14px', borderRadius: '9px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', display: 'flex', flexDirection: 'column', gap: '9px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', fontWeight: 700, color: '#fff' }}>
-                            <ShieldCheck size={15} color="#34d399" /> Instructions à donner à l’IA
+                    <section style={{ padding: '12px 14px', borderRadius: '9px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', fontWeight: 700, color: '#fff' }}>
+                            <ShieldCheck size={15} color="#34d399" /> Instruction pour l’IA
                         </div>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '11px', color: '#b6b9c9', lineHeight: 1.5 }}>
-                            <div>1. <strong>Lister</strong> les documents du compte : <code>scout_list_projects</code>.</div>
-                            <div>2. <strong>Lire</strong> un document : <code>scout_get_project</code> (blocs + versions).</div>
-                            <div>3. <strong>Modifier</strong> : <code>scout_patch_project</code>, <code>scout_update_block</code>, <code>scout_upsert_carnet_step</code>, <code>scout_edit_segment_text</code>.</div>
-                            <div>4. <strong>Vérifier</strong> : <code>scout_review_text</code> et <code>scout_review_itinerary</code>.</div>
-                            <div>5. <strong>Rendu final</strong> : <code>scout_set_segment_output</code> + <code>scout_render_segment</code> — couleur adaptative, fond transparent par défaut.</div>
-                            <div>6. <strong>Ne pas</strong> supprimer un document/bloc/étape sans confirmation, ni publier ou partager sans demande.</div>
-                        </div>
-                        <div style={{ display: 'flex', gap: '7px', flexWrap: 'wrap' }}>
-                            <button onClick={() => copy(AI_PROMPT, 'prompt')} style={smallButton}>{copied === 'prompt' ? <Check size={11} /> : <Copy size={11} />} Copier l’instruction IA</button>
-                            <button onClick={() => copy(mcpApi.configSnippet(currentToken), 'any-config')} style={smallButton}>{copied === 'any-config' ? <Check size={11} /> : <Copy size={11} />} Copier la config MCP</button>
-                        </div>
-                    </section>
-
-                    <section style={{ padding: '14px', borderRadius: '9px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', fontWeight: 700, color: '#ddd' }}>
-                            <Wrench size={14} /> Outils principaux ({mcpInfo?.capabilities.tools ?? tools.length})
-                        </div>
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '6px' }}>
-                            {tools.filter((tool) => /project|document|block|segment|itinerary|stage|poi|text|render|artifact|extract|export/.test(tool.name)).slice(0, 18).map((tool) => (
-                                <div key={tool.name} style={{ padding: '7px 9px', borderRadius: '6px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
-                                    <div style={{ fontSize: '10.5px', color: '#e5e7eb', fontWeight: 600 }}>{tool.title || tool.name}</div>
-                                    <code style={{ fontSize: '9px', color: '#34d399' }}>{tool.name}</code>
-                                </div>
-                            ))}
-                        </div>
+                        <button onClick={() => copy(AI_PROMPT, 'prompt')} style={smallButton}>
+                            {copied === 'prompt' ? <Check size={11} /> : <Copy size={11} />} Copier l’instruction
+                        </button>
                     </section>
                 </div>
             </div>

@@ -4,7 +4,7 @@
 
 # ScoutRaider — Créateur d'énigmes & carnets de raid
 
-> **Version 0.12.3** · L'éditeur de codes et d'énigmes pour les scouts, disponible sur navigateur et en application de bureau (Electron), avec un serveur MCP pour les agents IA.
+> **Version 0.12.4** · L'éditeur de codes et d'énigmes pour les scouts, disponible sur navigateur et en application de bureau (Electron), avec un serveur MCP pour les agents IA.
 
 ---
 
@@ -34,7 +34,7 @@ extraction PDF/images/SVG/cartes/archives, recherche de code et exports.
 - Exports : SVG/PNG/PDF/HTML/CSV/`.srproj`/JSON/Markdown + classeur ZIP (`scout_get_export_options`)
 - Découverte : `GET /api/mcp/info` · schéma : `GET /api/mcp/schema`
 - Sans compte : `POST /api/mcp/session` puis `Authorization: Bearer sr_guest_…`
-- Avec compte : créer une clé dans **Mon compte → Accès IA & MCP**
+- Avec compte : créer une clé dans **Mon compte → ScoutRaider**
 
 ```json
 {

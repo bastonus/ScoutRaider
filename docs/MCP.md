@@ -34,7 +34,7 @@ exportez-les avant expiration (24 h par défaut, 168 h maximum).
 
 ### Créer une clé durable
 
-Dans **Mon compte → Accès IA & MCP**, ou via `POST /api/api-keys` :
+Dans **Mon compte → ScoutRaider**, ou via `POST /api/api-keys` :
 
 ```json
 {
@@ -63,7 +63,7 @@ La réponse contient `server_url` (avec jeton temporaire en query string),
 `connection_status_url`. Collez `server_url` dans Claude, ou donnez `brief_url`
 à une IA qui sait lire une URL : elle y trouvera la configuration, les outils,
 la liste de vos documents et les instructions. Puis interrogez
-`connection_status_url` (ou laissez le cockpit « IA & MCP » le faire) :
+`connection_status_url` (ou laissez la fenêtre « ScoutRaider » le faire) :
 l’état passe de `waiting` à `connected` **après** le premier appel réel de Claude.
 
 ## 2. Configuration client

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, CheckCircle2, MailCheck, ShieldCheck, UserRound, KeyRound, AlertCircle, Bot, Copy, Plus, Trash2, Sparkles, Clock } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, MailCheck, ShieldCheck, UserRound, KeyRound, AlertCircle, Copy, Plus, Trash2, Sparkles, Clock } from 'lucide-react';
 import { useAuth } from '../AuthContext';
 import { useApp } from '../AppContext';
 import { CloudAuthService } from '../logic/CloudAuthService';
@@ -392,12 +392,8 @@ export default function AccountPage() {
 
         <section style={cardStyle}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>
-            <Bot size={16} /> Accès IA & MCP
+            <img src="/favicon.svg" alt="" width={18} height={18} style={{ width: '18px', height: '18px', borderRadius: '5px' }} /> ScoutRaider
           </div>
-          <p style={{ margin: 0, fontSize: '12px', lineHeight: 1.55, color: 'var(--text-dim)' }}>
-            Connectez Claude, Cursor ou un agent autonome à votre compte. Les clés donnent accès aux projets, à l’édition,
-            aux exports, à la recherche de code et aux extractions PDF/images/cartes.
-          </p>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px', padding: '10px 12px', borderRadius: '9px', background: 'var(--bg-hover)' }}>
             <code style={{ fontSize: '11.5px', color: 'var(--text-primary)', overflowWrap: 'anywhere', flex: '1 1 260px' }}>
@@ -435,7 +431,7 @@ export default function AccountPage() {
                   {copied === 'key' ? 'Clé copiée' : 'Copier la clé'}
                 </button>
                 <button type="button" style={secondaryButton} onClick={() => copyText(mcpApi.configSnippet(createdKey), 'config')}>
-                  {copied === 'config' ? 'Configuration copiée' : 'Copier la configuration MCP'}
+                  {copied === 'config' ? 'Configuration copiée' : 'Copier la configuration'}
                 </button>
                 <button type="button" style={secondaryButton} onClick={() => setCreatedKey(null)}>Masquer</button>
               </div>

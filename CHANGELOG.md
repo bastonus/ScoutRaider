@@ -5,6 +5,15 @@ Tous les changements notables apportés à ce projet seront documentés dans ce 
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.12.4] - 2026-12-07
+
+### ScoutRaider — nom, icône et fenêtre épurée
+- **Renommage** : le serveur MCP s’appelle désormais simplement **ScoutRaider** (`serverInfo.name`), y compris dans l’interface.
+- **Icône déclarée** : `serverInfo.icons` pointe vers `/api/mcp/icon.svg` (logo ScoutRaider), utilisée par les clients MCP et la fenêtre.
+- **Fenêtre ScoutRaider simplifiée** : suppression des compteurs, listes d’outils, longs textes et doublons. Restent la clé API, les documents, les deux liens directs et une instruction IA copiable.
+- **Mon compte** : section renommée « ScoutRaider », texte allégé.
+- **Menu** : groupe « ScoutRaider » au lieu de « IA & MCP ».
+
 ## [0.12.3] - 2026-12-07
 
 ### Catalogue complet & paramètres réels des 400+ codes

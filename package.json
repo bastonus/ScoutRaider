@@ -1,7 +1,7 @@
 {
   "name": "scoutraider",
   "private": true,
-  "version": "0.12.3",
+  "version": "0.12.4",
   "description": "Créateur d'énigmes, de codes et de carnets de raid scouts. La cartographie est optionnelle.",
   "author": "Pierre-Albéric Théobald",
   "type": "module",

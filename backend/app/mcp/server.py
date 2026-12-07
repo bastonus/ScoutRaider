@@ -44,7 +44,7 @@ logger = __import__("logging").getLogger("scoutraider.mcp")
 
 MCP_VERSION = "2024-11-05"
 SUPPORTED_PROTOCOL_VERSIONS = ["2024-11-05", "2025-03-26", "2025-06-18"]
-SERVER_NAME = "ScoutRaider Suite MCP Server"
+SERVER_NAME = "ScoutRaider"
 SERVER_VERSION = "2.0.0"
 
 # Tools that never require persistence/authentication. They are also available
@@ -1062,6 +1062,7 @@ class MCPContext:
     api_key_id: Optional[str] = None
     auth_type: str = "anonymous"
     request_id: Optional[str] = None
+    base_url: Optional[str] = None
 
     @property
     def authenticated(self) -> bool:
@@ -2006,7 +2007,7 @@ class ScoutRaiderMCPServer:
 
         try:
             if method == "initialize":
-                return self._response(req_id, self._initialize_result(params))
+                return self._response(req_id, self._initialize_result(params, context))
             if method == "ping":
                 return self._response(req_id, {})
             if method == "tools/list":
@@ -2043,14 +2044,19 @@ class ScoutRaiderMCPServer:
             logger.exception("MCP request failed")
             return self._error(req_id, -32603, f"Erreur interne: {exc}")
 
-    def _initialize_result(self, params: dict) -> dict:
+    def _initialize_result(self, params: dict, context: Optional[MCPContext] = None) -> dict:
         requested = params.get("protocolVersion")
         protocol = requested if requested in SUPPORTED_PROTOCOL_VERSIONS else MCP_VERSION
+        base = (context.base_url if context and context.base_url else "").rstrip("/")
+        icon_url = f"{base}{settings.API_PREFIX}/mcp/icon.svg" if base else f"{settings.API_PREFIX}/mcp/icon.svg"
         return {
             "protocolVersion": protocol,
             "serverInfo": {
                 "name": SERVER_NAME,
                 "version": SERVER_VERSION,
+                "icons": [
+                    {"src": icon_url, "mimeType": "image/svg+xml", "sizes": ["any"]},
+                ],
             },
             "capabilities": {
                 "tools": {"listChanged": False},
