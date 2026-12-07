@@ -5,6 +5,14 @@ Tous les changements notables apportés à ce projet seront documentés dans ce 
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.12.5] - 2026-12-07
+
+### Correctif catalogue en production
+- **Catalogue embarqué** : génération de `module_catalog.generated.json` (403 manifests) et `module_settings.generated.json` (151 modules avec paramètres) dans `backend/app/modules`, inclus dans l’image Docker.
+- **Fallback production** : si `src/modules` n’est pas présent dans l’image, le MCP charge l’index généré au lieu d’un catalogue vide.
+- **Script** : `npm run catalog:modules` met à jour les deux index.
+- Correction constatée en production : `catalog_size` repasse de 0 à 403 après redéploiement.
+
 ## [0.12.4] - 2026-12-07
 
 ### ScoutRaider — nom, icône et fenêtre épurée

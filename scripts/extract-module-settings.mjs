@@ -14,6 +14,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '..');
 const modulesDir = path.join(repoRoot, 'src', 'modules');
 const outputPath = path.join(repoRoot, 'backend', 'app', 'modules', 'module_settings.generated.json');
+const catalogOutputPath = path.join(repoRoot, 'backend', 'app', 'modules', 'module_catalog.generated.json');
 
 function literal(node) {
   if (!node) return undefined;
@@ -57,10 +58,21 @@ function literal(node) {
 }
 
 const modules = {};
+const catalogModules = [];
 for (const entry of fs.readdirSync(modulesDir, { withFileTypes: true })) {
   if (!entry.isDirectory()) continue;
   const folder = entry.name;
   const indexPath = path.join(modulesDir, folder, 'index.ts');
+  const manifestPath = path.join(modulesDir, folder, 'manifest.json');
+  let manifest = null;
+  if (fs.existsSync(manifestPath)) {
+    try {
+      manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+      catalogModules.push({ folder, manifest });
+    } catch {
+      /* ignore invalid manifest */
+    }
+  }
   if (!fs.existsSync(indexPath)) continue;
   const source = fs.readFileSync(indexPath, 'utf8');
   const sourceFile = ts.createSourceFile(indexPath, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
@@ -91,4 +103,10 @@ fs.writeFileSync(
   JSON.stringify({ generatedAt: new Date().toISOString(), modules }, null, 2) + '\n',
   'utf8',
 );
+fs.writeFileSync(
+  catalogOutputPath,
+  JSON.stringify({ generatedAt: new Date().toISOString(), modules: catalogModules }, null, 2) + '\n',
+  'utf8',
+);
 console.log(`Extracted settings for ${Object.keys(modules).length} modules → ${path.relative(repoRoot, outputPath)}`);
+console.log(`Extracted ${catalogModules.length} manifests → ${path.relative(repoRoot, catalogOutputPath)}`);

@@ -17,6 +17,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 FRONTEND_MODULES_DIR = REPO_ROOT / "src" / "modules"
 LEGACY_MODULES_DIR = REPO_ROOT / "legacy" / "modules"
 SETTINGS_FILE = Path(__file__).resolve().with_name("module_settings.generated.json")
+MANIFEST_INDEX_FILE = Path(__file__).resolve().with_name("module_catalog.generated.json")
 
 
 def _normalize(value: Any) -> str:
@@ -111,6 +112,17 @@ class ModuleCatalog:
                     except Exception:
                         continue
                     register(manifest, manifest_path.parent.name, "frontend", FRONTEND_MODULES_DIR)
+            elif MANIFEST_INDEX_FILE.exists():
+                # Production images only copy ``backend/app``; use the generated
+                # manifest index so the 400+ module catalog stays available.
+                try:
+                    index = json.loads(MANIFEST_INDEX_FILE.read_text(encoding="utf-8"))
+                    for entry in index.get("modules", []):
+                        manifest = entry.get("manifest") or {}
+                        folder = entry.get("folder") or manifest.get("id") or "module"
+                        register(manifest, folder, "generated", REPO_ROOT)
+                except Exception:
+                    pass
 
             if LEGACY_MODULES_DIR.exists():
                 for manifest_path in sorted(LEGACY_MODULES_DIR.glob("*/manifest.json")):
