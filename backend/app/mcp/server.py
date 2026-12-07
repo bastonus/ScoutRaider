@@ -163,13 +163,13 @@ TOOLS_SCHEMA: list[dict] = [
 
     # ── Projects ──────────────────────────────────────────────────────────
     _tool(
-        "scout_list_projects", "Lister les projets",
-        "Liste les projets possédés et partagés, avec rôle, aperçu textuel et version.",
+        "scout_list_projects", "Lister les documents du compte",
+        "Liste tous les documents possédés et partagés du compte, avec rôle, aperçu, version et date de mise à jour. Utiliser cette liste avant toute modification.",
         {"limit": _p("integer", "Nombre maximum (1–200).", minimum=1, maximum=200)},
         read_only=True, scopes=[SCOPE_READ],
     ),
     _tool(
-        "scout_get_project", "Lire un projet",
+        "scout_get_project", "Lire un document",
         "Retourne le document complet (état, blocs, versions optionnelles). Utiliser include_blocks=false pour un résumé léger.",
         {
             "project_id": PROJECT_ID,
@@ -196,7 +196,7 @@ TOOLS_SCHEMA: list[dict] = [
         ["title"], read_only=False, scopes=[SCOPE_WRITE],
     ),
     _tool(
-        "scout_update_project", "Mettre à jour un projet",
+        "scout_update_project", "Modifier un document",
         "Remplace le titre et/ou l'état complet, avec verrouillage optimiste optionnel. Crée automatiquement une version.",
         {
             "project_id": PROJECT_ID,
@@ -466,6 +466,7 @@ TOOLS_SCHEMA: list[dict] = [
             "module_id": _p("string", "Module à appliquer."),
             "key": _p("string", "Clé éventuelle."),
             "solution_text": _p("string", "Texte solution pour la vue solution."),
+            "segments": _p("array", "Segments topographiques pour Gilwell/Carte.", items={"type": "object"}),
             "output_options": _p("object", "Options de rendu."),
         }, read_only=False, scopes=[SCOPE_WRITE],
     ),
@@ -586,6 +587,8 @@ TOOLS_SCHEMA: list[dict] = [
             "module_id": _p("string", "ID du module."),
             "text": _p("string", "Texte à encoder."),
             "key": _p("string", "Clé éventuelle."),
+            "options": _p("object", "Options de rendu (showLabels, mode maritime…)."),
+            "segments": _p("array", "Segments topographiques pour Gilwell/Carte.", items={"type": "object"}),
         },
         ["module_id", "text"], read_only=True,
     ),
@@ -1427,6 +1430,7 @@ DEFAULT_OUTPUT_OPTIONS = {
     "padding": 24,
     "include_solution": False,
     "view": "participant",
+    "preserve_colors": False,
 }
 
 
@@ -1520,7 +1524,8 @@ def _adapt_svg(svg: str, options: dict) -> str:
         )
 
     # Let adaptive mode drive monochrome strokes/fills through currentColor.
-    if str(options.get("color") or "").lower() in ("adaptive", "auto", "currentcolor") or color in ("currentColor", "#0f172a", "#f8fafc"):
+    preserve_colors = bool(options.get("preserve_colors"))
+    if not preserve_colors and (str(options.get("color") or "").lower() in ("adaptive", "auto", "currentcolor") or color in ("currentColor", "#0f172a", "#f8fafc")):
         svg = re.sub(
             r'(fill|stroke)="(?:#000000|#000|black|#111827|#0f172a|#1e293b|#334155|#ffffff|#fff|white)"',
             lambda match: f'{match.group(1)}="currentColor"',
@@ -1559,6 +1564,44 @@ def _adapt_svg(svg: str, options: dict) -> str:
     return svg
 
 
+def _render_map_from_segments(segments: Optional[list[dict]], options: dict) -> Optional[str]:
+    if not segments:
+        return None
+    coords: list[tuple[float, float]] = []
+    for segment in segments:
+        if not isinstance(segment, dict):
+            continue
+        raw = segment.get("coords") or segment.get("points") or []
+        if isinstance(raw, dict):
+            raw = raw.get("coordinates") or []
+        for point in raw:
+            if isinstance(point, (list, tuple)) and len(point) >= 2:
+                try:
+                    lat, lon = float(point[0]), float(point[1])
+                    if -90 <= lat <= 90 and -180 <= lon <= 180:
+                        coords.append((lat, lon))
+                except (TypeError, ValueError):
+                    continue
+    if len(coords) < 2:
+        return None
+    try:
+        from app.api.export import generate_static_map_svg
+        lats = [point[0] for point in coords]
+        lons = [point[1] for point in coords]
+        center = (sum(lats) / len(lats), sum(lons) / len(lons))
+        span = max(max(lats) - min(lats), max(lons) - min(lons), 1e-4)
+        zoom = max(8.0, min(16.0, math.log2(360.0 / span) - 1.0))
+        width = int(options.get("width") or 720)
+        height = int(options.get("height") or 480)
+        svg, _scale = generate_static_map_svg(
+            coords, center, zoom, width, height,
+            show_route=True, show_endpoints=True,
+        )
+        return _adapt_svg(svg, {**options, "preserve_colors": True})
+    except Exception:
+        return None
+
+
 def _render_final_svg(
     text: str,
     module_id: Optional[str] = None,
@@ -1578,14 +1621,32 @@ def _render_final_svg(
     module = (module_id or "").lower().strip()
     if module and module not in ("text", "texte", "raw", "plain"):
         try:
-            from app.modules.sandbox import execute_builtin_transform
-            output = execute_builtin_transform(module, plain_text, segments or [], {})
-            payload = output.model_dump() if hasattr(output, "model_dump") else dict(output)
-            encoded_text = payload.get("encoded_text") or plain_text
-            svg_content = payload.get("svg_content")
+            from app.modules.visual_renderers import render_visual_svg
+            visual_svg = render_visual_svg(module, plain_text, opts)
         except Exception:
-            encoded_text = plain_text
-            svg_content = None
+            visual_svg = None
+        if not visual_svg and module in ("carte_simple", "carte", "carte_ign"):
+            visual_svg = _render_map_from_segments(segments, opts)
+        if visual_svg:
+            svg_content = visual_svg
+            opts["preserve_colors"] = True
+            try:
+                from app.modules.sandbox import execute_builtin_transform
+                output = execute_builtin_transform(module, plain_text, segments or [], {})
+                payload = output.model_dump() if hasattr(output, "model_dump") else dict(output)
+                encoded_text = payload.get("encoded_text") or plain_text
+            except Exception:
+                encoded_text = plain_text
+        else:
+            try:
+                from app.modules.sandbox import execute_builtin_transform
+                output = execute_builtin_transform(module, plain_text, segments or [], {})
+                payload = output.model_dump() if hasattr(output, "model_dump") else dict(output)
+                encoded_text = payload.get("encoded_text") or plain_text
+                svg_content = payload.get("svg_content")
+            except Exception:
+                encoded_text = plain_text
+                svg_content = None
 
     if opts.get("format") == "text":
         return {
@@ -3295,6 +3356,7 @@ class ScoutRaiderMCPServer:
         segment_id = args.get("segment_id")
         project_id = args.get("project_id")
         source = "direct"
+        segments = args.get("segments") or []
 
         if project_id and segment_id:
             document, _ = await self._get_document(ctx, project_id)
@@ -3311,11 +3373,14 @@ class ScoutRaiderMCPServer:
             if not text:
                 text = str(block.get("solutionText") or block.get("clearText") or block.get("content") or "")
             solution_text = solution_text or block.get("solutionText")
+            if not segments and block.get("coords"):
+                segments = [{"coords": block.get("coords")}]
         if not text:
             raise ToolError("text ou segment_id requis.", "invalid_request")
 
         rendered = _render_final_svg(
             text, module_id or "texte_clair", options,
+            segments=segments,
             solution_text=solution_text,
         )
         artifact = await self._save_render_artifact(ctx, rendered, f"segment-{segment_id or 'direct'}")
@@ -3365,7 +3430,7 @@ class ScoutRaiderMCPServer:
             ctx, document, state=state, kind="mcp",
             label=f"Édition texte + code {args['segment_id']}",
         )
-        rendered = _render_final_svg(text, module_id, options, solution_text=text)
+        rendered = _render_final_svg(text, module_id, options, segments=[{"coords": block.get("coords") or []}], solution_text=text)
         artifact = await self._save_render_artifact(ctx, rendered, f"segment-{args['segment_id']}")
         return _tool_result({
             "project_id": str(document.id),
@@ -3419,6 +3484,15 @@ class ScoutRaiderMCPServer:
         segments = args.get("segments") or []
         output = execute_builtin_transform(module_id, text, segments, options)
         payload = output.model_dump() if hasattr(output, "model_dump") else dict(output)
+        try:
+            from app.modules.visual_renderers import render_visual_svg
+            visual_svg = render_visual_svg(module_id, text, options)
+        except Exception:
+            visual_svg = None
+        if visual_svg:
+            payload["svg_content"] = visual_svg
+            payload["render_type"] = "svg"
+            payload["graphic"] = True
         payload["module"] = module_id
         payload["plain"] = text
         return _tool_result(payload, text=payload.get("encoded_text") or text)
@@ -3599,8 +3673,21 @@ class ScoutRaiderMCPServer:
         module_id = (args.get("module_id") or "texte_clair").lower().strip()
         text = str(args.get("text") or "")
         options = {"vigenere_key": args["key"]} if args.get("key") else {}
-        output = execute_builtin_transform(module_id, text, [], options)
+        options.update(args.get("options") or {})
+        segments = args.get("segments") or []
+        output = execute_builtin_transform(module_id, text, segments, options)
         payload = output.model_dump() if hasattr(output, "model_dump") else dict(output)
+        try:
+            from app.modules.visual_renderers import render_visual_svg
+            visual_svg = render_visual_svg(module_id, text, options)
+        except Exception:
+            visual_svg = None
+        if not visual_svg and module_id in ("carte_simple", "carte", "carte_ign"):
+            visual_svg = _render_map_from_segments(segments, _normalize_output_options(options))
+        if visual_svg:
+            payload["svg_content"] = visual_svg
+            payload["render_type"] = "svg"
+            payload["graphic"] = True
         artifacts = []
         if payload.get("svg_content"):
             artifact = await artifact_service.save(

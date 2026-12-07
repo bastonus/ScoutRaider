@@ -329,6 +329,56 @@ async def test_itinerary_text_and_final_segment_rendering():
 
 
 @pytest.mark.asyncio
+async def test_visual_codes_render_real_svg_and_brief_lists_documents():
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        session = await client.post("/api/mcp/session", json={"ttl_hours": 2})
+        token = session.json()["access_token"]
+
+        maritime = _structured(await _rpc(client, token, "scout_encode_text", {
+            "module_id": "maritime",
+            "text": "ST",
+            "options": {"showLabels": True},
+        }))
+        svg = maritime.get("svg_content") or ""
+        assert maritime["render_type"] == "svg"
+        assert svg.startswith("<svg")
+        assert "<rect" in svg
+        assert "#DC2626" in svg or "#1D4ED8" in svg
+        assert "Sierra" not in svg
+
+        templier = _structured(await _rpc(client, token, "scout_encode_text", {
+            "module_id": "templier",
+            "text": "ABC",
+        }))
+        tsvg = templier.get("svg_content") or ""
+        assert templier["render_type"] == "svg"
+        assert "<path" in tsvg
+        assert "コ" not in tsvg
+
+        project = _structured(await _rpc(client, token, "scout_create_project", {
+            "title": "Document lisible par IA",
+        }))
+
+        link_response = await client.post(
+            "/api/mcp/connect-link",
+            headers={"Authorization": f"Bearer {token}"},
+            json={"ttl_hours": 1},
+        )
+        assert link_response.status_code == 200, link_response.text
+        link = link_response.json()
+        assert link["brief_url"].startswith("http://test/api/mcp/brief?token=")
+
+        brief = await client.get(link["brief_url"].replace("http://test", ""))
+        assert brief.status_code == 200, brief.text
+        data = brief.json()
+        assert data["identity"]["authenticated"] is True
+        assert data["documents_count"] >= 1
+        assert any(doc["id"] == project["id"] for doc in data["documents"])
+        assert "scout_list_projects" in data["instructions"]["workflow"][0]
+        assert data["tools"]["count"] > 30
+
+
+@pytest.mark.asyncio
 async def test_mcp_sse_and_info_endpoints():
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         info = await client.get("/api/mcp/info")

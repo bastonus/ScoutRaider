@@ -290,14 +290,14 @@ async def create_mcp_connect_link(
         ttl_hours = 24
     ttl_hours = max(1, min(ttl_hours, 168))
 
-    if context.user and not context.is_guest:
+    if context.user:
         key, raw = await create_api_key(
             db,
             context.user,
             name="Connexion Claude / MCP",
             scopes=["read", "write", "export", "ai", "connectors"],
             expires_in_days=None,
-            is_guest=False,
+            is_guest=bool(context.is_guest),
             commit=False,
         )
         key.expires_at = datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(hours=ttl_hours)
@@ -314,10 +314,13 @@ async def create_mcp_connect_link(
     base = _request_public_base(request)
     endpoint = f"{base}{settings.API_PREFIX}/mcp"
     server_url = f"{endpoint}?token={quote(raw, safe='')}"
+    brief_url = f"{endpoint}/brief?token={quote(raw, safe='')}"
     status_url = f"{base}{settings.API_PREFIX}/mcp/connection-status?key_id={key.id}"
 
     return {
         "server_url": server_url,
+        "brief_url": brief_url,
+        "read_url": brief_url,
         "endpoint": endpoint,
         "token": raw,
         "key": serialize_api_key(key),
@@ -333,7 +336,85 @@ async def create_mcp_connect_link(
             ],
             "server_url_field": server_url,
         },
+        "any_ai": {
+            "json": brief_url,
+            "direct": server_url,
+            "hint": "Collez l'URL JSON dans n'importe quelle IA pour qu'elle lise la configuration, la liste des outils et vos documents. Utilisez l'URL directe comme Server URL MCP.",
+        },
         "warning": "Ce lien contient un jeton temporaire. Ne le partagez pas et révoquez la clé après usage.",
+    }
+
+
+@router.get("/brief")
+async def mcp_brief(request: Request, db: AsyncSession = Depends(get_db)):
+    """AI-readable JSON brief (configuration, tools, documents) via a direct link.
+
+    This is intentionally usable from any chat/model that can read a URL: it
+    returns a compact JSON document, not an SSE stream.
+    """
+    context = await build_mcp_context(request, db)
+    documents = []
+    identity = {
+        "authenticated": bool(context.user),
+        "guest": bool(context.is_guest),
+        "auth_type": context.auth_type,
+        "username": getattr(context.user, "username", None),
+        "scopes": sorted(context.scopes),
+    }
+    if context.user:
+        result = await mcp_server_instance._tool_list_projects({"limit": 200}, context)
+        structured = result.get("structuredContent") or {}
+        documents = structured.get("projects", [])
+
+    tool_groups: dict[str, list[str]] = {}
+    for tool in TOOLS_SCHEMA:
+        name = tool["name"]
+        family = (
+            "documents" if any(token in name for token in ("project", "document", "block", "segment"))
+            else "itinerary" if any(token in name for token in ("itinerary", "stage", "poi", "theme"))
+            else "text" if "text" in name
+            else "yjs" if "yjs" in name or "version" in name
+            else "files" if any(token in name for token in ("artifact", "extract", "export", "asset"))
+            else "ai" if name.startswith("scout_ai") or "safety" in name
+            else "account" if "api_key" in name or "guest" in name or name == "scout_whoami"
+            else "hub" if "hub" in name
+            else "other"
+        )
+        tool_groups.setdefault(family, []).append(name)
+
+    return {
+        "server": {"name": SERVER_NAME, "version": SERVER_VERSION, "mcp_version": MCP_VERSION},
+        "identity": identity,
+        "documents": documents,
+        "documents_count": len(documents),
+        "tools": {
+            "count": len(TOOLS_SCHEMA),
+            "families": tool_groups,
+            "names": [tool["name"] for tool in TOOLS_SCHEMA],
+        },
+        "instructions": {
+            "goal": "Gérer les itinéraires, textes, codes et le rendu final du compte de l'utilisateur.",
+            "workflow": [
+                "scout_list_projects pour lister les documents du compte et les documents partagés.",
+                "scout_get_project pour lire un document (include_blocks=true, include_versions=true).",
+                "scout_create_project_version avant une modification importante.",
+                "scout_patch_project, scout_update_block, scout_upsert_carnet_step ou scout_edit_segment_text pour modifier.",
+                "scout_review_text et scout_review_itinerary avant validation.",
+                "scout_set_segment_output puis scout_render_segment : couleur adaptative et fond transparent par défaut.",
+                "scout_export_project pour produire PDF/HTML/.srproj/JSON/Markdown.",
+            ],
+            "guardrails": [
+                "Toujours lister les documents du compte avant d'annoncer un résultat.",
+                "Ne jamais supprimer un document, un bloc ou une étape sans confirmation explicite.",
+                "Ne pas publier de module ni modifier les partages sans demande explicite.",
+                "Ne jamais afficher la clé API dans une réponse.",
+                "Préférer les versions et les modifications ciblées aux remplacements complets.",
+            ],
+        },
+        "direct_links": {
+            "mcp_server_url": f"{_request_public_base(request)}{settings.API_PREFIX}/mcp",
+            "json_read_url": str(request.url),
+        },
     }
 
 

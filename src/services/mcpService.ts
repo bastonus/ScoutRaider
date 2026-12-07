@@ -43,6 +43,8 @@ export interface GuestSession {
 
 export interface ConnectorLink {
   server_url: string;
+  brief_url: string;
+  read_url: string;
   endpoint: string;
   token: string;
   key_id: string;
@@ -52,6 +54,11 @@ export interface ConnectorLink {
     title: string;
     steps: string[];
     server_url_field: string;
+  };
+  any_ai?: {
+    json: string;
+    direct: string;
+    hint: string;
   };
   warning: string;
 }

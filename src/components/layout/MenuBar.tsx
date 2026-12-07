@@ -101,7 +101,6 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [expandedMobileMenu, setExpandedMobileMenu] = useState<string | null>(null);
     const [aiModalOpen, setAiModalOpen] = useState(false);
-    const [aiModalTab, setAiModalTab] = useState<'narrative' | 'riddles' | 'safety' | 'mcp' | 'config'>('narrative');
 
     useEffect(() => {
         setTitleInput(state.document_title || 'Document sans titre');
@@ -351,13 +350,8 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
             { label: 'Vue côte à côte', shortcut: 'Alt+3', action: () => onViewModeChange?.('split') },
         ],
         'IA & MCP': [
-            { label: 'Ouvrir le Copilote de Raid...', shortcut: 'Ctrl+I', action: () => { setAiModalTab('narrative'); setAiModalOpen(true); } },
-            { label: 'Scénariser le raid (thème & récits)...', action: () => { setAiModalTab('narrative'); setAiModalOpen(true); } },
-            { label: 'Créer des énigmes codées...', action: () => { setAiModalTab('riddles'); setAiModalOpen(true); } },
-            { label: 'Auditer la sécurité topographique...', action: () => { setAiModalTab('safety'); setAiModalOpen(true); } },
-            { divider: true },
-            { label: 'Connecteurs & Serveur MCP...', action: () => { setAiModalTab('mcp'); setAiModalOpen(true); } },
-            { label: 'Configuration Fournisseurs IA...', action: () => { setAiModalTab('config'); setAiModalOpen(true); } },
+            { label: 'Ouvrir le cockpit IA & MCP...', shortcut: 'Ctrl+I', action: () => setAiModalOpen(true) },
+            { label: 'Clés API, liens directs & documents du compte...', action: () => setAiModalOpen(true) },
         ],
         'Marketplace': [
             { label: 'Ouvrir la Marketplace & Hub...', shortcut: 'Ctrl+M', action: () => onOpenMarketplace?.() },
@@ -1297,7 +1291,6 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
             <AICopilotModal
                 isOpen={aiModalOpen}
                 onClose={() => setAiModalOpen(false)}
-                initialTab={aiModalTab}
             />
         </header>
     );

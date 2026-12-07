@@ -5,6 +5,18 @@ Tous les changements notables apportés à ce projet seront documentés dans ce 
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.12.2] - 2026-12-07
+
+### MCP visuel & cockpit simplifié
+- **Maritime** : rendu SVG vectoriel authentique des pavillons ICS (couleurs, formes, fanions) au lieu du texte OTAN. Couleurs préservées, labels optionnels.
+- **Templier** : rendu SVG vectoriel des croix de Malte (chemins, points, stroke `currentColor`) au lieu des glyphes dépendants d’une police.
+- **Gilwell / Carte** : les outils de rendu acceptent désormais `segments` pour produire de vraies images topographiques ; carte statique générée depuis les coordonnées.
+- **Cockpit IA & MCP unique** : suppression des onglets scénarisation/énigmes/audit/fournisseurs IA. Le modal se concentre sur les clés API, les documents du compte, les liens directs et les instructions à donner à l’IA.
+- **Clé API sérieuse** : scopes lecture/écriture/export/IA/connecteurs, liste des documents du compte et modification via MCP.
+- **Lien direct universel** : `server_url` (Server URL MCP) + `brief_url` JSON lisible par n’importe quelle IA, avec liste des documents et instructions.
+- **Statut de connexion différé** : `waiting` → `connected` après le premier appel réel.
+- **Menu IA & MCP** nettoyé : plus d’entrées obsolètes.
+
 ## [0.12.1] - 2026-12-07
 
 ### MCP — lien direct Claude & connexion différée

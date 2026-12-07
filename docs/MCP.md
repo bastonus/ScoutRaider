@@ -59,8 +59,11 @@ curl -X POST https://scoutraider.silverhorse.fr/api/mcp/connect-link \
 ```
 
 La réponse contient `server_url` (avec jeton temporaire en query string),
-`key_id` et `connection_status_url`. Collez `server_url` dans Claude, puis
-interrogez `connection_status_url` (ou laissez le modal « IA & MCP » le faire) :
+`brief_url` (JSON lisible par n’importe quelle IA), `key_id` et
+`connection_status_url`. Collez `server_url` dans Claude, ou donnez `brief_url`
+à une IA qui sait lire une URL : elle y trouvera la configuration, les outils,
+la liste de vos documents et les instructions. Puis interrogez
+`connection_status_url` (ou laissez le cockpit « IA & MCP » le faire) :
 l’état passe de `waiting` à `connected` **après** le premier appel réel de Claude.
 
 ## 2. Configuration client
@@ -111,6 +114,11 @@ Le rendu final d’un segment est par défaut :
 `scout_edit_segment_text` reçoit un texte + un code, met à jour le carnet,
 recalcule le texte chiffré et renvoie un SVG transparent dont la couleur
 s’adapte au thème (ou une couleur fixe / thème clair-sombre explicite).
+
+Les codes graphiques produisent de vrais SVG vectoriels côté backend :
+- **Maritime** : pavillons ICS colorés (A–Z, 0–9), pas du texte OTAN ;
+- **Templier** : croix de Malte vectorielles (`path`), pas une police ;
+- **Gilwell / Carte** : accepter `segments` pour produire une image topographique réelle.
 
 ### Projets
 `scout_list_projects`, `scout_get_project`, `scout_get_project_summary`,
