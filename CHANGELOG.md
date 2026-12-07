@@ -5,6 +5,21 @@ Tous les changements notables apportés à ce projet seront documentés dans ce 
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.12.1] - 2026-12-07
+
+### MCP — lien direct Claude & connexion différée
+- **Lien « Server URL »** : `POST /api/mcp/connect-link` génère une URL temporaire prête à coller dans Claude → Settings → Connectors → Add custom connector.
+- **Statut réel de connexion** : `GET /api/mcp/connection-status` passe de `waiting` à `connected` uniquement après le premier appel du client ; le modal « IA & MCP » interroge cet état.
+- **Modal IA & MCP modernisé** : endpoint réel, versions, nombre d’outils/ressources/prompts, sessions invitées, connecteurs, suppression du `v1.0` et du `localhost:8000` codé en dur.
+- **Fournisseurs IA** : les clés ne sont plus saisies ni stockées dans le navigateur ; le modal affiche les fournisseurs configurés côté serveur (Gemini, Claude, OpenAI, Ollama) et conserve le choix de modèle/température.
+
+### Itinéraires, textes & rendu final
+- **Outils MCP dédiés** : `scout_get_itinerary`, `scout_set_itinerary`, `scout_add_stage`, `scout_update_stage`, `scout_delete_stage`, `scout_reorder_stages`, `scout_set_theme`, `scout_attach_pois`, `scout_upsert_carnet_step`.
+- **Édition de textes** : `scout_review_text` (longueur, lisibilité, mots requis/interdits), `scout_rewrite_text` (normalisation, remplacements, limite de longueur).
+- **Rendu de segment** : `scout_set_segment_output`, `scout_render_segment`, `scout_edit_segment_text`.
+- **Valeurs par défaut** : couleur **adaptative**, fond **transparent**, format **SVG**, thème `auto` ; possibilité de couleur fixe, thème clair/sombre, police et taille.
+- **Itinéraire auditable** : `scout_review_itinerary` vérifie distance, longueur des segments, diversité/répétition des modules, POIs, thème et modules requis.
+
 ## [0.12.0] - 2026-12-07
 
 ### MCP complet & agents autonomes

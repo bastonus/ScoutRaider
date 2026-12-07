@@ -9,10 +9,17 @@
 
 export interface AIConfig {
     provider: 'gemini' | 'claude' | 'openai' | 'ollama';
-    apiKey?: string;
     modelName?: string;
     endpointUrl?: string;
     temperature?: number;
+}
+
+export interface AIProviderStatus {
+    offline_mode_ready: boolean;
+    ollama: { available: boolean; endpoint: string; models: string[] };
+    gemini: { configured: boolean };
+    claude: { configured: boolean };
+    openai: { configured: boolean };
 }
 
 export interface StagePayload {
@@ -84,7 +91,21 @@ export class AIService {
     static getConfig(): AIConfig {
         try {
             const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
-            if (raw) return JSON.parse(raw);
+            if (raw) {
+                const parsed = JSON.parse(raw) as Partial<AIConfig> & { apiKey?: string };
+                // Migration : les anciennes clés fournisseur stockées dans le
+                // navigateur ne sont plus utilisées ni conservées.
+                if ("apiKey" in parsed) {
+                    delete parsed.apiKey;
+                    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(parsed));
+                }
+                return {
+                    provider: parsed.provider || 'gemini',
+                    modelName: parsed.modelName,
+                    endpointUrl: parsed.endpointUrl,
+                    temperature: typeof parsed.temperature === 'number' ? parsed.temperature : 0.7,
+                };
+            }
         } catch (e) {
             console.warn('Failed to parse AI config from localStorage', e);
         }
@@ -95,7 +116,13 @@ export class AIService {
     }
 
     static saveConfig(config: AIConfig): void {
-        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(config));
+        const clean: AIConfig = {
+            provider: config.provider,
+            modelName: config.modelName,
+            endpointUrl: config.endpointUrl,
+            temperature: config.temperature,
+        };
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(clean));
     }
 
     static async generateNarrative(
@@ -182,9 +209,16 @@ export class AIService {
     }
 
     static async callMCP(method: string, params: Record<string, any> = {}): Promise<any> {
+        const token = typeof localStorage !== 'undefined'
+            ? localStorage.getItem('scoutraider_token')
+            : null;
         const res = await fetch(`${this.getBaseUrl()}/api/mcp`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+                'Content-Type': 'application/json',
+                Accept: 'application/json, text/event-stream',
+                ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            },
             body: JSON.stringify({
                 jsonrpc: '2.0',
                 id: Date.now(),
@@ -193,6 +227,12 @@ export class AIService {
             })
         });
         if (!res.ok) throw new Error(`MCP Call Failed: ${res.statusText}`);
+        const contentType = res.headers.get('content-type') || '';
+        if (contentType.includes('text/event-stream')) {
+            const text = await res.text();
+            const dataLine = text.split('\n').find((line) => line.startsWith('data:'));
+            if (dataLine) return JSON.parse(dataLine.slice(5).trim());
+        }
         return await res.json();
     }
 
@@ -225,9 +265,17 @@ export class AIService {
         return await res.json();
     }
 
-    static async checkAIStatus(): Promise<any> {
+    static async checkAIStatus(): Promise<AIProviderStatus> {
         const res = await fetch(`${this.getBaseUrl()}/api/ai/status`);
-        if (!res.ok) return { offline_mode_ready: true };
+        if (!res.ok) {
+            return {
+                offline_mode_ready: true,
+                ollama: { available: false, endpoint: 'http://localhost:11434', models: [] },
+                gemini: { configured: false },
+                claude: { configured: false },
+                openai: { configured: false },
+            };
+        }
         return await res.json();
     }
 }

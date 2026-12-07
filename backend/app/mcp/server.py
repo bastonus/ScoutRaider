@@ -294,6 +294,196 @@ TOOLS_SCHEMA: list[dict] = [
         ["project_id", "block_id", "index"], read_only=False, scopes=[SCOPE_WRITE],
     ),
 
+    # ── Itineraries, texts, POIs & final segment rendering ────────────────
+    _tool(
+        "scout_get_itinerary", "Lire l'itinéraire",
+        "Retourne étapes, tracés, étapes du carnet, POIs, thème et options de rendu. Cœur du pilotage IA des raids.",
+        {
+            "project_id": PROJECT_ID,
+            "include_geometry": _p("boolean", "Inclure les coordonnées GeoJSON complètes (défaut false)."),
+            "include_texts": _p("boolean", "Inclure les textes solution/chiffré (défaut true)."),
+        },
+        ["project_id"], read_only=True, scopes=[SCOPE_READ],
+    ),
+    _tool(
+        "scout_set_itinerary", "Mettre à jour l'itinéraire",
+        "Remplace/fusionne les étapes, tracés, carnet, POIs et thème du projet.",
+        {
+            "project_id": PROJECT_ID,
+            "stages": _p("array", "Étapes [{id,label,coords:[lat,lon],address}]", items={"type": "object"}),
+            "carnet_steps": _p("array", "Étapes du carnet (texte, code, module, POIs…)", items={"type": "object"}),
+            "routes": _p("array", "Tracés GeoJSON/route.", items={"type": "object"}),
+            "itineraries": _p("array", "Itinéraires complets.", items={"type": "object"}),
+            "theme_id": _p("string", "Thème existant."),
+            "theme_overrides": _p("object", "Surcharges de thème (couleurs, polices…)."),
+            "map_defaults": _p("object", "Apparence des cartes."),
+            "expected_version": EXPECTED_VERSION,
+        },
+        ["project_id"], read_only=False, scopes=[SCOPE_WRITE],
+    ),
+    _tool(
+        "scout_add_stage", "Ajouter une étape",
+        "Ajoute un point d'itinéraire (départ, balise, arrivée) avec coordonnées et POIs.",
+        {
+            "project_id": PROJECT_ID,
+            "label": _p("string", "Libellé (auto A, B, C… si omis)."),
+            "latitude": _p("number", "Latitude."),
+            "longitude": _p("number", "Longitude."),
+            "address": _p("string", "Adresse ou description."),
+            "index": _p("integer", "Position d'insertion.", minimum=0),
+            "pois": _p("array", "POIs associés.", items={"type": "object"}),
+        },
+        ["project_id", "latitude", "longitude"], read_only=False, scopes=[SCOPE_WRITE],
+    ),
+    _tool(
+        "scout_update_stage", "Modifier une étape",
+        "Modifie le libellé, les coordonnées, l'adresse ou les POIs d'une étape.",
+        {
+            "project_id": PROJECT_ID,
+            "stage_id": _p("string", "ID de l'étape."),
+            "patch": _p("object", "Champs à modifier."),
+        },
+        ["project_id", "stage_id", "patch"], read_only=False, scopes=[SCOPE_WRITE],
+    ),
+    _tool(
+        "scout_delete_stage", "Supprimer une étape",
+        "Supprime une étape de l'itinéraire.",
+        {"project_id": PROJECT_ID, "stage_id": _p("string", "ID de l'étape.")},
+        ["project_id", "stage_id"], read_only=False, destructive=True, scopes=[SCOPE_WRITE],
+    ),
+    _tool(
+        "scout_reorder_stages", "Réordonner les étapes",
+        "Réordonne les étapes selon une liste d'IDs et renumérote les libellés A, B, C…",
+        {
+            "project_id": PROJECT_ID,
+            "stage_ids": _p("array", "IDs dans le nouvel ordre.", items={"type": "string"}),
+        },
+        ["project_id", "stage_ids"], read_only=False, scopes=[SCOPE_WRITE],
+    ),
+    _tool(
+        "scout_set_theme", "Définir le thème",
+        "Applique un thème existant ou un thème personnalisé (couleur d'accent, fond, polices).",
+        {
+            "project_id": PROJECT_ID,
+            "theme_id": _p("string", "Thème existant."),
+            "overrides": _p("object", "Surcharges {couleur, accentColor, background, fontFamily…}."),
+        },
+        ["project_id"], read_only=False, scopes=[SCOPE_WRITE],
+    ),
+    _tool(
+        "scout_attach_pois", "Associer des POIs",
+        "Associe ou remplace les POIs d'une étape / d'un segment du carnet.",
+        {
+            "project_id": PROJECT_ID,
+            "segment_id": _p("string", "ID de l'étape du carnet."),
+            "stage_id": _p("string", "ID d'une étape d'itinéraire."),
+            "pois": _p("array", "POIs [{id,name,type,lat,lon,selected}]", items={"type": "object"}),
+            "merge": _p("boolean", "Fusionner au lieu de remplacer."),
+        },
+        ["project_id", "pois"], read_only=False, scopes=[SCOPE_WRITE],
+    ),
+    _tool(
+        "scout_upsert_carnet_step", "Créer/modifier un segment",
+        "Crée ou met à jour un segment du carnet (texte solution, texte codé, module, distance, azimut, POIs, rendu final).",
+        {
+            "project_id": PROJECT_ID,
+            "segment_id": _p("string", "ID existant ; sinon création."),
+            "from_label": _p("string", "Libellé de départ."),
+            "to_label": _p("string", "Libellé d'arrivée."),
+            "module_id": _p("string", "Module de chiffrement."),
+            "solution_text": _p("string", "Texte clair."),
+            "encoded_text": _p("string", "Texte codé (calculé si omis)."),
+            "distance_m": _p("number", "Distance en mètres."),
+            "azimuth": _p("number", "Azimut en degrés."),
+            "coords": _p("array", "Coordonnées [[lat,lon],…]", items={"type": "array"}),
+            "pois": _p("array", "POIs du segment.", items={"type": "object"}),
+            "output_options": _p("object", "Rendu final (couleur/adaptatif, fond transparent…)."),
+            "index": _p("integer", "Position si création.", minimum=0),
+        },
+        ["project_id"], read_only=False, scopes=[SCOPE_WRITE],
+    ),
+    _tool(
+        "scout_review_itinerary", "Auditer l'itinéraire",
+        "Analyse distances, étapes, diversité des codes, POIs, thème et règles de sécurité configurables.",
+        {
+            "project_id": PROJECT_ID,
+            "max_total_km": _p("number", "Distance totale maximale."),
+            "max_step_m": _p("number", "Longueur maximale d'un segment."),
+            "max_consecutive_same_module": _p("integer", "Modules identiques consécutifs max.", minimum=1),
+            "require_poi": _p("boolean", "Exiger au moins un POI par segment."),
+            "required_modules": _p("array", "Modules devant apparaître.", items={"type": "string"}),
+            "age_category": _p("string", "Catégorie d'âge.", enum=["louveteaux", "eclaireurs", "ainés"]),
+        },
+        ["project_id"], read_only=True, scopes=[SCOPE_READ],
+    ),
+    _tool(
+        "scout_review_text", "Vérifier un texte",
+        "Contrôle longueur, lisibilité, phrases, mots requis/interdits et règles pédagogiques avant intégration.",
+        {
+            "text": _p("string", "Texte à vérifier."),
+            "max_chars": _p("integer", "Longueur maximale."),
+            "min_words": _p("integer", "Nombre minimal de mots."),
+            "max_sentence_words": _p("integer", "Mots max par phrase."),
+            "max_line_chars": _p("integer", "Caractères max par ligne."),
+            "required_words": _p("array", "Mots obligatoires.", items={"type": "string"}),
+            "forbidden_words": _p("array", "Mots interdits.", items={"type": "string"}),
+            "rules": _p("array", "Règles libres à vérifier.", items={"type": "string"}),
+        },
+        ["text"], read_only=True,
+    ),
+    _tool(
+        "scout_rewrite_text", "Améliorer un texte",
+        "Normalise et améliore un texte (espaces, ponctuation, longueur, remplacements) et peut l'encoder immédiatement.",
+        {
+            "text": _p("string", "Texte source."),
+            "max_chars": _p("integer", "Longueur cible."),
+            "max_sentence_words": _p("integer", "Mots max par phrase."),
+            "replacements": _p("object", "Dictionnaire de remplacements."),
+            "must_include": _p("array", "Expressions à conserver/ajouter.", items={"type": "string"}),
+            "module_id": _p("string", "Encoder avec ce module."),
+            "key": _p("string", "Clé de chiffrement."),
+            "output_options": _p("object", "Rendu final."),
+        },
+        ["text"], read_only=False, scopes=[SCOPE_WRITE],
+    ),
+    _tool(
+        "scout_set_segment_output", "Paramétrer le rendu final",
+        "Définit ce que l'IA reçoit pour un segment : texte, SVG ou les deux ; couleur adaptative, thème clair/sombre ou couleur fixe ; fond transparent par défaut.",
+        {
+            "project_id": PROJECT_ID,
+            "segment_id": _p("string", "ID du segment ou bloc."),
+            "output_options": _p("object", "Options {color:'adaptive', background:'transparent', format:'svg', theme:'auto', include_solution, font_size, line_length}."),
+        },
+        ["project_id", "segment_id", "output_options"], read_only=False, scopes=[SCOPE_WRITE],
+    ),
+    _tool(
+        "scout_render_segment", "Rendre le segment final",
+        "Produit le rendu final (SVG transparent, couleur adaptative par défaut) d'un segment existant ou d'un texte + code.",
+        {
+            "project_id": _p("string", "Projet source (avec segment_id)."),
+            "segment_id": _p("string", "Segment/bloc à rendre."),
+            "text": _p("string", "Texte direct si aucun segment."),
+            "module_id": _p("string", "Module à appliquer."),
+            "key": _p("string", "Clé éventuelle."),
+            "solution_text": _p("string", "Texte solution pour la vue solution."),
+            "output_options": _p("object", "Options de rendu."),
+        }, read_only=False, scopes=[SCOPE_WRITE],
+    ),
+    _tool(
+        "scout_edit_segment_text", "Éditer texte + code d'un segment",
+        "Met à jour le texte clair d'un segment, calcule le code, applique le thème/rendu final et renvoie un aperçu SVG.",
+        {
+            "project_id": PROJECT_ID,
+            "segment_id": _p("string", "Segment/bloc."),
+            "text": _p("string", "Nouveau texte clair."),
+            "module_id": _p("string", "Module de chiffrement."),
+            "key": _p("string", "Clé éventuelle."),
+            "output_options": _p("object", "Rendu final."),
+            "pois": _p("array", "POIs à associer.", items={"type": "object"}),
+        },
+        ["project_id", "segment_id", "text"], read_only=False, scopes=[SCOPE_WRITE],
+    ),
+
     # ── Crypto & Hub ──────────────────────────────────────────────────────
     _tool(
         "scout_list_cryptographic_modules", "Lister les modules",
@@ -1226,6 +1416,364 @@ def _decode_text(module_id: str, text: str, key: Optional[str] = None) -> str:
     raise ToolError(f"Le module '{module_id}' n'est pas réversible.", "not_reversible")
 
 
+DEFAULT_OUTPUT_OPTIONS = {
+    "color": "adaptive",
+    "background": "transparent",
+    "format": "svg",
+    "theme": "auto",
+    "font_size": 18,
+    "font_family": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+    "line_length": 44,
+    "padding": 24,
+    "include_solution": False,
+    "view": "participant",
+}
+
+
+def _normalize_output_options(options: Optional[dict]) -> dict:
+    resolved = dict(DEFAULT_OUTPUT_OPTIONS)
+    for key, value in (options or {}).items():
+        if value is not None:
+            resolved[key] = value
+    color = str(resolved.get("color") or "adaptive")
+    resolved["color"] = color
+    background = str(resolved.get("background") or "transparent")
+    resolved["background"] = background
+    resolved["format"] = str(resolved.get("format") or "svg").lower()
+    resolved["theme"] = str(resolved.get("theme") or "auto").lower()
+    try:
+        resolved["font_size"] = max(8, min(int(resolved.get("font_size") or 18), 120))
+    except (TypeError, ValueError):
+        resolved["font_size"] = 18
+    try:
+        resolved["line_length"] = max(12, min(int(resolved.get("line_length") or 44), 200))
+    except (TypeError, ValueError):
+        resolved["line_length"] = 44
+    try:
+        resolved["padding"] = max(0, min(int(resolved.get("padding") or 24), 200))
+    except (TypeError, ValueError):
+        resolved["padding"] = 24
+    return resolved
+
+
+def _wrap_final_text(text: str, line_length: int = 44) -> list[str]:
+    lines: list[str] = []
+    for raw_line in (text or "").replace("\r\n", "\n").split("\n"):
+        if len(raw_line) <= line_length:
+            lines.append(raw_line)
+            continue
+        words = raw_line.split(" ")
+        current = ""
+        for word in words:
+            if not current:
+                current = word
+            elif len(current) + 1 + len(word) <= line_length:
+                current += " " + word
+            else:
+                lines.append(current)
+                current = word
+        if current:
+            lines.append(current)
+    return lines or [""]
+
+
+def _svg_color_and_style(options: dict) -> tuple[str, str]:
+    color = str(options.get("color") or "adaptive").strip()
+    theme = str(options.get("theme") or "auto").lower()
+    if color.startswith("#") and re.fullmatch(r"#[0-9a-fA-F]{3,8}", color):
+        return color, f"color:{color};background:transparent"
+    if color.lower() in ("dark", "light"):
+        theme = color.lower()
+        color = "adaptive"
+    if theme == "dark":
+        return "#f8fafc", "color:#f8fafc;background:transparent"
+    if theme == "light":
+        return "#0f172a", "color:#0f172a;background:transparent"
+    # Adaptive: inherit the hosting theme when embedded, fall back to
+    # system light/dark preference when the SVG is opened standalone.
+    return "currentColor", "color:#0f172a;background:transparent"
+
+
+def _adapt_svg(svg: str, options: dict) -> str:
+    svg = (svg or "").strip()
+    if not svg:
+        return svg
+    color, style = _svg_color_and_style(options)
+    background = str(options.get("background") or "transparent")
+    is_transparent = background.lower() in ("transparent", "none", "auto")
+
+    # Remove common full-frame white backgrounds when transparency is requested.
+    if is_transparent:
+        svg = re.sub(
+            r'<rect\b(?=[^>]*fill="(?:#fff|#ffffff|white|#FFF|#FFFFFF)")[^>]*(?:width="100%"|height="100%")[^>]*/?>',
+            "",
+            svg,
+            count=2,
+            flags=re.IGNORECASE,
+        )
+        svg = re.sub(
+            r'<rect\b(?=[^>]*width="100%")[^>]*fill="(?:#fff|#ffffff|white)"[^>]*/?>',
+            "",
+            svg,
+            count=2,
+            flags=re.IGNORECASE,
+        )
+
+    # Let adaptive mode drive monochrome strokes/fills through currentColor.
+    if str(options.get("color") or "").lower() in ("adaptive", "auto", "currentcolor") or color in ("currentColor", "#0f172a", "#f8fafc"):
+        svg = re.sub(
+            r'(fill|stroke)="(?:#000000|#000|black|#111827|#0f172a|#1e293b|#334155|#ffffff|#fff|white)"',
+            lambda match: f'{match.group(1)}="currentColor"',
+            svg,
+            flags=re.IGNORECASE,
+        )
+
+    style_rule = (
+        "<style>"
+        f"svg{{color:{'#0f172a' if color == 'currentColor' else color};}}"
+        "svg text,svg path,svg line,svg polyline,svg polygon,svg circle,svg rect,svg ellipse{vector-effect:non-scaling-stroke;}"
+        "@media (prefers-color-scheme: dark){svg{color:#f8fafc;}}"
+        "</style>"
+    )
+    color_attr = "" if color == "currentColor" else f' color="{color}"'
+    if re.search(r"<svg\b[^>]*\bstyle=", svg, flags=re.IGNORECASE):
+        svg = re.sub(r"<svg\b", f"<svg{color_attr}", svg, count=1, flags=re.IGNORECASE)
+    else:
+        svg = re.sub(
+            r"<svg\b",
+            f'<svg{color_attr} style="{style}"',
+            svg,
+            count=1,
+            flags=re.IGNORECASE,
+        )
+    svg = re.sub(r"(<svg\b[^>]*>)", r"\1" + style_rule, svg, count=1, flags=re.IGNORECASE)
+
+    if not is_transparent:
+        svg = re.sub(
+            r"(<svg\b[^>]*>)",
+            r'\1<rect width="100%" height="100%" fill="' + html_lib.escape(background) + '"/>',
+            svg,
+            count=1,
+            flags=re.IGNORECASE,
+        )
+    return svg
+
+
+def _render_final_svg(
+    text: str,
+    module_id: Optional[str] = None,
+    options: Optional[dict] = None,
+    segments: Optional[list[dict]] = None,
+    solution_text: Optional[str] = None,
+) -> dict:
+    """Render a segment/code as a final SVG with adaptive color by default."""
+    opts = _normalize_output_options(options)
+    view = str(opts.get("view") or "participant").lower()
+    plain_text = text or ""
+    if view == "solution" and solution_text:
+        plain_text = solution_text
+
+    encoded_text = plain_text
+    svg_content = None
+    module = (module_id or "").lower().strip()
+    if module and module not in ("text", "texte", "raw", "plain"):
+        try:
+            from app.modules.sandbox import execute_builtin_transform
+            output = execute_builtin_transform(module, plain_text, segments or [], {})
+            payload = output.model_dump() if hasattr(output, "model_dump") else dict(output)
+            encoded_text = payload.get("encoded_text") or plain_text
+            svg_content = payload.get("svg_content")
+        except Exception:
+            encoded_text = plain_text
+            svg_content = None
+
+    if opts.get("format") == "text":
+        return {
+            "svg": None,
+            "text": encoded_text,
+            "module_id": module or "texte_clair",
+            "output_options": opts,
+            "width": None,
+            "height": None,
+        }
+
+    if svg_content:
+        svg = _adapt_svg(str(svg_content), opts)
+        return {
+            "svg": svg,
+            "text": encoded_text,
+            "module_id": module or "texte_clair",
+            "output_options": opts,
+            "width": None,
+            "height": None,
+        }
+
+    # Generic final segment: monospace text on a transparent canvas.
+    font_size = int(opts["font_size"])
+    padding = int(opts["padding"])
+    line_height = round(font_size * 1.5, 1)
+    char_width = font_size * 0.62
+    lines = _wrap_final_text(encoded_text, int(opts["line_length"]))
+    width = max(240, int(max(len(line) for line in lines) * char_width + padding * 2))
+    height = max(100, int(len(lines) * line_height + padding * 2))
+    color, style = _svg_color_and_style(opts)
+    background = str(opts.get("background") or "transparent")
+    is_transparent = background.lower() in ("transparent", "none", "auto")
+    background_rect = "" if is_transparent else (
+        f'<rect width="100%" height="100%" fill="{html_lib.escape(background)}"/>'
+    )
+    tspans = "".join(
+        f'<tspan x="{padding}" dy="{0 if index == 0 else line_height}">{html_lib.escape(line)}</tspan>'
+        for index, line in enumerate(lines)
+    )
+    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" height="{height}" color="{color}" style="{style}">
+<style>@media (prefers-color-scheme: dark){{svg{{color:#f8fafc;}}}}</style>
+{background_rect}
+<text x="{padding}" y="{padding + font_size}" font-family="{html_lib.escape(str(opts['font_family']))}" font-size="{font_size}" fill="currentColor" xml:space="preserve">{tspans}</text>
+</svg>'''
+    return {
+        "svg": svg,
+        "text": encoded_text,
+        "module_id": module or "texte_clair",
+        "output_options": opts,
+        "width": width,
+        "height": height,
+    }
+
+
+def _encode_text_for_module(module_id: str, text: str, key: Optional[str] = None, segments: Optional[list[dict]] = None) -> str:
+    from app.modules.sandbox import execute_builtin_transform
+    module = (module_id or "texte_clair").lower().strip()
+    options = {"vigenere_key": key} if key else {}
+    try:
+        output = execute_builtin_transform(module, text, segments or [], options)
+        payload = output.model_dump() if hasattr(output, "model_dump") else dict(output)
+        return payload.get("encoded_text") or text
+    except Exception:
+        return text
+
+
+def _stage_label(index: int) -> str:
+    alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    if index < 26:
+        return alphabet[index]
+    return f"{alphabet[(index // 26) - 1]}{alphabet[index % 26]}"
+
+
+def _text_metrics(text: str) -> dict:
+    clean = re.sub(r"\s+", " ", text or "").strip()
+    words = re.findall(r"[\wÀ-ÖØ-öø-ÿ'-]+", clean)
+    sentences = [s for s in re.split(r"[.!?…]+", clean) if s.strip()]
+    average = round(len(words) / len(sentences), 1) if sentences else (len(words) or 0)
+    syllables = sum(max(1, len(re.findall(r"[aeiouyàâäéèêëîïôöùûüÿœæ]+", word.lower()))) for word in words)
+    ease = 206.835 - 1.015 * (len(words) / max(1, len(sentences))) - 84.6 * (syllables / max(1, len(words)))
+    return {
+        "characters": len(text or ""),
+        "words": len(words),
+        "sentences": len(sentences),
+        "lines": (text or "").count("\n") + 1,
+        "average_words_per_sentence": average,
+        "reading_ease": round(max(0, min(100, ease)), 1),
+    }
+
+
+def _review_text_rules(text: str, rules: Optional[dict] = None) -> dict:
+    rules = rules or {}
+    metrics = _text_metrics(text)
+    issues: list[dict] = []
+    suggestions: list[str] = []
+
+    def issue(severity: str, code: str, message: str) -> None:
+        issues.append({"severity": severity, "code": code, "message": message})
+
+    max_chars = rules.get("max_chars")
+    if max_chars and metrics["characters"] > int(max_chars):
+        issue("warning", "too_long", f"{metrics['characters']} caractères pour une cible de {max_chars}.")
+        suggestions.append("Raccourcis le texte ou augmente la limite.")
+    min_words = rules.get("min_words")
+    if min_words and metrics["words"] < int(min_words):
+        issue("warning", "too_short", f"{metrics['words']} mots pour un minimum de {min_words}.")
+    max_sentence = rules.get("max_sentence_words")
+    if max_sentence:
+        for index, sentence in enumerate([s for s in re.split(r"[.!?…]+", text or "") if s.strip()]):
+            count = len(re.findall(r"[\wÀ-ÖØ-öø-ÿ'-]+", sentence))
+            if count > int(max_sentence):
+                issue("info", "long_sentence", f"Phrase {index + 1} : {count} mots.")
+    max_line = rules.get("max_line_chars")
+    if max_line:
+        long_lines = [i + 1 for i, line in enumerate((text or "").split("\n")) if len(line) > int(max_line)]
+        if long_lines:
+            issue("info", "long_line", f"Lignes trop longues : {long_lines[:10]}.")
+    lower = (text or "").lower()
+    for word in rules.get("required_words") or []:
+        if str(word).lower() not in lower:
+            issue("error", "missing_word", f"Mot requis absent : « {word} ».")
+    for word in rules.get("forbidden_words") or []:
+        if str(word).lower() in lower:
+            issue("error", "forbidden_word", f"Mot interdit présent : « {word} ».")
+    if metrics["average_words_per_sentence"] > 24:
+        issue("info", "readability", "Phrases longues : vise 15–20 mots par phrase.")
+    for custom_rule in rules.get("rules") or []:
+        suggestions.append(str(custom_rule))
+
+    return {
+        "text": text,
+        "metrics": metrics,
+        "issues": issues,
+        "suggestions": suggestions,
+        "ok": not any(item["severity"] == "error" for item in issues),
+    }
+
+
+def _rewrite_text(text: str, *, max_chars: Optional[int] = None, max_sentence_words: Optional[int] = None,
+                  replacements: Optional[dict] = None, must_include: Optional[list[str]] = None) -> tuple[str, list[str]]:
+    original = text or ""
+    changes: list[str] = []
+    result = original.replace("\r\n", "\n").replace("\r", "\n")
+    for key, value in (replacements or {}).items():
+        if key in result:
+            result = result.replace(str(key), str(value))
+            changes.append(f"remplacement « {key} » → « {value} »")
+    normalized = re.sub(r"[ \t]+", " ", result)
+    normalized = re.sub(r" +([,.;:!?…])", r"\1", normalized)
+    normalized = re.sub(r"([,.;:!?…])(?=[^\s\n])", r"\1 ", normalized)
+    normalized = re.sub(r"\n{3,}", "\n\n", normalized).strip()
+    if normalized != result:
+        changes.append("espaces et ponctuation normalisés")
+    result = normalized
+
+    # Capitalise sentence starts.
+    def capitalize(match: re.Match) -> str:
+        return match.group(1) + match.group(2).upper()
+
+    capitalized = re.sub(r"(^|[.!?…]\s+)([a-zà-öø-ÿ])", capitalize, result)
+    if capitalized != result:
+        changes.append("majuscules de début de phrase")
+        result = capitalized
+
+    if max_chars and len(result) > int(max_chars):
+        cut = int(max_chars)
+        candidate = result[:cut]
+        boundary = max(candidate.rfind("."), candidate.rfind("!"), candidate.rfind("?"), candidate.rfind(" "))
+        result = (candidate[:boundary] if boundary > 20 else candidate).strip()
+        changes.append(f"tronqué à {len(result)} caractères")
+
+    for expression in must_include or []:
+        if str(expression).lower() not in result.lower():
+            changes.append(f"expression à réintégrer : « {expression} »")
+
+    if max_sentence_words:
+        long_sentences = [
+            sentence.strip()
+            for sentence in re.split(r"(?<=[.!?…])\s+", result)
+            if len(re.findall(r"[\wÀ-ÖØ-öø-ÿ'-]+", sentence)) > int(max_sentence_words)
+        ]
+        if long_sentences:
+            changes.append(f"{len(long_sentences)} phrase(s) dépassent {max_sentence_words} mots (à reformuler)")
+
+    return result, changes
+
+
 def _haversine_m(a: tuple[float, float], b: tuple[float, float]) -> float:
     lon1, lat1, lon2, lat2 = map(math.radians, (a[0], a[1], b[0], b[1]))
     dlon, dlat = lon2 - lon1, lat2 - lat1
@@ -1484,6 +2032,53 @@ class ScoutRaiderMCPServer:
             if name == "scout_move_block":
                 self._require(ctx, SCOPE_WRITE)
                 return await self._tool_move_block(args, ctx)
+
+            # Itineraries, texts, POIs & final rendering
+            if name == "scout_get_itinerary":
+                self._require(ctx, SCOPE_READ)
+                return await self._tool_get_itinerary(args, ctx)
+            if name == "scout_set_itinerary":
+                self._require(ctx, SCOPE_WRITE)
+                return await self._tool_set_itinerary(args, ctx)
+            if name == "scout_add_stage":
+                self._require(ctx, SCOPE_WRITE)
+                return await self._tool_add_stage(args, ctx)
+            if name == "scout_update_stage":
+                self._require(ctx, SCOPE_WRITE)
+                return await self._tool_update_stage(args, ctx)
+            if name == "scout_delete_stage":
+                self._require(ctx, SCOPE_WRITE)
+                return await self._tool_delete_stage(args, ctx)
+            if name == "scout_reorder_stages":
+                self._require(ctx, SCOPE_WRITE)
+                return await self._tool_reorder_stages(args, ctx)
+            if name == "scout_set_theme":
+                self._require(ctx, SCOPE_WRITE)
+                return await self._tool_set_theme(args, ctx)
+            if name == "scout_attach_pois":
+                self._require(ctx, SCOPE_WRITE)
+                return await self._tool_attach_pois(args, ctx)
+            if name == "scout_upsert_carnet_step":
+                self._require(ctx, SCOPE_WRITE)
+                return await self._tool_upsert_carnet_step(args, ctx)
+            if name == "scout_review_itinerary":
+                self._require(ctx, SCOPE_READ)
+                return await self._tool_review_itinerary(args, ctx)
+            if name == "scout_review_text":
+                self._require(ctx, SCOPE_READ)
+                return await self._tool_review_text(args)
+            if name == "scout_rewrite_text":
+                self._require(ctx, SCOPE_WRITE)
+                return await self._tool_rewrite_text(args, ctx)
+            if name == "scout_set_segment_output":
+                self._require(ctx, SCOPE_WRITE)
+                return await self._tool_set_segment_output(args, ctx)
+            if name == "scout_render_segment":
+                self._require(ctx, SCOPE_WRITE)
+                return await self._tool_render_segment(args, ctx)
+            if name == "scout_edit_segment_text":
+                self._require(ctx, SCOPE_WRITE)
+                return await self._tool_edit_segment_text(args, ctx)
 
             # Crypto / Hub / code
             if name == "scout_list_cryptographic_modules":
@@ -2272,6 +2867,516 @@ class ScoutRaiderMCPServer:
             "project_id": str(document.id),
             "where": where,
             "index": target,
+            "recorded_version": version.version if version else None,
+        })
+
+    # ─── Itineraries, texts, POIs & final segment rendering ────────────────
+
+    @staticmethod
+    def _find_stage(state: dict, stage_id: str) -> tuple[Optional[list], Optional[dict]]:
+        stages = state.get("stages")
+        if not isinstance(stages, list):
+            return None, None
+        for stage in stages:
+            if str(stage.get("id")) == str(stage_id):
+                return stages, stage
+        return stages, None
+
+    async def _save_render_artifact(self, ctx: MCPContext, rendered: dict, base_name: str) -> Optional[dict]:
+        from app.services.artifacts import artifact_service
+        try:
+            if rendered.get("svg"):
+                artifact = await artifact_service.save(
+                    ctx.db, ctx.user.id, rendered["svg"].encode("utf-8"),
+                    f"{base_name}.svg", "image/svg+xml", kind="segment_render",
+                    metadata={"module_id": rendered.get("module_id"), "output_options": rendered.get("output_options")},
+                )
+            else:
+                artifact = await artifact_service.save(
+                    ctx.db, ctx.user.id, str(rendered.get("text") or "").encode("utf-8"),
+                    f"{base_name}.txt", "text/plain; charset=utf-8", kind="segment_render",
+                    metadata={"module_id": rendered.get("module_id"), "output_options": rendered.get("output_options")},
+                )
+            return artifact_service.serialize(artifact)
+        except Exception:
+            return None
+
+    async def _tool_get_itinerary(self, args: dict, ctx: MCPContext) -> dict:
+        document, role = await self._get_document(ctx, args["project_id"])
+        state = document.json_data or {}
+        include_geometry = bool(args.get("include_geometry"))
+        include_texts = args.get("include_texts", True) is not False
+
+        stages = []
+        for stage in state.get("stages", []) or []:
+            if not isinstance(stage, dict):
+                continue
+            item = {
+                "id": stage.get("id"),
+                "label": stage.get("label"),
+                "coords": stage.get("coords"),
+                "address": stage.get("address"),
+                "pois": stage.get("pois") or [],
+            }
+            stages.append(item)
+
+        routes = []
+        for route in state.get("routes", []) or []:
+            if not isinstance(route, dict):
+                continue
+            if include_geometry:
+                routes.append(route)
+            else:
+                routes.append({
+                    "id": route.get("id"),
+                    "name": route.get("name") or route.get("label"),
+                    "distance_m": route.get("distance_m") or route.get("distance"),
+                    "feature_count": len(route.get("features") or []) if isinstance(route.get("features"), list) else None,
+                })
+
+        steps = []
+        for step in state.get("carnet_steps", []) or []:
+            if not isinstance(step, dict):
+                continue
+            item = {
+                "id": step.get("id"),
+                "fromLabel": step.get("fromLabel"),
+                "toLabel": step.get("toLabel"),
+                "moduleId": step.get("moduleId"),
+                "distanceM": step.get("distanceM"),
+                "azimuth": step.get("azimuth"),
+                "isManual": step.get("isManual"),
+                "isHidden": step.get("isHidden"),
+                "pois": step.get("pois") or state.get("segment_pois", {}).get(str(step.get("id")), []),
+                "outputOptions": _normalize_output_options(step.get("outputOptions")),
+            }
+            if include_geometry:
+                item["coords"] = step.get("coords") or []
+            if include_texts:
+                item["solutionText"] = step.get("solutionText")
+                item["encodedText"] = step.get("encodedText")
+            steps.append(item)
+
+        return _tool_result({
+            "project_id": str(document.id),
+            "title": document.title,
+            "role": role,
+            "version": document.version,
+            "stats": _state_stats(state),
+            "stages": stages,
+            "routes": routes,
+            "carnet_steps": steps,
+            "theme": {
+                "theme_id": state.get("theme_id"),
+                "theme_overrides": state.get("theme_overrides") or {},
+                "active_preset_id": state.get("active_preset_id"),
+            },
+            "map_defaults": state.get("map_defaults") or {},
+            "segment_pois": state.get("segment_pois") or {},
+            "default_output_options": DEFAULT_OUTPUT_OPTIONS,
+        })
+
+    async def _tool_set_itinerary(self, args: dict, ctx: MCPContext) -> dict:
+        document, _ = await self._get_document(ctx, args["project_id"], write=True)
+        state = document.json_data or {}
+        for key in ("stages", "carnet_steps", "routes", "itineraries"):
+            if key in args and isinstance(args[key], list):
+                state[key] = args[key]
+        if "theme_id" in args and args["theme_id"] is not None:
+            state["theme_id"] = str(args["theme_id"])
+        if isinstance(args.get("theme_overrides"), dict):
+            state["theme_overrides"] = _merge_patch(state.get("theme_overrides") or {}, args["theme_overrides"])
+        if isinstance(args.get("map_defaults"), dict):
+            state["map_defaults"] = _merge_patch(state.get("map_defaults") or {}, args["map_defaults"])
+        version = await self._persist(
+            ctx, document, state=state, kind="mcp", label="Mise à jour itinéraire",
+            expected_version=args.get("expected_version"),
+        )
+        return _tool_result({
+            "project_id": str(document.id),
+            "stats": _state_stats(state),
+            "recorded_version": version.version if version else None,
+        })
+
+    async def _tool_add_stage(self, args: dict, ctx: MCPContext) -> dict:
+        document, _ = await self._get_document(ctx, args["project_id"], write=True)
+        state = document.json_data or {}
+        stages = state.get("stages")
+        if not isinstance(stages, list):
+            stages = []
+            state["stages"] = stages
+        index = int(args.get("index") if args.get("index") is not None else len(stages))
+        index = max(0, min(index, len(stages)))
+        stage = {
+            "id": f"stage_{uuid.uuid4().hex[:10]}",
+            "label": args.get("label") or _stage_label(index),
+            "coords": [float(args["latitude"]), float(args["longitude"])],
+        }
+        if args.get("address"):
+            stage["address"] = str(args["address"])
+        pois = args.get("pois")
+        if isinstance(pois, list):
+            stage["pois"] = pois
+            state.setdefault("segment_pois", {})[stage["id"]] = pois
+        stages.insert(index, stage)
+        version = await self._persist(
+            ctx, document, state=state, kind="mcp", label=f"Ajout étape {stage['label']}",
+        )
+        return _tool_result({
+            "project_id": str(document.id),
+            "stage": stage,
+            "stages_count": len(stages),
+            "recorded_version": version.version if version else None,
+        })
+
+    async def _tool_update_stage(self, args: dict, ctx: MCPContext) -> dict:
+        document, _ = await self._get_document(ctx, args["project_id"], write=True)
+        state = document.json_data or {}
+        _, stage = self._find_stage(state, str(args["stage_id"]))
+        if stage is None:
+            raise ToolError("Étape introuvable.", "not_found")
+        patch = args.get("patch") or {}
+        for key in ("label", "coords", "address", "pois"):
+            if key in patch:
+                stage[key] = patch[key]
+        if "pois" in patch and isinstance(patch["pois"], list):
+            state.setdefault("segment_pois", {})[str(stage["id"])] = patch["pois"]
+        version = await self._persist(
+            ctx, document, state=state, kind="mcp", label=f"Modification étape {stage.get('label')}",
+        )
+        return _tool_result({"project_id": str(document.id), "stage": stage, "recorded_version": version.version if version else None})
+
+    async def _tool_delete_stage(self, args: dict, ctx: MCPContext) -> dict:
+        document, _ = await self._get_document(ctx, args["project_id"], write=True)
+        state = document.json_data or {}
+        stages, stage = self._find_stage(state, str(args["stage_id"]))
+        if stage is None or stages is None:
+            raise ToolError("Étape introuvable.", "not_found")
+        stages.remove(stage)
+        state.get("segment_pois", {}).pop(str(stage.get("id")), None)
+        for position, candidate in enumerate(stages):
+            candidate["label"] = _stage_label(position)
+        version = await self._persist(ctx, document, state=state, kind="mcp", label="Suppression étape")
+        return _tool_result({"deleted": True, "stages_count": len(stages), "recorded_version": version.version if version else None})
+
+    async def _tool_reorder_stages(self, args: dict, ctx: MCPContext) -> dict:
+        document, _ = await self._get_document(ctx, args["project_id"], write=True)
+        state = document.json_data or {}
+        stages = state.get("stages")
+        if not isinstance(stages, list):
+            raise ToolError("Aucune étape d'itinéraire.", "not_found")
+        by_id = {str(stage.get("id")): stage for stage in stages}
+        ordered = [by_id[str(stage_id)] for stage_id in args.get("stage_ids") or [] if str(stage_id) in by_id]
+        ordered.extend(stage for stage in stages if stage not in ordered)
+        for position, stage in enumerate(ordered):
+            stage["label"] = _stage_label(position)
+        state["stages"] = ordered
+        version = await self._persist(ctx, document, state=state, kind="mcp", label="Réordonnancement étapes")
+        return _tool_result({"project_id": str(document.id), "stages": ordered, "recorded_version": version.version if version else None})
+
+    async def _tool_set_theme(self, args: dict, ctx: MCPContext) -> dict:
+        document, _ = await self._get_document(ctx, args["project_id"], write=True)
+        state = document.json_data or {}
+        if args.get("theme_id") is not None:
+            state["theme_id"] = str(args["theme_id"])
+        if isinstance(args.get("overrides"), dict):
+            state["theme_overrides"] = _merge_patch(state.get("theme_overrides") or {}, args["overrides"])
+        version = await self._persist(ctx, document, state=state, kind="mcp", label="Application du thème")
+        return _tool_result({
+            "project_id": str(document.id),
+            "theme_id": state.get("theme_id"),
+            "theme_overrides": state.get("theme_overrides") or {},
+            "recorded_version": version.version if version else None,
+        })
+
+    async def _tool_attach_pois(self, args: dict, ctx: MCPContext) -> dict:
+        document, _ = await self._get_document(ctx, args["project_id"], write=True)
+        state = document.json_data or {}
+        pois = args.get("pois") or []
+        if not isinstance(pois, list):
+            raise ToolError("pois doit être une liste.", "invalid_request")
+        merge = bool(args.get("merge"))
+        target_id = args.get("segment_id") or args.get("stage_id")
+        if not target_id:
+            raise ToolError("segment_id ou stage_id requis.", "invalid_request")
+
+        container, block, where = _find_block(state, str(target_id))
+        if block is not None:
+            existing = block.get("pois") or []
+            block["pois"] = (existing + pois) if merge else pois
+        else:
+            _, stage = self._find_stage(state, str(target_id))
+            if stage is None:
+                raise ToolError("Segment ou étape introuvable.", "not_found")
+            existing = stage.get("pois") or []
+            stage["pois"] = (existing + pois) if merge else pois
+        state.setdefault("segment_pois", {})[str(target_id)] = (
+            (state.get("segment_pois", {}).get(str(target_id), []) + pois) if merge else pois
+        )
+        version = await self._persist(ctx, document, state=state, kind="mcp", label="Association POIs")
+        return _tool_result({
+            "project_id": str(document.id),
+            "target_id": str(target_id),
+            "where": where or "stage",
+            "pois": state["segment_pois"][str(target_id)],
+            "recorded_version": version.version if version else None,
+        })
+
+    async def _tool_upsert_carnet_step(self, args: dict, ctx: MCPContext) -> dict:
+        document, _ = await self._get_document(ctx, args["project_id"], write=True)
+        state = document.json_data or {}
+        steps = state.get("carnet_steps")
+        if not isinstance(steps, list):
+            steps = []
+            state["carnet_steps"] = steps
+
+        segment_id = args.get("segment_id")
+        step = next((item for item in steps if str(item.get("id")) == str(segment_id)), None) if segment_id else None
+        created = step is None
+        if step is None:
+            step = {
+                "id": segment_id or f"step_{uuid.uuid4().hex[:10]}",
+                "fromLabel": "", "toLabel": "", "moduleId": "texte_clair",
+                "distanceM": 0, "azimuth": 0, "coords": [], "warnings": [],
+                "solutionText": "", "encodedText": "", "isManual": True,
+            }
+            steps.append(step)
+
+        for key, target in (
+            ("from_label", "fromLabel"), ("to_label", "toLabel"), ("module_id", "moduleId"),
+            ("solution_text", "solutionText"), ("encoded_text", "encodedText"),
+            ("distance_m", "distanceM"), ("azimuth", "azimuth"), ("coords", "coords"),
+        ):
+            if key in args and args[key] is not None:
+                step[target] = args[key]
+        if isinstance(args.get("pois"), list):
+            step["pois"] = args["pois"]
+            state.setdefault("segment_pois", {})[str(step["id"])] = args["pois"]
+        output_options = _normalize_output_options(args.get("output_options") or step.get("outputOptions"))
+        step["outputOptions"] = output_options
+
+        if args.get("solution_text") and not args.get("encoded_text"):
+            step["encodedText"] = _encode_text_for_module(
+                step.get("moduleId") or "texte_clair", step.get("solutionText") or "",
+                args.get("key"), step.get("coords") or [],
+            )
+        if created and args.get("index") is not None:
+            steps.remove(step)
+            steps.insert(max(0, min(int(args["index"]), len(steps))), step)
+
+        version = await self._persist(
+            ctx, document, state=state, kind="mcp",
+            label=f"{'Création' if created else 'Mise à jour'} segment {step['id']}",
+        )
+        return _tool_result({
+            "project_id": str(document.id),
+            "created": created,
+            "segment": step,
+            "recorded_version": version.version if version else None,
+        })
+
+    async def _tool_review_itinerary(self, args: dict, ctx: MCPContext) -> dict:
+        document, _ = await self._get_document(ctx, args["project_id"])
+        state = document.json_data or {}
+        stats = _state_stats(state)
+        steps = [step for step in state.get("carnet_steps", []) or [] if isinstance(step, dict) and not step.get("isHidden")]
+        warnings: list[dict] = []
+        suggestions: list[str] = []
+
+        total_km = float(stats.get("total_distance_km") or 0)
+        max_total = float(args.get("max_total_km") or {"louveteaux": 10, "eclaireurs": 15, "ainés": 25}.get(args.get("age_category") or "eclaireurs", 15))
+        if total_km > max_total:
+            warnings.append({"severity": "warning", "code": "distance", "message": f"{total_km} km pour un maximum recommandé de {max_total} km."})
+            suggestions.append("Réduire la distance ou ajouter une étape de repos.")
+        max_step = float(args.get("max_step_m") or 0)
+        if max_step:
+            long_steps = [step for step in steps if float(step.get("distanceM") or 0) > max_step]
+            if long_steps:
+                warnings.append({"severity": "warning", "code": "long_step", "message": f"{len(long_steps)} segment(s) dépassent {max_step} m."})
+        modules = [str(step.get("moduleId") or "texte_clair") for step in steps]
+        consecutive = 1
+        max_consecutive = 1
+        for index in range(1, len(modules)):
+            consecutive = consecutive + 1 if modules[index] == modules[index - 1] else 1
+            max_consecutive = max(max_consecutive, consecutive)
+        allowed_consecutive = int(args.get("max_consecutive_same_module") or 2)
+        if max_consecutive > allowed_consecutive:
+            warnings.append({"severity": "info", "code": "module_repetition", "message": f"Jusqu'à {max_consecutive} modules identiques consécutifs."})
+        if len(set(modules)) < min(3, len(modules)):
+            suggestions.append("Diversifier les codes (Morse, Polybe, Templier, Vigenère…).")
+        if args.get("require_poi"):
+            missing = [step.get("id") for step in steps if not (step.get("pois") or state.get("segment_pois", {}).get(str(step.get("id"))))]
+            if missing:
+                warnings.append({"severity": "warning", "code": "missing_poi", "message": f"{len(missing)} segment(s) sans POI.", "segments": missing})
+        for required in args.get("required_modules") or []:
+            if str(required) not in modules:
+                warnings.append({"severity": "warning", "code": "missing_module", "message": f"Module requis absent : {required}."})
+        if not state.get("theme_id") and not state.get("theme_overrides"):
+            suggestions.append("Choisir un thème (ou un thème personnalisé) pour l'export.")
+        if not steps:
+            warnings.append({"severity": "warning", "code": "empty", "message": "Le carnet ne contient aucun segment."})
+
+        return _tool_result({
+            "project_id": str(document.id),
+            "stats": stats,
+            "steps_count": len(steps),
+            "modules": modules,
+            "module_diversity": len(set(modules)),
+            "max_consecutive_same_module": max_consecutive,
+            "theme": {"theme_id": state.get("theme_id"), "overrides": state.get("theme_overrides") or {}},
+            "warnings": warnings,
+            "suggestions": suggestions,
+            "status": "needs_attention" if any(item["severity"] in ("error", "warning") for item in warnings) else "ready",
+        })
+
+    async def _tool_review_text(self, args: dict) -> dict:
+        return _tool_result(_review_text_rules(str(args.get("text") or ""), args))
+
+    async def _tool_rewrite_text(self, args: dict, ctx: MCPContext) -> dict:
+        source = str(args.get("text") or "")
+        rewritten, changes = _rewrite_text(
+            source,
+            max_chars=args.get("max_chars"),
+            max_sentence_words=args.get("max_sentence_words"),
+            replacements=args.get("replacements") or {},
+            must_include=args.get("must_include") or [],
+        )
+        module_id = args.get("module_id") or "texte_clair"
+        encoded = _encode_text_for_module(module_id, rewritten, args.get("key"))
+        rendered = _render_final_svg(
+            rewritten, module_id, args.get("output_options"),
+            solution_text=rewritten,
+        )
+        rendered["text"] = encoded
+        artifact = await self._save_render_artifact(ctx, rendered, f"texte-{module_id}")
+        return _tool_result({
+            "original": source,
+            "text": rewritten,
+            "changes": changes,
+            "review_before": _review_text_rules(source, args),
+            "review_after": _review_text_rules(rewritten, args),
+            "module_id": module_id,
+            "encoded_text": encoded,
+            "output_options": rendered["output_options"],
+            "svg": (rendered.get("svg") or "")[:40_000],
+            "svg_truncated": bool(rendered.get("svg") and len(rendered["svg"]) > 40_000),
+            "artifact": artifact,
+        })
+
+    async def _tool_set_segment_output(self, args: dict, ctx: MCPContext) -> dict:
+        document, _ = await self._get_document(ctx, args["project_id"], write=True)
+        state = document.json_data or {}
+        container, block, where = _find_block(state, str(args["segment_id"]))
+        if block is None:
+            _, stage = self._find_stage(state, str(args["segment_id"]))
+            if stage is None:
+                raise ToolError("Segment introuvable.", "not_found")
+            block = stage
+        options = _normalize_output_options({**(block.get("outputOptions") or {}), **(args.get("output_options") or {})})
+        block["outputOptions"] = options
+        version = await self._persist(
+            ctx, document, state=state, kind="mcp",
+            label=f"Options de rendu {args['segment_id']}",
+        )
+        return _tool_result({
+            "project_id": str(document.id),
+            "segment_id": str(args["segment_id"]),
+            "where": where or "stage",
+            "output_options": options,
+            "effective_defaults": {"color": "adaptive", "background": "transparent", "format": "svg", "theme": "auto"},
+            "recorded_version": version.version if version else None,
+        })
+
+    async def _tool_render_segment(self, args: dict, ctx: MCPContext) -> dict:
+        module_id = (args.get("module_id") or "").lower().strip()
+        text = str(args.get("text") or "")
+        solution_text = args.get("solution_text")
+        options = args.get("output_options") or {}
+        segment_id = args.get("segment_id")
+        project_id = args.get("project_id")
+        source = "direct"
+
+        if project_id and segment_id:
+            document, _ = await self._get_document(ctx, project_id)
+            state = document.json_data or {}
+            _, block, where = _find_block(state, str(segment_id))
+            if block is None:
+                _, block = self._find_stage(state, str(segment_id))
+                where = "stage"
+            if block is None:
+                raise ToolError("Segment introuvable.", "not_found")
+            source = where or "segment"
+            options = {**(block.get("outputOptions") or {}), **options}
+            module_id = module_id or str(block.get("moduleId") or block.get("type") or "texte_clair")
+            if not text:
+                text = str(block.get("solutionText") or block.get("clearText") or block.get("content") or "")
+            solution_text = solution_text or block.get("solutionText")
+        if not text:
+            raise ToolError("text ou segment_id requis.", "invalid_request")
+
+        rendered = _render_final_svg(
+            text, module_id or "texte_clair", options,
+            solution_text=solution_text,
+        )
+        artifact = await self._save_render_artifact(ctx, rendered, f"segment-{segment_id or 'direct'}")
+        svg = rendered.get("svg") or ""
+        return _tool_result({
+            "project_id": project_id,
+            "segment_id": segment_id,
+            "source": source,
+            "module_id": rendered["module_id"],
+            "text": rendered["text"],
+            "output_options": rendered["output_options"],
+            "width": rendered.get("width"),
+            "height": rendered.get("height"),
+            "svg": svg[:60_000],
+            "svg_truncated": len(svg) > 60_000,
+            "artifact": artifact,
+            "defaults": {"color": "adaptive", "background": "transparent", "format": "svg", "theme": "auto"},
+        })
+
+    async def _tool_edit_segment_text(self, args: dict, ctx: MCPContext) -> dict:
+        document, _ = await self._get_document(ctx, args["project_id"], write=True)
+        state = document.json_data or {}
+        container, block, where = _find_block(state, str(args["segment_id"]))
+        if block is None:
+            raise ToolError("Segment introuvable.", "not_found")
+        text = str(args.get("text") or "")
+        module_id = (args.get("module_id") or block.get("moduleId") or "texte_clair").lower().strip()
+        encoded = _encode_text_for_module(module_id, text, args.get("key"), block.get("coords") or [])
+        options = _normalize_output_options({**(block.get("outputOptions") or {}), **(args.get("output_options") or {})})
+
+        if where == "carnet_steps":
+            block["solutionText"] = text
+            block["encodedText"] = encoded
+            block["moduleId"] = module_id
+        elif block.get("type") == "cipher":
+            block["clearText"] = text
+            block["encodedText"] = encoded
+            block["moduleId"] = module_id
+        elif block.get("type") == "markdown":
+            block["content"] = text
+        block["outputOptions"] = options
+        if isinstance(args.get("pois"), list):
+            block["pois"] = args["pois"]
+            state.setdefault("segment_pois", {})[str(args["segment_id"])] = args["pois"]
+
+        version = await self._persist(
+            ctx, document, state=state, kind="mcp",
+            label=f"Édition texte + code {args['segment_id']}",
+        )
+        rendered = _render_final_svg(text, module_id, options, solution_text=text)
+        artifact = await self._save_render_artifact(ctx, rendered, f"segment-{args['segment_id']}")
+        return _tool_result({
+            "project_id": str(document.id),
+            "segment_id": str(args["segment_id"]),
+            "where": where,
+            "module_id": module_id,
+            "text": text,
+            "encoded_text": encoded,
+            "output_options": options,
+            "svg": (rendered.get("svg") or "")[:60_000],
+            "artifact": artifact,
             "recorded_version": version.version if version else None,
         })
 

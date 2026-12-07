@@ -224,6 +224,111 @@ async def test_api_key_scope_and_code_search():
 
 
 @pytest.mark.asyncio
+async def test_itinerary_text_and_final_segment_rendering():
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        session = await client.post("/api/mcp/session", json={"ttl_hours": 1})
+        token = session.json()["access_token"]
+        created = _structured(await _rpc(client, token, "scout_create_project", {"title": "Raid itinéraire"}))
+        project_id = created["id"]
+
+        stage = _structured(await _rpc(client, token, "scout_add_stage", {
+            "project_id": project_id,
+            "label": "Départ",
+            "latitude": 48.85,
+            "longitude": 2.35,
+            "address": "Place du village",
+            "pois": [{"id": "poi1", "name": "Fontaine", "type": "drinking_water", "lat": 48.851, "lon": 2.351, "selected": True}],
+        }))
+        assert stage["stage"]["label"] == "Départ"
+
+        theme = _structured(await _rpc(client, token, "scout_set_theme", {
+            "project_id": project_id,
+            "theme_id": "templiers",
+            "overrides": {"accentColor": "#b45309", "background": "transparent"},
+        }))
+        assert theme["theme_overrides"]["accentColor"] == "#b45309"
+
+        step = _structured(await _rpc(client, token, "scout_upsert_carnet_step", {
+            "project_id": project_id,
+            "segment_id": "seg_1",
+            "from_label": "Départ",
+            "to_label": "Chapelle",
+            "module_id": "morse",
+            "solution_text": "Suivez la piste jusqu'à la chapelle.",
+            "distance_m": 640,
+            "azimuth": 92,
+            "pois": [{"id": "poi2", "name": "Chapelle", "type": "historic", "lat": 48.86, "lon": 2.36, "selected": True}],
+        }))
+        assert step["segment"]["encodedText"]
+        assert step["segment"]["outputOptions"]["color"] == "adaptive"
+        assert step["segment"]["outputOptions"]["background"] == "transparent"
+
+        itinerary = _structured(await _rpc(client, token, "scout_get_itinerary", {
+            "project_id": project_id,
+            "include_texts": True,
+        }))
+        assert itinerary["stages"]
+        assert itinerary["carnet_steps"][0]["moduleId"] == "morse"
+        assert itinerary["carnet_steps"][0]["pois"]
+
+        review = _structured(await _rpc(client, token, "scout_review_itinerary", {
+            "project_id": project_id,
+            "max_total_km": 10,
+            "require_poi": True,
+            "required_modules": ["morse"],
+        }))
+        assert review["steps_count"] == 1
+        assert "morse" in review["modules"]
+
+        text_review = _structured(await _rpc(client, token, "scout_review_text", {
+            "text": "Suivez la piste jusqu'à la chapelle.",
+            "max_chars": 200,
+            "max_sentence_words": 20,
+        }))
+        assert text_review["metrics"]["words"] > 3
+        assert text_review["ok"] is True
+
+        rewritten = _structured(await _rpc(client, token, "scout_rewrite_text", {
+            "text": "suivez   la piste ,jusqu'à la chapelle",
+            "max_chars": 200,
+            "module_id": "morse",
+        }))
+        assert rewritten["text"].startswith("Suivez")
+        assert rewritten["encoded_text"]
+        assert rewritten["output_options"]["color"] == "adaptive"
+        assert rewritten["output_options"]["background"] == "transparent"
+        assert "background:transparent" in rewritten["svg"]
+
+        custom_output = _structured(await _rpc(client, token, "scout_set_segment_output", {
+            "project_id": project_id,
+            "segment_id": "seg_1",
+            "output_options": {"color": "#2563eb", "background": "transparent", "format": "svg"},
+        }))
+        assert custom_output["output_options"]["color"] == "#2563eb"
+        assert custom_output["effective_defaults"]["background"] == "transparent"
+
+        rendered = _structured(await _rpc(client, token, "scout_render_segment", {
+            "project_id": project_id,
+            "segment_id": "seg_1",
+        }))
+        assert rendered["output_options"]["color"] == "#2563eb"
+        assert rendered["artifact"]["mime_type"] == "image/svg+xml"
+        assert "color:#2563eb" in rendered["svg"]
+        assert "background:transparent" in rendered["svg"]
+
+        edited = _structured(await _rpc(client, token, "scout_edit_segment_text", {
+            "project_id": project_id,
+            "segment_id": "seg_1",
+            "text": "Avancez de 30 pas vers le vieux chêne.",
+            "module_id": "polybe",
+            "output_options": {"color": "adaptive", "background": "transparent"},
+        }))
+        assert edited["module_id"] == "polybe"
+        assert edited["encoded_text"]
+        assert edited["artifact"]["mime_type"] == "image/svg+xml"
+
+
+@pytest.mark.asyncio
 async def test_mcp_sse_and_info_endpoints():
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         info = await client.get("/api/mcp/info")
@@ -250,3 +355,33 @@ async def test_mcp_sse_and_info_endpoints():
         assert sse.status_code == 200
         assert "text/event-stream" in sse.headers["content-type"]
         assert "event: message" in sse.text
+
+
+@pytest.mark.asyncio
+async def test_claude_connector_link_and_deferred_connection_status():
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        link_response = await client.post("/api/mcp/connect-link", json={"ttl_hours": 2})
+        assert link_response.status_code == 200, link_response.text
+        link = link_response.json()
+        assert "?token=sr_guest_" in link["server_url"]
+        assert link["claude"]["server_url_field"] == link["server_url"]
+
+        status_before = await client.get(f"/api/mcp/connection-status?key_id={link['key_id']}")
+        assert status_before.status_code == 200
+        assert status_before.json()["connected"] is False
+        assert status_before.json()["status"] == "waiting"
+
+        # Claude connects by POSTing to the Server URL (token in query string).
+        init = await client.post(
+            link["server_url"].replace("http://test", ""),
+            json={"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
+        )
+        assert init.status_code == 200
+        assert init.json()["result"]["serverInfo"]["name"] == "ScoutRaider Suite MCP Server"
+
+        status_after = await client.get(f"/api/mcp/connection-status?key_id={link['key_id']}")
+        assert status_after.status_code == 200
+        assert status_after.json()["connected"] is True
+        assert status_after.json()["status"] == "connected"
+        assert status_after.json()["last_used_at"]
+

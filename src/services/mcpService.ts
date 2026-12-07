@@ -41,6 +41,31 @@ export interface GuestSession {
   mcp_endpoint: string;
 }
 
+export interface ConnectorLink {
+  server_url: string;
+  endpoint: string;
+  token: string;
+  key_id: string;
+  expires_at: string | null;
+  connection_status_url: string;
+  claude: {
+    title: string;
+    steps: string[];
+    server_url_field: string;
+  };
+  warning: string;
+}
+
+export interface ConnectorStatus {
+  key_id: string;
+  connected: boolean;
+  last_used_at: string | null;
+  expires_at: string | null;
+  expired: boolean;
+  is_guest: boolean;
+  status: 'waiting' | 'connected' | 'expired';
+}
+
 export interface McpToolResult {
   content: Array<{ type: string; text?: string; data?: string; mimeType?: string }>;
   structuredContent?: any;
@@ -112,6 +137,18 @@ export const mcpApi = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ label, ttl_hours: ttlHours }),
     }));
+  },
+
+  async createConnectorLink(ttlHours = 24): Promise<ConnectorLink> {
+    return parse(await fetch(`${API_BASE}/api/mcp/connect-link`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({ ttl_hours: ttlHours }),
+    }));
+  },
+
+  async getConnectionStatus(keyId: string): Promise<ConnectorStatus> {
+    return parse(await fetch(`${API_BASE}/api/mcp/connection-status?key_id=${encodeURIComponent(keyId)}`));
   },
 
   async listTools(): Promise<Array<{ name: string; title?: string; description: string }>> {

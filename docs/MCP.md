@@ -47,6 +47,22 @@ Dans **Mon compte → Accès IA & MCP**, ou via `POST /api/api-keys` :
 Scopes disponibles : `read`, `write`, `export`, `ai`, `connectors`, `keys`, `admin`, `*`.
 La valeur secrète n’est révélée **qu’une fois**.
 
+### Lien direct pour Claude
+
+Claude → **Settings → Connectors → Add custom connector** n’accepte qu’un champ
+**Server URL**. Générez un lien temporaire :
+
+```bash
+curl -X POST https://scoutraider.silverhorse.fr/api/mcp/connect-link \
+  -H 'Content-Type: application/json' \
+  -d '{"ttl_hours":24}'
+```
+
+La réponse contient `server_url` (avec jeton temporaire en query string),
+`key_id` et `connection_status_url`. Collez `server_url` dans Claude, puis
+interrogez `connection_status_url` (ou laissez le modal « IA & MCP » le faire) :
+l’état passe de `waiting` à `connected` **après** le premier appel réel de Claude.
+
 ## 2. Configuration client
 
 ```json
@@ -74,6 +90,28 @@ python -m app.mcp.server
 `scout_guest_start`, `scout_whoami`, `scout_api_key_list`,
 `scout_api_key_create`, `scout_api_key_revoke`
 
+### Itinéraires, POIs, textes & rendu final
+`scout_get_itinerary`, `scout_set_itinerary`, `scout_add_stage`,
+`scout_update_stage`, `scout_delete_stage`, `scout_reorder_stages`,
+`scout_set_theme`, `scout_attach_pois`, `scout_upsert_carnet_step`,
+`scout_review_itinerary`, `scout_review_text`, `scout_rewrite_text`,
+`scout_set_segment_output`, `scout_render_segment`, `scout_edit_segment_text`
+
+Le rendu final d’un segment est par défaut :
+
+```json
+{
+  "color": "adaptive",
+  "background": "transparent",
+  "format": "svg",
+  "theme": "auto"
+}
+```
+
+`scout_edit_segment_text` reçoit un texte + un code, met à jour le carnet,
+recalcule le texte chiffré et renvoie un SVG transparent dont la couleur
+s’adapte au thème (ou une couleur fixe / thème clair-sombre explicite).
+
 ### Projets
 `scout_list_projects`, `scout_get_project`, `scout_get_project_summary`,
 `scout_create_project`, `scout_update_project`, `scout_patch_project`,
@@ -99,6 +137,16 @@ python -m app.mcp.server
 `scout_project_versions`, `scout_create_project_version`,
 `scout_restore_project_version`, `scout_diff_project_versions`,
 `scout_yjs_append_update`, `scout_yjs_get_updates`
+
+### Workflow « itinéraire + texte + code »
+1. `scout_create_project`
+2. `scout_add_stage` pour chaque point GPS
+3. `scout_search_pois` puis `scout_attach_pois`
+4. `scout_set_theme` (thème existant ou personnalisé)
+5. `scout_upsert_carnet_step` avec texte + module
+6. `scout_review_text` / `scout_rewrite_text` selon les règles
+7. `scout_set_segment_output` puis `scout_render_segment`
+8. `scout_review_itinerary` puis `scout_export_project`
 
 ### Fichiers temporaires & extraction
 `scout_artifact_put`, `scout_artifact_list`, `scout_artifact_get`,

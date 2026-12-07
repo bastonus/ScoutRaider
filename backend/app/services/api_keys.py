@@ -108,7 +108,9 @@ async def resolve_api_key(db: AsyncSession, raw_key: str) -> Optional[User]:
         return None
 
     key.last_used_at = _utc_now()
-    await db.flush()
+    # Commit so connector-status polling can observe the first Claude/MCP hit
+    # even for read-only tools that do not otherwise write to the database.
+    await db.commit()
     return user
 
 

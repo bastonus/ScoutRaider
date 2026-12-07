@@ -18,10 +18,13 @@ from __future__ import annotations
 import asyncio
 import json
 import uuid
+from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
+from urllib.parse import quote
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse, Response, StreamingResponse
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.service import ai_service
@@ -38,13 +41,16 @@ from app.mcp.server import (
     MCPContext,
     ScoutRaiderMCPServer,
 )
+from app.models.integration import ApiKey
 from app.models.user import User
 from app.modules.registry import module_registry
 from app.services.api_keys import (
+    create_api_key,
     create_guest_session,
     get_api_key_for_user,
     is_guest_user,
     resolve_api_key,
+    serialize_api_key,
 )
 from app.services.artifacts import artifact_service
 from app.services.auth import decode_token, get_user_by_id
@@ -63,6 +69,14 @@ async def build_mcp_context(request: Request, db: AsyncSession) -> MCPContext:
         request.headers.get("authorization"),
         request.headers.get("x-api-key"),
     )
+    # Custom connectors (Claude, Cursor, etc.) only expose a single Server URL
+    # field. Support a short-lived token embedded in the URL query string.
+    if not token:
+        token = (
+            request.query_params.get("token")
+            or request.query_params.get("api_key")
+            or request.query_params.get("access_token")
+        )
     if not token:
         return MCPContext(
             db=db,
@@ -249,10 +263,109 @@ def _public_base() -> str:
     return settings.FRONTEND_URL.rstrip("/")
 
 
+def _request_public_base(request: Request) -> str:
+    proto = request.headers.get("x-forwarded-proto") or request.url.scheme
+    host = request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc
+    return f"{proto}://{host}".rstrip("/")
+
+
+@router.post("/connect-link")
+async def create_mcp_connect_link(
+    request: Request,
+    payload: Optional[dict] = Body(default=None),
+    db: AsyncSession = Depends(get_db),
+):
+    """Create a short-lived, paste-ready Server URL for Claude/Cursor.
+
+    Claude's "Add custom connector" dialog only accepts a Server URL, so the
+    temporary token is embedded in the query string. The link can be revoked
+    by revoking the generated key, and expires automatically.
+    """
+    context = await build_mcp_context(request, db)
+    if context.user and not context.has_scope("write"):
+        raise HTTPException(status_code=403, detail="Scope 'write' requis pour créer un lien de connexion.")
+    try:
+        ttl_hours = int((payload or {}).get("ttl_hours") or 24)
+    except (TypeError, ValueError):
+        ttl_hours = 24
+    ttl_hours = max(1, min(ttl_hours, 168))
+
+    if context.user and not context.is_guest:
+        key, raw = await create_api_key(
+            db,
+            context.user,
+            name="Connexion Claude / MCP",
+            scopes=["read", "write", "export", "ai", "connectors"],
+            expires_in_days=None,
+            is_guest=False,
+            commit=False,
+        )
+        key.expires_at = datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(hours=ttl_hours)
+        await db.commit()
+        await db.refresh(key)
+        expires_at = key.expires_at
+    else:
+        guest_user, key, raw, expires_at = await create_guest_session(
+            db,
+            ttl_hours=ttl_hours,
+            label="Connexion Claude / MCP",
+        )
+
+    base = _request_public_base(request)
+    endpoint = f"{base}{settings.API_PREFIX}/mcp"
+    server_url = f"{endpoint}?token={quote(raw, safe='')}"
+    status_url = f"{base}{settings.API_PREFIX}/mcp/connection-status?key_id={key.id}"
+
+    return {
+        "server_url": server_url,
+        "endpoint": endpoint,
+        "token": raw,
+        "key": serialize_api_key(key),
+        "key_id": str(key.id),
+        "expires_at": expires_at.isoformat() if expires_at else None,
+        "connection_status_url": status_url,
+        "claude": {
+            "title": "Ajouter ce serveur dans Claude",
+            "steps": [
+                "Claude → Settings → Connectors → Add custom connector",
+                "Collez l'URL du serveur ci-dessus dans le champ « Server URL »",
+                "Cliquez sur Continue, puis revenez ici : l'état de connexion se met à jour après le premier appel.",
+            ],
+            "server_url_field": server_url,
+        },
+        "warning": "Ce lien contient un jeton temporaire. Ne le partagez pas et révoquez la clé après usage.",
+    }
+
+
+@router.get("/connection-status")
+async def mcp_connection_status(key_id: str, db: AsyncSession = Depends(get_db)):
+    """Check whether Claude/another client has actually used a connector link."""
+    try:
+        key_uuid = uuid.UUID(key_id)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="key_id invalide.")
+    key = (
+        await db.execute(select(ApiKey).where(ApiKey.id == key_uuid))
+    ).scalar_one_or_none()
+    if not key:
+        raise HTTPException(status_code=404, detail="Clé de connexion introuvable.")
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    expired = bool(key.expires_at and key.expires_at < now) or not key.is_active
+    return {
+        "key_id": str(key.id),
+        "connected": key.last_used_at is not None,
+        "last_used_at": key.last_used_at.isoformat() if key.last_used_at else None,
+        "expires_at": key.expires_at.isoformat() if key.expires_at else None,
+        "expired": expired,
+        "is_guest": key.is_guest,
+        "status": "expired" if expired else ("connected" if key.last_used_at else "waiting"),
+    }
+
+
 @router.get("/info")
 async def mcp_info(request: Request):
     """Connection information and copy-pastable MCP client snippets."""
-    base = str(request.base_url).rstrip("/")
+    base = _request_public_base(request)
     endpoint = f"{base}{settings.API_PREFIX}/mcp"
     return {
         "server": SERVER_NAME,
