@@ -16,7 +16,7 @@ import {
     ArrowLeft, CheckCircle2, FileText, Lock, LogIn, RefreshCw, Send, User,
 } from 'lucide-react';
 
-const FONT = "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif";
+const FONT = "'Goudy Bookletter 1911', Georgia, 'Times New Roman', serif";
 
 const css = `
 @keyframes sr-access-spin { to { transform: rotate(360deg); } }

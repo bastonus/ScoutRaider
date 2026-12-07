@@ -1,4 +1,12 @@
 @font-face {
+  font-family: 'Goudy Bookletter 1911';
+  src: url('/fonts/GoudyBookletter1911-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
   font-family: 'Maritime';
   src: url('/fonts/mari-01.ttf') format('truetype');
 }
@@ -145,21 +153,25 @@ maritime, .font-maritime, [data-cipher="maritime"] {
     --radius-toolbar: 16px;
     --radius-pill:    9999px;
 
-    /* Typographie */
-    --font-ui:   'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    --font-sans: var(--font-ui);
-    --font-serif: 'Source Serif 4', Georgia, serif;
-    --font-mono: 'JetBrains Mono', 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    /* Typographie — Goudy Bookletter 1911 est la seule police d'interface
+       et de texte courant. Les polices de codes (mono, Morse, Templier,
+       Maritime, runes, etc.) restent inchangées. */
+    --font-ui:      'Goudy Bookletter 1911', Georgia, 'Times New Roman', serif;
+    --font-sans:    var(--font-ui);
+    --font-serif:   var(--font-ui);
+    --font-heading: var(--font-ui);
+    --font-body:    var(--font-ui);
+    --font-mono:    'JetBrains Mono', 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-    /* Ombres & Surélévation (sobriété technique, zéro glassmorphism flou) */
+    /* Aucune ombre portée dans l'application */
     --glass-bg:      #121215;
     --glass-border:  #27272A;
-    --shadow-glass:  0 4px 16px rgba(0, 0, 0, 0.6);
-    --shadow-sm:     0 1px 2px rgba(0, 0, 0, 0.4);
-    --shadow-md:     0 4px 12px rgba(0, 0, 0, 0.5);
-    --shadow-menu:   0 10px 32px rgba(0, 0, 0, 0.52);
-    --shadow-lg:     0 8px 24px rgba(0, 0, 0, 0.85);
-    --shadow-xl:     0 12px 32px rgba(0, 0, 0, 0.9);
+    --shadow-glass:  none;
+    --shadow-sm:     none;
+    --shadow-md:     none;
+    --shadow-menu:   none;
+    --shadow-lg:     none;
+    --shadow-xl:     none;
     --shadow-glow:   none;
 
     /* Transitions instantanées */
@@ -202,6 +214,10 @@ html {
 
 body {
     font-family: var(--font-ui);
+    /* Goudy Bookletter 1911 n'existe qu'en 400 : on interdit la synthèse
+       du gras par le navigateur (pas de faux bold). */
+    font-synthesis: style;
+    font-synthesis-weight: none;
     background: var(--bg-base);
     background-image: none !important;
     color: var(--text-default);
@@ -216,6 +232,14 @@ body {
     overflow-y: auto;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+}
+
+/* Les contrôles natifs n'héritent pas de la police du body par défaut. */
+button,
+input,
+select,
+textarea {
+    font-family: var(--font-ui);
 }
 
 body:has(.app-shell) {
@@ -289,8 +313,13 @@ kbd {
     line-height: 1;
 }
 
-code, pre, .font-mono, .tabular-nums {
+code, pre, .font-mono {
     font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Chiffres alignés sans changer la police d'interface. */
+.tabular-nums {
     font-variant-numeric: tabular-nums;
 }
 
@@ -1051,7 +1080,6 @@ textarea:focus {
     font-size: 12px !important;
     font-weight: 600 !important;
     font-family: var(--font-ui) !important;
-    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95), 1px 1px 0 rgba(0, 0, 0, 0.9) !important;
     padding: 0 !important;
     pointer-events: none !important;
     white-space: nowrap !important;
@@ -1939,7 +1967,7 @@ div.sr-decode-dashed {
 }
 
 .font-templier {
-  font-family: 'TemplarsCipherPlus', 'Source Serif 4', serif;
+  font-family: 'TemplarsCipherPlus', 'Goudy Bookletter 1911', serif;
   font-size: 1.4em;
   letter-spacing: 0.08em;
   line-height: 1.35;
@@ -4415,12 +4443,6 @@ button {
     white-space: nowrap;
 }
 
-.app-footer-version {
-    font-size: 10px;
-    opacity: 0.7;
-    white-space: nowrap;
-}
-
 .app-footer-tagline {
     font-size: 10.5px;
     opacity: 0.65;
@@ -4506,12 +4528,6 @@ button {
         flex-shrink: 0;
         font-size: 12px;
         min-height: 28px;
-    }
-}
-
-@media (max-width: 360px) {
-    .app-footer-version {
-        display: none;
     }
 }
 
@@ -4813,18 +4829,9 @@ button {
     .sr-home-brand-name {
         font-size: 13px !important;
     }
-
-    .sr-home-version {
-        font-size: 9.5px !important;
-        padding: 1px 4px !important;
-    }
 }
 
 @media (max-width: 380px) {
-    .sr-home-version {
-        display: none !important;
-    }
-
     .sr-home-marketplace-label {
         display: none !important;
     }
@@ -5252,21 +5259,7 @@ button {
     }
 }
 
-/* Invité : badge et bloc compact */
-.sr-guest-badge {
-    display: inline-flex;
-    align-items: center;
-    padding: 3px 8px;
-    border-radius: var(--radius-pill);
-    background: var(--accent-transparent);
-    color: var(--accent-default);
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    white-space: nowrap;
-}
-
+/* Invité : bloc compact */
 .sr-guest-panel {
     display: flex;
     align-items: center;
@@ -5467,4 +5460,20 @@ button {
 .sr-read-only button[aria-label="Afficher les calques"],
 .sr-read-only [data-sr-card-controls="true"] {
     display: none !important;
+}
+
+/* ═══════ AUCUNE OMBRE PORTÉE ═══════════════════════════════════════════
+   Supprime toutes les ombres (externes, internes, texte, halos) partout
+   dans l'application, y compris les styles en ligne des composants.
+   Le focus clavier reste visible grâce à un contour plein. */
+*,
+*::before,
+*::after {
+    box-shadow: none !important;
+    text-shadow: none !important;
+}
+
+:where(button, [role="button"], a[href], input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--accent-default) !important;
+    outline-offset: 2px;
 }

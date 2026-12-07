@@ -364,7 +364,7 @@ export const GILWELL_SETTINGS: ModuleSettingField[] = [
     label: 'Police',
     group: 'Titres & Typographie',
     type: 'select',
-    defaultValue: 'Plus Jakarta Sans, sans-serif',
+    defaultValue: '"Goudy Bookletter 1911", Georgia, serif',
     options: FONT_FAMILY_OPTIONS.map((f) => ({ value: f.id, label: f.label })),
   },
   {

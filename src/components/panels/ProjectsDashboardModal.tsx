@@ -12,7 +12,6 @@ import { useAuth } from '../../AuthContext';
 import SrdocFileIcon from '../layout/SrdocFileIcon';
 import { useUI } from '../../hooks';
 import FleurDeLysLogo from '../layout/FleurDeLysLogo';
-import { version } from '../../../package.json';
 import ShareModal from './ShareModal';
 
 interface ProjectsDashboardModalProps {
@@ -234,7 +233,6 @@ export default function ProjectsDashboardModal({ onClose }: ProjectsDashboardMod
                     <div style={s.brandGroup}>
                         <FleurDeLysLogo size={22} color="var(--text-primary)" />
                         <span style={s.brandName}>ScoutRaider</span>
-                        <span className="tabular-nums font-mono" style={s.versionChip}>v{version}</span>
                         <span style={s.headerDivider} aria-hidden="true" />
                         <span className="font-mono" style={s.headerEyebrow}>Espace Documents</span>
                     </div>
@@ -559,16 +557,6 @@ const s: Record<string, React.CSSProperties> = {
         letterSpacing: '-0.02em',
         whiteSpace: 'nowrap',
     },
-    versionChip: {
-        fontSize: '10.5px',
-        fontWeight: 500,
-        color: 'var(--text-dim)',
-        padding: '1px 6px',
-        borderRadius: '6px',
-        background: 'var(--bg-surface)',
-        border: '1px solid var(--border-subtle)',
-        whiteSpace: 'nowrap',
-    },
     headerDivider: {
         width: '1px',
         height: '16px',
@@ -768,7 +756,7 @@ const s: Record<string, React.CSSProperties> = {
         lineHeight: 1.25,
         letterSpacing: '-0.01em',
         color: '#18181b',
-        fontFamily: 'var(--font-heading, "Plus Jakarta Sans", sans-serif)',
+        fontFamily: 'var(--font-heading, "Goudy Bookletter 1911", Georgia, serif)',
         overflow: 'hidden',
         textOverflow: 'ellipsis',
         whiteSpace: 'nowrap',

@@ -605,7 +605,7 @@ export default function ActiveRouteLayer() {
                                             interactive={false}
                                             icon={L.divIcon({
                                                 className: 'azi-label',
-                                                html: `<span style="color:#ABF1BA;font-weight:700;font-size:12px;text-shadow:1px 1px 2px rgba(255,255,255,0.8)">${azimut}°</span>`,
+                                                html: `<span style="color:#ABF1BA;font-weight:700;font-size:12px">${azimut}°</span>`,
                                                 iconAnchor: [-6, 12]
                                             })}
                                         />
@@ -704,7 +704,7 @@ export default function ActiveRouteLayer() {
 
                             const dangerIcon = L.divIcon({
                                 className: 'danger-poi',
-                                html: `<div style="color:${color}; display:flex; align-items:center; justify-content:center; filter: drop-shadow(0 2px 6px rgba(0,0,0,0.8));">
+                                html: `<div style="color:${color}; display:flex; align-items:center; justify-content:center;">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="${color}33" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
                                 </div>`,
                                 iconSize: [28, 28], iconAnchor: [14, 14]
@@ -738,7 +738,7 @@ export default function ActiveRouteLayer() {
                     
                     const dangerIcon = L.divIcon({
                         className: 'danger-poi',
-                        html: `<div style="color:${color}; display:flex; align-items:center; justify-content:center; filter: drop-shadow(0 2px 6px rgba(0,0,0,0.8));">
+                        html: `<div style="color:${color}; display:flex; align-items:center; justify-content:center;">
                             <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="${color}33" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
                         </div>`,
                         iconSize: [28, 28], iconAnchor: [14, 14]

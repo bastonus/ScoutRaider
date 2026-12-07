@@ -43,27 +43,11 @@ interface MarkdownRendererProps {
  */
 export const FONT_PRESETS = {
     base: [
-        { id: 'system', label: 'Système', font: 'system-ui, sans-serif' },
-        { id: 'inter', label: 'Inter', font: '"Inter", system-ui, sans-serif' },
-        { id: 'roboto', label: 'Roboto', font: '"Roboto", system-ui, sans-serif' },
-        { id: 'opensans', label: 'Open Sans', font: '"Open Sans", system-ui, sans-serif' },
-        { id: 'lato', label: 'Lato', font: '"Lato", system-ui, sans-serif' },
-        { id: 'merriweather', label: 'Merriweather', font: '"Merriweather", Georgia, serif' },
-        { id: 'playfair', label: 'Playfair Display', font: '"Playfair Display", Georgia, serif' },
-        { id: 'source-serif', label: 'Source Serif Pro', font: '"Source Serif Pro", Georgia, serif' },
-        { id: 'cormorant', label: 'Cormorant Garamond', font: '"Cormorant Garamond", Georgia, serif' },
+        { id: 'goudy', label: 'Goudy Bookletter 1911', font: '"Goudy Bookletter 1911", Georgia, serif' },
     ],
     heading: [
         { id: 'system', label: 'Héritée', font: 'inherit' },
-        { id: 'inter', label: 'Inter', font: '"Inter", system-ui, sans-serif' },
-        { id: 'roboto', label: 'Roboto', font: '"Roboto", system-ui, sans-serif' },
-        { id: 'oswald', label: 'Oswald', font: '"Oswald", sans-serif' },
-        { id: 'montserrat', label: 'Montserrat', font: '"Montserrat", sans-serif' },
-        { id: 'poppins', label: 'Poppins', font: '"Poppins", sans-serif' },
-        { id: 'playfair', label: 'Playfair Display', font: '"Playfair Display", Georgia, serif' },
-        { id: 'merriweather', label: 'Merriweather', font: '"Merriweather", Georgia, serif' },
-        { id: 'cormorant', label: 'Cormorant Garamond', font: '"Cormorant Garamond", Georgia, serif' },
-        { id: 'cinzel', label: 'Cinzel', font: '"Cinzel", serif' },
+        { id: 'goudy', label: 'Goudy Bookletter 1911', font: '"Goudy Bookletter 1911", Georgia, serif' },
     ],
     mono: [
         { id: 'system', label: 'Système', font: 'ui-monospace, SFMono-Regular, monospace' },
@@ -84,8 +68,8 @@ export const CIPHER_FONTS: Record<string, string> = {
     cassis: '"Kalam", cursive, sans-serif',
     avocat: '"Kalam", cursive, sans-serif',
     maritime: '"Maritime", "Courier New", monospace',
-    gilwell: '"Inter", sans-serif',
-    drapeaux: '"Inter", sans-serif',
+    gilwell: '"Goudy Bookletter 1911", Georgia, serif',
+    drapeaux: '"Goudy Bookletter 1911", Georgia, serif',
 };
 
 // Tailles par défaut pour les polices de chiffrement
@@ -332,19 +316,12 @@ function generateFontStyles(fontConfig?: MarkdownRendererProps['fontConfig']): s
 
     let styles = '';
 
-    // Police de base
-    if (fontConfig.baseFont) {
-        styles += `.markdown-renderer { font-family: ${fontConfig.baseFont} !important; }`;
-    }
+    // Texte courant : Goudy Bookletter 1911 uniquement, même si une ancienne
+    // configuration de document référence une autre police.
+    styles += `.markdown-renderer { font-family: 'Goudy Bookletter 1911', Georgia, serif !important; }`;
 
-    // Polices des titres
-    if (fontConfig.headingFonts) {
-        Object.entries(fontConfig.headingFonts).forEach(([level, font]) => {
-            if (font !== 'inherit') {
-                styles += `.markdown-renderer h${level} { font-family: ${font} !important; }`;
-            }
-        });
-    }
+    // Titres : même police que le texte courant.
+    styles += `.markdown-renderer :is(h1, h2, h3, h4, h5, h6) { font-family: 'Goudy Bookletter 1911', Georgia, serif !important; }`;
 
     // Police monospace
     if (fontConfig.monoFont) {

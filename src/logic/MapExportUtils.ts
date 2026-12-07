@@ -207,7 +207,7 @@ export function generateStaticMapSvg(params: {
             let out = '';
             if (icon) {
                 out += `    <circle cx="${x}" cy="${y}" r="8" fill="#ffffff" fill-opacity="0.95" stroke="${color}" stroke-width="${flagStrokeWidth}" />\n` +
-                    `    <text x="${x}" y="${y + 3}" font-family="sans-serif" font-size="9px" text-anchor="middle">${icon}</text>\n`;
+                    `    <text x="${x}" y="${y + 3}" font-family="Goudy Bookletter 1911, Georgia, serif" font-size="9px" text-anchor="middle">${icon}</text>\n`;
             } else {
                 out += `    <circle cx="${x}" cy="${y}" r="6" fill="${color}" stroke="#ffffff" stroke-width="2" />\n`;
             }
@@ -216,7 +216,7 @@ export function generateStaticMapSvg(params: {
                 const boxW = Math.max(24, label.length * labelFontSize * 0.62 + 14);
                 const boxY = y - 16 - boxH;
                 out += `    <rect x="${Math.round(x - boxW / 2)}" y="${Math.round(boxY)}" width="${Math.round(boxW)}" height="${boxH}" rx="${labelRadius}" fill="${labelBackground}" fill-opacity="${labelBackgroundOpacity}" stroke="rgba(15,23,42,0.12)" stroke-width="0.75" />\n`;
-                out += `    <text x="${x}" y="${Math.round(boxY + boxH - 4)}" font-family="sans-serif" font-size="${labelFontSize}px" font-weight="600" fill="${labelColor}" text-anchor="middle">${escapeMapLabel(label)}</text>\n`;
+                out += `    <text x="${x}" y="${Math.round(boxY + boxH - 4)}" font-family="Goudy Bookletter 1911, Georgia, serif" font-size="${labelFontSize}px" font-weight="600" fill="${labelColor}" text-anchor="middle">${escapeMapLabel(label)}</text>\n`;
             }
             return out;
         };
@@ -246,7 +246,7 @@ export function generateStaticMapSvg(params: {
                 if (x >= -20 && x <= W + 20 && y >= -20 && y <= H + 20) {
                     annotationsSvg += `    <circle cx="${x}" cy="${y}" r="5.5" fill="${pt.color || '#f59e0b'}" stroke="#ffffff" stroke-width="1.5" />\n`;
                     if (pt.title) {
-                        annotationsSvg += `    <text x="${x}" y="${y - 8}" font-family="sans-serif" font-size="9px" font-weight="bold" fill="#0f172a" text-anchor="middle" stroke="#ffffff" stroke-width="2.5" paint-order="stroke fill">${pt.title}</text>\n`;
+                        annotationsSvg += `    <text x="${x}" y="${y - 8}" font-family="Goudy Bookletter 1911, Georgia, serif" font-size="9px" font-weight="bold" fill="#0f172a" text-anchor="middle" stroke="#ffffff" stroke-width="2.5" paint-order="stroke fill">${pt.title}</text>\n`;
                     }
                 }
             }

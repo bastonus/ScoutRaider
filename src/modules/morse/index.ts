@@ -438,7 +438,7 @@ export function renderMorseTreeDiagramSVG(options: MorseTreeDiagramOptions = {})
   const dashRx = Number(Math.min(4.5, dashThick * 0.25).toFixed(2));
   const labels = options.customLabels || {};
   const lbl = (key: string, fallback: string) => escapeXml(labels[key] ?? fallback);
-  const uiFont = "var(--font-ui), 'Plus Jakarta Sans', system-ui, sans-serif";
+  const uiFont = "var(--font-ui), 'Goudy Bookletter 1911', Georgia, serif";
 
   const branchPaths = [
     'M127,165 L462,165',

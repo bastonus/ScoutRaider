@@ -119,7 +119,7 @@ export function renderTabulaRectaDiagramSVG(options: TabulaRectaDiagramOptions =
   const showExample = options.showExample !== false;
   const labels = options.customLabels || {};
   const lbl = (k: string, fallback: string) => escapeXml(labels[k] ?? fallback);
-  const uiFont = "var(--font-ui), 'Plus Jakarta Sans', system-ui, sans-serif";
+  const uiFont = "var(--font-ui), 'Goudy Bookletter 1911', Georgia, serif";
   const monoFont = "var(--font-mono), ui-monospace, monospace";
 
   const AZ = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';

@@ -36,8 +36,8 @@ export const ALPHABET_GREC_SETTINGS: ModuleSettingField[] = [
     defaultValue: 'ui',
     renderAsFontPicker: true,
     options: [
-      { value: 'ui', label: 'Plus Jakarta Sans (Linéaire)', fontClass: 'font-ui-clean', previewText: 'ΣϹΟΥΤ ΡΑΙΔΕΡ', previewNote: 'Linéaire' },
-      { value: 'serif', label: 'Source Serif 4 (Classique)', fontClass: 'font-editorial', previewText: 'ΣϹΟΥΤ ΡΑΙΔΕΡ', previewNote: 'Sérif' },
+      { value: 'ui', label: 'Goudy Bookletter 1911', fontClass: 'font-ui-clean', previewText: 'ΣϹΟΥΤ ΡΑΙΔΕΡ', previewNote: 'Classique' },
+      { value: 'serif', label: 'Goudy Bookletter 1911', fontClass: 'font-editorial', previewText: 'ΣϹΟΥΤ ΡΑΙΔΕΡ', previewNote: 'Classique' },
       { value: 'mono', label: 'JetBrains Mono (Chasse fixe)', fontClass: 'font-mono', previewText: 'ΣϹΟΥΤ ΡΑΙΔΕΡ', previewNote: 'Chasse fixe' },
     ],
   },

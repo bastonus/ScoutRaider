@@ -167,7 +167,7 @@ const styles: Record<string, React.CSSProperties> = {
     alignItems: 'center',
     justifyContent: 'center',
     padding: '24px 16px 72px',
-    fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif",
+    fontFamily: "'Goudy Bookletter 1911', Georgia, 'Times New Roman', serif",
   },
   card: {
     width: '100%',

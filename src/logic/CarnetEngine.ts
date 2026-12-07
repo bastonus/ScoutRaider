@@ -144,7 +144,7 @@ export class CarnetEngine {
     <meta charset="utf-8">
     <title>${projectInfo.name || 'Carnet'}</title>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Inter:wght@300;400;600&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Kalam:wght@400;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Goudy+Bookletter+1911&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Kalam:wght@400;700&display=swap');
         
         :root {
             --accent: #2d5a27;
@@ -157,14 +157,14 @@ export class CarnetEngine {
             margin: 20mm;
             @bottom-center {
                 content: counter(page);
-                font-family: 'Inter', sans-serif;
+                font-family: 'Goudy Bookletter 1911', Georgia, serif;
                 font-size: 10pt;
                 color: #666;
             }
         }
 
         body {
-            font-family: 'Inter', sans-serif;
+            font-family: 'Goudy Bookletter 1911', Georgia, serif;
             color: var(--text-main);
             background: var(--bg);
             margin: 0;
@@ -173,7 +173,7 @@ export class CarnetEngine {
             line-height: 1.5;
         }
 
-        h1, h2, h3 { font-family: 'Cinzel', serif; color: var(--accent); }
+        h1, h2, h3 { font-family: 'Goudy Bookletter 1911', Georgia, serif; color: var(--accent); }
         h1 { font-size: 32pt; text-align: center; margin-bottom: 5mm; }
         
         .cover {

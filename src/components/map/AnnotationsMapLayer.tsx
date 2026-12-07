@@ -26,14 +26,11 @@ function createPointIcon(color: string, title: string, isSelected = false, point
             <div style="
                 position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);
                 white-space:nowrap;color:#fff;font-size:13px;font-weight:800;
-                font-family:Inter,system-ui,sans-serif;letter-spacing:0.02em;
-                text-shadow:0 1px 4px rgba(0,0,0,0.98),0 0 12px rgba(0,0,0,0.85),
-                    1px 1px 0 rgba(0,0,0,0.9),-1px -1px 0 rgba(0,0,0,0.9),
-                    1px -1px 0 rgba(0,0,0,0.9),-1px 1px 0 rgba(0,0,0,0.9);
+                font-family:'Goudy Bookletter 1911',Georgia,serif;letter-spacing:0.02em;
                 pointer-events:none;line-height:1;
             ">${escaped}</div>
             <svg width="26" height="34" viewBox="0 0 26 34" xmlns="http://www.w3.org/2000/svg"
-                style="filter:drop-shadow(0 2px 5px rgba(0,0,0,0.55));cursor:grab;display:block;pointer-events:all;">
+                style="cursor:grab;display:block;pointer-events:all;">
                 <path d="M13,1 C7,1 2,6 2,12 C2,20 13,33 13,33 C13,33 24,20 24,12 C24,6 19,1 13,1 Z"
                     fill="${color}" stroke="${isSelected ? '#fff' : 'rgba(255,255,255,0.75)'}"
                     stroke-width="${isSelected ? 2.5 : 1.5}"/>

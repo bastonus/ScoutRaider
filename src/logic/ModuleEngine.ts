@@ -968,8 +968,8 @@ const TEXT_CIPHER_FONT_FIELD: ModuleSettingField = {
   options: [
     { value: 'default', label: 'Par défaut du code', fontClass: 'font-ui-clean', previewText: 'SCOUT RAIDER 123' },
     { value: 'mono', label: 'JetBrains Mono (Chasse fixe)', fontClass: 'font-mono', previewText: 'SCOUT RAIDER 123' },
-    { value: 'sans', label: 'Plus Jakarta Sans (Linéaire)', fontClass: 'font-ui-clean', previewText: 'SCOUT RAIDER 123' },
-    { value: 'serif', label: 'Source Serif 4 (Classique)', fontClass: 'font-editorial', previewText: 'SCOUT RAIDER 123' },
+    { value: 'sans', label: 'Goudy Bookletter 1911', fontClass: 'font-ui-clean', previewText: 'SCOUT RAIDER 123' },
+    { value: 'serif', label: 'Goudy Bookletter 1911', fontClass: 'font-editorial', previewText: 'SCOUT RAIDER 123' },
   ],
 };
 

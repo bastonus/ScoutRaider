@@ -2,7 +2,6 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BookOpen, Bug, ExternalLink, Github, Store, FolderOpen } from 'lucide-react';
 import MarketplaceLogoIcon from '../marketplace/MarketplaceLogoIcon';
-import { version } from '../../../package.json';
 
 interface AppFooterProps {
   style?: React.CSSProperties;
@@ -17,7 +16,6 @@ export default function AppFooter({ style }: AppFooterProps) {
       <div className="app-footer-brand">
         <MarketplaceLogoIcon size={18} />
         <span className="app-footer-name">ScoutRaider</span>
-        <span className="app-footer-version font-mono tabular-nums">v{version}</span>
         <span className="app-footer-tagline">— Créateur d'énigmes & carnets de raid</span>
       </div>
 

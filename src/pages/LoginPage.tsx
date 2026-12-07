@@ -8,7 +8,6 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../AuthContext';
 import FleurDeLysLogo from '../components/layout/FleurDeLysLogo';
 import AppFooter from '../components/layout/AppFooter';
-import { version } from '../../package.json';
 import { CloudAuthService } from '../logic/CloudAuthService';
 import { getPasswordChecks, isStrongPassword } from '../logic/passwordPolicy';
 import { Check, X, Loader2, MailCheck, ArrowLeft } from 'lucide-react';
@@ -335,7 +334,6 @@ export default function LoginPage() {
                         <div style={styles.wordmarkText}>
                             <span style={styles.wordScout}>Scout</span>
                             <span style={styles.wordRaider}>Raider</span>
-                            <span style={styles.versionBadge}>v{version}</span>
                         </div>
                         <p style={styles.tagline}>Créateur d'énigmes & carnets de raid</p>
                     </div>
@@ -445,7 +443,6 @@ export default function LoginPage() {
                     <div style={styles.wordmarkText}>
                         <span style={styles.wordScout}>Scout</span>
                         <span style={styles.wordRaider}>Raider</span>
-                        <span style={styles.versionBadge}>v{version}</span>
                     </div>
                     <p style={styles.tagline}>Créateur d'énigmes & carnets de raid</p>
                 </div>
@@ -638,7 +635,7 @@ const styles: Record<string, React.CSSProperties> = {
         alignItems: 'center',
         justifyContent: 'center',
         padding: '24px 16px 72px',
-        fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif",
+        fontFamily: "'Goudy Bookletter 1911', Georgia, 'Times New Roman', serif",
     },
     card: {
         width: '100%',
@@ -668,25 +665,14 @@ const styles: Record<string, React.CSSProperties> = {
         fontWeight: 800,
         letterSpacing: '-2px',
         color: '#52525B',
-        fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
+        fontFamily: "'Goudy Bookletter 1911', Georgia, 'Times New Roman', serif",
     },
     wordRaider: {
         fontSize: '48px',
         fontWeight: 800,
         letterSpacing: '-2px',
         color: 'var(--accent-hover)',
-        fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
-    },
-    versionBadge: {
-        position: 'absolute',
-        left: '100%',
-        bottom: '6px',
-        marginLeft: '6px',
-        fontSize: '11px',
-        fontWeight: 500,
-        color: 'var(--text-dim)',
-        letterSpacing: '0.04em',
-        whiteSpace: 'nowrap' as const,
+        fontFamily: "'Goudy Bookletter 1911', Georgia, 'Times New Roman', serif",
     },
     tagline: {
         margin: 0,

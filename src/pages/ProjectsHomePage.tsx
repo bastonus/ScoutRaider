@@ -16,7 +16,6 @@ import MarketplaceLogoIcon from '../components/marketplace/MarketplaceLogoIcon';
 import SrdocFileIcon from '../components/layout/SrdocFileIcon';
 import AppFooter from '../components/layout/AppFooter';
 import AccountButton from '../components/layout/AccountButton';
-import { version } from '../../package.json';
 import {
     Search,
     Plus,
@@ -84,10 +83,10 @@ const SAMPLE_MEASURE_PROJECT: CloudProjectSummary = {
 function getGreeting(username: string): string {
     const hour = new Date().getHours();
     const name = username || 'Scout';
-    if (hour < 6) return `Bonne nuit, ${name} 🌙`;
-    if (hour < 12) return `Bonjour, ${name} 👋`;
-    if (hour < 18) return `Bon après-midi, ${name} 👋`;
-    return `Bonsoir, ${name} 👋`;
+    if (hour < 6) return `Bonne nuit, ${name}`;
+    if (hour < 12) return `Bonjour, ${name}`;
+    if (hour < 18) return `Bon après-midi, ${name}`;
+    return `Bonsoir, ${name}`;
 }
 
 // ── Démarrage direct sur un modèle ───────────────────────────────────────
@@ -933,7 +932,6 @@ export default function ProjectsHomePage() {
                 <div className="sr-home-brand" style={s.brandGroup}>
                     <MarketplaceLogoIcon size={20} />
                     <span className="sr-home-brand-name" style={s.brandName}>ScoutRaider</span>
-                    <span className="sr-home-version tabular-nums font-mono" style={s.versionChip}>v{version}</span>
                 </div>
 
                 <div className="sr-home-header-actions" style={s.headerActions}>
@@ -963,7 +961,6 @@ export default function ProjectsHomePage() {
                             <h1 className="sr-home-title" style={s.pageTitle}>
                                 {isGuest ? 'Que voulez-vous créer ?' : getGreeting(user?.username || '')}
                             </h1>
-                            {isGuest && <span className="sr-guest-badge">Mode invité</span>}
                         </div>
                     </div>
 
@@ -2189,16 +2186,6 @@ const s: Record<string, React.CSSProperties> = {
         letterSpacing: '-0.02em',
         whiteSpace: 'nowrap',
     },
-    versionChip: {
-        fontSize: '10.5px',
-        fontWeight: 500,
-        color: 'var(--text-dim)',
-        padding: '1px 6px',
-        borderRadius: '6px',
-        background: 'var(--bg-surface)',
-        border: '1px solid var(--border-subtle)',
-        whiteSpace: 'nowrap',
-    },
     headerActions: {
         display: 'flex',
         alignItems: 'center',
@@ -2734,7 +2721,7 @@ const s: Record<string, React.CSSProperties> = {
         lineHeight: 1.25,
         letterSpacing: '-0.01em',
         color: '#18181b',
-        fontFamily: 'var(--font-heading, "Plus Jakarta Sans", sans-serif)',
+        fontFamily: 'var(--font-heading, "Goudy Bookletter 1911", Georgia, serif)',
         overflow: 'hidden',
         whiteSpace: 'normal',
     },

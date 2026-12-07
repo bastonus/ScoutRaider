@@ -17,7 +17,7 @@ interface ShareModalProps {
     onClose: () => void;
 }
 
-const FONT = "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif";
+const FONT = "'Goudy Bookletter 1911', Georgia, 'Times New Roman', serif";
 
 const css = `
 @keyframes sr-share-spin { to { transform: rotate(360deg); } }
