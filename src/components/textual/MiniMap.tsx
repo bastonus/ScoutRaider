@@ -15,12 +15,12 @@
  */
 
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
-import { MapContainer, TileLayer, Polyline, CircleMarker, Polygon, Marker, Tooltip, useMap, useMapEvents } from 'react-leaflet';
+import { MapContainer, TileLayer, WMSTileLayer, Polyline, CircleMarker, Polygon, Marker, Tooltip, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import { ZoomIn, ZoomOut, Lock, MapPinned } from 'lucide-react';
 import { useApp } from '../../AppContext';
 import { MODULE_META } from '../../logic/ModuleRegistry';
-import { MAP_LAYERS } from '../../logic/MapConfig';
+import { getMapLayer } from '../../logic/MapConfig';
 import { useViewport } from '../../hooks';
 import {
     DEFAULT_MAP_SCALE,
@@ -251,7 +251,7 @@ function MapWheelController({ onZoomBy }: { onZoomBy: (direction: 1 | -1) => voi
 function MiniDynamicTileLayer({ overrideLayerId }: { overrideLayerId?: string }) {
     const { state } = useApp();
     const layerId = overrideLayerId || state.active_ign_layer || 'PLAN.IGN';
-    const layer = MAP_LAYERS[layerId] || MAP_LAYERS['PLAN.IGN'];
+    const layer = getMapLayer(layerId);
 
     let finalUrl = layer.url;
     if (layerId.startsWith('MAPY_')) {
@@ -260,9 +260,27 @@ function MiniDynamicTileLayer({ overrideLayerId }: { overrideLayerId?: string })
         finalUrl = finalUrl.replace('{key}', state.ign_api_key || '');
     }
 
+    const layerKey = layerId + (state.mapy_api_key || '') + (state.ign_api_key || '');
+
+    if (layer.type === 'wms') {
+        return (
+            <WMSTileLayer
+                key={layerKey}
+                url={layer.url}
+                layers={layer.wmsLayer || ''}
+                format={layer.wmsFormat || 'image/png'}
+                transparent={layer.wmsTransparent === true}
+                version={layer.wmsVersion || '1.3.0'}
+                maxZoom={Math.max(19, layer.maxZoom)}
+                maxNativeZoom={layer.maxZoom}
+                attribution={layer.attribution}
+            />
+        );
+    }
+
     return (
         <TileLayer
-            key={layerId + (state.mapy_api_key || '') + (state.ign_api_key || '')}
+            key={layerKey}
             url={finalUrl}
             maxZoom={Math.max(19, layer.maxZoom)}
             maxNativeZoom={layer.maxZoom}
@@ -1531,7 +1549,7 @@ export default function MiniMap({ stepId, moduleId, coords, initialPersist, onOp
     const splitEnabled = fitToPage ? false : appearance.splitMode !== 'single';
     const alignment: 'left' | 'center' | 'right' = appearance.alignment;
     const layerId = appearance.layerId || '';
-    const maxTileZoom = MAP_LAYERS[layerId || state.active_ign_layer || 'PLAN.IGN']?.maxZoom ?? 19;
+    const maxTileZoom = getMapLayer(layerId || state.active_ign_layer || 'PLAN.IGN').maxZoom;
     const showRoute = appearance.showRoute;
     const showEndpoints = appearance.showEndpoints;
     const showStart = appearance.showStart;

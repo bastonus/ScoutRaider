@@ -5,7 +5,7 @@ import { mapRef } from './MapComponent';
 import L from 'leaflet';
 import { useApp } from '../../AppContext';
 import { useRoutes, useUI, useBottomSheetDrag } from '../../hooks';
-import { MAP_LAYERS } from '../../logic/MapConfig';
+import { getMapLayer } from '../../logic/MapConfig';
 import { backgroundEngine } from '../../logic/BackgroundEngine';
 import { SearchResult, searchIGNWithBias, parseCoords } from '../../logic/geocoding';
 import RoutePanel from '../panels/RoutePanel';
@@ -176,7 +176,7 @@ export default function FloatingSearch({
     }, [isRouteExpanded, onExpandedChange]);
 
     useEffect(() => {
-        const layer = MAP_LAYERS[activeIgnLayer || 'PLAN.IGN'];
+        const layer = getMapLayer(activeIgnLayer || 'PLAN.IGN');
         const isSat = layer?.isSatellite || false;
         setIsSatellite(isSat);
 
@@ -188,7 +188,7 @@ export default function FloatingSearch({
     }, [activeIgnLayer]);
 
     const handleSatellite = () => {
-        const layer = MAP_LAYERS[activeIgnLayer || 'PLAN.IGN'];
+        const layer = getMapLayer(activeIgnLayer || 'PLAN.IGN');
         const isSat = layer?.isSatellite || false;
 
         if (isSat) {

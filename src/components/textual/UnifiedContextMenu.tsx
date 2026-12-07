@@ -35,7 +35,7 @@ import {
     scaleDenominatorFromName,
     DEFAULT_MAP_SCALE,
 } from '../../logic/mapLayout';
-import { MAP_LAYERS } from '../../logic/MapConfig';
+import { getMapLayers } from '../../logic/MapConfig';
 import type { MiniMapPersist } from './MiniMap';
 
 export interface UnifiedContextMenuProps {
@@ -98,15 +98,16 @@ const MAP_SWATCHES = [
 
 const MAP_ICONS = ['', '🚩', '⛺', '🏁', '📍', '🥾', '🔥', '⭐'];
 
-const MAP_SETTINGS_SCHEMA: ModuleSettingField[] = [
+function buildMapSettingsSchema(): ModuleSettingField[] {
+    return [
     {
         key: 'layerId', label: 'Fond de carte', type: 'select', defaultValue: '',
         group: 'Fond de carte',
         options: [
             { value: '', label: 'Fond actif de l’application' },
-            ...Object.keys(MAP_LAYERS).map((id) => ({
+            ...Object.entries(getMapLayers()).map(([id, layer]) => ({
                 value: id,
-                label: id,
+                label: layer.label || id,
             })),
         ],
     },
@@ -243,7 +244,8 @@ const MAP_SETTINGS_SCHEMA: ModuleSettingField[] = [
         key: 'showDrawAnnotations', label: 'Dessins', type: 'toggle', defaultValue: true,
         group: 'Calques',
     },
-];
+    ];
+}
 
 export default function UnifiedContextMenu({
     blockType,
@@ -1044,7 +1046,7 @@ export default function UnifiedContextMenu({
                                                     </div>
 
                                                     <SrModuleSettingsForm
-                                                        schema={MAP_SETTINGS_SCHEMA}
+                                                        schema={buildMapSettingsSchema()}
                                                         values={mapSettingValues}
                                                         onChange={handleMapSettingChange}
                                                         compact

@@ -7,3 +7,4 @@ export { useViewport, type ViewportState } from './useViewport';
 export { usePersistentState, readStoredLayout, writeStoredLayout } from './usePersistentState';
 export { useBottomSheetDrag } from './useBottomSheetDrag';
 export { useVisualViewport } from './useVisualViewport';
+export { useMapLayers } from './useMapLayers';

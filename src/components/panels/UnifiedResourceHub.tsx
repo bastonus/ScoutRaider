@@ -22,11 +22,15 @@ import {
   Compass,
   FileText,
   Sparkles,
+  Plus,
+  Trash2,
 } from 'lucide-react';
 import { useApp, type MarketplaceNavState } from '../../AppContext';
 import { useAuth } from '../../AuthContext';
+import { useMapLayers } from '../../hooks';
+import CustomMapLayerModal from '../map/CustomMapLayerModal';
 import { CloudAuthService, MarketplaceModule, UserLibraryItem } from '../../logic/CloudAuthService';
-import { MAP_LAYERS, PROVIDERS } from '../../logic/MapConfig';
+import { CUSTOM_PROVIDER, PROVIDERS, removeCustomMapLayer } from '../../logic/MapConfig';
 import { ALL_MODULE_IDS } from '../../logic/ModuleRegistry';
 import { ModuleManagementService } from '../../logic/ModuleManagementService';
 import { IMPLEMENTED_MODULES, type EncodeOptions, type ImplementedModuleId } from '../../logic/ModuleEngine';
@@ -124,6 +128,7 @@ export interface UnifiedResourceItem {
   };
   onApply: () => void;
   onEdit?: () => void;
+  onRemove?: () => void;
   onDragStart?: (e: React.DragEvent) => void;
 }
 
@@ -711,7 +716,7 @@ function ResourceAdvancedDetails({ item }: { item: UnifiedResourceItem }) {
           <AdvancedKeyValue label="Catégorie" value={map.category} />
           <AdvancedKeyValue label="Attribution" value={map.attribution} />
           <AdvancedKeyValue label="Identifiant de couche" value={item.id} mono />
-          <AdvancedKeyValue label="Source de tuiles (WMTS / XYZ)" value={map.url} mono />
+          <AdvancedKeyValue label="Source cartographique (WMTS / XYZ / WMS)" value={map.url} mono />
         </AdvancedGroup>
       )}
 
@@ -1017,6 +1022,19 @@ function ResourceGridCard({
               data-saved="true"
             >
               <Bookmark size={13} fill="currentColor" aria-hidden="true" />
+            </button>
+          )}
+
+          {item.onRemove && (
+            <button
+              type="button"
+              onClick={item.onRemove}
+              aria-label={`Supprimer ${item.name}`}
+              title="Supprimer ce fond de carte"
+              className="sr-card-bookmark-btn"
+              style={{ color: 'var(--semantic-danger)' }}
+            >
+              <Trash2 size={13} aria-hidden="true" />
             </button>
           )}
         </div>
@@ -1632,6 +1650,8 @@ export default function UnifiedResourceHub({
 }: UnifiedResourceHubProps) {
   const { state, dispatch } = useApp();
   const { isGuest, setAuthModalOpen } = useAuth();
+  const mapLayers = useMapLayers();
+  const [showCustomMapModal, setShowCustomMapModal] = useState(false);
   const resolvedTheme = useResolvedTheme();
   const isDark = resolvedTheme === 'dark';
 
@@ -2034,8 +2054,8 @@ export default function UnifiedResourceHub({
   // ── 1. Map Layers (no fake SVG drawings — clean card, image only if valid) ─
   const mapItems = useMemo<UnifiedResourceItem[]>(() => {
     const activeMapId = state.active_ign_layer || 'PLAN.IGN';
-    return Object.entries(MAP_LAYERS).map(([id, data]) => {
-      const provider = PROVIDERS[data.provider];
+    return Object.entries(mapLayers).map(([id, data]) => {
+      const provider = PROVIDERS[data.provider] || CUSTOM_PROVIDER;
       const hasKey =
         data.provider === 'IGN'
           ? !!state.ign_api_key
@@ -2048,27 +2068,27 @@ export default function UnifiedResourceHub({
 
       return {
         id,
-        name: id,
+        name: data.label || id,
         category: 'maps',
         categoryLabel: data.category || 'Cartographie',
-        subtitle: `${data.provider}${isPrivate ? ' · Clé requise' : ''}`,
-        description: provider?.description || data.attribution,
-        previewImage: data.preview || provider?.preview || undefined,
-        websiteUrl: provider?.website,
+        subtitle: `${provider.name}${isPrivate ? ' · Clé requise' : ''}`,
+        description: data.isCustom ? data.attribution : (provider.description || data.attribution),
+        previewImage: data.preview || provider.preview || undefined,
+        websiteUrl: provider.website,
         isActive,
-        isBuiltIn: true,
+        isBuiltIn: !data.isCustom,
         isInLibrary: inLib,
         needsKey: data.needsKey,
         hasKey,
-        keyLabel: `Clé ${data.provider}`,
+        keyLabel: `Clé ${provider.name}`,
         detailLines: [
-          { label: 'Fournisseur', value: provider?.name || data.provider },
+          { label: 'Fournisseur', value: provider.name },
           { label: 'Attribution', value: data.attribution },
           { label: 'Zoom max', value: String(data.maxZoom) },
         ],
         mapData: {
-          providerName: provider?.name || data.provider,
-          providerDesc: provider?.description || '',
+          providerName: provider.name,
+          providerDesc: provider.description || '',
           url: data.url,
           attribution: data.attribution,
           maxZoom: data.maxZoom,
@@ -2091,7 +2111,7 @@ export default function UnifiedResourceHub({
           dispatch({ type: 'SET_IGN_LAYER', layer: id });
           dispatch({
             type: 'ADD_NOTIFICATION',
-            message: `Fond de carte activé : ${id}`,
+            message: `Fond de carte activé : ${data.label || id}`,
             notifType: 'info',
           });
         },
@@ -2099,17 +2119,40 @@ export default function UnifiedResourceHub({
           if (onPreferencesOpen) onPreferencesOpen();
           else setLocalPrefModalOpen(true);
         },
+        ...(data.isCustom ? {
+          onRemove: () => {
+            const label = data.label || id;
+            if (!removeCustomMapLayer(id)) return;
+            if (activeMapId === id) {
+              dispatch({ type: 'SET_IGN_LAYER', layer: 'PLAN.IGN' });
+            }
+            dispatch({
+              type: 'ADD_NOTIFICATION',
+              message: `Fond de carte supprimé : ${label}`,
+              notifType: 'info',
+            });
+          },
+        } : {}),
         onDragStart: (e: React.DragEvent) => {
           e.dataTransfer.setData(
             'application/x-scoutraider-resource',
-            JSON.stringify({ kind: 'maps', id, name: id }),
+            JSON.stringify({ kind: 'maps', id, name: data.label || id }),
           );
           e.dataTransfer.setData('text/plain', id);
           e.dataTransfer.effectAllowed = 'copy';
         },
       };
     });
-  }, [state.active_ign_layer, state.ign_api_key, state.mapy_api_key, disabledLibraryIds, dispatch, onPreferencesOpen]);
+  }, [state.active_ign_layer, state.ign_api_key, state.mapy_api_key, disabledLibraryIds, mapLayers, dispatch, onPreferencesOpen]);
+
+  const handleCustomMapAdded = useCallback(({ id, label }: { id: string; label: string }) => {
+    dispatch({ type: 'SET_IGN_LAYER', layer: id });
+    dispatch({
+      type: 'ADD_NOTIFICATION',
+      message: `Fond de carte ajouté : ${label}`,
+      notifType: 'info',
+    });
+  }, [dispatch]);
 
   // ── 2. Codes & Énigmes (no generated cover .jpgs) ──────────────────────────
   const codeItems = useMemo<UnifiedResourceItem[]>(() => {
@@ -3588,6 +3631,51 @@ export default function UnifiedResourceHub({
                 />
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: compactMode ? '16px' : '22px' }}>
+                  {(activeCategory === 'maps' || lockedCategory === 'maps') && (
+                    <button
+                      type="button"
+                      onClick={() => setShowCustomMapModal(true)}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '11px',
+                        width: '100%',
+                        padding: compactMode ? '12px' : '14px 16px',
+                        borderRadius: '12px',
+                        border: '1px dashed var(--border-strong)',
+                        background: 'var(--bg-surface)',
+                        color: 'var(--text-secondary)',
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                      }}
+                    >
+                      <span
+                        aria-hidden="true"
+                        style={{
+                          width: '28px',
+                          height: '28px',
+                          borderRadius: '8px',
+                          background: 'var(--accent-transparent)',
+                          color: 'var(--accent-hover)',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0,
+                        }}
+                      >
+                        <Plus size={15} />
+                      </span>
+                      <span style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 }}>
+                        <span style={{ fontSize: '13px', fontWeight: 650, color: 'var(--text-primary)' }}>
+                          Ajouter un fond de carte
+                        </span>
+                        <span style={{ fontSize: '11.5px', fontWeight: 500, color: 'var(--text-dim)' }}>
+                          WMTS/XYZ ou WMS personnalisé (URL + nom du calque)
+                        </span>
+                      </span>
+                    </button>
+                  )}
+
                   {isLoadingCloud && filteredItems.length === 0 ? (
                     <div
                       style={{
@@ -3816,6 +3904,13 @@ export default function UnifiedResourceHub({
       )}
 
       {localPrefModalOpen && <PreferencesModal onClose={() => setLocalPrefModalOpen(false)} />}
+
+      {showCustomMapModal && (
+        <CustomMapLayerModal
+          onClose={() => setShowCustomMapModal(false)}
+          onAdded={handleCustomMapAdded}
+        />
+      )}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { MapContainer, TileLayer, useMap, useMapEvents } from 'react-leaflet';
+import { MapContainer, TileLayer, WMSTileLayer, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Github } from 'lucide-react';
@@ -32,7 +32,7 @@ L.Marker.prototype.options.icon = DefaultIcon;
 // Global map ref accessible from sibling components
 export const mapRef: { current: L.Map | null } = { current: null };
 
-import { MAP_LAYERS } from '../../logic/MapConfig';
+import { getMapLayer } from '../../logic/MapConfig';
 
 // ── Inner component: captures map instance ───────────────────────────────────
 function MapRefCapture() {
@@ -114,8 +114,8 @@ function MapTooltipManager() {
 function DynamicTileLayer() {
     const { state } = useApp();
     const layerId = state.active_ign_layer || 'PLAN.IGN';
-    const layer = MAP_LAYERS[layerId] || MAP_LAYERS['PLAN.IGN'];
-    
+    const layer = getMapLayer(layerId);
+
     // Inject API key if needed
     let finalUrl = layer.url;
     if (layerId.startsWith('MAPY_')) {
@@ -124,11 +124,29 @@ function DynamicTileLayer() {
         finalUrl = finalUrl.replace('{key}', state.ign_api_key || '');
     }
 
+    const layerKey = layerId + (state.mapy_api_key || '') + (state.ign_api_key || '');
+
+    if (layer.type === 'wms') {
+        return (
+            <WMSTileLayer
+                key={layerKey}
+                url={layer.url}
+                layers={layer.wmsLayer || ''}
+                format={layer.wmsFormat || 'image/png'}
+                transparent={layer.wmsTransparent === true}
+                version={layer.wmsVersion || '1.3.0'}
+                maxZoom={Math.max(19, layer.maxZoom)}
+                maxNativeZoom={layer.maxZoom}
+            />
+        );
+    }
+
     return (
         <TileLayer
-            key={layerId + (state.mapy_api_key || '') + (state.ign_api_key || '')}
+            key={layerKey}
             url={finalUrl}
-            maxZoom={layer.maxZoom}
+            maxZoom={Math.max(19, layer.maxZoom)}
+            maxNativeZoom={layer.maxZoom}
         />
     );
 }
@@ -137,7 +155,7 @@ function DynamicTileLayer() {
 function CustomAttribution({ side = 'left', mobileFooter = false }: { side?: 'left' | 'right'; mobileFooter?: boolean }) {
     const { state } = useApp();
     const layerId = state.active_ign_layer || 'PLAN.IGN';
-    const layer = MAP_LAYERS[layerId] || MAP_LAYERS['PLAN.IGN'];
+    const layer = getMapLayer(layerId);
 
     if (mobileFooter) {
         return (

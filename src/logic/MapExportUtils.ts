@@ -28,13 +28,49 @@ export function calculateZoomForScale(scaleDenominator: number, lat: number): nu
     return Math.round(z * 4) / 4;
 }
 
-import { MAP_LAYERS } from './MapConfig';
+import { getMapLayer, type MapLayer } from './MapConfig';
 
 /**
- * Génère les URLs des tuiles pour une couche donnée via MAP_LAYERS config.
+ * Construit une requête GetMap WMS 256×256 pour une tuile XYZ donnée.
+ * La projection utilisée est EPSG:3857 (Web Mercator), comme Leaflet.
+ */
+function buildWmsTileUrl(layer: MapLayer, z: number, x: number, y: number): string {
+    const R = 6378137;
+    const n = Math.pow(2, z);
+    const minX = -R * Math.PI + (2 * R * Math.PI * x) / n;
+    const maxX = -R * Math.PI + (2 * R * Math.PI * (x + 1)) / n;
+    const maxY = R * Math.PI - (2 * R * Math.PI * y) / n;
+    const minY = R * Math.PI - (2 * R * Math.PI * (y + 1)) / n;
+
+    const base = typeof window !== 'undefined' ? window.location.href : 'http://localhost/';
+    const url = new URL(layer.url, base);
+    const version = layer.wmsVersion === '1.1.1' ? '1.1.1' : '1.3.0';
+
+    url.searchParams.set('SERVICE', 'WMS');
+    url.searchParams.set('VERSION', version);
+    url.searchParams.set('REQUEST', 'GetMap');
+    url.searchParams.set('LAYERS', layer.wmsLayer || '');
+    if (!url.searchParams.has('STYLES')) url.searchParams.set('STYLES', '');
+    url.searchParams.set(version === '1.1.1' ? 'SRS' : 'CRS', 'EPSG:3857');
+    url.searchParams.set('BBOX', `${minX},${minY},${maxX},${maxY}`);
+    url.searchParams.set('WIDTH', '256');
+    url.searchParams.set('HEIGHT', '256');
+    url.searchParams.set('FORMAT', layer.wmsFormat || 'image/png');
+    url.searchParams.set('TRANSPARENT', layer.wmsTransparent ? 'TRUE' : 'FALSE');
+
+    return url.toString();
+}
+
+/**
+ * Génère les URLs des tuiles pour une couche donnée (intégrée ou personnalisée).
  */
 export function getTileUrl(layerId: string, z: number, x: number, y: number, apiKeys: { ign?: string; mapy?: string } = {}): string {
-    const layer = MAP_LAYERS[layerId] || MAP_LAYERS['PLAN.IGN'];
+    const layer = getMapLayer(layerId);
+
+    if (layer.type === 'wms') {
+        return buildWmsTileUrl(layer, z, x, y);
+    }
+
     let url = layer.url;
     if (layer.needsKey) {
         const key = layerId.startsWith('MAPY_') ? apiKeys.mapy : apiKeys.ign;
@@ -113,9 +149,10 @@ export function generateStaticMapSvg(params: {
     const H = Math.round(height);
 
     // zProj : zoom fractionnaire pour projections précises
-    // zTile : entier strict pour URLs WMTS/OSM
+    // zTile : entier strict pour URLs WMTS/OSM, borné au zoom natif de la couche
+    const layer = getMapLayer(layerId || 'PLAN.IGN');
     const zProj = Math.min(18, Math.max(8, zoom));
-    const zTile = Math.min(18, Math.max(8, Math.round(zoom)));
+    const zTile = Math.min(layer.maxZoom, Math.max(8, Math.round(zoom)));
     const scaleRatio = Math.pow(2, zProj - zTile);
 
     // Pixel monde du centre

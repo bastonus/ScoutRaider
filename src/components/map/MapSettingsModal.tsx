@@ -1,7 +1,8 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { X, Layers, Key, HelpCircle, ExternalLink, Info, Check, ChevronUp, Map as MapIcon } from 'lucide-react';
-import { useUI } from '../../hooks';
-import { MAP_LAYERS, PROVIDERS } from '../../logic/MapConfig';
+import { Layers, Key, HelpCircle, ExternalLink, Info, Check, ChevronUp, Map as MapIcon, Plus, Trash2 } from 'lucide-react';
+import { useUI, useMapLayers } from '../../hooks';
+import { PROVIDERS, CUSTOM_PROVIDER, removeCustomMapLayer } from '../../logic/MapConfig';
+import CustomMapLayerModal from './CustomMapLayerModal';
 
 // ── Component ──────────────────────────────────────────────────────────────────
 interface MapSettingsModalProps {
@@ -10,31 +11,28 @@ interface MapSettingsModalProps {
 
 export default function MapSettingsModal({ onClose }: MapSettingsModalProps) {
     const { activeIgnLayer, mapyApiKey, ignApiKey, dispatch } = useUI();
+    const mapLayers = useMapLayers();
     const [activeTab, setActiveTab] = useState<'layers' | 'keys' | 'help'>('layers');
     const [isLayerSelectorOpen, setIsLayerSelectorOpen] = useState(false);
+    const [showCustomForm, setShowCustomForm] = useState(false);
     const selectorRef = useRef<HTMLDivElement>(null);
 
     // Current layer info
     const currentLayerId = activeIgnLayer || 'PLAN.IGN';
-    const currentLayer = MAP_LAYERS[currentLayerId] || MAP_LAYERS['PLAN.IGN'];
-    
-    // Map category to provider metadata
-    const providerKey = currentLayer.category.includes('IGN') ? 'IGN' : 
-                       currentLayer.category.includes('Mapy') ? 'Mapy.cz' : 
-                       currentLayer.category.includes('OSM') ? 'OSM' : 'IGN';
-    
-    const currentProvider = PROVIDERS[providerKey as keyof typeof PROVIDERS];
+    const currentLayer = mapLayers[currentLayerId] || mapLayers['PLAN.IGN'];
+
+    const currentProvider = PROVIDERS[currentLayer.provider] || CUSTOM_PROVIDER;
 
     // Group layers by category
     const layersByCategory = useMemo(() => {
         const groups: Record<string, string[]> = {};
-        Object.keys(MAP_LAYERS).forEach(id => {
-            const cat = MAP_LAYERS[id].category;
+        Object.entries(mapLayers).forEach(([id, layer]) => {
+            const cat = layer.category;
             if (!groups[cat]) groups[cat] = [];
             groups[cat].push(id);
         });
         return groups;
-    }, []);
+    }, [mapLayers]);
 
     // Close selector on click outside
     useEffect(() => {
@@ -57,6 +55,22 @@ export default function MapSettingsModal({ onClose }: MapSettingsModalProps) {
             type: 'SET_MAP_API_KEYS',
             mapyKey: type === 'mapy' ? value : undefined,
             ignKey: type === 'ign' ? value : undefined
+        });
+    };
+
+    const closeCustomForm = () => setShowCustomForm(false);
+
+    const handleDeleteCustomLayer = (e: React.MouseEvent, id: string) => {
+        e.stopPropagation();
+        const label = mapLayers[id]?.label || id;
+        if (!removeCustomMapLayer(id)) return;
+        if (currentLayerId === id) {
+            dispatch({ type: 'SET_IGN_LAYER', layer: 'PLAN.IGN' });
+        }
+        dispatch({
+            type: 'ADD_NOTIFICATION',
+            message: `Fond de carte supprimé : ${label}`,
+            notifType: 'info',
         });
     };
 
@@ -114,23 +128,37 @@ export default function MapSettingsModal({ onClose }: MapSettingsModalProps) {
                                 boxShadow: '0 8px 24px rgba(0,0,0,0.2)'
                             }}>
                                 <div style={{ width: '180px', height: '180px', background: '#fff', borderRadius: '14px', overflow: 'hidden', flexShrink: 0, boxShadow: '0 4px 12px rgba(0,0,0,0.3)', position: 'relative' }}>
-                                    <img src={currentProvider.preview} alt="Aperçu" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                                    <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '8px', background: 'rgba(255,255,255,0.95)', display: 'flex', justifyContent: 'center' }}>
-                                        <img src={currentProvider.logo} alt={currentProvider.name} style={{ maxHeight: '24px', maxWidth: '80%', objectFit: 'contain' }} />
-                                    </div>
+                                    {currentProvider.preview ? (
+                                        <img src={currentProvider.preview} alt="Aperçu" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                    ) : (
+                                        <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'linear-gradient(135deg, #1c2b23 0%, #0e1712 100%)' }}>
+                                            <MapIcon size={56} color="var(--accent-default)" />
+                                        </div>
+                                    )}
+                                    {currentProvider.logo && (
+                                        <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '8px', background: 'rgba(255,255,255,0.95)', display: 'flex', justifyContent: 'center' }}>
+                                            <img src={currentProvider.logo} alt={currentProvider.name} style={{ maxHeight: '24px', maxWidth: '80%', objectFit: 'contain' }} />
+                                        </div>
+                                    )}
                                 </div>
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', flex: 1 }}>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                        <h2 style={{ margin: 0, fontSize: '24px', fontWeight: 800, color: '#fff' }}>{currentProvider.name}</h2>
-                                        <a href={currentProvider.website} target="_blank" style={{ color: 'var(--accent-default)', display: 'flex', transition: 'transform 0.2s' }} onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.1)'} onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}>
-                                            <ExternalLink size={16} />
-                                        </a>
+                                        <h2 style={{ margin: 0, fontSize: '24px', fontWeight: 800, color: '#fff' }}>{currentLayer.isCustom ? (currentLayer.label || 'Fond personnalisé') : currentProvider.name}</h2>
+                                        {currentProvider.website && (
+                                            <a href={currentProvider.website} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent-default)', display: 'flex', transition: 'transform 0.2s' }} onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.1)'} onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}>
+                                                <ExternalLink size={16} />
+                                            </a>
+                                        )}
                                     </div>
-                                    <p style={{ margin: 0, fontSize: '14px', color: 'rgba(255,255,255,0.6)', lineHeight: '1.7' }}>{currentProvider.description}</p>
+                                    <p style={{ margin: 0, fontSize: '14px', color: 'rgba(255,255,255,0.6)', lineHeight: '1.7' }}>
+                                        {currentLayer.isCustom
+                                            ? `${currentLayer.type === 'wms' ? 'Flux WMS' : 'Flux de tuiles WMTS/XYZ'} personnalisé. ${currentLayer.attribution}`
+                                            : currentProvider.description}
+                                    </p>
                                     
                                     <div style={{ marginTop: 'auto', display: 'flex', gap: '12px' }}>
                                         <div style={{ padding: '8px 16px', background: 'rgba(110, 201, 126, 0.1)', borderRadius: '10px', border: '1px solid rgba(110, 201, 126, 0.2)', fontSize: '12px', color: 'var(--accent-default)', fontWeight: 700 }}>
-                                            Service WMTS Officiel
+                                            {currentLayer.serviceLabel || 'Service WMTS Officiel'}
                                         </div>
                                         <div style={{ padding: '8px 16px', background: 'rgba(255,255,255,0.05)', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.1)', fontSize: '12px', color: 'rgba(255,255,255,0.6)' }}>
                                             Max Zoom: {currentLayer.maxZoom}
@@ -158,8 +186,21 @@ export default function MapSettingsModal({ onClose }: MapSettingsModalProps) {
 
                             {/* Layer Selector at the Bottom */}
                             <div style={{ position: 'relative', marginTop: 'auto', paddingTop: '16px', borderTop: '1px solid rgba(255,255,255,0.06)' }} ref={selectorRef}>
-                                <div style={{ marginBottom: '10px' }}>
+                                <div style={{ marginBottom: '10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
                                     <span style={{ fontSize: '11px', fontWeight: 800, color: 'rgba(255,255,255,0.3)', textTransform: 'uppercase', letterSpacing: '0.1em' }}>Sélectionner un fond de carte</span>
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowCustomForm(true)}
+                                        style={{
+                                            display: 'inline-flex', alignItems: 'center', gap: '6px',
+                                            padding: '6px 10px', borderRadius: '8px',
+                                            background: 'rgba(110, 201, 126, 0.1)', border: '1px solid rgba(110, 201, 126, 0.25)',
+                                            color: 'var(--accent-default)', cursor: 'pointer', fontSize: '11px', fontWeight: 700,
+                                        }}
+                                    >
+                                        <Plus size={13} />
+                                        Ajouter
+                                    </button>
                                 </div>
                                 <button 
                                     onClick={() => setIsLayerSelectorOpen(!isLayerSelectorOpen)}
@@ -173,7 +214,7 @@ export default function MapSettingsModal({ onClose }: MapSettingsModalProps) {
                                 >
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
                                         <MapIcon size={20} color="var(--accent-default)" />
-                                        <span style={{ fontWeight: 700, fontSize: '15px' }}>{currentLayerId} <span style={{ opacity: 0.4, margin: '0 8px' }}>|</span> <span style={{ color: 'rgba(255,255,255,0.6)', fontWeight: 500 }}>{currentLayer.category}</span></span>
+                                        <span style={{ fontWeight: 700, fontSize: '15px' }}>{currentLayer.label || currentLayerId} <span style={{ opacity: 0.4, margin: '0 8px' }}>|</span> <span style={{ color: 'rgba(255,255,255,0.6)', fontWeight: 500 }}>{currentLayer.category}</span></span>
                                     </div>
                                     <ChevronUp size={22} style={{ transform: isLayerSelectorOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)' }} />
                                 </button>
@@ -190,25 +231,53 @@ export default function MapSettingsModal({ onClose }: MapSettingsModalProps) {
                                         {Object.entries(layersByCategory).map(([cat, ids]) => (
                                             <div key={cat}>
                                                 <div style={{ padding: '10px 14px', fontSize: '11px', fontWeight: 900, color: 'var(--accent-default)', textTransform: 'uppercase', letterSpacing: '0.05em', opacity: 0.7, background: 'rgba(255,255,255,0.02)', borderRadius: '6px', margin: '4px 0' }}>{cat}</div>
-                                                {ids.map(id => (
-                                                    <div
-                                                        key={id}
-                                                        onClick={() => handleLayerChange(id)}
-                                                        style={{
-                                                            padding: '12px 14px', borderRadius: '10px', cursor: 'pointer',
-                                                            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                                                            background: currentLayerId === id ? 'rgba(110, 201, 126, 0.15)' : 'transparent',
-                                                            color: currentLayerId === id ? '#fff' : 'rgba(255,255,255,0.6)',
-                                                            fontSize: '14px', transition: 'all 0.15s',
-                                                            border: `1px solid ${currentLayerId === id ? 'rgba(110, 201, 126, 0.3)' : 'transparent'}`
-                                                        }}
-                                                        onMouseEnter={e => { if (currentLayerId !== id) e.currentTarget.style.background = 'rgba(255,255,255,0.04)'; }}
-                                                        onMouseLeave={e => { if (currentLayerId !== id) e.currentTarget.style.background = 'transparent'; }}
-                                                    >
-                                                        <span style={{ fontWeight: currentLayerId === id ? 700 : 400 }}>{id}</span>
-                                                        {currentLayerId === id && <Check size={16} color="var(--accent-default)" strokeWidth={3} />}
-                                                    </div>
-                                                ))}
+                                                {ids.map(id => {
+                                                    const entry = mapLayers[id];
+                                                    return (
+                                                        <div
+                                                            key={id}
+                                                            onClick={() => handleLayerChange(id)}
+                                                            style={{
+                                                                padding: '12px 14px', borderRadius: '10px', cursor: 'pointer',
+                                                                display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px',
+                                                                background: currentLayerId === id ? 'rgba(110, 201, 126, 0.15)' : 'transparent',
+                                                                color: currentLayerId === id ? '#fff' : 'rgba(255,255,255,0.6)',
+                                                                fontSize: '14px', transition: 'all 0.15s',
+                                                                border: `1px solid ${currentLayerId === id ? 'rgba(110, 201, 126, 0.3)' : 'transparent'}`
+                                                            }}
+                                                            onMouseEnter={e => { if (currentLayerId !== id) e.currentTarget.style.background = 'rgba(255,255,255,0.04)'; }}
+                                                            onMouseLeave={e => { if (currentLayerId !== id) e.currentTarget.style.background = 'transparent'; }}
+                                                        >
+                                                            <span style={{ fontWeight: currentLayerId === id ? 700 : 400, display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+                                                                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{entry?.label || id}</span>
+                                                                {entry?.isCustom && (
+                                                                    <span style={{ fontSize: '9px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--accent-default)', opacity: 0.7 }}>
+                                                                        {entry.type === 'wms' ? 'WMS' : 'Tuiles'}
+                                                                    </span>
+                                                                )}
+                                                            </span>
+                                                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+                                                                {currentLayerId === id && <Check size={16} color="var(--accent-default)" strokeWidth={3} />}
+                                                                {entry?.isCustom && (
+                                                                    <button
+                                                                        type="button"
+                                                                        title="Supprimer ce fond de carte"
+                                                                        aria-label={`Supprimer ${entry.label || id}`}
+                                                                        onClick={e => handleDeleteCustomLayer(e, id)}
+                                                                        style={{
+                                                                            background: 'transparent', border: 'none', padding: '2px',
+                                                                            color: 'rgba(255,255,255,0.35)', cursor: 'pointer', display: 'flex',
+                                                                        }}
+                                                                        onMouseEnter={e => { e.currentTarget.style.color = 'var(--semantic-danger, #ef4444)'; }}
+                                                                        onMouseLeave={e => { e.currentTarget.style.color = 'rgba(255,255,255,0.35)'; }}
+                                                                    >
+                                                                        <Trash2 size={14} />
+                                                                    </button>
+                                                                )}
+                                                            </span>
+                                                        </div>
+                                                    );
+                                                })}
                                             </div>
                                         ))}
                                     </div>
@@ -306,6 +375,20 @@ export default function MapSettingsModal({ onClose }: MapSettingsModalProps) {
                                 </section>
                             </div>
                         </div>
+                    )}
+
+                    {showCustomForm && (
+                        <CustomMapLayerModal
+                            onClose={closeCustomForm}
+                            onAdded={({ id, label }) => {
+                                dispatch({ type: 'SET_IGN_LAYER', layer: id });
+                                dispatch({
+                                    type: 'ADD_NOTIFICATION',
+                                    message: `Fond de carte ajouté : ${label}`,
+                                    notifType: 'info',
+                                });
+                            }}
+                        />
                     )}
                 </div>
             </div>

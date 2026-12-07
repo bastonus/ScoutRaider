@@ -8,7 +8,7 @@ import React, { useState, useCallback, useEffect } from 'react';
 import L from 'leaflet';
 import { mapRef } from './MapComponent';
 import { useUI } from '../../hooks';
-import { MAP_LAYERS } from '../../logic/MapConfig';
+import { getMapLayer } from '../../logic/MapConfig';
 
 type GeoState = 'idle' | 'loading' | 'done' | 'failed';
 
@@ -34,12 +34,12 @@ export default function MapSatGeoBar({ style }: { style?: React.CSSProperties })
     const [geoState, setGeoState] = useState<GeoState>('idle');
 
     useEffect(() => {
-        const layer = MAP_LAYERS[activeIgnLayer || 'PLAN.IGN'];
+        const layer = getMapLayer(activeIgnLayer || 'PLAN.IGN');
         setIsSatellite(layer?.isSatellite || false);
     }, [activeIgnLayer]);
 
     const handleSatellite = () => {
-        const layer = MAP_LAYERS[activeIgnLayer || 'PLAN.IGN'];
+        const layer = getMapLayer(activeIgnLayer || 'PLAN.IGN');
         const isSat = layer?.isSatellite || false;
         if (isSat) {
             const lastPlan = localStorage.getItem('lastPlanLayerId') || 'PLAN.IGN';

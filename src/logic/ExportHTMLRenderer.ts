@@ -11,7 +11,8 @@
 import type { CarnetStep, ThemeData } from './types';
 import { ModuleLogic } from './ModuleLogic';
 import { computeMapLayout, formatScaleLabel, resolveMapAppearance, type MapAppearance } from './mapLayout';
-import { MAP_LAYERS } from './MapConfig';
+import { getMapLayer } from './MapConfig';
+import { getTileUrl } from './MapExportUtils';
 
 import { calculatePolygonArea, formatArea } from './GeoUtils';
 import type { PointAnnotation, AreaAnnotation, Itinerary } from './types';
@@ -445,8 +446,8 @@ function generateStaticMapSvg(params: {
     const zProj = Math.min(18, Math.max(8, zoom));
 
     // Résoudre la couche AVANT de choisir le zoom des tuiles (limite maxZoom).
-    const layer = MAP_LAYERS[layerId || 'PLAN.IGN'] || MAP_LAYERS['PLAN.IGN'];
-    const zTile = Math.min(18, Math.max(8, Math.round(zoom)));
+    const layer = getMapLayer(layerId || 'PLAN.IGN');
+    const zTile = Math.min(layer.maxZoom, Math.max(8, Math.round(zoom)));
     const scaleRatio = Math.pow(2, zProj - zTile);
 
     // Pixel monde du centre (projection à l'échelle fractionnaire exacte)
@@ -462,14 +463,6 @@ function generateStaticMapSvg(params: {
     const minTy = Math.floor((cPxTile.y - (H / 2) / scaleRatio) / 256);
     const maxTy = Math.floor((cPxTile.y + (H / 2) / scaleRatio) / 256);
 
-    let tileUrlTemplate = layer.url;
-    if (layer.needsKey) {
-        const key = layerId?.startsWith('MAPY_') ? apiKeys.mapy : apiKeys.ign;
-        tileUrlTemplate = tileUrlTemplate.replace('{key}', key || '');
-    }
-    // Remplacer {s} pour OSM (subdomains)
-    tileUrlTemplate = tileUrlTemplate.replace('{s}', 'a');
-
     let tilesSvg = '';
     for (let ty = minTy; ty <= maxTy; ty++) {
         for (let tx = minTx; tx <= maxTx; tx++) {
@@ -479,10 +472,7 @@ function generateStaticMapSvg(params: {
             const nextPy = Math.round((ty + 1) * 256 * scaleRatio - originY);
             const tileW = nextPx - px + 1;
             const tileH = nextPy - py + 1;
-            const url = tileUrlTemplate
-                .replace('{z}', zTile.toString())
-                .replace('{x}', tx.toString())
-                .replace('{y}', ty.toString());
+            const url = getTileUrl(layerId || 'PLAN.IGN', zTile, tx, ty, apiKeys);
             tilesSvg += `    <image href="${url}" xlink:href="${url}" x="${px}" y="${py}" width="${tileW}" height="${tileH}" preserveAspectRatio="none" />\n`;
         }
     }

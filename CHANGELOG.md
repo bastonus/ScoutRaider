@@ -5,6 +5,15 @@ Tous les changements notables apportés à ce projet seront documentés dans ce 
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.11.0] - 2026-12-07
+
+### Fonds de carte personnalisés
+- **Ajout manuel de couches** : nouveau formulaire « Fond personnalisé » acceptant les services **XYZ/WMTS** (gabarit `{z}/{x}/{y}`) et **WMS** (nom de calque, version 1.1.1 ou 1.3.0, format, transparence).
+- **Validation à la saisie** : libellé, URL, gabarit de tuiles ou nom de calque, zoom maximal et attribution sont contrôlés avant l'enregistrement.
+- **Persistance locale** : les couches ajoutées sont conservées dans `localStorage` et rechargées au démarrage.
+- **Gestion complète** : les fonds personnalisés apparaissent dans les réglages de carte et le hub de ressources, avec suppression directe.
+- **Carte, mini-cartes et export** : le fond sélectionné est utilisé partout, y compris dans les aperçus du carnet et le rendu d'export.
+
 ## [0.10.1] - 2026-12-04
 
 ### Carte générale pleine page
