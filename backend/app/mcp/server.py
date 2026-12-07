@@ -37,6 +37,8 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from app.config import settings
 from app.models.document import Document
+from app.modules.catalog import module_catalog
+from app.modules.export_capabilities import EXPORT_CAPABILITIES
 
 logger = __import__("logging").getLogger("scoutraider.mcp")
 
@@ -52,6 +54,8 @@ PUBLIC_TOOLS = {
     "scout_encode_text",
     "scout_decode_text",
     "scout_list_cryptographic_modules",
+    "scout_get_module_settings",
+    "scout_get_export_options",
     "scout_audit_safety",
     "scout_hub_query_catalog",
     "scout_hub_get_manifest",
@@ -488,8 +492,32 @@ TOOLS_SCHEMA: list[dict] = [
     # ── Crypto & Hub ──────────────────────────────────────────────────────
     _tool(
         "scout_list_cryptographic_modules", "Lister les modules",
-        "Liste tous les modules cryptographiques disponibles avec leurs capacités.",
+        "Liste tous les modules cryptographiques disponibles avec leurs capacités. Le catalogue complet vient de src/modules (400+).",
+        {
+            "include_settings": _p("boolean", "Inclure les paramètres réels de chaque module (volume important)."),
+        }, read_only=True,
+    ),
+    _tool(
+        "scout_get_module_settings", "Paramètres d'un code",
+        "Retourne les paramètres réels du module (mêmes clés que l'interface) : style, rotation, couleurs, options SVG, etc.",
+        {
+            "module_id": _p("string", "ID, dossier ou alias du module (ex: vertical, codage_vertical, morse)."),
+        },
+        ["module_id"], read_only=True,
+    ),
+    _tool(
+        "scout_get_export_options", "Paramètres d'export",
+        "Retourne tous les réglages d'export disponibles : SVG/PNG (dimensions, fond, ratios), PDF/HTML/CSV/TSV, formats, tailles de page et classeur.",
         {}, read_only=True,
+    ),
+    _tool(
+        "scout_export_bundle", "Exporter un classeur",
+        "Exporte plusieurs documents dans une archive ZIP (classeur) avec manifestes JSON et aperçus HTML.",
+        {
+            "project_ids": _p("array", "IDs des documents à inclure.", items={"type": "string"}),
+            "include_html": _p("boolean", "Inclure un aperçu HTML par document (défaut true)."),
+        },
+        ["project_ids"], read_only=False, scopes=[SCOPE_EXPORT],
     ),
     _tool(
         "scout_encode_text", "Encoder un texte",
@@ -520,6 +548,7 @@ TOOLS_SCHEMA: list[dict] = [
             "resource_type": _p("string", "Type de ressource.", enum=["all", "crypto_module", "map_provider", "routing_engine", "path_provider", "raid_trame", "theme_style", "syntax_extension"]),
             "capability": _p("string", "Capacité de données.", enum=["all", "map_path", "elevation_profile", "map_overview", "panoramic_sketch", "numeric", "alphabetic", "alphanumeric", "symbolic_visual"]),
             "query": _p("string", "Recherche textuelle."),
+            "include_settings": _p("boolean", "Inclure les paramètres réels des modules trouvés."),
         }, read_only=True,
     ),
     _tool(
@@ -808,6 +837,26 @@ TOOLS_SCHEMA: list[dict] = [
             "format": _p("string", "Format.", enum=["pdf", "html", "srproj", "json", "markdown"]),
             "version": _p("string", "Version du carnet.", enum=["participant", "solution", "both"]),
             "include_assets": _p("boolean", "Inclure les assets dans .srproj."),
+            "page_format": _p("string", "Taille de page PDF.", enum=["A4", "A5", "A3", "letter"]),
+            "orientation": _p("string", "Orientation.", enum=["portrait", "landscape"]),
+            "margins": _p("object", "Marges PDF {top,bottom,left,right}."),
+            "width": _p("number", "Largeur cible (HTML/PNG)."),
+            "height": _p("number", "Hauteur cible (HTML/PNG)."),
+            "background": _p("string", "Couleur de fond."),
+            "transparent": _p("boolean", "Fond transparent si possible."),
+        },
+        ["project_id"], read_only=False, scopes=[SCOPE_EXPORT],
+    ),
+    _tool(
+        "scout_export_pdf", "Exporter en PDF",
+        "Raccourci d'export PDF paginé (participant/solution/les deux) avec taille de page, orientation, marges et fond.",
+        {
+            "project_id": PROJECT_ID,
+            "version": _p("string", "Version du carnet.", enum=["participant", "solution", "both"]),
+            "page_format": _p("string", "Taille de page.", enum=["A4", "A5", "A3", "letter"]),
+            "orientation": _p("string", "Orientation.", enum=["portrait", "landscape"]),
+            "margins": _p("object", "Marges {top,bottom,left,right}."),
+            "background": _p("string", "Couleur de fond."),
         },
         ["project_id"], read_only=False, scopes=[SCOPE_EXPORT],
     ),
@@ -915,6 +964,12 @@ RESOURCES_SCHEMA = [
         "mimeType": "application/json",
     },
     {
+        "uri": "scoutraider://catalog/export-options",
+        "name": "Paramètres d'export",
+        "description": "Format SVG/PNG/PDF/HTML/CSV/classeur, tailles de page, dimensions et options.",
+        "mimeType": "application/json",
+    },
+    {
         "uri": "scoutraider://catalog/connectors",
         "name": "Connecteurs externes",
         "description": "OSM, Base Mérimée, météo et pédagogie scoute.",
@@ -941,6 +996,12 @@ RESOURCES_SCHEMA = [
 ]
 
 RESOURCE_TEMPLATES_SCHEMA = [
+    {
+        "uriTemplate": "scoutraider://modules/{moduleId}/settings",
+        "name": "Paramètres d'un module",
+        "description": "Paramètres exacts du code (mêmes clés que l'interface) et capacités de rendu.",
+        "mimeType": "application/json",
+    },
     {
         "uriTemplate": "scoutraider://projects/{projectId}",
         "name": "Projet ScoutRaider",
@@ -1416,6 +1477,8 @@ def _decode_text(module_id: str, text: str, key: Optional[str] = None) -> str:
             else:
                 out.append(token)
         return "".join(out)
+    if mid in ("codage_vertical", "vertical"):
+        return text
     raise ToolError(f"Le module '{module_id}' n'est pas réversible.", "not_reversible")
 
 
@@ -1431,6 +1494,9 @@ DEFAULT_OUTPUT_OPTIONS = {
     "include_solution": False,
     "view": "participant",
     "preserve_colors": False,
+    "width": None,
+    "height": None,
+    "dpi": 96,
 }
 
 
@@ -1553,6 +1619,14 @@ def _adapt_svg(svg: str, options: dict) -> str:
         )
     svg = re.sub(r"(<svg\b[^>]*>)", r"\1" + style_rule, svg, count=1, flags=re.IGNORECASE)
 
+    try:
+        if options.get("width"):
+            svg = re.sub(r'(<svg\b[^>]*?)\bwidth="[^"]*"', rf'\1width="{int(float(options["width"]))}"', svg, count=1, flags=re.IGNORECASE)
+        if options.get("height"):
+            svg = re.sub(r'(<svg\b[^>]*?)\bheight="[^"]*"', rf'\1height="{int(float(options["height"]))}"', svg, count=1, flags=re.IGNORECASE)
+    except (TypeError, ValueError):
+        pass
+
     if not is_transparent:
         svg = re.sub(
             r"(<svg\b[^>]*>)",
@@ -1618,7 +1692,9 @@ def _render_final_svg(
 
     encoded_text = plain_text
     svg_content = None
-    module = (module_id or "").lower().strip()
+    module = _canonical_module_id(module_id or "").lower().strip()
+    if module == "codage_vertical":
+        module = "codage_vertical"
     if module and module not in ("text", "texte", "raw", "plain"):
         try:
             from app.modules.visual_renderers import render_visual_svg
@@ -1677,6 +1753,8 @@ def _render_final_svg(
     lines = _wrap_final_text(encoded_text, int(opts["line_length"]))
     width = max(240, int(max(len(line) for line in lines) * char_width + padding * 2))
     height = max(100, int(len(lines) * line_height + padding * 2))
+    out_width = int(float(opts["width"])) if opts.get("width") else width
+    out_height = int(float(opts["height"])) if opts.get("height") else height
     color, style = _svg_color_and_style(opts)
     background = str(opts.get("background") or "transparent")
     is_transparent = background.lower() in ("transparent", "none", "auto")
@@ -1687,7 +1765,7 @@ def _render_final_svg(
         f'<tspan x="{padding}" dy="{0 if index == 0 else line_height}">{html_lib.escape(line)}</tspan>'
         for index, line in enumerate(lines)
     )
-    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" height="{height}" color="{color}" style="{style}">
+    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{out_width}" height="{out_height}" color="{color}" style="{style}">
 <style>@media (prefers-color-scheme: dark){{svg{{color:#f8fafc;}}}}</style>
 {background_rect}
 <text x="{padding}" y="{padding + font_size}" font-family="{html_lib.escape(str(opts['font_family']))}" font-size="{font_size}" fill="currentColor" xml:space="preserve">{tspans}</text>
@@ -1697,14 +1775,30 @@ def _render_final_svg(
         "text": encoded_text,
         "module_id": module or "texte_clair",
         "output_options": opts,
-        "width": width,
-        "height": height,
+        "width": out_width,
+        "height": out_height,
     }
+
+
+def _canonical_module_id(identifier: str) -> str:
+    info = module_catalog.get(identifier)
+    return str(info.get("id") if info else identifier or "").strip().lower()
+
+
+BACKEND_NATIVE_MODULES = {
+    "texte_clair", "morse", "vigenere", "polybe", "avocat", "cassis",
+    "templier", "maritime", "gilwell", "carte_simple", "carte", "carte_ign",
+    "drapeaux", "codage_vertical", "vertical",
+}
+
+
+def _module_renderer_available(module_id: str) -> bool:
+    return (module_id or "").lower() in BACKEND_NATIVE_MODULES
 
 
 def _encode_text_for_module(module_id: str, text: str, key: Optional[str] = None, segments: Optional[list[dict]] = None) -> str:
     from app.modules.sandbox import execute_builtin_transform
-    module = (module_id or "texte_clair").lower().strip()
+    module = _canonical_module_id(module_id or "texte_clair") or "texte_clair"
     options = {"vigenere_key": key} if key else {}
     try:
         output = execute_builtin_transform(module, text, segments or [], options)
@@ -1999,7 +2093,11 @@ class ScoutRaiderMCPServer:
         if name == "scout_get_project_summary":
             return self._demo_summary()
         if name == "scout_list_cryptographic_modules":
-            return self._unwrap(self._tool_list_modules()).get("modules")
+            return self._unwrap(self._tool_list_modules(args)).get("modules")
+        if name == "scout_get_module_settings":
+            return self._unwrap(self._tool_module_settings(args))
+        if name == "scout_get_export_options":
+            return EXPORT_CAPABILITIES
         if name == "scout_encode_text":
             return self._unwrap(self._tool_encode(args))
         if name == "scout_decode_text":
@@ -2143,7 +2241,14 @@ class ScoutRaiderMCPServer:
 
             # Crypto / Hub / code
             if name == "scout_list_cryptographic_modules":
-                return self._tool_list_modules()
+                return self._tool_list_modules(args)
+            if name == "scout_get_module_settings":
+                return self._tool_module_settings(args)
+            if name == "scout_get_export_options":
+                return _tool_result(EXPORT_CAPABILITIES)
+            if name == "scout_export_bundle":
+                self._require(ctx, SCOPE_EXPORT)
+                return await self._tool_export_bundle(args, ctx)
             if name == "scout_encode_text":
                 return self._tool_encode(args)
             if name == "scout_decode_text":
@@ -2238,6 +2343,9 @@ class ScoutRaiderMCPServer:
             if name == "scout_export_project":
                 self._require(ctx, SCOPE_EXPORT)
                 return await self._tool_export(args, ctx)
+            if name == "scout_export_pdf":
+                self._require(ctx, SCOPE_EXPORT)
+                return await self._tool_export({**args, "format": "pdf"}, ctx)
             if name == "scout_preview_project":
                 self._require(ctx, SCOPE_READ)
                 return await self._tool_preview_project(args, ctx)
@@ -3447,37 +3555,25 @@ class ScoutRaiderMCPServer:
 
     # ─── Crypto / Hub / code ───────────────────────────────────────────────
 
-    def _tool_list_modules(self) -> dict:
-        modules = []
-        if self.module_registry:
-            for module in self.module_registry.list_all():
-                modules.append({
-                    "id": module.id,
-                    "name": module.name,
-                    "version": module.version,
-                    "category": getattr(module, "category", None).value if hasattr(getattr(module, "category", None), "value") else str(getattr(module, "category", "crypto")),
-                    "description": module.description,
-                    "data_capability": module.data_capability.value if getattr(module, "data_capability", None) else None,
-                })
-        if not modules:
-            modules = [
-                {"id": "morse", "name": "Code Morse", "type": "acoustique/visuel"},
-                {"id": "avocat", "name": "Chiffre Avocat", "type": "substitution"},
-                {"id": "cassis", "name": "Chiffre Cassis", "type": "substitution"},
-                {"id": "templier", "name": "Code des Templiers", "type": "symbole"},
-                {"id": "polybe", "name": "Carré de Polybe", "type": "grille"},
-                {"id": "vigenere", "name": "Chiffre de Vigenère", "type": "polyalphabétique"},
-                {"id": "maritime", "name": "Pavillons maritimes", "type": "visuel"},
-                {"id": "gilwell", "name": "Relevé Gilwell", "type": "topographique"},
-                {"id": "carte_simple", "name": "Carte simple", "type": "carte"},
-            ]
-        return _tool_result({"count": len(modules), "modules": modules})
+    def _tool_list_modules(self, args: Optional[dict] = None) -> dict:
+        args = args or {}
+        include_settings = bool(args.get("include_settings"))
+        modules = module_catalog.list()
+        public = [module_catalog.public(module, include_settings=include_settings) for module in modules]
+        return _tool_result({
+            "count": len(public),
+            "source": "src/modules manifests + legacy",
+            "settings_included": include_settings,
+            "modules": public,
+            "hint": "scout_get_module_settings(module_id) retourne tous les paramètres réels d'un code. scout_hub_query_catalog(query='vertical') le retrouve par alias.",
+        })
 
     def _tool_encode(self, args: dict) -> dict:
         from app.modules.sandbox import execute_builtin_transform
 
-        module_id = (args.get("module_id") or "texte_clair").lower().strip()
+        module_id = _canonical_module_id((args.get("module_id") or "texte_clair").lower().strip()) or "texte_clair"
         text = str(args.get("text") or "")
+        catalog_info = module_catalog.get(module_id)
         options = dict(args.get("options") or {})
         if args.get("key") and "vigenere_key" not in options:
             options["vigenere_key"] = args["key"]
@@ -3494,11 +3590,21 @@ class ScoutRaiderMCPServer:
             payload["render_type"] = "svg"
             payload["graphic"] = True
         payload["module"] = module_id
+        payload["modele_demande"] = args.get("module_id")
         payload["plain"] = text
+        payload["renderer_available"] = _module_renderer_available(module_id)
+        if catalog_info:
+            payload["module_info"] = module_catalog.public(catalog_info)
+        if not _module_renderer_available(module_id):
+            payload["warning"] = (
+                "Ce module existe bien dans le catalogue ScoutRaider (src/modules) "
+                "mais son renderer vectoriel n'est pas encore porté côté backend MCP. "
+                "Utilise scout_hub_get_manifest pour obtenir ses paramètres."
+            )
         return _tool_result(payload, text=payload.get("encoded_text") or text)
 
     def _tool_decode(self, args: dict) -> dict:
-        module_id = (args.get("module_id") or "").lower().strip()
+        module_id = _canonical_module_id((args.get("module_id") or "").lower().strip())
         text = str(args.get("text") or "")
         decoded = _decode_text(module_id, text, args.get("key"))
         return _tool_result({
@@ -3513,56 +3619,123 @@ class ScoutRaiderMCPServer:
         from app.modules.registry import module_registry
         return module_registry.list_all()
 
+    def _tool_module_settings(self, args: dict) -> dict:
+        identifier = str(args.get("module_id") or "").strip()
+        module = module_catalog.get(identifier)
+        if not module:
+            raise ToolError(f"Module introuvable dans le catalogue : {identifier}", "not_found")
+        payload = module_catalog.public(module, include_settings=True)
+        payload["canonical_id"] = module.get("id")
+        payload["folder"] = module.get("folder")
+        payload["renderer_available"] = _module_renderer_available(str(module.get("id")))
+        payload["supported_inputs"] = module.get("supported_inputs") or ["raw_text"]
+        payload["render_type"] = module.get("render_type")
+        return _tool_result(payload)
+
+    async def _tool_export_bundle(self, args: dict, ctx: MCPContext) -> dict:
+        from app.services.artifacts import artifact_service
+
+        project_ids = args.get("project_ids") or []
+        if not isinstance(project_ids, list) or not project_ids:
+            raise ToolError("project_ids doit être une liste non vide.", "invalid_request")
+        include_html = args.get("include_html", True) is not False
+        buffer = io.BytesIO()
+        included: list[dict] = []
+        with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+            for project_id in project_ids[:200]:
+                document, role = await self._get_document(ctx, str(project_id))
+                safe_title = re.sub(r"[^\w.-]+", "_", document.title or "document")[:80]
+                base = f"{safe_title}-{document.id}"
+                archive.writestr(
+                    f"{base}/manifest.json",
+                    json.dumps(document.json_data or {}, ensure_ascii=False, indent=2),
+                )
+                if include_html:
+                    archive.writestr(
+                        f"{base}/document.html",
+                        build_project_export_html(document, "both"),
+                    )
+                included.append({
+                    "project_id": str(document.id),
+                    "title": document.title,
+                    "role": role,
+                    "version": document.version,
+                })
+            archive.writestr(
+                "classeur.json",
+                json.dumps({
+                    "generated_at": _utc_now().isoformat(),
+                    "documents": included,
+                    "format": "scoutraider-classeur/1",
+                }, ensure_ascii=False, indent=2),
+            )
+        data = buffer.getvalue()
+        artifact = await artifact_service.save(
+            ctx.db, ctx.user.id, data,
+            f"classeur-{_utc_now().strftime('%Y%m%d-%H%M')}.zip",
+            "application/zip", kind="export",
+            metadata={"documents": [item["project_id"] for item in included], "kind": "classeur"},
+        )
+        payload = artifact_service.serialize(artifact)
+        payload.update({
+            "documents_count": len(included),
+            "documents": included,
+            "classeur_manifest": "classeur.json",
+        })
+        return _tool_result(payload)
+
     def _tool_hub_query(self, args: dict) -> dict:
         resource_type = (args.get("resource_type") or "all").lower()
         capability = (args.get("capability") or "all").lower()
-        query = (args.get("query") or "").lower()
-        modules = []
-        for module in self._modules_for_hub():
-            cap = module.data_capability.value if getattr(module, "data_capability", None) else "alphabetic"
-            if capability != "all" and cap != capability:
-                continue
-            if query and query not in (module.name or "").lower() and query not in (module.description or "").lower() and query not in module.id:
-                continue
-            modules.append({
-                "id": module.id,
-                "name": module.name,
-                "version": module.version,
-                "resource_type": "crypto_module",
-                "data_capability": cap,
-                "description": module.description,
-            })
-        if not modules and capability == "all":
-            modules = [
-                {"id": "gilwell", "name": "Relevé Gilwell", "data_capability": "map_path", "resource_type": "crypto_module"},
-                {"id": "morse", "name": "Code Morse", "data_capability": "alphabetic", "resource_type": "crypto_module"},
-                {"id": "templier", "name": "Code Templier", "data_capability": "symbolic_visual", "resource_type": "crypto_module"},
-                {"id": "polybe", "name": "Carré de Polybe", "data_capability": "alphanumeric", "resource_type": "crypto_module"},
-            ]
+        query = args.get("query") or ""
+        include_settings = bool(args.get("include_settings"))
+        matched = module_catalog.search(
+            query=query,
+            capability=capability,
+            resource_type=resource_type if resource_type != "all" else None,
+            limit=1000,
+        )
+        resources = [module_catalog.public(module, include_settings=include_settings) for module in matched]
         if resource_type in ("all", "raid_trame"):
-            modules.extend([
+            resources.extend([
                 {"id": "trame_premiere_classe", "name": "Trame Raid 1re Classe", "resource_type": "raid_trame", "target": "eclaireurs"},
                 {"id": "trame_seconde_classe", "name": "Trame Raid 2de Classe", "resource_type": "raid_trame", "target": "eclaireurs"},
+                {"id": "trame_exploration_promesse", "name": "Trame Exploration & Promesse", "resource_type": "raid_trame", "target": "louveteaux"},
             ])
-        return _tool_result({"count": len(modules), "resources": modules})
+        return _tool_result({
+            "count": len(resources),
+            "catalog_size": len(module_catalog.list()),
+            "query": query,
+            "settings_included": include_settings,
+            "resources": resources,
+            "hint": "Les identifiants acceptent le dossier (ex: vertical) ou l'id manifeste (ex: codage_vertical).",
+        })
 
     def _tool_hub_manifest(self, args: dict) -> dict:
-        res_id = (args.get("resource_id") or "").lower().strip()
+        identifier = str(args.get("resource_id") or "").strip()
+        module = module_catalog.get(identifier)
+        if module:
+            payload = module_catalog.public(module, include_settings=True)
+            payload["manifest"] = module.get("raw") or {}
+            payload["manifest"]["settings"] = module.get("settings") or []
+            payload["canonical_id"] = module.get("id")
+            payload["folder"] = module.get("folder")
+            return _tool_result(payload)
         if self.module_registry:
-            meta = self.module_registry.get(res_id)
+            meta = self.module_registry.get(identifier)
             if meta:
                 return _tool_result(meta.model_dump())
         from app.modules.registry import module_registry
-        meta = module_registry.get(res_id)
+        meta = module_registry.get(identifier)
         if meta:
             return _tool_result(meta.model_dump())
         return _tool_result({
-            "id": res_id,
+            "id": identifier,
             "schema_version": "2.0",
             "resource_type": "crypto_module",
-            "name": res_id.replace("_", " ").title(),
-            "description": f"Module {res_id} standard v2",
-            "note": "Module non chargé localement : manifeste synthétique.",
+            "name": identifier.replace("_", " ").title(),
+            "description": f"Module {identifier} introuvable dans le catalogue.",
+            "found": False,
         })
 
     def _tool_hub_dependencies(self, args: dict) -> dict:
@@ -3670,8 +3843,9 @@ class ScoutRaiderMCPServer:
         from app.modules.sandbox import execute_builtin_transform
         from app.services.artifacts import artifact_service
 
-        module_id = (args.get("module_id") or "texte_clair").lower().strip()
+        module_id = _canonical_module_id((args.get("module_id") or "texte_clair").lower().strip()) or "texte_clair"
         text = str(args.get("text") or "")
+        catalog_info = module_catalog.get(module_id)
         options = {"vigenere_key": args["key"]} if args.get("key") else {}
         options.update(args.get("options") or {})
         segments = args.get("segments") or []
@@ -3688,6 +3862,16 @@ class ScoutRaiderMCPServer:
             payload["svg_content"] = visual_svg
             payload["render_type"] = "svg"
             payload["graphic"] = True
+        payload["module"] = module_id
+        payload["modele_demande"] = args.get("module_id")
+        payload["renderer_available"] = _module_renderer_available(module_id)
+        if catalog_info:
+            payload["module_info"] = module_catalog.public(catalog_info)
+        if not _module_renderer_available(module_id):
+            payload["warning"] = (
+                "Module présent dans le catalogue mais renderer backend non porté. "
+                "Consulter scout_hub_get_manifest pour ses paramètres."
+            )
         artifacts = []
         if payload.get("svg_content"):
             artifact = await artifact_service.save(
@@ -4164,9 +4348,16 @@ class ScoutRaiderMCPServer:
             return payload
 
         payload: dict[str, Any] = {"project_id": str(document.id), "format": fmt}
+        page_layout = dict(document.page_layout or {})
+        if args.get("page_format"):
+            page_layout["format"] = str(args["page_format"])
+        if args.get("orientation"):
+            page_layout["orientation"] = str(args["orientation"])
+        if isinstance(args.get("margins"), dict):
+            page_layout["margins"] = {**(page_layout.get("margins") or {}), **args["margins"]}
+        payload["page_layout"] = page_layout
         if fmt == "pdf":
             html = build_project_export_html(document, version_mode)
-            page_layout = document.page_layout or {}
             try:
                 pdf_bytes = await _asyncio.to_thread(
                     pdf_generator.generate_pdf,
@@ -4181,6 +4372,9 @@ class ScoutRaiderMCPServer:
             payload["artifact"] = await save(pdf_bytes, f"{filename_base}.pdf", "application/pdf")
         elif fmt == "html":
             html = build_project_export_html(document, version_mode)
+            background = args.get("background")
+            if background:
+                html = html.replace("<body>", f'<body style="background:{html_lib.escape(str(background))}">')
             payload["artifact"] = await save(html.encode("utf-8"), f"{filename_base}.html", "text/html; charset=utf-8")
             payload["html_preview"] = html[:20_000]
         elif fmt == "srproj":
@@ -4587,18 +4781,9 @@ class ScoutRaiderMCPServer:
         if uri == "scoutraider://catalog/presets":
             content = self._presets()
         elif uri == "scoutraider://catalog/modules":
-            from app.services.code_search import REPO_ROOT  # noqa: F401
-            content = self._modules_for_hub()
-            content = [
-                {
-                    "id": module.id,
-                    "name": module.name,
-                    "version": module.version,
-                    "description": module.description,
-                    "data_capability": module.data_capability.value if getattr(module, "data_capability", None) else None,
-                }
-                for module in content
-            ]
+            content = [module_catalog.public(module) for module in module_catalog.list()]
+        elif uri == "scoutraider://catalog/export-options":
+            content = EXPORT_CAPABILITIES
         elif uri == "scoutraider://catalog/connectors":
             from app.connectors.registry import connector_registry
             content = [
@@ -4621,6 +4806,11 @@ class ScoutRaiderMCPServer:
                 raise ToolError("Authentification requise pour lire les artefacts.", "auth_required")
             from app.services.artifacts import artifact_service
             content = await artifact_service.list(ctx.db, ctx.user.id, limit=100)
+        elif uri.startswith("scoutraider://modules/"):
+            parts = uri.replace("scoutraider://modules/", "").strip("/").split("/")
+            module_id = parts[0]
+            result = self._tool_module_settings({"module_id": module_id})
+            content = result.get("structuredContent", {})
         elif uri.startswith("scoutraider://projects/"):
             if not ctx or not ctx.user:
                 raise ToolError("Authentification requise.", "auth_required")

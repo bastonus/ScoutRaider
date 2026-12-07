@@ -5,6 +5,22 @@ Tous les changements notables apportés à ce projet seront documentés dans ce 
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.12.3] - 2026-12-07
+
+### Catalogue complet & paramètres réels des 400+ codes
+- **Catalogue complet** : le MCP lit désormais les 403 manifests `src/modules/*/manifest.json` (+ legacy), au lieu des 12 modules Python. Recherche par dossier, id manifeste, nom, description, mots-clés et alias.
+- **Alias** : `vertical` → `codage_vertical`, etc. `scout_hub_query_catalog`, `scout_list_cryptographic_modules`, `scout_hub_get_manifest` et `scout_get_module_settings` exposent le catalogue réel.
+- **Paramètres exacts** : extraction automatique des `*_SETTINGS` TypeScript vers `backend/app/modules/module_settings.generated.json` (script `scripts/extract-module-settings.mjs`). Les options, valeurs par défaut, min/max, choix, libellés et clés sont identiques à l’interface.
+- **Vertical** : renderer SVG backend ajouté (alphabet 3×5, rotation -90°/aléatoire, courbes/droit, épaisseur, labels). `module_id: "vertical"` produit désormais un vrai SVG.
+- **Rendu module** : `scout_get_module_settings`, resource `scoutraider://modules/{id}/settings`, et avertissement explicite quand un module existe mais que son renderer backend n’est pas encore porté.
+
+### Export complet
+- **`scout_export_pdf`** : raccourci PDF paginé (participant/solution/les deux, A4/A5/A3/Letter, orientation, marges, fond).
+- **`scout_get_export_options`** : options SVG/PNG (dimensions, ratios, marges, fond, scale, pngScale), PDF/HTML/CSV/TSV, tailles A4/A5/A3/Letter, orientations, marges, en-têtes/pieds, colonnes CSV, formats `.srproj`/JSON/Markdown/classeur.
+- **`scout_export_bundle`** : export « classeur » en ZIP multi-documents (manifest JSON + HTML par carnet).
+- **`scout_export_project`** : surcharge `page_format`, `orientation`, `margins`, `background`.
+- **Rendu segment** : largeur/hauteur/dpi et dimensions SVG personnalisables via `output_options`.
+
 ## [0.12.2] - 2026-12-07
 
 ### MCP visuel & cockpit simplifié

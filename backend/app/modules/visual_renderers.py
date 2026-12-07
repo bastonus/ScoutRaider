@@ -299,7 +299,210 @@ def render_visual_svg(module_id: str, text: str, options: Optional[dict] = None)
         return render_maritime_svg(text, options)
     if module == "templier":
         return render_templier_svg(text, options)
+    if module in ("vertical", "codage_vertical"):
+        return render_vertical_svg(text, options)
     return None
 
 
-VISUAL_MODULES = {"maritime", "templier"}
+VISUAL_MODULES = {"maritime", "templier", "vertical", "codage_vertical"}
+
+
+# ─── Vertical (single-stroke geometric alphabet) ────────────────────────────
+
+_VERTICAL_COMMON: dict[str, list[list[list[float]]]] = {
+    "A": [[[0, 4], [0, 1], [1, 0], [2, 1], [2, 4]], [[0, 2], [2, 2]]],
+    "B": [[[0, 0], [0, 4], [1, 4], [2, 3], [1, 2], [0, 2]], [[1, 2], [2, 1], [1, 0], [0, 0]]],
+    "C": [[[2, 0], [0, 0], [0, 4], [2, 4]]],
+    "D": [[[0, 0], [0, 4], [1, 4], [2, 3], [2, 1], [1, 0], [0, 0]]],
+    "E": [[[2, 0], [0, 0], [0, 4], [2, 4]], [[0, 2], [1, 2]]],
+    "F": [[[2, 0], [0, 0], [0, 4]], [[0, 2], [1, 2]]],
+    "G": [[[2, 0], [0, 0], [0, 4], [2, 4], [2, 2], [1, 2]]],
+    "H": [[[0, 0], [0, 4]], [[2, 0], [2, 4]], [[0, 2], [2, 2]]],
+    "J": [[[2, 0], [2, 4], [0, 4], [0, 3]]],
+    "K": [[[0, 0], [0, 4]], [[2, 0], [0, 2], [2, 4]]],
+    "L": [[[0, 0], [0, 4], [2, 4]]],
+    "M": [[[0, 4], [0, 0], [1, 2], [2, 0], [2, 4]]],
+    "N": [[[0, 4], [0, 0], [2, 4], [2, 0]]],
+    "O": [[[0, 0], [2, 0], [2, 4], [0, 4], [0, 0]]],
+    "P": [[[0, 4], [0, 0], [2, 0], [2, 2], [0, 2]]],
+    "Q": [[[0, 0], [2, 0], [2, 4], [0, 4], [0, 0]], [[1, 3], [2, 4]]],
+    "R": [[[0, 4], [0, 0], [2, 0], [2, 2], [0, 2]], [[1, 2], [2, 4]]],
+    "S": [[[2, 0], [1, 0], [0, 1], [1, 2], [2, 3], [1, 4], [0, 4]]],
+    "T": [[[0, 0], [2, 0]], [[1, 0], [1, 4]]],
+    "U": [[[0, 0], [0, 4], [2, 4], [2, 0]]],
+    "V": [[[0, 0], [1, 4], [2, 0]]],
+    "W": [[[0, 0], [0, 4], [1, 2], [2, 4], [2, 0]]],
+    "X": [[[0, 0], [2, 4]], [[2, 0], [0, 4]]],
+    "Y": [[[0, 0], [1, 2], [2, 0]], [[1, 2], [1, 4]]],
+    "Z": [[[0, 0], [2, 0], [0, 4], [2, 4]]],
+    "0": [[[0, 0], [2, 0], [2, 4], [0, 4], [0, 0]], [[0, 4], [2, 0]]],
+    "1": [[[0, 1], [1, 0], [1, 4]]],
+    "2": [[[0, 0], [2, 0], [2, 2], [0, 2], [0, 4], [2, 4]]],
+    "3": [[[0, 0], [2, 0], [2, 4], [0, 4]], [[0, 2], [2, 2]]],
+    "4": [[[0, 0], [0, 2], [2, 2]], [[2, 0], [2, 4]]],
+    "5": [[[2, 0], [0, 0], [0, 2], [2, 2], [2, 4], [0, 4]]],
+    "6": [[[2, 0], [0, 0], [0, 4], [2, 4], [2, 2], [0, 2]]],
+    "7": [[[0, 0], [2, 0], [2, 4]]],
+    "8": [[[0, 0], [2, 0], [2, 4], [0, 4], [0, 0]], [[0, 2], [2, 2]]],
+    "9": [[[2, 2], [0, 2], [0, 0], [2, 0], [2, 4], [0, 4]]],
+    ".": [[[0.85, 3.5], [1.15, 3.5], [1.15, 4], [0.85, 4], [0.85, 3.5]]],
+    ",": [[[1.1, 3.2], [1.1, 3.8], [0.7, 4.3]]],
+    ":": [[[0.85, 1.2], [1.15, 1.2], [1.15, 1.7], [0.85, 1.7], [0.85, 1.2]], [[0.85, 3.2], [1.15, 3.2], [1.15, 3.7], [0.85, 3.7], [0.85, 3.2]]],
+    ";": [[[0.85, 1.2], [1.15, 1.2], [1.15, 1.7], [0.85, 1.7], [0.85, 1.2]], [[1.1, 3.1], [1.1, 3.7], [0.7, 4.2]]],
+    "!": [[[1, 0], [1, 2.7]], [[0.88, 3.55], [1.12, 3.55], [1.12, 4], [0.88, 4], [0.88, 3.55]]],
+    "?": [[[0, 1], [0.5, 0], [1.5, 0], [2, 1], [1, 2.2], [1, 2.8]], [[0.88, 3.6], [1.12, 3.6], [1.12, 4], [0.88, 4], [0.88, 3.6]]],
+    "'": [[[1, 0], [1, 1.1]]],
+    '"': [[[0.55, 0], [0.55, 1.1]], [[1.45, 0], [1.45, 1.1]]],
+    "-": [[[0.2, 2], [1.8, 2]]],
+    "/": [[[2, 0], [0, 4]]],
+    "(": [[[1.6, 0], [0.7, 1], [0.7, 3], [1.6, 4]]],
+    ")": [[[0.4, 0], [1.3, 1], [1.3, 3], [0.4, 4]]],
+    "+": [[[0.1, 2], [1.9, 2]], [[1, 1], [1, 3]]],
+    "=": [[[0.2, 1.4], [1.8, 1.4]], [[0.2, 2.6], [1.8, 2.6]]],
+}
+_VERTICAL_COURBES = {**_VERTICAL_COMMON, "I": [[[0.2, 0], [1.8, 0]], [[1, 0], [1, 4]], [[0.2, 4], [1.8, 4]]]}
+_VERTICAL_DROIT = {**_VERTICAL_COMMON, "I": [[[1, 0], [1, 4]]]}
+
+
+def _vertical_advance(ch: str) -> float:
+    if ch == " ":
+        return 7.5
+    if ch in ".,:;'":
+        return 9.5
+    if ch in '-"':
+        return 10.5
+    if ch in "()!":
+        return 11.5
+    return 15.5
+
+
+def _vertical_rng(seed: int):
+    state = (seed or 1) & 0xFFFFFFFF
+    def nxt() -> float:
+        nonlocal state
+        state = (state * 1664525 + 1013904223) & 0xFFFFFFFF
+        return state / 4294967296
+    return nxt
+
+
+def _rounded_path(points: list[tuple[float, float]], closed: bool, radius: float) -> str:
+    if not points:
+        return ""
+    if len(points) == 1:
+        return f"M{points[0][0]:.1f},{points[0][1]:.1f}"
+    if radius <= 0.15 or len(points) < 3:
+        body = "".join(f"{'M' if index == 0 else 'L'}{x:.1f},{y:.1f}" for index, (x, y) in enumerate(points))
+        return body + ("Z" if closed else "")
+    work = points[:-1] if closed else points
+    n = len(work)
+    def corner(i: int):
+        p0, p1, p2 = work[(i - 1) % n], work[i], work[(i + 1) % n]
+        d1 = max(((p1[0]-p0[0])**2 + (p1[1]-p0[1])**2) ** 0.5, 1e-6)
+        d2 = max(((p2[0]-p1[0])**2 + (p2[1]-p1[1])**2) ** 0.5, 1e-6)
+        r1 = min(radius, d1 / 2.2)
+        r2 = min(radius, d2 / 2.2)
+        a = (p1[0] + (p0[0]-p1[0]) * r1/d1, p1[1] + (p0[1]-p1[1]) * r1/d1)
+        b = (p1[0] + (p2[0]-p1[0]) * r2/d2, p1[1] + (p2[1]-p1[1]) * r2/d2)
+        return a, p1, b
+    cmds: list[str] = []
+    if closed:
+        _, _, start = corner(0)
+        cmds.append(f"M{start[0]:.1f},{start[1]:.1f}")
+        for i in range(1, n + 1):
+            a, p, b = corner(i % n)
+            cmds.append(f"L{a[0]:.1f},{a[1]:.1f}Q{p[0]:.1f},{p[1]:.1f} {b[0]:.1f},{b[1]:.1f}")
+        cmds.append("Z")
+    else:
+        cmds.append(f"M{work[0][0]:.1f},{work[0][1]:.1f}")
+        for i in range(1, n - 1):
+            a, p, b = corner(i)
+            cmds.append(f"L{a[0]:.1f},{a[1]:.1f}Q{p[0]:.1f},{p[1]:.1f} {b[0]:.1f},{b[1]:.1f}")
+        cmds.append(f"L{work[-1][0]:.1f},{work[-1][1]:.1f}")
+    return "".join(cmds)
+
+
+def _render_vertical_glyph(ch: str, cx: float, cy: float, angle: float, style: str,
+                           stroke_width: float, curve_radius: float, stroke: str, salt: int) -> str:
+    strokes = (_VERTICAL_DROIT if style == "droit" else _VERTICAL_COURBES).get(ch)
+    if not strokes:
+        return ""
+    glyph_w, glyph_h = 12.2, 22.0
+    rad = angle * 3.141592653589793 / 180
+    cos_a, sin_a = __import__("math").cos(rad), __import__("math").sin(rad)
+    body: list[str] = []
+    for stroke_points in strokes:
+        is_closed = (
+            len(stroke_points) > 3
+            and abs(stroke_points[0][0] - stroke_points[-1][0]) < 1e-6
+            and abs(stroke_points[0][1] - stroke_points[-1][1]) < 1e-6
+        )
+        points: list[tuple[float, float]] = []
+        for gx, gy in stroke_points:
+            sx, sy = gx - 1, (gy - 2) / 2
+            rx = sx * cos_a - sy * sin_a
+            ry = sx * sin_a + sy * cos_a
+            points.append((cx + rx * glyph_w / 2, cy + ry * glyph_h / 2))
+        d = _rounded_path(points, is_closed, curve_radius)
+        body.append(
+            f'<path d="{d}" fill="none" stroke="{stroke}" stroke-width="{stroke_width:.2f}" '
+            f'stroke-linecap="{"square" if style == "droit" else "round"}" '
+            f'stroke-linejoin="{"miter" if style == "droit" else "round"}"/>'
+        )
+    return "".join(body)
+
+
+def render_vertical_svg(text: str, options: Optional[dict] = None) -> str:
+    options = options or {}
+    normalized = _normalize_accents(text or "").upper()
+    normalized = "".join(char for char in normalized if char.isalnum() or char in " .,:;!?'\"-/:()+= \n")
+    lines = [line.strip() for line in normalized.replace("\r", "").split("\n")]
+    style = "droit" if str(options.get("verticalStyle") or options.get("style") or "courbes").lower() == "droit" else "courbes"
+    stroke = options.get("stroke_color") or options.get("strokeColor") or "currentColor"
+    try:
+        stroke_width = max(0.8, min(float(options.get("verticalStrokeWidth") or options.get("strokeWidth") or 1.8), 4.5))
+    except (TypeError, ValueError):
+        stroke_width = 1.8
+    try:
+        curve_radius = max(0.0, min(float(options.get("verticalCurveRadius") or 75), 100)) / 100 * 3.2 if style != "droit" else 0.0
+    except (TypeError, ValueError):
+        curve_radius = 2.4 if style != "droit" else 0.0
+    show_labels = bool(options.get("showSvgLabels") or options.get("show_labels"))
+    rotation_mode = str(options.get("verticalRotationMode") or "fixed_90").lower()
+    row_step = 34 if show_labels else 30
+    col_gap = 2.0
+    pad = 8.0
+
+    rows: list[tuple[str, float]] = []
+    for line in lines:
+        width = sum(_vertical_advance(char) + col_gap for char in line) or 20
+        rows.append((line, width))
+    max_width = max((width for _, width in rows), default=30)
+    width = max(60.0, pad * 2 + max_width)
+    height = max(40.0, pad * 2 + max(1, len(rows)) * row_step)
+
+    parts: list[str] = []
+    for row_index, (line, _row_width) in enumerate(rows):
+        # Historical direction: bottom line first (rows_bottom_up).
+        y = height - pad - (row_index + 0.5) * row_step
+        x = pad
+        for char_index, char in enumerate(line):
+            if char != " ":
+                if rotation_mode == "alternating_line":
+                    angle = [0, 90, 180, 270][row_index % 4]
+                elif rotation_mode in ("random_letter", "random_free"):
+                    rng = _vertical_rng(ord(char) * 3571 + row_index * 997 + char_index * 131 + 17)
+                    angle = (rng() * 360) if rotation_mode == "random_free" else [0, 90, 180, 270][int(rng() * 4)]
+                else:
+                    angle = -90
+                parts.append(_render_vertical_glyph(char, x + 6.0, y, angle, style, stroke_width, curve_radius, stroke, char_index))
+            if show_labels:
+                parts.append(
+                    f'<text x="{x + 6.0:.1f}" y="{y + 17:.1f}" text-anchor="middle" font-size="9" '
+                    f'font-family="ui-monospace, monospace" fill="{stroke}" opacity="0.65">{escape(char)}</text>'
+                )
+            x += _vertical_advance(char) + col_gap
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width:.0f}" height="{height:.0f}" '
+        f'viewBox="0 0 {width:.0f} {height:.0f}">{"".join(parts)}</svg>'
+    )
+

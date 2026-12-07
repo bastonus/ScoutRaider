@@ -44,6 +44,7 @@ from app.mcp.server import (
 from app.models.integration import ApiKey
 from app.models.user import User
 from app.modules.registry import module_registry
+from app.modules.catalog import module_catalog
 from app.services.api_keys import (
     create_api_key,
     create_guest_session,
@@ -387,6 +388,11 @@ async def mcp_brief(request: Request, db: AsyncSession = Depends(get_db)):
         "identity": identity,
         "documents": documents,
         "documents_count": len(documents),
+        "catalog": {
+            "modules": len(module_catalog.list()),
+            "with_settings": sum(1 for module in module_catalog.list() if module.get("settings")),
+            "hint": "scout_hub_query_catalog(query='…') cherche dans les 400+ modules. scout_get_module_settings donne les paramètres exacts.",
+        },
         "tools": {
             "count": len(TOOLS_SCHEMA),
             "families": tool_groups,
@@ -487,6 +493,10 @@ async def mcp_info(request: Request):
             "tools": len(TOOLS_SCHEMA),
             "resources": len(RESOURCES_SCHEMA),
             "prompts": len(PROMPTS_SCHEMA),
+        },
+        "catalog": {
+            "modules": len(module_catalog.list()),
+            "with_settings": sum(1 for module in module_catalog.list() if module.get("settings")),
         },
         "limits": {
             "artifact_max_mb": settings.ARTIFACT_MAX_SIZE_MB,

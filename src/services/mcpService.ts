@@ -14,6 +14,7 @@ export interface McpInfo {
   authentication: Record<string, string>;
   clients: Record<string, any>;
   capabilities: { tools: number; resources: number; prompts: number };
+  catalog?: { modules: number; with_settings: number; hint?: string };
   limits: Record<string, number>;
 }
 

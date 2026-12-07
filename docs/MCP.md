@@ -130,11 +130,27 @@ Les codes graphiques produisent de vrais SVG vectoriels côté backend :
 `scout_delete_block`, `scout_move_block`
 
 ### Codes, Hub & code source
+`scout_list_cryptographic_modules` expose le catalogue complet (403 manifests
+`src/modules`, + legacy), avec alias de recherche (`vertical` → `codage_vertical`).
+`scout_get_module_settings` retourne les paramètres réels du code (mêmes clés que
+l’interface) et `scout_hub_get_manifest` inclut `settings` + `manifest`.
+
 `scout_list_cryptographic_modules`, `scout_encode_text`, `scout_decode_text`,
 `scout_hub_query_catalog`, `scout_hub_get_manifest`,
 `scout_hub_validate_manifest`, `scout_hub_resolve_dependencies`,
 `scout_hub_generate_template`, `scout_hub_publish`, `scout_search_code`,
 `scout_read_code`, `scout_preview_module`, `scout_solve_diffraction`
+
+### Export & dimensions
+`scout_get_export_options` retourne tous les paramètres : SVG/PNG (dimensions,
+ratios, fond, marges, `scale`, `pngScale`), PDF/HTML/CSV/TSV, tailles A4/A5/A3/
+Letter, orientation, marges, en-têtes/pieds, colonnes CSV, `.srproj`, JSON,
+Markdown et **classeur**.
+
+`scout_export_bundle` crée un classeur ZIP multi-documents.
+`scout_export_project` accepte `page_format`, `orientation`, `margins`,
+`background`. `scout_export_pdf` est le raccourci PDF. `scout_render_segment`
+accepte `width`, `height`, `dpi`.
 
 ### Géo, connecteurs & IA
 `scout_search_pois`, `scout_query_connector`, `scout_weather_risk`,

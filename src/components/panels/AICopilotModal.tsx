@@ -287,6 +287,7 @@ export default function AICopilotModal({ isOpen, onClose }: AICopilotModalProps)
                             </code>
                         </div>
                         <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+                            <div style={{ textAlign: 'center' }}><div style={{ fontSize: '17px', fontWeight: 700, color: '#fff' }}>{mcpInfo?.catalog?.modules ?? '—'}</div><div style={{ fontSize: '9.5px', color: '#888', textTransform: 'uppercase' }}>modules</div></div>
                             <div style={{ textAlign: 'center' }}><div style={{ fontSize: '17px', fontWeight: 700, color: '#fff' }}>{mcpInfo?.capabilities.tools ?? tools.length}</div><div style={{ fontSize: '9.5px', color: '#888', textTransform: 'uppercase' }}>outils</div></div>
                             <div style={{ textAlign: 'center' }}><div style={{ fontSize: '17px', fontWeight: 700, color: '#fff' }}>{documents.length}</div><div style={{ fontSize: '9.5px', color: '#888', textTransform: 'uppercase' }}>documents</div></div>
                         </div>

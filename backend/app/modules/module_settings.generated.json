@@ -1,0 +1,5249 @@
+{
+  "generatedAt": "2026-12-07T21:51:45.336Z",
+  "modules": {
+    "acrostiche_nul": [
+      {
+        "key": "offset",
+        "label": "Position de la lettre significative (1 = 1re, 2 = 2e…)",
+        "type": "number",
+        "defaultValue": 1,
+        "min": 1,
+        "max": 4,
+        "hint": "Chaque mot porteur cache une lettre secrète à la position choisie"
+      }
+    ],
+    "adfgvx": [
+      {
+        "key": "key",
+        "label": "Mot-clé de transposition",
+        "type": "text",
+        "defaultValue": "RAID",
+        "uppercase": true,
+        "placeholder": "RAID"
+      }
+    ],
+    "adlam": [
+      {
+        "key": "adlamMode",
+        "label": "Police Adlam",
+        "type": "select",
+        "defaultValue": "noto",
+        "renderAsFontPicker": true,
+        "options": [
+          {
+            "value": "noto",
+            "label": "Noto Sans Adlam (Cursive liée U+1E900)",
+            "fontClass": "font-adlam-noto",
+            "previewText": "𞤅𞤂𞤎𞤓𞤃 𞤐𞤀𞤈𞤃𞤄𞤐",
+            "previewNote": "Unicode liée"
+          },
+          {
+            "value": "noto_unjoined",
+            "label": "Noto Sans Adlam Unjoined (Lettres isolées)",
+            "fontClass": "font-adlam-unjoined",
+            "previewText": "𞤅𞤂𞤎𞤓𞤃 𞤐𞤀𞤈𞤃𞤄𞤐",
+            "previewNote": "Lettres séparées"
+          },
+          {
+            "value": "gc_font",
+            "label": "Police Adlam Geocaching",
+            "fontClass": "font-adlam-gc",
+            "previewText": "scout raider",
+            "previewNote": "a–z & 0–9"
+          }
+        ]
+      }
+    ],
+    "afficheur_14_segments": [
+      {
+        "key": "renderMode",
+        "label": "Mode d’affichage",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Afficheur LED SVG"
+          },
+          {
+            "value": "text",
+            "label": "Liste des segments actifs"
+          }
+        ]
+      },
+      {
+        "key": "segmentColor",
+        "label": "Couleur des segments",
+        "type": "select",
+        "defaultValue": "red",
+        "options": [
+          {
+            "value": "red",
+            "label": "LED Rouge (#EF4444)"
+          },
+          {
+            "value": "green",
+            "label": "LED Vert (#22C55E)"
+          },
+          {
+            "value": "amber",
+            "label": "LED Ambre (#F59E0B)"
+          },
+          {
+            "value": "mono",
+            "label": "Monochrome (encre courante)"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les caractères sous l’afficheur",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "afficheur_7_segments": [
+      {
+        "key": "renderMode",
+        "label": "Mode d’affichage",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Afficheur 7 segments SVG"
+          },
+          {
+            "value": "text",
+            "label": "Segments a–g ([a,b,c,d,e,f])"
+          }
+        ]
+      },
+      {
+        "key": "segmentColor",
+        "label": "Couleur des LED",
+        "type": "select",
+        "defaultValue": "red",
+        "options": [
+          {
+            "value": "red",
+            "label": "LED Rouge (#EF4444)"
+          },
+          {
+            "value": "green",
+            "label": "LED Vert (#22C55E)"
+          },
+          {
+            "value": "amber",
+            "label": "LED Ambre (#F59E0B)"
+          },
+          {
+            "value": "mono",
+            "label": "Monochrome (encre courante)"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les chiffres sous l’afficheur",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "affine": [
+      {
+        "key": "affineA",
+        "label": "Multiplicateur (a)",
+        "type": "select",
+        "defaultValue": 5,
+        "hint": "Doit être premier avec 26"
+      },
+      {
+        "key": "affineB",
+        "label": "Décalage (b)",
+        "type": "number",
+        "defaultValue": 8,
+        "min": 0,
+        "max": 25
+      }
+    ],
+    "aircraft_identification": [
+      {
+        "key": "aircraftCase",
+        "label": "Casse des silhouettes",
+        "type": "select",
+        "defaultValue": "upper",
+        "options": [
+          {
+            "value": "upper",
+            "label": "Majuscules (A–Z)"
+          },
+          {
+            "value": "lower",
+            "label": "Minuscules (a–z)"
+          },
+          {
+            "value": "preserve",
+            "label": "Conserver la casse saisie"
+          }
+        ]
+      }
+    ],
+    "alphabet_arameen": [
+      {
+        "key": "arameenFont",
+        "label": "Police araméenne",
+        "type": "select",
+        "defaultValue": "qumran",
+        "renderAsFontPicker": true,
+        "options": [
+          {
+            "value": "qumran",
+            "label": "Qumrân (Mer Morte)",
+            "fontClass": "font-arameen-qumran",
+            "previewText": "sPout raidHr",
+            "previewNote": "26 glyphes distincts"
+          },
+          {
+            "value": "damascus",
+            "label": "SP Damas (Syrie)",
+            "fontClass": "font-arameen-damascus",
+            "previewText": "scKMt r)+d#r",
+            "previewNote": "26 glyphes distincts"
+          },
+          {
+            "value": "elephantine",
+            "label": "Éléphantine (Égypte)",
+            "fontClass": "font-arameen-elephantine",
+            "previewText": "sc(wt r)ydhr",
+            "previewNote": "22 consonnes"
+          },
+          {
+            "value": "nabataean",
+            "label": "Nabatéen (Pétra)",
+            "fontClass": "font-arameen-nabataean",
+            "previewText": "sc(wt r)ydhr",
+            "previewNote": "22 consonnes"
+          },
+          {
+            "value": "noto_imperial_aramaic",
+            "label": "Noto Imperial Aramaic (Unicode 𐡀–𐡟)",
+            "fontClass": "font-arameen-noto-imperial",
+            "previewText": "𐡒𐡂𐡎𐡔𐡓",
+            "previewNote": "Unicode U+10840"
+          },
+          {
+            "value": "noto_nabataean",
+            "label": "Noto Nabataean (Unicode 𐢀–𐢯)",
+            "fontClass": "font-arameen-noto-nabataean",
+            "previewText": "𐢒𐢂𐢎𐢔𐢓",
+            "previewNote": "Unicode U+10880"
+          }
+        ]
+      }
+    ],
+    "alphabet_chappe": [
+      {
+        "key": "renderMode",
+        "label": "Mode d’affichage",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Tours Chappe vectorielles SVG"
+          },
+          {
+            "value": "text",
+            "label": "Positions texte (H,L,R / V,L,R)"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les caractères sous les signaux",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "alphabet_grec": [
+      {
+        "key": "greekMode",
+        "label": "Mode grec",
+        "type": "select",
+        "defaultValue": "reversible",
+        "options": [
+          {
+            "value": "reversible",
+            "label": "Réversible 1:1 (A–Z ↔ Α–Ω)"
+          },
+          {
+            "value": "phonetic",
+            "label": "Phonétique (TH→Θ, PH→Φ, PS→Ψ)"
+          }
+        ]
+      },
+      {
+        "key": "greekCase",
+        "label": "Casse grecque",
+        "type": "select",
+        "defaultValue": "upper",
+        "options": [
+          {
+            "value": "upper",
+            "label": "Majuscules (Α Β Γ…)"
+          },
+          {
+            "value": "lower",
+            "label": "Minuscules (α β γ…)"
+          }
+        ]
+      },
+      {
+        "key": "greekFont",
+        "label": "Police grecque",
+        "type": "select",
+        "defaultValue": "ui",
+        "renderAsFontPicker": true,
+        "options": [
+          {
+            "value": "ui",
+            "label": "Adwaita Sans",
+            "fontClass": "font-ui-clean",
+            "previewText": "ΣϹΟΥΤ ΡΑΙΔΕΡ",
+            "previewNote": "Classique"
+          },
+          {
+            "value": "serif",
+            "label": "Adwaita Sans",
+            "fontClass": "font-editorial",
+            "previewText": "ΣϹΟΥΤ ΡΑΙΔΕΡ",
+            "previewNote": "Classique"
+          },
+          {
+            "value": "mono",
+            "label": "JetBrains Mono (Chasse fixe)",
+            "fontClass": "font-mono",
+            "previewText": "ΣϹΟΥΤ ΡΑΙΔΕΡ",
+            "previewNote": "Chasse fixe"
+          }
+        ]
+      }
+    ],
+    "alphabet_nazcaa": [
+      {
+        "key": "renderMode",
+        "label": "Rendu Nazcaä",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Vectoriel SVG (glyphes Nazcaä)"
+          },
+          {
+            "value": "font",
+            "label": "Police NazcaanRegular.ttf"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les lettres sous les glyphes",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "alphabet_thebain": [
+      {
+        "key": "thebainFont",
+        "label": "Police thébaine",
+        "type": "select",
+        "defaultValue": "witch_of_thebes",
+        "renderAsFontPicker": true,
+        "options": [
+          {
+            "value": "witch_of_thebes",
+            "label": "Witch of Thebes (Renaissance)",
+            "fontClass": "font-thebain",
+            "previewText": "SCOUT RAIDER",
+            "previewNote": "A–Z & 0–9"
+          }
+        ]
+      }
+    ],
+    "alphabet_tifinagh": [
+      {
+        "key": "tifinaghMode",
+        "label": "Mode Tifinagh",
+        "type": "select",
+        "defaultValue": "reversible",
+        "options": [
+          {
+            "value": "reversible",
+            "label": "Réversible 1:1 (A–Z ↔ ⴰ–ⵣ)"
+          },
+          {
+            "value": "phonetic",
+            "label": "Phonétique (GH→ⵖ, KH→ⵅ, SH/CH→ⵛ)"
+          }
+        ]
+      },
+      {
+        "key": "tifinaghFont",
+        "label": "Style régional Tifinagh",
+        "type": "select",
+        "defaultValue": "standard",
+        "renderAsFontPicker": true,
+        "options": [
+          {
+            "value": "standard",
+            "label": "Néo-Tifinagh Standard (IRCAM)",
+            "fontClass": "font-tifinagh",
+            "previewText": "ⵙⵛⵓⵜ ⵔⴰⵉⴷ",
+            "previewNote": "Standard"
+          },
+          {
+            "value": "adrar",
+            "label": "Tifinagh Adrar",
+            "fontClass": "font-tifinagh-adrar",
+            "previewText": "ⵙⵛⵓⵜ ⵔⴰⵉⴷ",
+            "previewNote": "Régional Noto"
+          },
+          {
+            "value": "agrawimazighen",
+            "label": "Tifinagh Agraw Imazighen",
+            "fontClass": "font-tifinagh-agrawimazighen",
+            "previewText": "ⵙⵛⵓⵜ ⵔⴰⵉⴷ",
+            "previewNote": "Régional Noto"
+          },
+          {
+            "value": "ahaggar",
+            "label": "Tifinagh Ahaggar (Touareg)",
+            "fontClass": "font-tifinagh-ahaggar",
+            "previewText": "ⵙⵛⵓⵜ ⵔⴰⵉⴷ",
+            "previewNote": "Régional Noto"
+          },
+          {
+            "value": "air",
+            "label": "Tifinagh Aïr (Niger)",
+            "fontClass": "font-tifinagh-air",
+            "previewText": "ⵙⵛⵓⵜ ⵔⴰⵉⴷ",
+            "previewNote": "Régional Noto"
+          },
+          {
+            "value": "apt",
+            "label": "Tifinagh APT (Académique)",
+            "fontClass": "font-tifinagh-apt",
+            "previewText": "ⵙⵛⵓⵜ ⵔⴰⵉⴷ",
+            "previewNote": "Régional Noto"
+          },
+          {
+            "value": "azawagh",
+            "label": "Tifinagh Azawagh",
+            "fontClass": "font-tifinagh-azawagh",
+            "previewText": "ⵙⵛⵓⵜ ⵔⴰⵉⴷ",
+            "previewNote": "Régional Noto"
+          },
+          {
+            "value": "ghat",
+            "label": "Tifinagh Ghat (Libye)",
+            "fontClass": "font-tifinagh-ghat",
+            "previewText": "ⵙⵛⵓⵜ ⵔⴰⵉⴷ",
+            "previewNote": "Régional Noto"
+          },
+          {
+            "value": "hawad",
+            "label": "Tifinagh Hawad",
+            "fontClass": "font-tifinagh-hawad",
+            "previewText": "ⵙⵛⵓⵜ ⵔⴰⵉⴷ",
+            "previewNote": "Régional Noto"
+          },
+          {
+            "value": "rhissaixa",
+            "label": "Tifinagh Rhissa Ixa",
+            "fontClass": "font-tifinagh-rhissaixa",
+            "previewText": "ⵙⵛⵓⵜ ⵔⴰⵉⴷ",
+            "previewNote": "Régional Noto"
+          },
+          {
+            "value": "sil",
+            "label": "Tifinagh SIL",
+            "fontClass": "font-tifinagh-sil",
+            "previewText": "ⵙⵛⵓⵜ ⵔⴰⵉⴷ",
+            "previewNote": "Régional Noto"
+          },
+          {
+            "value": "tawellemmet",
+            "label": "Tifinagh Tawellemmet",
+            "fontClass": "font-tifinagh-tawellemmet",
+            "previewText": "ⵙⵛⵓⵜ ⵔⴰⵉⴷ",
+            "previewNote": "Régional Noto"
+          }
+        ]
+      }
+    ],
+    "apercu_carte": [
+      {
+        "key": "showNorthArrow",
+        "label": "Afficher la rose des vents",
+        "type": "toggle",
+        "defaultValue": true
+      },
+      {
+        "key": "showScale",
+        "label": "Afficher l’échelle graphique",
+        "type": "toggle",
+        "defaultValue": true
+      },
+      {
+        "key": "zoneNote",
+        "label": "Secteur / référence IGN",
+        "type": "text",
+        "defaultValue": "Secteur topographique · Carte IGN 1:25 000",
+        "placeholder": "Massif, carte IGN..."
+      }
+    ],
+    "arbre_decision": [
+      {
+        "key": "renderMode",
+        "label": "Mode d’affichage",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Schéma d’arbre vectoriel SVG"
+          },
+          {
+            "value": "text",
+            "label": "Chemins G/D ou règles (texte)"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les étiquettes des branches",
+        "type": "toggle",
+        "defaultValue": true
+      }
+    ],
+    "art_prehistorique": [
+      {
+        "key": "prehistoricFont",
+        "label": "Police rupestre",
+        "type": "select",
+        "defaultValue": "prehistoric_paintings",
+        "renderAsFontPicker": true,
+        "options": [
+          {
+            "value": "prehistoric_paintings",
+            "label": "Prehistoric Paintings (Art pariétal)",
+            "fontClass": "font-art-prehistorique",
+            "previewText": "SCOUT RAIDER",
+            "previewNote": "A–Z & 0–9"
+          }
+        ]
+      }
+    ],
+    "aurebesh": [
+      {
+        "key": "aurebeshMode",
+        "label": "Rendu Aurebesh",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Vectoriel SVG (glyphes Aurebesh)"
+          },
+          {
+            "value": "font",
+            "label": "Police OTF (Aurebesh / Condensed)"
+          }
+        ]
+      },
+      {
+        "key": "aurebeshStyle",
+        "label": "Style typographique",
+        "type": "select",
+        "defaultValue": "standard",
+        "renderAsFontPicker": true,
+        "options": [
+          {
+            "value": "standard",
+            "label": "Standard (Aurebesh)",
+            "fontClass": "font-aurebesh",
+            "previewText": "SCOUT RAIDER",
+            "previewNote": "Standard"
+          },
+          {
+            "value": "condensed",
+            "label": "Condensé (Aurebesh Condensed)",
+            "fontClass": "font-aurebesh-condensed",
+            "previewText": "SCOUT RAIDER",
+            "previewNote": "Condensé"
+          }
+        ]
+      },
+      {
+        "key": "aurebeshDigraphs",
+        "label": "Digrammes Aurebesh (CH, AE, EO, KH, NG, OO, SH, TH)",
+        "type": "toggle",
+        "defaultValue": true,
+        "hint": "Remplace les 8 digrammes canoniques par leurs caractères Aurebesh uniques"
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les lettres sous les glyphes",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "avocat": [
+      {
+        "key": "offset",
+        "label": "Décalage César",
+        "type": "number",
+        "defaultValue": 10,
+        "min": 1,
+        "max": 25,
+        "hint": "A = K correspond à +10"
+      }
+    ],
+    "backslash": [
+      {
+        "key": "renderMode",
+        "label": "Mode d’affichage",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Vectoriel SVG (traits nets)"
+          },
+          {
+            "value": "text",
+            "label": "Texte brut (| / \\)"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les lettres sous les glyphes",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "balisage_reflexe_nocturne": [
+      {
+        "key": "preserveSpaces",
+        "label": "Format détaillé (noms de couleurs complets)",
+        "type": "toggle",
+        "defaultValue": true,
+        "hint": "Sinon format compact B/R/V/O (Blanc, Rouge, Vert, Orange)"
+      }
+    ],
+    "base32_base64": [
+      {
+        "key": "variant",
+        "label": "Variante d’encodage",
+        "type": "select",
+        "defaultValue": "base64",
+        "options": [
+          {
+            "value": "base64",
+            "label": "Base64"
+          },
+          {
+            "value": "base32",
+            "label": "Base32 (RFC 4648)"
+          }
+        ]
+      }
+    ],
+    "baudot": [
+      {
+        "key": "renderMode",
+        "label": "Mode d’affichage",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Ruban perforé SVG (5 pistes)"
+          },
+          {
+            "value": "text",
+            "label": "Texte binaire (01010)"
+          }
+        ]
+      },
+      {
+        "key": "baudotTextFormat",
+        "label": "Format texte",
+        "type": "select",
+        "defaultValue": "binary",
+        "options": [
+          {
+            "value": "binary",
+            "label": "Binaire 5 bits (00011)"
+          },
+          {
+            "value": "dots",
+            "label": "Points perforés (···●●)"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les caractères sous le ruban",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "baybayin_panitik": [
+      {
+        "key": "baybayinFont",
+        "label": "Police Baybayin",
+        "type": "select",
+        "defaultValue": "panitik",
+        "renderAsFontPicker": true,
+        "options": [
+          {
+            "value": "panitik",
+            "label": "Panitik 16 (Tagalog)",
+            "fontClass": "font-baybayin-panitik",
+            "previewText": "SCOUT RAIDER",
+            "previewNote": "A–Z & 0–9"
+          },
+          {
+            "value": "noto_tagalog",
+            "label": "Noto Sans Tagalog (Unicode ᜀ–᜔)",
+            "fontClass": "font-baybayin-noto",
+            "previewText": "ᜀᜒᜂᜎᜂᜒᜁᜒ",
+            "previewNote": "Unicode U+1700"
+          }
+        ]
+      }
+    ],
+    "beale": [
+      {
+        "key": "bookText",
+        "label": "Texte de référence (mots numérotés)",
+        "type": "text",
+        "multiline": true,
+        "rows": 7,
+        "allowFileImport": true,
+        "fileAccept": ".txt,.md,.text,text/plain",
+        "placeholder": "Saisissez, collez ou importez un texte de référence (.txt)…",
+        "hint": "Chaque lettre est codée par le numéro (1, 2, 3…) d’un mot commençant par cette lettre"
+      }
+    ],
+    "beaufort": [
+      {
+        "key": "key",
+        "label": "Mot-clé Beaufort",
+        "type": "text",
+        "defaultValue": "MOUSTACHE",
+        "uppercase": true,
+        "placeholder": "Ex: MOUSTACHE"
+      },
+      {
+        "key": "beaufortVariant",
+        "label": "Variante",
+        "type": "select",
+        "defaultValue": "standard",
+        "options": [
+          {
+            "value": "standard",
+            "label": "Beaufort standard (C = K − P mod 26, réciproque)"
+          },
+          {
+            "value": "variante",
+            "label": "Variante de Beaufort (C = P − K mod 26)"
+          }
+        ]
+      }
+    ],
+    "beaufort_vent": [
+      {
+        "key": "renderMode",
+        "label": "Mode d’affichage",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Barbules météo SVG (OMM)"
+          },
+          {
+            "value": "text",
+            "label": "Code texte (N-5, NE-10…)"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les caractères sous les barbules",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "bifide": [
+      {
+        "key": "key",
+        "label": "Mot-clé grille 5×5",
+        "type": "text",
+        "defaultValue": "SCOUT",
+        "uppercase": true,
+        "placeholder": "SCOUT"
+      },
+      {
+        "key": "period",
+        "label": "Période de fractionnement",
+        "type": "number",
+        "defaultValue": 5,
+        "min": 2,
+        "max": 15
+      }
+    ],
+    "book": [
+      {
+        "key": "bookText",
+        "label": "Passage du livre de référence (multi-lignes)",
+        "type": "text",
+        "placeholder": "Collez un extrait de roman ou de manuel scout…",
+        "hint": "Notation ligne.mot.lettre (ex. 2.3.1 = ligne 2, mot 3, 1re lettre)"
+      }
+    ],
+    "braille": [
+      {
+        "key": "brailleFont",
+        "label": "Police Braille",
+        "type": "select",
+        "defaultValue": "noto_symbols2",
+        "renderAsFontPicker": true,
+        "options": [
+          {
+            "value": "noto_symbols2",
+            "label": "Noto Sans Symbols 2 (Embarquée)",
+            "fontClass": "font-braille-symbols2",
+            "previewText": "⠎⠉⠕⠥⠞ ⠗⠁⠊⠙⠑⠗",
+            "previewNote": "Noto Symbols 2"
+          },
+          {
+            "value": "system_mono",
+            "label": "Unicode système",
+            "fontClass": "font-mono",
+            "previewText": "⠎⠉⠕⠥⠞ ⠗⠁⠊⠙⠑⠗",
+            "previewNote": "Système"
+          }
+        ]
+      },
+      {
+        "key": "brailleNumericPrefix",
+        "label": "Préfixe numérique (⠼)",
+        "type": "toggle",
+        "defaultValue": true
+      },
+      {
+        "key": "brailleFrenchAccents",
+        "label": "Accents français (é, è, à, ç…)",
+        "type": "toggle",
+        "defaultValue": true
+      }
+    ],
+    "carte_anamorphosee": [
+      {
+        "key": "renderMode",
+        "label": "Mode d’affichage",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Plan topologique SVG"
+          },
+          {
+            "value": "text",
+            "label": "Graphe octilinéaire (texte)"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les noms des stations / carrefours",
+        "type": "toggle",
+        "defaultValue": true
+      }
+    ],
+    "cassis": [
+      {
+        "key": "offset",
+        "label": "Décalage César",
+        "type": "number",
+        "defaultValue": 21,
+        "min": 1,
+        "max": 25,
+        "hint": "K = 6 correspond à +21"
+      }
+    ],
+    "cesar_numerique": [
+      {
+        "key": "offset",
+        "label": "Décalage (0–9)",
+        "type": "number",
+        "defaultValue": 3,
+        "min": 1,
+        "max": 9
+      }
+    ],
+    "cesar_rot13": [
+      {
+        "key": "offset",
+        "label": "Décalage alphabétique",
+        "type": "number",
+        "defaultValue": 13,
+        "min": 1,
+        "max": 25,
+        "hint": "13 pour ROT13 standard"
+      }
+    ],
+    "cirth": [
+      {
+        "key": "cirthMode",
+        "label": "Mode Angerthas",
+        "type": "select",
+        "defaultValue": "angerthas_erebor",
+        "options": [
+          {
+            "value": "angerthas_erebor",
+            "label": "Angerthas Erebor (Le Hobbit / Balin)"
+          },
+          {
+            "value": "angerthas_moria",
+            "label": "Angerthas Moria (Khazad-dûm)"
+          },
+          {
+            "value": "angerthas_daeron",
+            "label": "Angerthas Daeron (Sindarin)"
+          },
+          {
+            "value": "cirth_nurlam",
+            "label": "Cirth Nûrlâm (Noir Parler)"
+          }
+        ]
+      },
+      {
+        "key": "cirthFont",
+        "label": "Police Cirth",
+        "type": "select",
+        "defaultValue": "svg",
+        "renderAsFontPicker": true
+      },
+      {
+        "key": "cirthSeparator",
+        "label": "Séparateur de mots",
+        "type": "select",
+        "defaultValue": "dot",
+        "options": [
+          {
+            "value": "dot",
+            "label": "Point runique (·)"
+          },
+          {
+            "value": "colon",
+            "label": "Double point (:)"
+          },
+          {
+            "value": "space",
+            "label": "Espace simple"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher le texte latin sous les runes",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "cistercien": [
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les valeurs sous le SVG",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "code_barres_code_39": [
+      {
+        "key": "renderMode",
+        "label": "Mode d’affichage",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Code-barres Code 39 SVG"
+          },
+          {
+            "value": "text",
+            "label": "Motifs barres/espaces (n/w)"
+          }
+        ]
+      },
+      {
+        "key": "code39Delimiters",
+        "label": "Ajouter délimiteurs Start/Stop (*)",
+        "type": "toggle",
+        "defaultValue": false
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher le texte sous les barres",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "code_chinois": [
+      {
+        "key": "chineseVariant",
+        "label": "Sens du code",
+        "type": "select",
+        "defaultValue": "classic",
+        "options": [
+          {
+            "value": "classic",
+            "label": "Code Chinois classique (H = voyelles, V = consonnes)"
+          },
+          {
+            "value": "samourai",
+            "label": "Variante Samouraï (V = voyelles, H = consonnes)"
+          }
+        ]
+      },
+      {
+        "key": "chineseDigits",
+        "label": "Chiffres optionnels (0–9 cerclés)",
+        "type": "toggle",
+        "defaultValue": false,
+        "hint": "Active le codage maison des chiffres 0–9 entourés d’un cercle distinctif"
+      },
+      {
+        "key": "chineseRotate90",
+        "label": "Rotation verticale (−90° à la fin)",
+        "type": "toggle",
+        "defaultValue": false,
+        "hint": "Désactivée par défaut (écriture en ligne) ; activer pour pivoter tout le bloc de −90°"
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les lettres de repère",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "combination": [
+      {
+        "key": "pipeline",
+        "label": "Chaîne d’étapes (séparées par |)",
+        "type": "text",
+        "defaultValue": "cesar:+3 | atbash",
+        "placeholder": "cesar:+3 | atbash | a1z26",
+        "hint": "Étapes gérées : cesar:+N, atbash, reverse, rail:N, vigenere:CLE, a1z26, morse, binaire, hex, keyboard, comp9"
+      }
+    ],
+    "croquis_angles_internes": [
+      {
+        "key": "renderMode",
+        "label": "Mode d’affichage",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Polygone vectoriel SVG"
+          },
+          {
+            "value": "text",
+            "label": "Tableau caps & coordonnées (texte)"
+          }
+        ]
+      },
+      {
+        "key": "offset",
+        "label": "Cap initial de départ (°)",
+        "type": "number",
+        "defaultValue": 0,
+        "min": 0,
+        "max": 359,
+        "step": 5,
+        "hint": "Orientation initiale du premier segment (0° = haut / Nord relatif)"
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les angles et distances sur le tracé",
+        "type": "toggle",
+        "defaultValue": true
+      }
+    ],
+    "cuneiforme_persan": [
+      {
+        "key": "cuneiformeFont",
+        "label": "Police cunéiforme",
+        "type": "select",
+        "defaultValue": "behistun",
+        "renderAsFontPicker": true,
+        "options": [
+          {
+            "value": "behistun",
+            "label": "Behistun (Perse achéménide)",
+            "fontClass": "font-cuneiforme-behistun",
+            "previewText": "SCOUT RAIDER",
+            "previewNote": "A–Z & 0–9"
+          },
+          {
+            "value": "noto_old_persian",
+            "label": "Noto Sans Old Persian (Unicode 𐎠–𐏕)",
+            "fontClass": "font-cuneiforme-noto-persian",
+            "previewText": "𐎲𐎢𐎮𐎴𐎳",
+            "previewNote": "Unicode U+103A0"
+          }
+        ]
+      }
+    ],
+    "dancing_men": [
+      {
+        "key": "dancingMenMode",
+        "label": "Rendu Hommes Dansants",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Vectoriel SVG (bonshommes articulés)"
+          },
+          {
+            "value": "font",
+            "label": "Police GL-DancingMen (OTF/TTF)"
+          }
+        ]
+      },
+      {
+        "key": "dancingMenFlagMode",
+        "label": "Drapeaux de fin de mot",
+        "type": "select",
+        "defaultValue": "word_end",
+        "options": [
+          {
+            "value": "word_end",
+            "label": "Drapeau sur la dernière lettre (Conan Doyle)"
+          },
+          {
+            "value": "none",
+            "label": "Sans drapeau (lettres simples)"
+          },
+          {
+            "value": "all",
+            "label": "Tous avec drapeau"
+          },
+          {
+            "value": "preserve",
+            "label": "Selon la casse (MAJ = drapeau)"
+          }
+        ],
+        "hint": "Dans la nouvelle de Sherlock Holmes, le petit drapeau indique la fin d’un mot"
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les lettres sous les symboles",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "deadspace": [
+      {
+        "key": "deadspaceMode",
+        "label": "Rendu Unitologie",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Vectoriel SVG (glyphes Unitologie)"
+          },
+          {
+            "value": "font",
+            "label": "Police Dead Space (DeadSpace_Unitology_V2.2.ttf)"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les lettres sous les glyphes",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "decabit": [
+      {
+        "key": "renderMode",
+        "label": "Mode d’affichage",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Chronogramme SVG (onde carrée)"
+          },
+          {
+            "value": "text",
+            "label": "Impulsions texte (+ / -)"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les caractères sous les signaux",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "dice": [
+      {
+        "key": "diceCipherMode",
+        "label": "Méthode Chiffre des dés",
+        "type": "select",
+        "defaultValue": "origin_single",
+        "options": [
+          {
+            "value": "origin_single",
+            "label": "Origin Matrix · Ligne 5 dés (01–40)"
+          },
+          {
+            "value": "origin_stream",
+            "label": "Origin Matrix · Dérivation 12 lignes (RRCC)"
+          },
+          {
+            "value": "classic_2d6",
+            "label": "Dés classiques 6×6 (paires 2d6 SVG)"
+          }
+        ],
+        "hint": "Utilise la table officielle Origin Matrix (7 776 combinaisons de 5 dés) ou la grille scout 6×6"
+      },
+      {
+        "key": "diceKey",
+        "label": "Clé / Lancer (ex. 1,1,1,1,1 · abacus · 000)",
+        "type": "text",
+        "defaultValue": "1,1,1,1,1",
+        "placeholder": "1,1,1,1,1 ou abacus ou 000",
+        "hint": "5 dés (1–6), mot Diceware, code 3 car. (000–5ZZ), ou liste séparée par « ; »"
+      },
+      {
+        "key": "diceRenderStyle",
+        "label": "Rendu visuel",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Vectoriel SVG (dés à points & jetons)"
+          },
+          {
+            "value": "text",
+            "label": "Texte chiffré (coordonnées)"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les symboles sous le SVG",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "digraph": [
+      {
+        "key": "key",
+        "label": "Deux mots-clés (séparés par espace)",
+        "type": "text",
+        "defaultValue": "RAID SCOUT",
+        "placeholder": "Ex: RAID SCOUT"
+      }
+    ],
+    "dorabella": [
+      {
+        "key": "dorabellaMode",
+        "label": "Rendu Dorabella",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Vectoriel SVG (courbes d’Elgar)"
+          },
+          {
+            "value": "font",
+            "label": "Police Elgar (elgar.ttf)"
+          }
+        ]
+      },
+      {
+        "key": "dorabellaVariant",
+        "label": "Table de correspondance",
+        "type": "select",
+        "defaultValue": "direct",
+        "options": [
+          {
+            "value": "direct",
+            "label": "Directe d’Elgar (A–Z, I=J, U=V)"
+          },
+          {
+            "value": "solkey",
+            "label": "Clé DorabellaCipher (PSTYEH…)"
+          },
+          {
+            "value": "custom",
+            "label": "Mot-clé personnalisé (26 lettres)"
+          }
+        ],
+        "hint": "Directe = glyphes bruts d’Elgar (1–3 boucles × 8 directions) ; Clé = substitution avant tracé"
+      },
+      {
+        "key": "dorabellaKey",
+        "label": "Mot-clé / Alphabet de substitution",
+        "type": "text",
+        "defaultValue": "DORABELLA",
+        "placeholder": "DORABELLA",
+        "hint": "Utilisé uniquement lorsque la table « Mot-clé personnalisé » est sélectionnée"
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les lettres sous les symboles",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "drapeaux": [
+      {
+        "key": "drapeauxMode",
+        "label": "Rendu fanions",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Fanions vectoriels (SVG)"
+          },
+          {
+            "value": "text",
+            "label": "Balises texte [Fanion]"
+          }
+        ]
+      }
+    ],
+    "ecriture_dotsies": [
+      {
+        "key": "renderMode",
+        "label": "Mode d’affichage",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Colonnes de points SVG"
+          },
+          {
+            "value": "text",
+            "label": "Notation binaire (····●)"
+          }
+        ]
+      },
+      {
+        "key": "dotsiesShowGuides",
+        "label": "Repères des positions vides",
+        "type": "toggle",
+        "defaultValue": true
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les lettres sous les colonnes",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "ecriture_wiccane_occulte": [
+      {
+        "key": "wiccanFont",
+        "label": "Police symbolique",
+        "type": "select",
+        "defaultValue": "wiccan_ways",
+        "renderAsFontPicker": true,
+        "options": [
+          {
+            "value": "wiccan_ways",
+            "label": "Wiccan Ways (Classique)",
+            "fontClass": "font-wiccan-regular",
+            "previewText": "SCOUT RAIDER",
+            "previewNote": "A–Z & 0–9"
+          },
+          {
+            "value": "wiccan_italic",
+            "label": "Wiccan Ways (Italique)",
+            "fontClass": "font-wiccan-italic",
+            "previewText": "SCOUT RAIDER",
+            "previewNote": "A–Z inclinée"
+          },
+          {
+            "value": "wiccan_leftalic",
+            "label": "Wiccan Ways (Inclinée gauche)",
+            "fontClass": "font-wiccan-leftalic",
+            "previewText": "SCOUT RAIDER",
+            "previewNote": "A–Z inversée"
+          },
+          {
+            "value": "sigilos",
+            "label": "Sigilos de Conhecimento",
+            "fontClass": "font-wiccan-sigilos",
+            "previewText": "SCOUT RAIDER",
+            "previewNote": "Sigils A–Z"
+          },
+          {
+            "value": "agathodaimon",
+            "label": "Agathodaimon",
+            "fontClass": "font-wiccan-agathodaimon",
+            "previewText": "SCOUT RAIDER",
+            "previewNote": "Glyphes A–Z"
+          }
+        ]
+      }
+    ],
+    "ecritures_fantastiques": [
+      {
+        "key": "fantasyFont",
+        "label": "Police fantastique",
+        "type": "select",
+        "defaultValue": "eladrin",
+        "renderAsFontPicker": true,
+        "options": [
+          {
+            "value": "eladrin",
+            "label": "Eladrin (Féerique)",
+            "fontClass": "font-fantastique-eladrin",
+            "previewText": "SCOUT RAIDER",
+            "previewNote": "A–Z & 0–9"
+          },
+          {
+            "value": "gargish",
+            "label": "Gargish (Ultima)",
+            "fontClass": "font-fantastique-gargish",
+            "previewText": "SCOUT RAIDER",
+            "previewNote": "A–Z & 0–9"
+          },
+          {
+            "value": "greywolf",
+            "label": "Greywolf Glyphs",
+            "fontClass": "font-fantastique-greywolf",
+            "previewText": "SCOUT RAIDER",
+            "previewNote": "A–Z & 0–9"
+          },
+          {
+            "value": "ahlaholika",
+            "label": "Ahlaholika Ujo Palo",
+            "fontClass": "font-fantastique-ahlaholika",
+            "previewText": "SCOUT RAIDER",
+            "previewNote": "A–Z & 0–9"
+          },
+          {
+            "value": "lassus",
+            "label": "Lassus",
+            "fontClass": "font-fantastique-lassus",
+            "previewText": "SCOUT RAIDER",
+            "previewNote": "A–Z & 0–9"
+          }
+        ]
+      }
+    ],
+    "enigmes_topographiques": [
+      {
+        "key": "offset",
+        "label": "Position de la lettre secrète dans le toponyme",
+        "type": "number",
+        "defaultValue": 1,
+        "min": 1,
+        "max": 3,
+        "step": 1,
+        "hint": "1 = initiale (acrostiche), 2 = 2e lettre, 3 = 3e lettre du toponyme"
+      }
+    ],
+    "etruscan": [
+      {
+        "key": "etruscanFont",
+        "label": "Police étrusque",
+        "type": "select",
+        "defaultValue": "noto",
+        "renderAsFontPicker": true,
+        "options": [
+          {
+            "value": "noto",
+            "label": "Noto Old Italic (Unicode)",
+            "fontClass": "font-etruscan",
+            "previewText": "𐌔𐌂𐌏𐌖𐌕 𐌓𐌀𐌉𐌃𐌄𐌓",
+            "previewNote": "26 lettres"
+          },
+          {
+            "value": "classic",
+            "label": "Etruscan Classique",
+            "fontClass": "font-etruscan-classic",
+            "previewText": "SCOUT RAIDER",
+            "previewNote": "26 lettres"
+          },
+          {
+            "value": "epigraphic",
+            "label": "Étrusque Épigraphique",
+            "fontClass": "font-etruscan-epigraphic",
+            "previewText": "SCOUT RAIDER",
+            "previewNote": "22 archaïques"
+          },
+          {
+            "value": "midlate",
+            "label": "Étrusque Tardif Gras",
+            "fontClass": "font-etruscan-midlate",
+            "previewText": "SCOUT RAIDER",
+            "previewNote": "24 lettres"
+          }
+        ]
+      }
+    ],
+    "fontana": [
+      {
+        "key": "fontanaMode",
+        "label": "Rendu Fontana",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Vectoriel SVG (glyphes de 1420)"
+          },
+          {
+            "value": "text",
+            "label": "Transcription latine XVe s."
+          }
+        ]
+      },
+      {
+        "key": "fontanaLatinEquiv",
+        "label": "Équivalences latines XVe s. (J→I, V→U, K→C, Y→I, W→UU)",
+        "type": "toggle",
+        "defaultValue": true,
+        "hint": "Adapte les lettres modernes absentes de l’alphabet latin de Fontana"
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les lettres sous les symboles",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "gerudo": [
+      {
+        "key": "gerudoMode",
+        "label": "Rendu Gerudo",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Vectoriel SVG (glyphes Gerudo)"
+          },
+          {
+            "value": "font",
+            "label": "Police TTF (GerudoTypography.ttf)"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les lettres sous les glyphes",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "gilwell": [
+      {
+        "key": "badgeShape",
+        "label": "Forme du séparateur",
+        "group": "Séparateurs & Badges",
+        "type": "select",
+        "defaultValue": "circle",
+        "options": [
+          {
+            "value": "circle",
+            "label": "Cercle"
+          },
+          {
+            "value": "square",
+            "label": "Carré"
+          },
+          {
+            "value": "rounded",
+            "label": "Pilule arrondie"
+          },
+          {
+            "value": "diamond",
+            "label": "Losange"
+          },
+          {
+            "value": "hexagon",
+            "label": "Hexagone"
+          },
+          {
+            "value": "none",
+            "label": "Aucun cadre"
+          }
+        ]
+      },
+      {
+        "key": "badgeFilled",
+        "label": "Badge rempli",
+        "group": "Séparateurs & Badges",
+        "type": "toggle",
+        "defaultValue": false
+      },
+      {
+        "key": "numberingEnabled",
+        "label": "Afficher les numéros",
+        "group": "Séparateurs & Badges",
+        "type": "toggle",
+        "defaultValue": true
+      },
+      {
+        "key": "numberingFormat",
+        "label": "Format de numéro",
+        "group": "Séparateurs & Badges",
+        "type": "select",
+        "defaultValue": "arabic",
+        "options": [
+          {
+            "value": "arabic",
+            "label": "1, 2, 3…"
+          },
+          {
+            "value": "alpha-upper",
+            "label": "A, B, C…"
+          },
+          {
+            "value": "alpha-lower",
+            "label": "a, b, c…"
+          },
+          {
+            "value": "roman",
+            "label": "I, II, III…"
+          }
+        ]
+      },
+      {
+        "key": "numberingPosition",
+        "label": "Côté du numéro",
+        "group": "Séparateurs & Badges",
+        "type": "select",
+        "defaultValue": "auto",
+        "options": [
+          {
+            "value": "auto",
+            "label": "Opposé à la flèche (auto)"
+          },
+          {
+            "value": "left",
+            "label": "Toujours à gauche"
+          },
+          {
+            "value": "right",
+            "label": "Toujours à droite"
+          }
+        ]
+      },
+      {
+        "key": "numberingStartAt",
+        "label": "Départ numérotation",
+        "group": "Séparateurs & Badges",
+        "type": "number",
+        "defaultValue": 1,
+        "min": 0,
+        "max": 999
+      },
+      {
+        "key": "numberingPrefix",
+        "label": "Préfixe repère",
+        "group": "Séparateurs & Badges",
+        "type": "text",
+        "defaultValue": "",
+        "placeholder": "ex. E",
+        "allowSpecialChars": true,
+        "charClickMode": "insert",
+        "specialChars": [
+          {
+            "label": "Repères courants",
+            "chars": [
+              "E",
+              "#",
+              "§",
+              "•",
+              "▸",
+              "★",
+              "(",
+              "["
+            ]
+          }
+        ]
+      },
+      {
+        "key": "numberingSuffix",
+        "label": "Suffixe repère",
+        "group": "Séparateurs & Badges",
+        "type": "text",
+        "defaultValue": "",
+        "placeholder": "ex. )",
+        "allowSpecialChars": true,
+        "charClickMode": "insert",
+        "specialChars": [
+          {
+            "label": "Repères courants",
+            "chars": [
+              ")",
+              "]",
+              ".",
+              "-",
+              ":",
+              "°",
+              "→"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "nodeStyle",
+        "label": "Points de terminaison",
+        "group": "Axe & Terminaisons",
+        "type": "select",
+        "defaultValue": "circle",
+        "options": [
+          {
+            "value": "circle",
+            "label": "Rond plein"
+          },
+          {
+            "value": "ring",
+            "label": "Anneau (creux)"
+          },
+          {
+            "value": "square",
+            "label": "Carré"
+          },
+          {
+            "value": "diamond",
+            "label": "Losange"
+          },
+          {
+            "value": "none",
+            "label": "Aucun point"
+          }
+        ]
+      },
+      {
+        "key": "nodeSize",
+        "label": "Taille des points",
+        "group": "Axe & Terminaisons",
+        "type": "number",
+        "defaultValue": 4.5,
+        "min": 2,
+        "max": 10,
+        "step": 0.5
+      },
+      {
+        "key": "axisVisible",
+        "label": "Afficher l’axe central",
+        "group": "Axe & Terminaisons",
+        "type": "toggle",
+        "defaultValue": true
+      },
+      {
+        "key": "axisLineStyle",
+        "label": "Trait de l’axe",
+        "group": "Axe & Terminaisons",
+        "type": "select",
+        "defaultValue": "long-dash",
+        "options": [
+          {
+            "value": "long-dash",
+            "label": "Tirets longs"
+          },
+          {
+            "value": "dashed",
+            "label": "Tirets moyens"
+          },
+          {
+            "value": "dotted",
+            "label": "Pointillés"
+          },
+          {
+            "value": "solid",
+            "label": "Ligne continue"
+          },
+          {
+            "value": "dash-dot",
+            "label": "Tiret-point"
+          },
+          {
+            "value": "double",
+            "label": "Double trait"
+          }
+        ]
+      },
+      {
+        "key": "arrowLength",
+        "label": "Longueur flèches (cm)",
+        "group": "Axe & Terminaisons",
+        "type": "number",
+        "defaultValue": 2.6,
+        "min": 1,
+        "max": 5,
+        "step": 0.2
+      },
+      {
+        "key": "avoidCenterAxisText",
+        "label": "Écarter textes de l’axe",
+        "group": "Axe & Terminaisons",
+        "type": "toggle",
+        "defaultValue": true
+      },
+      {
+        "key": "pageFormat",
+        "label": "Format de page",
+        "group": "Disposition & Pages",
+        "type": "select",
+        "defaultValue": "infinite"
+      },
+      {
+        "key": "readingDirection",
+        "label": "Sens de lecture",
+        "group": "Disposition & Pages",
+        "type": "select",
+        "defaultValue": "ltr",
+        "options": [
+          {
+            "value": "ltr",
+            "label": "Colonnes G → D"
+          },
+          {
+            "value": "rtl",
+            "label": "Colonnes D → G"
+          }
+        ]
+      },
+      {
+        "key": "columnsPerPage",
+        "label": "Colonnes par page",
+        "group": "Disposition & Pages",
+        "type": "number",
+        "defaultValue": 2,
+        "min": 1,
+        "max": 6
+      },
+      {
+        "key": "autoFitColumns",
+        "label": "Ajuster flèches aux colonnes",
+        "group": "Disposition & Pages",
+        "type": "toggle",
+        "defaultValue": true
+      },
+      {
+        "key": "showColumnDividers",
+        "label": "Séparateurs de colonnes",
+        "group": "Disposition & Pages",
+        "type": "toggle",
+        "defaultValue": false
+      },
+      {
+        "key": "margin",
+        "label": "Espacement vertical (cm)",
+        "group": "Disposition & Pages",
+        "type": "number",
+        "defaultValue": 1.8,
+        "min": 0.6,
+        "max": 4,
+        "step": 0.2
+      },
+      {
+        "key": "wrapWidth",
+        "label": "Largeur texte (car.)",
+        "group": "Disposition & Pages",
+        "type": "number",
+        "defaultValue": 20,
+        "min": 8,
+        "max": 42,
+        "step": 2
+      },
+      {
+        "key": "flowConnectorEnabled",
+        "label": "Relier les colonnes",
+        "group": "Connecteurs de flux",
+        "type": "toggle",
+        "defaultValue": true
+      },
+      {
+        "key": "flowConnectorShape",
+        "label": "Tracé du connecteur",
+        "group": "Connecteurs de flux",
+        "type": "select",
+        "defaultValue": "curved",
+        "options": [
+          {
+            "value": "curved",
+            "label": "Courbe"
+          },
+          {
+            "value": "stepped",
+            "label": "En marches"
+          },
+          {
+            "value": "diagonal",
+            "label": "Diagonal"
+          }
+        ]
+      },
+      {
+        "key": "flowConnectorLineStyle",
+        "label": "Style du connecteur",
+        "group": "Connecteurs de flux",
+        "type": "select",
+        "defaultValue": "dotted",
+        "options": [
+          {
+            "value": "dotted",
+            "label": "Pointillés"
+          },
+          {
+            "value": "dashed",
+            "label": "Tirets"
+          },
+          {
+            "value": "solid",
+            "label": "Continu"
+          },
+          {
+            "value": "dash-dot",
+            "label": "Tiret-point"
+          },
+          {
+            "value": "long-dash",
+            "label": "Tirets longs"
+          }
+        ]
+      },
+      {
+        "key": "flowConnectorShowArrow",
+        "label": "Flèche de flux",
+        "group": "Connecteurs de flux",
+        "type": "toggle",
+        "defaultValue": true
+      },
+      {
+        "key": "flowConnectorShowLabel",
+        "label": "Étiquette de flux",
+        "group": "Connecteurs de flux",
+        "type": "toggle",
+        "defaultValue": false
+      },
+      {
+        "key": "showNorth",
+        "label": "Afficher le Nord",
+        "group": "Titres & Typographie",
+        "type": "toggle",
+        "defaultValue": true
+      },
+      {
+        "key": "northLabel",
+        "label": "Titre Nord",
+        "group": "Titres & Typographie",
+        "type": "text",
+        "defaultValue": "NORD",
+        "placeholder": "NORD",
+        "allowSpecialChars": true,
+        "charClickMode": "insert",
+        "specialChars": [
+          {
+            "label": "Repères Nord",
+            "chars": [
+              "↑",
+              "▲",
+              "⇧",
+              "⌖",
+              "★",
+              "✦",
+              "·"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "showStart",
+        "label": "Afficher le Départ",
+        "group": "Titres & Typographie",
+        "type": "toggle",
+        "defaultValue": true
+      },
+      {
+        "key": "startLabel",
+        "label": "Titre Départ",
+        "group": "Titres & Typographie",
+        "type": "text",
+        "defaultValue": "DÉPART",
+        "placeholder": "DÉPART",
+        "allowSpecialChars": true,
+        "charClickMode": "insert",
+        "specialChars": [
+          {
+            "label": "Repères Départ",
+            "chars": [
+              "⚑",
+              "▶",
+              "●",
+              "★",
+              "↓",
+              "⌖",
+              "·"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "subsequentStartMode",
+        "label": "Colonnes suivantes",
+        "group": "Titres & Typographie",
+        "type": "select",
+        "defaultValue": "repeat-start",
+        "options": [
+          {
+            "value": "repeat-start",
+            "label": "Répéter Départ"
+          },
+          {
+            "value": "suite",
+            "label": "Afficher Suite"
+          }
+        ]
+      },
+      {
+        "key": "suiteTemplate",
+        "label": "Modèle de suite",
+        "group": "Titres & Typographie",
+        "type": "text",
+        "defaultValue": "SUITE ({firstStep}–{lastStep})",
+        "placeholder": "SUITE ({firstStep}–{lastStep})",
+        "allowSpecialChars": true,
+        "charClickMode": "insert",
+        "specialChars": [
+          {
+            "label": "Variables & symboles",
+            "chars": [
+              "{firstStep}",
+              "{lastStep}",
+              "–",
+              "→",
+              "…",
+              "·"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "stepTextTemplate",
+        "label": "Modèle d’étape",
+        "group": "Titres & Typographie",
+        "type": "text",
+        "defaultValue": "{azimut}° sur {distance}m",
+        "placeholder": "{azimut}° sur {distance}m",
+        "allowSpecialChars": true,
+        "charClickMode": "insert",
+        "specialChars": [
+          {
+            "label": "Variables & symboles",
+            "chars": [
+              "{azimut}",
+              "{distance}",
+              "°",
+              "m",
+              "·",
+              "→",
+              "(",
+              ")"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "fontFamily",
+        "label": "Police",
+        "group": "Titres & Typographie",
+        "type": "select",
+        "defaultValue": "\"Adwaita Sans\", Cantarell, system-ui, sans-serif"
+      },
+      {
+        "key": "fontSizeMode",
+        "label": "Mode taille police",
+        "group": "Titres & Typographie",
+        "type": "select",
+        "defaultValue": "auto",
+        "options": [
+          {
+            "value": "auto",
+            "label": "Automatique (selon format)"
+          },
+          {
+            "value": "fixed",
+            "label": "Fixe (pt)"
+          }
+        ]
+      },
+      {
+        "key": "fontSizeBase",
+        "label": "Taille du texte (pt)",
+        "group": "Titres & Typographie",
+        "type": "number",
+        "defaultValue": 12,
+        "min": 7,
+        "max": 24,
+        "step": 0.5
+      }
+    ],
+    "glagolitic": [
+      {
+        "key": "glagoliticFont",
+        "label": "Police glagolitique",
+        "type": "select",
+        "defaultValue": "noto",
+        "renderAsFontPicker": true,
+        "options": [
+          {
+            "value": "noto",
+            "label": "Noto Sans Glagolitic (ronde)",
+            "fontClass": "font-glagolitic-noto",
+            "previewText": "ⰔⰜⰑⰖⰕ ⰓⰀⰉⰄⰅⰓ",
+            "previewNote": "Ronde"
+          },
+          {
+            "value": "missal",
+            "label": "Glagolica Missal (angulaire)",
+            "fontClass": "font-glagolitic-missal",
+            "previewText": "ⰔⰜⰑⰖⰕ ⰓⰀⰉⰄⰅⰓ",
+            "previewNote": "Angulaire"
+          }
+        ]
+      }
+    ],
+    "glyphes_azteques": [
+      {
+        "key": "aztecFont",
+        "label": "Police aztèque",
+        "type": "select",
+        "defaultValue": "aztecs_icons",
+        "renderAsFontPicker": true,
+        "options": [
+          {
+            "value": "aztecs_icons",
+            "label": "Aztecs Icons (Complète)",
+            "fontClass": "font-aztec-icons",
+            "previewText": "SCOUT RAIDER",
+            "previewNote": "26 glyphes A–Z"
+          },
+          {
+            "value": "aztec_symbolz",
+            "label": "Aztec SymbolZ 101",
+            "fontClass": "font-aztec-symbolz",
+            "previewText": "scovt raider",
+            "previewNote": "20 symboles sculptés"
+          }
+        ]
+      }
+    ],
+    "gnommish": [
+      {
+        "key": "gnommishMode",
+        "label": "Rendu Gnommish",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Vectoriel SVG (glyphes Gnommish)"
+          },
+          {
+            "value": "font",
+            "label": "Police Gnommish (Gnommish.ttf)"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les lettres sous les glyphes",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "grid_transposition": [
+      {
+        "key": "faces",
+        "label": "Largeur de la grille (colonnes)",
+        "type": "number",
+        "defaultValue": 4,
+        "min": 2,
+        "max": 10
+      },
+      {
+        "key": "routePattern",
+        "label": "Parcours de lecture",
+        "type": "select",
+        "defaultValue": "columns",
+        "options": [
+          {
+            "value": "columns",
+            "label": "Colonnes haut → bas"
+          },
+          {
+            "value": "snake",
+            "label": "Colonnes en serpentin (aller-retour)"
+          },
+          {
+            "value": "diagonal",
+            "label": "Diagonales montantes"
+          }
+        ]
+      },
+      {
+        "key": "preserveSpaces",
+        "label": "Conserver les espaces",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "grille_mgrs_utm": [
+      {
+        "key": "utmFormat",
+        "label": "Format de grille",
+        "type": "select",
+        "defaultValue": "mgrs",
+        "options": [
+          {
+            "value": "mgrs",
+            "label": "MGRS (ex. 31UDQ 48251 11932)"
+          },
+          {
+            "value": "utm",
+            "label": "UTM complet (ex. 31N 448251E 5411932N)"
+          }
+        ]
+      },
+      {
+        "key": "precision",
+        "label": "Précision MGRS (chiffres par coordonnée)",
+        "type": "select",
+        "defaultValue": "5",
+        "options": [
+          {
+            "value": "3",
+            "label": "6 chiffres (100 m)"
+          },
+          {
+            "value": "4",
+            "label": "8 chiffres (10 m)"
+          },
+          {
+            "value": "5",
+            "label": "10 chiffres (1 m)"
+          }
+        ]
+      }
+    ],
+    "grille_occupation_pixel_map": [
+      {
+        "key": "renderMode",
+        "label": "Mode d’affichage",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Matrice pixel map SVG"
+          },
+          {
+            "value": "text",
+            "label": "Lignes binaires (# / .) ou RLE"
+          }
+        ]
+      },
+      {
+        "key": "pixelNotation",
+        "label": "Format texte",
+        "type": "select",
+        "defaultValue": "grid",
+        "options": [
+          {
+            "value": "grid",
+            "label": "Matrice # et . (5 colonnes)"
+          },
+          {
+            "value": "rle",
+            "label": "Compressé RLE (ex. 1.1#3.)"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les indices de lignes",
+        "type": "toggle",
+        "defaultValue": true
+      }
+    ],
+    "hexahue": [
+      {
+        "key": "hexahueMode",
+        "label": "Rendu Hexahue",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Vectoriel SVG (blocs 2×3 couleur)"
+          },
+          {
+            "value": "font",
+            "label": "Police couleur (hexahue.colr.ttf)"
+          }
+        ]
+      },
+      {
+        "key": "hexahueSpaceStyle",
+        "label": "Bloc d’espace entre mots",
+        "type": "select",
+        "defaultValue": "black",
+        "options": [
+          {
+            "value": "black",
+            "label": "Bloc tout noir (_) — recommandé"
+          },
+          {
+            "value": "white",
+            "label": "Bloc tout blanc (espace)"
+          }
+        ],
+        "hint": "Dans hexahue.colr.ttf, « _ » trace un bloc tout noir et l’espace un bloc tout blanc"
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les caractères sous les blocs",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "hieroglyphes_manuel_de_codage": [
+      {
+        "key": "hieroglyphesFont",
+        "label": "Police hiéroglyphique",
+        "type": "select",
+        "defaultValue": "egypt0",
+        "renderAsFontPicker": true,
+        "options": [
+          {
+            "value": "egypt0",
+            "label": "Egypt0 (Classique)",
+            "fontClass": "font-hieroglyphes-egypt0",
+            "previewText": "SCOUT RAIDER",
+            "previewNote": "A–Z & 0–9"
+          },
+          {
+            "value": "glyph_basic2",
+            "label": "GlyphBasic2 (Gardiner)",
+            "fontClass": "font-hieroglyphes-basic2",
+            "previewText": "SCOUT RAIDER",
+            "previewNote": "A–Z & 0–9"
+          },
+          {
+            "value": "pharaoh_medium",
+            "label": "Pharaoh Glyph Medium",
+            "fontClass": "font-hieroglyphes-pharaoh",
+            "previewText": "SCOUT RAIDER",
+            "previewNote": "A–Z & 0–9"
+          },
+          {
+            "value": "noto_gardiner",
+            "label": "Noto Egyptian Hieroglyphs (Unicode 𓄿–𓏺)",
+            "fontClass": "font-hieroglyphes-noto",
+            "previewText": "𓋴𓎡𓂝𓅱𓏏",
+            "previewNote": "Unilitères Gardiner"
+          }
+        ]
+      }
+    ],
+    "huttese": [
+      {
+        "key": "preserveSpaces",
+        "label": "Mode lexique + phonétique (sinon purement réversible)",
+        "type": "toggle",
+        "defaultValue": true,
+        "hint": "Remplace d’abord les mots connus en Huttese (pateesa, chuba, wonky…) puis translittère le reste"
+      }
+    ],
+    "hylian_64": [
+      {
+        "key": "hylian64Mode",
+        "label": "Rendu Hylien (Ocarina of Time)",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Vectoriel SVG (glyphes Hylian 64)"
+          },
+          {
+            "value": "font",
+            "label": "Police TTF (Hylian64.ttf)"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les lettres sous les glyphes",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "hylian_botw": [
+      {
+        "key": "hylianBotwMode",
+        "label": "Rendu Hylian (ALBW / BotW)",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Vectoriel SVG (glyphes Hyliens)"
+          },
+          {
+            "value": "font",
+            "label": "Police TTF (AlbwBotwHylian-Regular)"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les lettres sous les glyphes",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "hylian_ss": [
+      {
+        "key": "hylianSsMode",
+        "label": "Rendu Hylian (Skyward Sword)",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Vectoriel SVG (glyphes Skyward Sword)"
+          },
+          {
+            "value": "font",
+            "label": "Police TTF (SSAncientHylian.ttf)"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les lettres sous les glyphes",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "hylian_tp": [
+      {
+        "key": "hylianTpMode",
+        "label": "Rendu Hylian (Twilight Princess)",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Vectoriel SVG (glyphes Twilight Princess)"
+          },
+          {
+            "value": "font",
+            "label": "Police OTF (TP Hylian GCN / Wii)"
+          }
+        ]
+      },
+      {
+        "key": "hylianTpStyle",
+        "label": "Édition & graisse",
+        "type": "select",
+        "defaultValue": "gcn_regular",
+        "renderAsFontPicker": true,
+        "options": [
+          {
+            "value": "gcn_regular",
+            "label": "GameCube (GCN) — Regular",
+            "fontClass": "font-hylian-tp-gcn",
+            "previewText": "SCOUT RAIDER",
+            "previewNote": "GCN Regular"
+          },
+          {
+            "value": "gcn_bold",
+            "label": "GameCube (GCN) — Bold",
+            "fontClass": "font-hylian-tp-gcn-bold",
+            "previewText": "SCOUT RAIDER",
+            "previewNote": "GCN Bold"
+          },
+          {
+            "value": "wii_regular",
+            "label": "Wii Miroir — Regular",
+            "fontClass": "font-hylian-tp-wii",
+            "previewText": "SCOUT RAIDER",
+            "previewNote": "Wii Regular"
+          },
+          {
+            "value": "wii_bold",
+            "label": "Wii Miroir — Bold",
+            "fontClass": "font-hylian-tp-wii-bold",
+            "previewText": "SCOUT RAIDER",
+            "previewNote": "Wii Bold"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les lettres sous les glyphes",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "hylian_ww": [
+      {
+        "key": "hylianWwMode",
+        "label": "Rendu Hylian (Wind Waker)",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Vectoriel SVG (glyphes Ancien Hylien)"
+          },
+          {
+            "value": "font",
+            "label": "Police OTF (AncientHylian.otf)"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les lettres sous les glyphes",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "itineraire_boucle_fermee": [
+      {
+        "key": "renderMode",
+        "label": "Mode d’affichage",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Boucle & écart vectoriel SVG"
+          },
+          {
+            "value": "text",
+            "label": "Bilan de fermeture (texte)"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les vecteurs et le cap de fermeture",
+        "type": "toggle",
+        "defaultValue": true
+      }
+    ],
+    "itineraire_chronometre": [
+      {
+        "key": "startTime",
+        "label": "Heure de départ (HH:MM)",
+        "type": "text",
+        "defaultValue": "08:30",
+        "placeholder": "08:30"
+      },
+      {
+        "key": "walkSpeedKmh",
+        "label": "Vitesse horizontale (km/h)",
+        "type": "number",
+        "defaultValue": 4,
+        "min": 2,
+        "max": 7
+      }
+    ],
+    "itineraire_polaire": [
+      {
+        "key": "renderMode",
+        "label": "Mode d’affichage",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Diagramme polaire SVG"
+          },
+          {
+            "value": "text",
+            "label": "Couples polaires (r, θ°)"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les valeurs (r, θ°) sur le radar",
+        "type": "toggle",
+        "defaultValue": true
+      }
+    ],
+    "japanse_cijfers": [
+      {
+        "key": "japaneseMode",
+        "label": "Notation japonaise",
+        "type": "select",
+        "defaultValue": "standard",
+        "options": [
+          {
+            "value": "standard",
+            "label": "Numération japonaise (42 → 四十二)"
+          },
+          {
+            "value": "digits",
+            "label": "Chiffre par chiffre (42 → 四二)"
+          }
+        ]
+      }
+    ],
+    "kana_gojuon": [
+      {
+        "key": "kanaScript",
+        "label": "Système Kana (GoJuOn)",
+        "type": "select",
+        "defaultValue": "hiragana",
+        "renderAsFontPicker": true,
+        "options": [
+          {
+            "value": "hiragana",
+            "label": "Hiragana + Kanji (GoJuOn)",
+            "fontClass": "font-kana-gojuon",
+            "previewText": "てうそなと つあけえおつ",
+            "previewNote": "あ–は & 〇–九"
+          },
+          {
+            "value": "katakana",
+            "label": "Katakana + Kanji (GoJuOn)",
+            "fontClass": "font-kana-gojuon",
+            "previewText": "テウソナト ツアケエオツ",
+            "previewNote": "ア–ハ & 〇–九"
+          }
+        ]
+      }
+    ],
+    "kartrak": [
+      {
+        "key": "renderMode",
+        "label": "Mode d’affichage",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Plaques KarTrak SVG"
+          },
+          {
+            "value": "text",
+            "label": "Paires de couleurs (RR BB WW…)"
+          }
+        ]
+      },
+      {
+        "key": "kartrakGuards",
+        "label": "Inclure barres Start / Stop",
+        "type": "toggle",
+        "defaultValue": false
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les chiffres sous les bandes",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "kenny_southpark": [
+      {
+        "key": "kennyCase",
+        "label": "Casse Kenny",
+        "type": "select",
+        "defaultValue": "preserve",
+        "options": [
+          {
+            "value": "preserve",
+            "label": "Conserver la casse (A → Mmm, a → mmm)"
+          },
+          {
+            "value": "lower",
+            "label": "Tout en minuscules (mmm)"
+          },
+          {
+            "value": "upper",
+            "label": "Tout en majuscules (MMM)"
+          }
+        ]
+      }
+    ],
+    "keyboard": [
+      {
+        "key": "keyboardLayout",
+        "label": "Disposition du clavier",
+        "type": "select",
+        "defaultValue": "azerty",
+        "options": [
+          {
+            "value": "azerty",
+            "label": "AZERTY (France)"
+          },
+          {
+            "value": "qwerty",
+            "label": "QWERTY (International)"
+          }
+        ]
+      },
+      {
+        "key": "offset",
+        "label": "Décalage horizontal sur rangée",
+        "type": "select",
+        "defaultValue": 1,
+        "options": [
+          {
+            "value": 1,
+            "label": "+1 touche à droite"
+          },
+          {
+            "value": -1,
+            "label": "-1 touche à gauche"
+          },
+          {
+            "value": 2,
+            "label": "+2 touches à droite"
+          }
+        ]
+      }
+    ],
+    "kix": [
+      {
+        "key": "renderMode",
+        "label": "Mode d’affichage",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Code-barres KIX SVG (4 états)"
+          },
+          {
+            "value": "text",
+            "label": "États des barres (T / A / D / F)"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les caractères sous le code-barres",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "kleuren_rgb": [
+      {
+        "key": "renderMode",
+        "label": "Mode d’affichage",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Pastilles couleur SVG"
+          },
+          {
+            "value": "text",
+            "label": "Codes texte (#RRGGBB / RGB)"
+          }
+        ]
+      },
+      {
+        "key": "rgbFormat",
+        "label": "Format texte",
+        "type": "select",
+        "defaultValue": "hex",
+        "options": [
+          {
+            "value": "hex",
+            "label": "Hexadécimal (#000080)"
+          },
+          {
+            "value": "rgb",
+            "label": "Triplet (0,0,128)"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les lettres sous les couleurs",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "klingon_piqad": [
+      {
+        "key": "klingonMode",
+        "label": "Rendu Klingon pIqaD",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Vectoriel SVG (glyphes pIqaD)"
+          },
+          {
+            "value": "font",
+            "label": "Police TTF (CSUR U+F8D0–F8FF)"
+          }
+        ]
+      },
+      {
+        "key": "klingonStyle",
+        "label": "Style calligraphique",
+        "type": "select",
+        "defaultValue": "hasta",
+        "renderAsFontPicker": true,
+        "options": [
+          {
+            "value": "hasta",
+            "label": "HaSta — Standard",
+            "fontClass": "font-klingon-hasta",
+            "previewText": " ",
+            "previewNote": "Standard"
+          },
+          {
+            "value": "mandel",
+            "label": "Mandel — Klinzhai (1980)",
+            "fontClass": "font-klingon-mandel",
+            "previewText": " ",
+            "previewNote": "Klinzhai"
+          },
+          {
+            "value": "vahbo",
+            "label": "vaHbo — Organique",
+            "fontClass": "font-klingon-vahbo",
+            "previewText": " ",
+            "previewNote": "Organique"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les phonèmes sous les glyphes",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "langage_covenant_halo": [
+      {
+        "key": "scifiFont",
+        "label": "Police Sci-Fi",
+        "type": "select",
+        "defaultValue": "forerunner",
+        "renderAsFontPicker": true,
+        "options": [
+          {
+            "value": "forerunner",
+            "label": "Forerunner V2 (Halo)",
+            "fontClass": "font-covenant-forerunner",
+            "previewText": "SCOUT RAIDER",
+            "previewNote": "A–Z & 0–9"
+          },
+          {
+            "value": "avali",
+            "label": "Calligraphic Avali Scratch",
+            "fontClass": "font-covenant-avali",
+            "previewText": "SCOUT RAIDER",
+            "previewNote": "A–Z & 0–9"
+          },
+          {
+            "value": "lal_proto",
+            "label": "LAL Proto Light",
+            "fontClass": "font-covenant-lal",
+            "previewText": "SCOUT RAIDER",
+            "previewNote": "A–Z & 0–9"
+          }
+        ]
+      }
+    ],
+    "langage_enochien": [
+      {
+        "key": "enochienFont",
+        "label": "Police énochienne",
+        "type": "select",
+        "defaultValue": "enochian",
+        "renderAsFontPicker": true,
+        "options": [
+          {
+            "value": "enochian",
+            "label": "Enochian (John Dee)",
+            "fontClass": "font-enochien",
+            "previewText": "scout raider",
+            "previewNote": "22 glyphes"
+          }
+        ]
+      }
+    ],
+    "langues_sennaar": [
+      {
+        "key": "sennaarLanguage",
+        "label": "Peuple de la Tour",
+        "type": "select",
+        "defaultValue": "devotees",
+        "options": [
+          {
+            "value": "devotees",
+            "label": "Dévots (34 signes · SVO · redoublement)"
+          },
+          {
+            "value": "warriors",
+            "label": "Guerriers (36 signes · SVO · sans pronoms)"
+          },
+          {
+            "value": "bards",
+            "label": "Bardes (42 signes · OSV · shirorekha)"
+          },
+          {
+            "value": "alchemists",
+            "label": "Alchimistes (32 mots + nombres 0–9999)"
+          },
+          {
+            "value": "anchorites",
+            "label": "Ermites / Reclus (32 signes · 16 segments)"
+          }
+        ]
+      },
+      {
+        "key": "sennaarGrammarMode",
+        "label": "Grammaire",
+        "type": "select",
+        "defaultValue": "authentic",
+        "options": [
+          {
+            "value": "authentic",
+            "label": "Authentique du jeu (OSV Bardes, pluriels…)"
+          },
+          {
+            "value": "literal",
+            "label": "Mot à mot (ordre saisi)"
+          }
+        ]
+      },
+      {
+        "key": "sennaarUnknownMode",
+        "label": "Mots absents du lexique",
+        "type": "select",
+        "defaultValue": "badge",
+        "options": [
+          {
+            "value": "badge",
+            "label": "Signaler en ambre [? mot]"
+          },
+          {
+            "value": "skip",
+            "label": "Ignorer les mots inconnus"
+          }
+        ]
+      },
+      {
+        "key": "sennaarIgnoreArticles",
+        "label": "Ignorer articles & prépositions (le, la, de, à…)",
+        "type": "toggle",
+        "defaultValue": true
+      },
+      {
+        "key": "sennaarShirorekha",
+        "label": "Barre supérieure continue (Bardes)",
+        "type": "toggle",
+        "defaultValue": true
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les mots sous les glyphes",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "lecteur_domino": [
+      {
+        "key": "renderMode",
+        "label": "Mode d’affichage",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Dominos vectoriels SVG"
+          },
+          {
+            "value": "text",
+            "label": "Paires [haut|bas] ([0|1] [0|2]…)"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les caractères sous les dominos",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "lingua_ignota": [
+      {
+        "key": "linguaIgnotaFont",
+        "label": "Police médiévale",
+        "type": "select",
+        "defaultValue": "litterae_ignotae",
+        "renderAsFontPicker": true,
+        "options": [
+          {
+            "value": "litterae_ignotae",
+            "label": "Litterae Ignotae (XIIe s.)",
+            "fontClass": "font-lingua-ignota",
+            "previewText": "SCOUT RAIDER",
+            "previewNote": "A–Z médiéval"
+          }
+        ]
+      }
+    ],
+    "logigramme_terrain": [
+      {
+        "key": "renderMode",
+        "label": "Mode d’affichage",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Grille logique [✓ / ✗] SVG"
+          },
+          {
+            "value": "text",
+            "label": "Matrice booléenne (texte)"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les étiquettes des critères",
+        "type": "toggle",
+        "defaultValue": true
+      }
+    ],
+    "mandalorian_mandoa": [
+      {
+        "key": "mandalorianMode",
+        "label": "Rendu Mandalorien",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Vectoriel SVG (glyphes Mando’a)"
+          },
+          {
+            "value": "font",
+            "label": "Police Mandalor (mandalor.ttf)"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les lettres sous les glyphes",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "map_arrows": [
+      {
+        "key": "mapCipherMode",
+        "label": "Rendu Map Cipher",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Vectoriel SVG (flèches à barbes 5×6)"
+          },
+          {
+            "value": "text",
+            "label": "Coordonnées grille 5×6 (11–52)"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les lettres sous les flèches",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "maras_eye": [
+      {
+        "key": "marasEyeCase",
+        "label": "Casse Mara’s Eye",
+        "type": "select",
+        "defaultValue": "upper",
+        "options": [
+          {
+            "value": "upper",
+            "label": "Majuscules (A–Z)"
+          },
+          {
+            "value": "lower",
+            "label": "Minuscules (a–z)"
+          },
+          {
+            "value": "preserve",
+            "label": "Conserver la casse"
+          }
+        ]
+      }
+    ],
+    "maritime": [
+      {
+        "key": "maritimeMode",
+        "label": "Mode Maritime",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Pavillons ICS couleur (SVG)"
+          },
+          {
+            "value": "nato",
+            "label": "Épellation OTAN"
+          },
+          {
+            "value": "font",
+            "label": "Police Maritime (mari-01.ttf)"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les lettres sous les pavillons",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "maya": [
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les valeurs sous le SVG",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "meroitique": [
+      {
+        "key": "meroitiqueFont",
+        "label": "Police méroïtique",
+        "type": "select",
+        "defaultValue": "noto",
+        "renderAsFontPicker": true,
+        "options": [
+          {
+            "value": "noto",
+            "label": "Noto Sans Meroitic (Unicode)",
+            "fontClass": "font-meroitique",
+            "previewText": "𐦒𐦂𐦎𐦔𐦓 𐦑𐦀𐦈",
+            "previewNote": "Hiéro / Cursive"
+          },
+          {
+            "value": "demotic",
+            "label": "Meroitic Demotic (Gravure)",
+            "fontClass": "font-meroitique-demotic",
+            "previewText": " ",
+            "previewNote": "Démotique"
+          }
+        ]
+      },
+      {
+        "key": "meroitiqueScript",
+        "label": "Style méroïtique (Noto)",
+        "type": "select",
+        "defaultValue": "hieroglyphs",
+        "options": [
+          {
+            "value": "hieroglyphs",
+            "label": "Hiéroglyphes (𐦀–𐦙)"
+          },
+          {
+            "value": "cursive",
+            "label": "Cursive méroïtique (𐦠–𐦽)"
+          }
+        ]
+      }
+    ],
+    "methode_point_reference": [
+      {
+        "key": "refPoint",
+        "label": "Point de référence secret (Lat, Lon)",
+        "type": "text",
+        "defaultValue": "48.8566, 2.3522",
+        "placeholder": "48.8566, 2.3522",
+        "hint": "Chaque coordonnée cible est exprimée en décalage métrique depuis ce repère caché"
+      }
+    ],
+    "moon_runes": [
+      {
+        "key": "moonRuneMode",
+        "label": "Mode Futhorc",
+        "type": "select",
+        "defaultValue": "hobbit_phonetic",
+        "options": [
+          {
+            "value": "hobbit_phonetic",
+            "label": "Runes lunaires (Carte de Thrór · digrammes)"
+          },
+          {
+            "value": "reversible",
+            "label": "Réversible 1:1 (décodage exact)"
+          }
+        ]
+      },
+      {
+        "key": "moonRunesFont",
+        "label": "Police runique",
+        "type": "select",
+        "defaultValue": "babelstone_runic",
+        "renderAsFontPicker": true,
+        "options": [
+          {
+            "value": "babelstone_runic",
+            "label": "BabelStone Runic (Sérif anglo-saxon)",
+            "fontClass": "font-runes-babelstone",
+            "previewText": "ᛋᚳᚩᚢᛏ ᚱᚪᛁᛞᛖᚱ",
+            "previewNote": "Sérif gravé"
+          },
+          {
+            "value": "noto_runic",
+            "label": "Noto Sans Runic (Linéaire)",
+            "fontClass": "font-runes-noto",
+            "previewText": "ᛋᚳᚩᚢᛏ ᚱᚪᛁᛞᛖᚱ",
+            "previewNote": "Linéaire"
+          },
+          {
+            "value": "system_mono",
+            "label": "Unicode système",
+            "fontClass": "font-mono",
+            "previewText": "ᛋᚳᚩᚢᛏ ᚱᚪᛁᛞᛖᚱ",
+            "previewNote": "Système"
+          }
+        ]
+      },
+      {
+        "key": "runeSeparator",
+        "label": "Séparateur de mots",
+        "type": "select",
+        "defaultValue": "dot",
+        "options": [
+          {
+            "value": "dot",
+            "label": "Point runique (᛫)"
+          },
+          {
+            "value": "space",
+            "label": "Espace simple"
+          }
+        ]
+      }
+    ],
+    "morse": [
+      {
+        "key": "morseMode",
+        "label": "Rendu Morse",
+        "type": "select",
+        "defaultValue": "custom",
+        "options": [
+          {
+            "value": "unicode",
+            "label": "Unicode (· −)"
+          },
+          {
+            "value": "ascii",
+            "label": "ASCII (. -)"
+          },
+          {
+            "value": "custom",
+            "label": "Symboles libres"
+          },
+          {
+            "value": "font",
+            "label": "Police Morse (morse.ttf)"
+          }
+        ]
+      },
+      {
+        "key": "morseDot",
+        "label": "Symbole point",
+        "type": "text",
+        "defaultValue": "·",
+        "placeholder": "·",
+        "allowSpecialChars": true,
+        "charClickMode": "replace",
+        "presets": [
+          {
+            "label": "Unicode (·)",
+            "value": "·",
+            "applyValues": {
+              "morseMode": "unicode",
+              "morseDot": "·",
+              "morseDash": "−"
+            }
+          },
+          {
+            "label": "ASCII (.)",
+            "value": ".",
+            "applyValues": {
+              "morseMode": "ascii",
+              "morseDot": ".",
+              "morseDash": "-"
+            }
+          },
+          {
+            "label": "Puce (•)",
+            "value": "•",
+            "applyValues": {
+              "morseMode": "custom",
+              "morseDot": "•"
+            }
+          },
+          {
+            "label": "Disque (●)",
+            "value": "●",
+            "applyValues": {
+              "morseMode": "custom",
+              "morseDot": "●"
+            }
+          }
+        ]
+      },
+      {
+        "key": "morseDash",
+        "label": "Symbole trait",
+        "type": "text",
+        "defaultValue": "−",
+        "placeholder": "−",
+        "allowSpecialChars": true,
+        "charClickMode": "replace",
+        "presets": [
+          {
+            "label": "Unicode (−)",
+            "value": "−",
+            "applyValues": {
+              "morseMode": "unicode",
+              "morseDot": "·",
+              "morseDash": "−"
+            }
+          },
+          {
+            "label": "ASCII (-)",
+            "value": "-",
+            "applyValues": {
+              "morseMode": "ascii",
+              "morseDot": ".",
+              "morseDash": "-"
+            }
+          },
+          {
+            "label": "Cadratin (—)",
+            "value": "—",
+            "applyValues": {
+              "morseMode": "custom",
+              "morseDash": "—"
+            }
+          },
+          {
+            "label": "Barre (▬)",
+            "value": "▬",
+            "applyValues": {
+              "morseMode": "custom",
+              "morseDash": "▬"
+            }
+          }
+        ]
+      },
+      {
+        "key": "morseLetterSep",
+        "label": "Séparateur de lettre",
+        "type": "text",
+        "defaultValue": " / ",
+        "placeholder": " / ",
+        "allowSpecialChars": true,
+        "charClickMode": "insert",
+        "presets": [
+          {
+            "label": "/ (défaut)",
+            "value": " / ",
+            "applyValues": {
+              "morseLetterSep": " / ",
+              "morseWordSep": " // "
+            }
+          },
+          {
+            "label": "Espace",
+            "value": " ",
+            "applyValues": {
+              "morseLetterSep": " ",
+              "morseWordSep": " / "
+            }
+          },
+          {
+            "label": "|",
+            "value": " | ",
+            "applyValues": {
+              "morseLetterSep": " | ",
+              "morseWordSep": " || "
+            }
+          },
+          {
+            "label": "·",
+            "value": " · "
+          }
+        ]
+      },
+      {
+        "key": "morseWordSep",
+        "label": "Séparateur de mot",
+        "type": "text",
+        "defaultValue": " // ",
+        "placeholder": " // ",
+        "allowSpecialChars": true,
+        "charClickMode": "insert",
+        "presets": [
+          {
+            "label": "// (défaut)",
+            "value": " // ",
+            "applyValues": {
+              "morseLetterSep": " / ",
+              "morseWordSep": " // "
+            }
+          },
+          {
+            "label": "/",
+            "value": " / ",
+            "applyValues": {
+              "morseLetterSep": " ",
+              "morseWordSep": " / "
+            }
+          },
+          {
+            "label": "||",
+            "value": " || "
+          },
+          {
+            "label": "3 espaces",
+            "value": "   "
+          }
+        ]
+      }
+    ],
+    "morse_mountain": [
+      {
+        "key": "renderMode",
+        "label": "Mode d’affichage",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Chaîne de montagnes SVG"
+          },
+          {
+            "value": "text",
+            "label": "Symboles texte (∧ petit / △ grand)"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les lettres sous les sommets",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "navigation_astronomique_solaire": [
+      {
+        "key": "renderMode",
+        "label": "Mode d’affichage",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Cadran solaire & ombre SVG"
+          },
+          {
+            "value": "text",
+            "label": "Azimut solaire & ombre (texte)"
+          }
+        ]
+      },
+      {
+        "key": "utcOffset",
+        "label": "Heure légale (fuseau France)",
+        "type": "select",
+        "defaultValue": "2",
+        "options": [
+          {
+            "value": "2",
+            "label": "UTC+2 (heure d’été)"
+          },
+          {
+            "value": "1",
+            "label": "UTC+1 (heure d’hiver)"
+          },
+          {
+            "value": "0",
+            "label": "UTC+0 (heure solaire pure)"
+          }
+        ]
+      },
+      {
+        "key": "hemisphere",
+        "label": "Hémisphère",
+        "type": "select",
+        "defaultValue": "N",
+        "options": [
+          {
+            "value": "N",
+            "label": "Nord (midi solaire au Sud 180°)"
+          },
+          {
+            "value": "S",
+            "label": "Sud (midi solaire au Nord 0°)"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les caps Soleil / Ombre",
+        "type": "toggle",
+        "defaultValue": true
+      }
+    ],
+    "navigation_estime": [
+      {
+        "key": "paceLengthCm",
+        "label": "Longueur du double-pas (cm)",
+        "type": "number",
+        "defaultValue": 145,
+        "min": 100,
+        "max": 200,
+        "hint": "Étalonnage individuel (en moyenne 140–150 cm pour 1 double-pas)"
+      },
+      {
+        "key": "walkSpeedKmh",
+        "label": "Allure de marche (km/h)",
+        "type": "number",
+        "defaultValue": 4,
+        "min": 2,
+        "max": 8
+      }
+    ],
+    "nko": [
+      {
+        "key": "nkoMode",
+        "label": "Mode N'Ko",
+        "type": "select",
+        "defaultValue": "reversible",
+        "options": [
+          {
+            "value": "reversible",
+            "label": "Réversible 1:1 (A–Z ↔ ߊ–ߣ)"
+          },
+          {
+            "value": "phonetic",
+            "label": "Phonétique mandingue (CH/SH, GB, NY)"
+          }
+        ]
+      },
+      {
+        "key": "nkoFont",
+        "label": "Police N'Ko",
+        "type": "select",
+        "defaultValue": "noto",
+        "renderAsFontPicker": true,
+        "options": [
+          {
+            "value": "noto",
+            "label": "Noto Sans N'Ko (Cursive liée)",
+            "fontClass": "font-nko",
+            "previewText": "ߛߍߎߕ ߙߊߌߘ",
+            "previewNote": "Cursive liée"
+          },
+          {
+            "value": "noto_unjoined",
+            "label": "Noto Sans N'Ko Unjoined (Isolée)",
+            "fontClass": "font-nko-unjoined",
+            "previewText": "ߛߍߎߕ ߙߊߌߘ",
+            "previewNote": "Lettres séparées"
+          }
+        ]
+      }
+    ],
+    "noir_parler": [
+      {
+        "key": "noirParlerMode",
+        "label": "Mode du Noir Parler",
+        "type": "select",
+        "defaultValue": "black_speech",
+        "options": [
+          {
+            "value": "black_speech",
+            "label": "Noir Parler / Anneau Unique (BSSScribe)"
+          },
+          {
+            "value": "black_speech_french",
+            "label": "Noir Parler adapté au français"
+          }
+        ]
+      },
+      {
+        "key": "tengwarFont",
+        "label": "Police de l’Anneau",
+        "type": "select",
+        "defaultValue": "svg_ring",
+        "renderAsFontPicker": true
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher le texte latin sous les glyphes",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "nombres_babyloniens": [
+      {
+        "key": "renderMode",
+        "label": "Mode d’affichage",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Cunéiforme vectoriel SVG"
+          },
+          {
+            "value": "text",
+            "label": "Notation texte (Unicode / base 60)"
+          }
+        ]
+      },
+      {
+        "key": "babylonianTextStyle",
+        "label": "Format texte",
+        "type": "select",
+        "defaultValue": "wedges",
+        "options": [
+          {
+            "value": "wedges",
+            "label": "Chevrons & clous (𒌋 / < ▼)"
+          },
+          {
+            "value": "sexagesimal",
+            "label": "Base 60 séparée (33;4)"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les valeurs sous les glyphes",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "numeration_dni": [
+      {
+        "key": "renderMode",
+        "label": "Mode d’affichage",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Glyphes D’ni vectoriels SVG"
+          },
+          {
+            "value": "text",
+            "label": "Base 25 texte ([1|17])"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les valeurs sous les glyphes",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "numeration_egyptienne": [
+      {
+        "key": "renderMode",
+        "label": "Mode d’affichage",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Hiéroglyphes vectoriels SVG"
+          },
+          {
+            "value": "text",
+            "label": "Hiéroglyphes Unicode (𓏺𓎆𓍢𓆼)"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les valeurs sous les hiéroglyphes",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "ogham": [
+      {
+        "key": "oghamMode",
+        "label": "Mode Ogham",
+        "type": "select",
+        "defaultValue": "reversible",
+        "options": [
+          {
+            "value": "reversible",
+            "label": "Réversible 1:1 (décodage exact)"
+          },
+          {
+            "value": "phonetic",
+            "label": "Forfeda authentiques (NG/EA/OI/UI)"
+          }
+        ]
+      },
+      {
+        "key": "oghamFont",
+        "label": "Police Ogham",
+        "type": "select",
+        "defaultValue": "noto_ogham",
+        "renderAsFontPicker": true,
+        "options": [
+          {
+            "value": "noto_ogham",
+            "label": "Noto Sans Ogham (Embarquée)",
+            "fontClass": "font-ogham",
+            "previewText": "᚛ᚄᚉᚑᚒᚈ ᚏᚐᚔᚇᚓᚏ᚜",
+            "previewNote": "Noto Ogham"
+          },
+          {
+            "value": "system_mono",
+            "label": "Unicode système",
+            "fontClass": "font-mono",
+            "previewText": "᚛ᚄᚉᚑᚒᚈ ᚏᚐᚔᚇᚓᚏ᚜",
+            "previewNote": "Système"
+          }
+        ]
+      },
+      {
+        "key": "oghamFeathers",
+        "label": "Encadrer par plumes (᚛ … ᚜)",
+        "type": "toggle",
+        "defaultValue": true
+      }
+    ],
+    "one_time_pad": [
+      {
+        "key": "key",
+        "label": "Masque jetable (Pad A–Z)",
+        "type": "text",
+        "defaultValue": "SCOUTRAIDERECLAIREUR",
+        "placeholder": "Ex. SCOUTRAIDERECLAIREUR",
+        "hint": "Addition modulo 26 caractère par caractère (théoriquement inviolable si clé aléatoire ≥ message)"
+      }
+    ],
+    "parcours_balises_miroirs": [
+      {
+        "key": "renderMode",
+        "label": "Mode d’affichage",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Tracé réel & miroir SVG"
+          },
+          {
+            "value": "text",
+            "label": "Vecteurs miroirs (texte)"
+          }
+        ]
+      },
+      {
+        "key": "mirrorAxis",
+        "label": "Type de symétrie miroir",
+        "type": "select",
+        "defaultValue": "ns_mirror",
+        "options": [
+          {
+            "value": "ns_mirror",
+            "label": "Miroir axe Nord–Sud (Est ↔ Ouest : 360° − az)"
+          },
+          {
+            "value": "eo_mirror",
+            "label": "Miroir axe Est–Ouest (Nord ↔ Sud : 180° − az)"
+          },
+          {
+            "value": "central_180",
+            "label": "Symétrie centrale (+180°)"
+          },
+          {
+            "value": "reverse_order",
+            "label": "Chemin retour (ordre inversé +180°)"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les caps miroirs sur le tracé",
+        "type": "toggle",
+        "defaultValue": true
+      }
+    ],
+    "pentadic": [
+      {
+        "key": "renderMode",
+        "label": "Mode d’affichage",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Bâtons pentadiques SVG"
+          },
+          {
+            "value": "text",
+            "label": "Notation texte (V, I, X)"
+          }
+        ]
+      },
+      {
+        "key": "pentadicMode",
+        "label": "Système numérique",
+        "type": "select",
+        "defaultValue": "digits",
+        "options": [
+          {
+            "value": "digits",
+            "label": "Chiffre par chiffre (0–9)"
+          },
+          {
+            "value": "base20",
+            "label": "Calendrier nordique (base 20 : 0–19)"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les valeurs sous les bâtons",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "phases_lunaires": [
+      {
+        "key": "moonPhasesFont",
+        "label": "Police lunaire",
+        "type": "select",
+        "defaultValue": "moon_phases",
+        "renderAsFontPicker": true,
+        "options": [
+          {
+            "value": "moon_phases",
+            "label": "Moon Phases (26 phases A–Z)",
+            "fontClass": "font-phases-lunaires",
+            "previewText": "SCOUT RAIDER",
+            "previewNote": "A–Z astronomie"
+          }
+        ]
+      }
+    ],
+    "phoenician": [
+      {
+        "key": "phoenicianFont",
+        "label": "Police phénicienne",
+        "type": "select",
+        "defaultValue": "noto",
+        "renderAsFontPicker": true,
+        "options": [
+          {
+            "value": "noto",
+            "label": "Noto Sans Phoenician (Unicode)",
+            "fontClass": "font-phoenician",
+            "previewText": "𐤔𐤂𐤏𐤅𐤕 𐤓𐤀𐤉𐤃",
+            "previewNote": "22 glyphes"
+          },
+          {
+            "value": "moabite",
+            "label": "Stèle Moabite (Gravure fine)",
+            "fontClass": "font-phoenician-moabite",
+            "previewText": "SKOWT RAYD@R",
+            "previewNote": "Moabite"
+          }
+        ]
+      },
+      {
+        "key": "phoenicianMode",
+        "label": "Mode phénicien",
+        "type": "select",
+        "defaultValue": "reversible",
+        "options": [
+          {
+            "value": "reversible",
+            "label": "Réversible 1:1 (décodage exact)"
+          },
+          {
+            "value": "phonetic",
+            "label": "Phonétique (22 lettres historiques)"
+          }
+        ]
+      }
+    ],
+    "pigpen": [
+      {
+        "key": "pigpenMode",
+        "label": "Rendu & police Pigpen",
+        "type": "select",
+        "defaultValue": "svg",
+        "renderAsFontPicker": true,
+        "options": [
+          {
+            "value": "svg",
+            "label": "Grille vectorielle SVG (classique)",
+            "previewText": "Grille # + Croix ×",
+            "previewNote": "SVG"
+          },
+          {
+            "value": "font_masonic",
+            "label": "Police MasonicCipher (gravée)",
+            "fontClass": "font-pigpen-masonic",
+            "previewText": "SCOUT RAIDER",
+            "previewNote": "Police TTF"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les lettres sous les symboles",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "playfair": [
+      {
+        "key": "key",
+        "label": "Mot-clé grille 5×5",
+        "type": "text",
+        "defaultValue": "SCOUT",
+        "uppercase": true,
+        "placeholder": "SCOUT"
+      }
+    ],
+    "plus_codes": [
+      {
+        "key": "precision",
+        "label": "Longueur du Plus Code (10 = ~14 m, 11 = ~3 m)",
+        "type": "select",
+        "defaultValue": "10",
+        "options": [
+          {
+            "value": "10",
+            "label": "10 caractères (~14 m × 14 m)"
+          },
+          {
+            "value": "11",
+            "label": "11 caractères (~3 m × 3 m)"
+          }
+        ]
+      }
+    ],
+    "polybe": [
+      {
+        "key": "polybeVariant",
+        "label": "Taille de grille",
+        "type": "select",
+        "defaultValue": "6x6",
+        "options": [
+          {
+            "value": "6x6",
+            "label": "Carré 6×6 (A–Z, 0–9)"
+          },
+          {
+            "value": "5x5",
+            "label": "Carré 5×5 classique (I=J)"
+          }
+        ]
+      }
+    ],
+    "polygraphia": [
+      {
+        "key": "period",
+        "label": "Nombre de colonnes actives (1–3)",
+        "type": "number",
+        "defaultValue": 3,
+        "min": 1,
+        "max": 3,
+        "hint": "Alterne cycliquement entre 1 à 3 mots latins par lettre selon la méthode Ave Maria de Trithème"
+      }
+    ],
+    "profil_altimetrique": [
+      {
+        "key": "showMetrics",
+        "label": "Afficher les métriques D+ / D-",
+        "type": "toggle",
+        "defaultValue": true
+      }
+    ],
+    "profil_vegetal_pedologique": [
+      {
+        "key": "renderMode",
+        "label": "Mode d’affichage",
+        "type": "select",
+        "defaultValue": "text",
+        "options": [
+          {
+            "value": "text",
+            "label": "Fiches d’étapes botaniques & sol (texte)"
+          },
+          {
+            "value": "svg",
+            "label": "Coupe écologique & stratigraphique SVG"
+          }
+        ]
+      },
+      {
+        "key": "detailMode",
+        "label": "Format des stations",
+        "type": "select",
+        "defaultValue": "full",
+        "options": [
+          {
+            "value": "full",
+            "label": "Complet (N° · Milieu · Horizon pédologique)"
+          },
+          {
+            "value": "compact",
+            "label": "Compact (Milieu [Sol])"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les lettres A–Z sous la coupe SVG",
+        "type": "toggle",
+        "defaultValue": true
+      }
+    ],
+    "rail_fence": [
+      {
+        "key": "rails",
+        "label": "Nombre de rails",
+        "type": "number",
+        "defaultValue": 3,
+        "min": 2,
+        "max": 10
+      },
+      {
+        "key": "preserveSpaces",
+        "label": "Conserver les espaces",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "rosicrucien": [
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les lettres sous les symboles",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "route": [
+      {
+        "key": "faces",
+        "label": "Colonnes de la matrice",
+        "type": "number",
+        "defaultValue": 5,
+        "min": 2,
+        "max": 12
+      },
+      {
+        "key": "routePattern",
+        "label": "Itinéraire de lecture",
+        "type": "select",
+        "defaultValue": "spiral_cw",
+        "options": [
+          {
+            "value": "spiral_cw",
+            "label": "Spirale horaire (bord → centre)"
+          },
+          {
+            "value": "snake_vert",
+            "label": "Serpentin vertical alterné"
+          },
+          {
+            "value": "diag_tr",
+            "label": "Diagonales depuis haut-droite"
+          }
+        ]
+      },
+      {
+        "key": "preserveSpaces",
+        "label": "Conserver les espaces",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "runes_futhark": [
+      {
+        "key": "runesMode",
+        "label": "Mode runique",
+        "type": "select",
+        "defaultValue": "reversible",
+        "options": [
+          {
+            "value": "reversible",
+            "label": "Réversible 1:1 (décodage exact)"
+          },
+          {
+            "value": "phonetic",
+            "label": "Elder Futhark authentique (24 runes)"
+          }
+        ]
+      },
+      {
+        "key": "runesFont",
+        "label": "Police runique",
+        "type": "select",
+        "defaultValue": "noto_runic",
+        "renderAsFontPicker": true,
+        "options": [
+          {
+            "value": "noto_runic",
+            "label": "Noto Sans Runic (Linéaire)",
+            "fontClass": "font-runes-noto",
+            "previewText": "ᛊᚲᛟᚢᛏ ᚱᚨᛁᛞᛖᚱ",
+            "previewNote": "Unicode"
+          },
+          {
+            "value": "babelstone_runic",
+            "label": "BabelStone Runic (Sérif gravé)",
+            "fontClass": "font-runes-babelstone",
+            "previewText": "ᛊᚲᛟᚢᛏ ᚱᚨᛁᛞᛖᚱ",
+            "previewNote": "Unicode"
+          },
+          {
+            "value": "runic_alt",
+            "label": "RunicAlt (Gravure stylisée A–Z)",
+            "fontClass": "font-runes-alt",
+            "previewText": "SCOUT RAIDER 123",
+            "previewNote": "A–Z & 0–9"
+          },
+          {
+            "value": "system_mono",
+            "label": "Unicode système",
+            "fontClass": "font-mono",
+            "previewText": "ᛊᚲᛟᚢᛏ ᚱᚨᛁᛞᛖᚱ",
+            "previewNote": "Système"
+          }
+        ]
+      },
+      {
+        "key": "runeSeparator",
+        "label": "Séparateur de mots",
+        "type": "select",
+        "defaultValue": "dot",
+        "options": [
+          {
+            "value": "dot",
+            "label": "Point runique (᛫)"
+          },
+          {
+            "value": "space",
+            "label": "Espace simple"
+          }
+        ]
+      }
+    ],
+    "sceau_templiers": [
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les lettres sous les symboles",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "scrabble_letterwaarde": [
+      {
+        "key": "scrabbleLang",
+        "label": "Édition / Langue",
+        "type": "select",
+        "defaultValue": "fr",
+        "options": [
+          {
+            "value": "fr",
+            "label": "Français (A=1, K/W/X/Y/Z=10)"
+          },
+          {
+            "value": "nl",
+            "label": "Néerlandais moderne (C/W=5, Q=10)"
+          },
+          {
+            "value": "en",
+            "label": "Anglais (Q/Z=10, K=5, X/J=8)"
+          },
+          {
+            "value": "de",
+            "label": "Allemand (Q/Y=10, X=8, J/V=6)"
+          }
+        ]
+      },
+      {
+        "key": "scrabbleMode",
+        "label": "Mode de calcul",
+        "type": "select",
+        "defaultValue": "letters",
+        "options": [
+          {
+            "value": "letters",
+            "label": "Points par lettre (1-3-1-1-1)"
+          },
+          {
+            "value": "word_sum",
+            "label": "Somme par mot"
+          }
+        ]
+      }
+    ],
+    "scytale": [
+      {
+        "key": "faces",
+        "label": "Faces du bâton",
+        "type": "number",
+        "defaultValue": 4,
+        "min": 2,
+        "max": 12
+      },
+      {
+        "key": "preserveSpaces",
+        "label": "Conserver les espaces",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "semaphore": [
+      {
+        "key": "semaphoreMode",
+        "label": "Rendu Sémaphore",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Vectoriel SVG (postures & pavillons)"
+          },
+          {
+            "value": "font",
+            "label": "Police Semafor (15 fontes OTF)"
+          }
+        ]
+      },
+      {
+        "key": "semaphoreBase",
+        "label": "Silhouette (forme)",
+        "type": "select",
+        "defaultValue": "person",
+        "renderAsFontPicker": true,
+        "options": [
+          {
+            "value": "person",
+            "label": "Bonhomme (smfp*)",
+            "fontClass": "font-semaphore-person-regular",
+            "previewText": "SCOUT",
+            "previewNote": "Bonhomme"
+          },
+          {
+            "value": "pillar",
+            "label": "Pilier / Mât (smf*)",
+            "fontClass": "font-semaphore-pillar-regular",
+            "previewText": "SCOUT",
+            "previewNote": "Pilier"
+          },
+          {
+            "value": "empty",
+            "label": "Point central seul (smfe*)",
+            "fontClass": "font-semaphore-empty-regular",
+            "previewText": "SCOUT",
+            "previewNote": "Point central"
+          }
+        ]
+      },
+      {
+        "key": "semaphoreStyle",
+        "label": "Style typographique",
+        "type": "select",
+        "defaultValue": "regular",
+        "renderAsFontPicker": true,
+        "options": [
+          {
+            "value": "regular",
+            "label": "Régulier (10)",
+            "fontClass": "font-semaphore-person-regular",
+            "previewText": "SCOUT",
+            "previewNote": "Régulier"
+          },
+          {
+            "value": "bold",
+            "label": "Gras (b10)",
+            "fontClass": "font-semaphore-person-bold",
+            "previewText": "SCOUT",
+            "previewNote": "Gras"
+          },
+          {
+            "value": "slanted",
+            "label": "Penché (sl10)",
+            "fontClass": "font-semaphore-person-slanted",
+            "previewText": "SCOUT",
+            "previewNote": "Penché"
+          },
+          {
+            "value": "bold_slanted",
+            "label": "Gras penché (bsl10)",
+            "fontClass": "font-semaphore-person-bold-slanted",
+            "previewText": "SCOUT",
+            "previewNote": "Gras penché"
+          },
+          {
+            "value": "mono",
+            "label": "Monospace / Chasse fixe (tt10)",
+            "fontClass": "font-semaphore-person-mono",
+            "previewText": "SCOUT",
+            "previewNote": "Chasse fixe"
+          }
+        ]
+      },
+      {
+        "key": "semaphoreNumeralMarkers",
+        "label": "Signaux numériques ($ … #)",
+        "type": "toggle",
+        "defaultValue": true,
+        "hint": "Encadre les chiffres 0–9 avec début chiffres ($) et fin chiffres / retour lettres (#)"
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les lettres sous les symboles",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "sheikah_botw": [
+      {
+        "key": "sheikahMode",
+        "label": "Rendu Sheikah",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Vectoriel SVG (glyphes Sheikah)"
+          },
+          {
+            "value": "font",
+            "label": "Police TTF (BotW Sheikah)"
+          }
+        ]
+      },
+      {
+        "key": "sheikahStyle",
+        "label": "Graisse calligraphique",
+        "type": "select",
+        "defaultValue": "regular",
+        "renderAsFontPicker": true,
+        "options": [
+          {
+            "value": "regular",
+            "label": "Standard (Regular)",
+            "fontClass": "font-sheikah",
+            "previewText": "SCOUT RAIDER",
+            "previewNote": "Regular"
+          },
+          {
+            "value": "bold",
+            "label": "Épais (Bold)",
+            "fontClass": "font-sheikah-bold",
+            "previewText": "SCOUT RAIDER",
+            "previewNote": "Bold"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les caractères sous les glyphes",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "shutters_telegraph": [
+      {
+        "key": "renderMode",
+        "label": "Mode d’affichage",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Grilles 2×3 à volets SVG"
+          },
+          {
+            "value": "text",
+            "label": "Masques 6 bits (000001…)"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les caractères sous les cadres",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "solresol": [
+      {
+        "key": "renderMode",
+        "label": "Mode d’affichage",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Portée musicale SVG (5 lignes)"
+          },
+          {
+            "value": "text",
+            "label": "Syllabes musicales (Do-Do, Do-Ré…)"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les lettres sous la portée",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "soroban_boulier": [
+      {
+        "key": "sorobanStyle",
+        "label": "Style visuel",
+        "type": "select",
+        "defaultValue": "classic",
+        "options": [
+          {
+            "value": "classic",
+            "label": "Classique pgf-soroban (billes or & tiges brun)"
+          },
+          {
+            "value": "active_highlight",
+            "label": "Pédagogique (billes actives mises en valeur)"
+          },
+          {
+            "value": "bw",
+            "label": "Noir & blanc (impression / carnet)"
+          }
+        ]
+      },
+      {
+        "key": "sorobanFrame",
+        "label": "Cadre du boulier",
+        "type": "select",
+        "defaultValue": "cadre",
+        "options": [
+          {
+            "value": "cadre",
+            "label": "Cadre fermé complet (\\cadre)"
+          },
+          {
+            "value": "barres",
+            "label": "Barres haut & bas uniquement (\\barres)"
+          }
+        ]
+      },
+      {
+        "key": "sorobanUnitDots",
+        "label": "Points repères sur la barre centrale",
+        "type": "select",
+        "defaultValue": "auto",
+        "options": [
+          {
+            "value": "auto",
+            "label": "Unités, milliers, millions… (tous les 3 rangs)"
+          },
+          {
+            "value": "units_only",
+            "label": "Uniquement sur le rang des unités"
+          },
+          {
+            "value": "none",
+            "label": "Aucun point repère"
+          }
+        ]
+      },
+      {
+        "key": "sorobanMinRods",
+        "label": "Nombre minimal de tiges",
+        "type": "select",
+        "defaultValue": "auto",
+        "options": [
+          {
+            "value": "auto",
+            "label": "Automatique (exact selon le nombre)"
+          },
+          {
+            "value": "4",
+            "label": "Minimum 4 tiges"
+          },
+          {
+            "value": "6",
+            "label": "Minimum 6 tiges"
+          },
+          {
+            "value": "8",
+            "label": "Minimum 8 tiges"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les chiffres sous les tiges",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "spiral": [
+      {
+        "key": "spiralMode",
+        "label": "Sens de la spirale carrée",
+        "type": "select",
+        "defaultValue": "inward",
+        "options": [
+          {
+            "value": "inward",
+            "label": "Bord haut-gauche → centre (horaire)"
+          },
+          {
+            "value": "outward",
+            "label": "Centre → bord (centrifuge)"
+          }
+        ]
+      },
+      {
+        "key": "preserveSpaces",
+        "label": "Conserver les espaces",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "star_wars_trade_code": [
+      {
+        "key": "tradeCodeMode",
+        "label": "Rendu Trade Code",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Vectoriel SVG (glyphes Neimoidiens)"
+          },
+          {
+            "value": "font",
+            "label": "Police TFGunray (TFGunray-Bold.otf)"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les caractères sous les glyphes",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "substitution_mot_cle_10": [
+      {
+        "key": "key",
+        "label": "Mot-clé (10 lettres)",
+        "type": "text",
+        "defaultValue": "CHARLESTON",
+        "uppercase": true,
+        "placeholder": "CHARLESTON"
+      }
+    ],
+    "substitution_numero_atomique": [
+      {
+        "key": "atomicMode",
+        "label": "Méthode chimique",
+        "type": "select",
+        "defaultValue": "a1z26_elements",
+        "options": [
+          {
+            "value": "a1z26_elements",
+            "label": "A1Z26 chimique (A=H/1 … Z=Fe/26, 100% réversible)"
+          },
+          {
+            "value": "word_spelling",
+            "label": "Orthographe par éléments (1–118)"
+          }
+        ]
+      },
+      {
+        "key": "atomicFormat",
+        "label": "Sortie affichée",
+        "type": "select",
+        "defaultValue": "symbol",
+        "options": [
+          {
+            "value": "symbol",
+            "label": "Symboles chimiques (H He Li…)"
+          },
+          {
+            "value": "number",
+            "label": "Numéros atomiques (1 2 3…)"
+          }
+        ]
+      }
+    ],
+    "systeme_coordonnees_grille": [
+      {
+        "key": "renderMode",
+        "label": "Mode d’affichage",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Grille carroyée SVG"
+          },
+          {
+            "value": "text",
+            "label": "Liste de coordonnées (texte)"
+          }
+        ]
+      },
+      {
+        "key": "gridFormat",
+        "label": "Format de coordonnées",
+        "type": "select",
+        "defaultValue": "alpha6",
+        "options": [
+          {
+            "value": "alpha6",
+            "label": "Carroyage alphanumérique 6×6 (A1–F6)"
+          },
+          {
+            "value": "metric",
+            "label": "Carroyage métrique (Est, Nord)"
+          }
+        ]
+      },
+      {
+        "key": "stepMeters",
+        "label": "Pas de la grille métrique (m)",
+        "type": "number",
+        "defaultValue": 100,
+        "min": 10,
+        "max": 5000,
+        "step": 50
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les lettres dans les cases de la grille",
+        "type": "toggle",
+        "defaultValue": true
+      }
+    ],
+    "tableau_azimuts_distances": [
+      {
+        "key": "preserveSpaces",
+        "label": "Afficher la distance cumulée",
+        "type": "toggle",
+        "defaultValue": true
+      }
+    ],
+    "tap": [
+      {
+        "key": "tapFormat",
+        "label": "Notation Tap Code",
+        "type": "select",
+        "defaultValue": "dots",
+        "options": [
+          {
+            "value": "dots",
+            "label": "Coups Unicode (· ·)"
+          },
+          {
+            "value": "numbers",
+            "label": "Chiffres (1-1 4-3)"
+          }
+        ]
+      }
+    ],
+    "telephone_t9": [
+      {
+        "key": "t9WordSeparator",
+        "label": "Séparateur de mots",
+        "type": "select",
+        "defaultValue": "zero",
+        "options": [
+          {
+            "value": "zero",
+            "label": "Touche 0 (standard)"
+          },
+          {
+            "value": "slash",
+            "label": "Barre oblique ( / )"
+          }
+        ]
+      }
+    ],
+    "templier": [
+      {
+        "key": "templierMode",
+        "label": "Rendu Templiers",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Croix des Templiers (SVG vectoriel)"
+          },
+          {
+            "value": "font",
+            "label": "Police TemplarsCipherPlus"
+          }
+        ]
+      },
+      {
+        "key": "romanDigits",
+        "label": "Chiffres romains collés (0–9 → O, I, II… IX)",
+        "type": "toggle",
+        "defaultValue": false,
+        "hint": "Remplace chaque chiffre 0–9 par son symbole romain Templier collé (SVG) ; inactif par défaut"
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les lettres sous les symboles",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "tengwar": [
+      {
+        "key": "tengwarMode",
+        "label": "Mode Tengwar (Tecendil)",
+        "type": "select",
+        "defaultValue": "french_general",
+        "options": [
+          {
+            "value": "french_general",
+            "label": "Français (Mode général)"
+          },
+          {
+            "value": "sindarin",
+            "label": "Sindarin (Général)"
+          },
+          {
+            "value": "quenya",
+            "label": "Quenya (Classique)"
+          },
+          {
+            "value": "beleriand",
+            "label": "Beleriand (Écriture pleine)"
+          },
+          {
+            "value": "english",
+            "label": "Anglais (Orthographique)"
+          }
+        ]
+      },
+      {
+        "key": "tengwarFont",
+        "label": "Police Tengwar",
+        "type": "select",
+        "defaultValue": "svg",
+        "renderAsFontPicker": true
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher le texte latin sous les glyphes",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "tom_tom": [
+      {
+        "key": "renderMode",
+        "label": "Mode d’affichage",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Traits obliques vectoriels SVG"
+          },
+          {
+            "value": "text",
+            "label": "Texte brut (/ et \\)"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les lettres sous les traits",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "trace_gisement_xy": [
+      {
+        "key": "preserveSpaces",
+        "label": "Inclure bilan à vol d’oiseau",
+        "type": "toggle",
+        "defaultValue": true
+      }
+    ],
+    "transposition_colonnes": [
+      {
+        "key": "key",
+        "label": "Mot-clé des colonnes",
+        "type": "text",
+        "defaultValue": "SCOUT",
+        "placeholder": "Ex: SCOUT"
+      },
+      {
+        "key": "preserveSpaces",
+        "label": "Conserver les espaces",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "transposition_simple": [
+      {
+        "key": "transpositionMode",
+        "label": "Mode d’inversion",
+        "type": "select",
+        "defaultValue": "word_reverse",
+        "options": [
+          {
+            "value": "word_reverse",
+            "label": "Inversion par mot (BONJOUR → RUOJNOB)"
+          },
+          {
+            "value": "global_reverse",
+            "label": "Inversion globale (lecture à l’envers)"
+          },
+          {
+            "value": "pair_swap",
+            "label": "Permutation par paires (AB CD → BA DC)"
+          }
+        ]
+      }
+    ],
+    "triangulation": [
+      {
+        "key": "renderMode",
+        "label": "Mode d’affichage",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Schéma vectoriel SVG"
+          },
+          {
+            "value": "text",
+            "label": "Coordonnées calculées (texte)"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les amers et angles sur le schéma",
+        "type": "toggle",
+        "defaultValue": true
+      }
+    ],
+    "trifid": [
+      {
+        "key": "key",
+        "label": "Mot-clé du cube 3×3×3",
+        "type": "text",
+        "defaultValue": "SCOUT",
+        "placeholder": "Ex: SCOUT"
+      },
+      {
+        "key": "period",
+        "label": "Période de fractionnement",
+        "type": "number",
+        "defaultValue": 5,
+        "min": 2,
+        "max": 15
+      }
+    ],
+    "trilateration": [
+      {
+        "key": "renderMode",
+        "label": "Mode d’affichage",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Cercles vectoriels SVG"
+          },
+          {
+            "value": "text",
+            "label": "Position calculée (texte)"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les amers et rayons",
+        "type": "toggle",
+        "defaultValue": true
+      }
+    ],
+    "vertical": [
+      {
+        "key": "verticalStyle",
+        "label": "Style d’écriture",
+        "type": "select",
+        "defaultValue": "courbes",
+        "renderAsFontPicker": true,
+        "options": [
+          {
+            "value": "courbes",
+            "label": "Courbes manuscrites (par défaut)",
+            "fontClass": "font-codage-vertical",
+            "previewText": "SCOUT RAIDER",
+            "previewNote": "Courbes"
+          },
+          {
+            "value": "droit",
+            "label": "Géométrique droit (base non manuscrite)",
+            "fontClass": "font-codage-vertical-droit",
+            "previewText": "SCOUT RAIDER",
+            "previewNote": "Géométrique"
+          }
+        ]
+      },
+      {
+        "key": "verticalDirection",
+        "label": "Sens de lecture",
+        "type": "select",
+        "defaultValue": "rows_bottom_up",
+        "options": [
+          {
+            "value": "rows_bottom_up",
+            "label": "Lignes G → D, de bas en haut (historique)"
+          },
+          {
+            "value": "bottom_up",
+            "label": "Colonnes bas → haut, G → D"
+          },
+          {
+            "value": "top_down",
+            "label": "Colonnes haut → bas, G → D"
+          }
+        ]
+      },
+      {
+        "key": "verticalRotationMode",
+        "label": "Rotation des lettres",
+        "type": "select",
+        "defaultValue": "fixed_90",
+        "options": [
+          {
+            "value": "fixed_90",
+            "label": "Vertical uniforme (-90°)"
+          },
+          {
+            "value": "random_letter",
+            "label": "Aléatoire par lettre (0° / 90° / 180° / 270°)"
+          },
+          {
+            "value": "random_free",
+            "label": "Aléatoire libre par lettre (0°–360°)"
+          },
+          {
+            "value": "alternating_line",
+            "label": "Alternance par ligne (0° / 90° / 180° / 270°)"
+          }
+        ]
+      },
+      {
+        "key": "verticalStrokeWidth",
+        "label": "Graisse du trait",
+        "type": "number",
+        "defaultValue": 1.8,
+        "min": 0.8,
+        "max": 4.5,
+        "step": 0.2
+      },
+      {
+        "key": "verticalHandwritten",
+        "label": "Effet manuscrit (%)",
+        "type": "number",
+        "defaultValue": 65,
+        "min": 0,
+        "max": 100,
+        "step": 10
+      },
+      {
+        "key": "verticalCurveRadius",
+        "label": "Arrondi des courbes (%)",
+        "type": "number",
+        "defaultValue": 75,
+        "min": 0,
+        "max": 100,
+        "step": 10
+      },
+      {
+        "key": "verticalWearGaps",
+        "label": "Coupures d’usure (%)",
+        "type": "number",
+        "defaultValue": 35,
+        "min": 0,
+        "max": 100,
+        "step": 10
+      },
+      {
+        "key": "verticalMaxRows",
+        "label": "Largeur max (car., 0 = complète)",
+        "type": "number",
+        "defaultValue": 0,
+        "min": 0,
+        "max": 200,
+        "step": 1
+      },
+      {
+        "key": "verticalRuledLines",
+        "label": "Lignes horizontales entre lignes",
+        "type": "toggle",
+        "defaultValue": false
+      },
+      {
+        "key": "verticalMode",
+        "label": "Rendu",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Vectoriel SVG (courbes & réglages complets)"
+          },
+          {
+            "value": "font",
+            "label": "Police CodageVertical"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les lettres de repère",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "vigenere": [
+      {
+        "key": "key",
+        "label": "Clé Vigenère",
+        "type": "text",
+        "defaultValue": "MOUSTACHE",
+        "uppercase": true,
+        "placeholder": "EX: MOUSTACHE",
+        "hint": "Mot-clé alphabétique utilisé pour le décalage polyalphabétique"
+      }
+    ],
+    "weerstandscode": [
+      {
+        "key": "renderMode",
+        "label": "Mode d’affichage",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Résistances vectorielles SVG"
+          },
+          {
+            "value": "text",
+            "label": "Noms des couleurs (Marron-Rouge…)"
+          }
+        ]
+      },
+      {
+        "key": "resistorMode",
+        "label": "Lecture des anneaux",
+        "type": "select",
+        "defaultValue": "digits",
+        "options": [
+          {
+            "value": "digits",
+            "label": "Chiffre par chiffre (1984 → Marron-Blanc-Gris-Jaune)"
+          },
+          {
+            "value": "bands_ohm",
+            "label": "Notation Ω (2 chiffres + multiplicateur)"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les chiffres sous les résistances",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ],
+    "western_university": [
+      {
+        "key": "offset",
+        "label": "Décalage de rayon (0–9)",
+        "type": "number",
+        "defaultValue": 0,
+        "min": 0,
+        "max": 9,
+        "hint": "Décale le numéro de travée de la bibliothèque sans casser la réversibilité"
+      }
+    ],
+    "wig_wag": [
+      {
+        "key": "renderMode",
+        "label": "Mode d’affichage",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Signaleurs SVG (pavillon 1 / 2 / 3)"
+          },
+          {
+            "value": "text",
+            "label": "Séquences numériques (1 / 2 / 3)"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les lettres et codes 1/2/3 sous les silhouettes",
+        "type": "toggle",
+        "defaultValue": true
+      }
+    ],
+    "wizpen": [
+      {
+        "key": "wizpenSpacing",
+        "label": "Espacement (forme)",
+        "type": "select",
+        "defaultValue": "compact",
+        "options": [
+          {
+            "value": "compact",
+            "label": "Compacte (caractères collés)"
+          },
+          {
+            "value": "expanded",
+            "label": "Espacée (caractères séparés)"
+          }
+        ]
+      },
+      {
+        "key": "wizpenCase",
+        "label": "Points (casse)",
+        "type": "select",
+        "defaultValue": "lowercase",
+        "options": [
+          {
+            "value": "lowercase",
+            "label": "1 point (a–r)"
+          },
+          {
+            "value": "uppercase",
+            "label": "2 points (A–R)"
+          },
+          {
+            "value": "preserve",
+            "label": "Selon la casse (1 ou 2 pts)"
+          }
+        ]
+      },
+      {
+        "key": "wizpenMode",
+        "label": "Rendu Wizpen",
+        "type": "select",
+        "defaultValue": "svg",
+        "options": [
+          {
+            "value": "svg",
+            "label": "Vectoriel SVG (traits partagés)"
+          },
+          {
+            "value": "font",
+            "label": "Police Wizpen (OTF/TTF)"
+          }
+        ]
+      },
+      {
+        "key": "showSvgLabels",
+        "label": "Afficher les lettres sous les symboles",
+        "type": "toggle",
+        "defaultValue": false
+      }
+    ]
+  }
+}

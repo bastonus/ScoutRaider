@@ -355,6 +355,40 @@ async def test_visual_codes_render_real_svg_and_brief_lists_documents():
         assert "<path" in tsvg
         assert "コ" not in tsvg
 
+        vertical = _structured(await _rpc(client, token, "scout_encode_text", {
+            "module_id": "vertical",
+            "text": "STATE",
+            "options": {"verticalStyle": "courbes"},
+        }))
+        vsvg = vertical.get("svg_content") or ""
+        assert vertical["module"] == "codage_vertical"
+        assert vertical["renderer_available"] is True
+        assert vsvg.startswith("<svg")
+        assert "<path" in vsvg
+        assert "STATE" not in vsvg
+
+        catalog = _structured(await _rpc(client, token, "scout_hub_query_catalog", {
+            "query": "vertical",
+            "include_settings": True,
+        }))
+        assert catalog["count"] >= 1
+        assert catalog["catalog_size"] > 390
+        vertical_entry = next(item for item in catalog["resources"] if item["id"] == "codage_vertical")
+        assert any(setting["key"] == "verticalStyle" for setting in vertical_entry["settings"])
+
+        module_settings = _structured(await _rpc(client, token, "scout_get_module_settings", {
+            "module_id": "vertical",
+        }))
+        assert module_settings["canonical_id"] == "codage_vertical"
+        assert module_settings["settings_count"] > 5
+
+        export_options = _structured(await _rpc(client, token, "scout_get_export_options", {}))
+        assert "svg" in export_options["formats"]
+        assert "pdf" in export_options["formats"]
+        assert "classeur" in export_options["formats"]
+        assert "A4" in export_options["pageFormats"]
+        assert export_options["code"]["defaults"]["customWidth"] == 800
+
         project = _structured(await _rpc(client, token, "scout_create_project", {
             "title": "Document lisible par IA",
         }))
