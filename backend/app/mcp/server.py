@@ -1703,11 +1703,12 @@ def _render_final_svg(
             bridged = run_module(module, plain_text, opts, mode="svg")
         except Exception:
             bridged = None
-        if bridged and bridged.get("svg_content"):
-            svg_content = str(bridged["svg_content"])
-            encoded_text = bridged.get("encoded_text") or encoded_text
-            opts["preserve_colors"] = True
-        else:
+        if bridged:
+            encoded_text = bridged.get("encoded_text") or plain_text
+            if bridged.get("svg_content"):
+                svg_content = str(bridged["svg_content"])
+                opts["preserve_colors"] = True
+        if not svg_content and not bridged:
             try:
                 from app.modules.visual_renderers import render_visual_svg
                 visual_svg = render_visual_svg(module, plain_text, opts)

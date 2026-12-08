@@ -107,7 +107,7 @@ export default function PreferencesModal({ onClose, initialCategory = 'maps_api'
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                                     <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)' }}>Configuration des API Cartographiques</h3>
                                     <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-dim)', lineHeight: 1.5 }}>
-                                        Certains fonds de carte nécessitent des clés API personnelles pour fonctionner. 
+                                        La plupart des fonds IGN (Plan, orthophotos, cadastre, Cassini, Scan 50, État-Major) sont en libre accès via la Géoplateforme et ne demandent aucune clé. Seul le <span style={{ color: 'var(--text-primary)' }}>Scan 25</span> reste soumis à une clé de service.
                                         Ces clés sont enregistrées <span style={{ color: 'var(--accent-hover)' }}>localement sur votre ordinateur</span> et ne sont jamais incluses dans les fichiers de projet (.srdoc).
                                     </p>
                                 </div>
@@ -115,7 +115,7 @@ export default function PreferencesModal({ onClose, initialCategory = 'maps_api'
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                                     {/* IGN KEY */}
                                     <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                                        <label htmlFor={ignInputId} style={{ fontSize: '11px', color: 'var(--text-default)', fontWeight: 700 }}>Clé de Service IGN (GéoPlateforme)</label>
+                                        <label htmlFor={ignInputId} style={{ fontSize: '11px', color: 'var(--text-default)', fontWeight: 700 }}>Clé de service IGN — Scan 25 uniquement (optionnelle)</label>
                                         <input 
                                             id={ignInputId}
                                             type="text" 
@@ -166,7 +166,7 @@ export default function PreferencesModal({ onClose, initialCategory = 'maps_api'
                                     
                                     <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: '8px', padding: '16px' }}>
                                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
-                                            <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>Cartes IGN (Scan 25 / 100)</span>
+                                            <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>Scan 25 / 100 (accès restreint)</span>
                                             <a href="https://cartes.gouv.fr" target="_blank" rel="noopener noreferrer" aria-label="Ouvrir cartes.gouv.fr dans un nouvel onglet" style={{ color: 'var(--text-dim)', display: 'inline-flex', padding: '4px' }}>
                                                 <ExternalLink size={14} aria-hidden="true" />
                                             </a>

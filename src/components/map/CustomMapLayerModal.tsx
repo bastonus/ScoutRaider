@@ -213,7 +213,7 @@ export default function CustomMapLayerModal({ onClose, onAdded }: CustomMapLayer
                     />
                     <span style={{ fontSize: '11px', fontWeight: 500, color: 'rgba(255,255,255,0.35)', lineHeight: 1.4 }}>
                         {form.type === 'wms'
-                            ? 'URL de base du service, sans paramètres GetMap. Ex. : https://ign.silverhorse.fr/geoserver/ign/wms avec le calque france_25k.'
+                            ? 'URL de base du service, sans paramètres GetMap. Ex. : https://data.geopf.fr/wms-r/wms avec un nom de calque.'
                             : 'Les jokers {z}, {x} et {y} sont obligatoires.'}
                     </span>
                 </label>
@@ -225,7 +225,7 @@ export default function CustomMapLayerModal({ onClose, onAdded }: CustomMapLayer
                             <input
                                 value={form.wmsLayer}
                                 onChange={e => update('wmsLayer', e.target.value)}
-                                placeholder="Ex. france_25k"
+                                placeholder="Ex. mon_calque"
                                 style={monoInputStyle}
                             />
                         </label>

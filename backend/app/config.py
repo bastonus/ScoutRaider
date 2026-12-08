@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     )
     # App
     APP_NAME: str = "ScoutRaider API"
-    APP_VERSION: str = "0.12.6"
+    APP_VERSION: str = "0.12.7"
     DEBUG: bool = False
     API_PREFIX: str = "/api"
 

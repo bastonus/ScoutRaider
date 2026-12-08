@@ -5,6 +5,12 @@ Tous les changements notables apportés à ce projet seront documentés dans ce 
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.12.7] - 2026-12-08
+
+### Liens publics et aperçu MCP
+- **URLs publiques** : `/api/mcp/info` et les liens de connexion utilisent désormais `https://` derrière le reverse proxy au lieu de `http://`.
+- **Aperçu** : repli Python natif uniquement lorsque le bridge Node n'a produit aucun SVG, pour éviter d'écraser un rendu réel.
+
 ## [0.12.6] - 2026-12-08
 
 ### Encodage MCP = vrais modules frontend

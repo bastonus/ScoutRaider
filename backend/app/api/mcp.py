@@ -269,6 +269,13 @@ def _public_base() -> str:
 def _request_public_base(request: Request) -> str:
     proto = request.headers.get("x-forwarded-proto") or request.url.scheme
     host = request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc
+    if (
+        proto == "http"
+        and host
+        and not host.startswith(("localhost", "127.0.0.1"))
+        and settings.FRONTEND_URL.startswith("https://")
+    ):
+        proto = "https"
     return f"{proto}://{host}".rstrip("/")
 
 

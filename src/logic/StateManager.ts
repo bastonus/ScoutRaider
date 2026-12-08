@@ -12,6 +12,7 @@
 import type { AppState, RouteDict, PolySegment, ExportJob } from './types';
 import { calculatePolygonArea, formatArea } from './GeoUtils';
 import { DEFAULT_MAP_APPEARANCE } from './mapLayout';
+import { getMapLayers } from './MapConfig';
 
 const CURRENT_SCHEMA_VERSION = '5.0.0';
 
@@ -36,7 +37,11 @@ export class StateManager {
                 const storedPrefs = localStorage.getItem('scoutraider_prefs');
                 if (storedPrefs) {
                     const parsed = JSON.parse(storedPrefs);
-                    if (parsed.active_ign_layer) prefs.active_ign_layer = parsed.active_ign_layer;
+                    // Ignore un fond supprimé (ex. ancien miroir auto-hébergé) et
+                    // retombe sur le fond Plan IGN par défaut.
+                    if (parsed.active_ign_layer && getMapLayers()[parsed.active_ign_layer]) {
+                        prefs.active_ign_layer = parsed.active_ign_layer;
+                    }
                     if (parsed.mapy_api_key) prefs.mapy_api_key = parsed.mapy_api_key;
                     if (parsed.ign_api_key) prefs.ign_api_key = parsed.ign_api_key;
                     if (parsed.show_pois_on_map !== undefined) prefs.show_pois_on_map = parsed.show_pois_on_map;

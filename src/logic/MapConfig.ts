@@ -13,7 +13,7 @@ export const PROVIDERS: Record<string, ProviderMeta> = {
         name: 'IGN France',
         logo: './assets/IGN_logo.svg',
         preview: './assets/preview_plan_ign.png',
-        description: "L'Institut National de l'Information Géographique et Forestière est la référence pour la cartographie française (Scan 25, Cassini, Orthophotos).",
+        description: "L'IGN est la référence cartographique française. Plan, orthophotos, cadastre et cartes historiques (Cassini, État-Major, Scan 50) sont en libre accès via la Géoplateforme ; seul le Scan 25 nécessite une clé.",
         website: 'https://www.ign.fr'
     },
     'Mapy.cz': {
@@ -88,17 +88,26 @@ export const MAP_LAYERS: Record<string, MapLayer> = {
         maxZoom: 19, category: 'IGN', provider: 'IGN', needsKey: false,
         preview: './assets/preview_pentes.jpg'
     },
-    // Miroir communautaire IGN TOP 25 (tuiles GeoWebCache : plus rapide et plus
-    // fiable que le WMS direct, qui renvoie des tuiles blanches après le zoom 5).
-    'TOP25.IGN': {
-        url: 'https://ign.silverhorse.fr/geoserver/gwc/service/wmts?SERVICE=WMTS&VERSION=1.0.0&REQUEST=GetTile&LAYER=ign:france_25k&STYLE=&FORMAT=image/png&TILEMATRIXSET=EPSG:900913&TILEMATRIX=EPSG:900913:{z}&TILEROW={y}&TILECOL={x}',
-        attribution: '© IGN — TOP 25 (ign.silverhorse.fr)',
+    // ── IGN historique (libre accès via la Géoplateforme) ────────────────────
+    'CASSINI': {
+        url: 'https://data.geopf.fr/wmts?SERVICE=WMTS&VERSION=1.0.0&REQUEST=GetTile&LAYER=AN-IGNF_GEOGRAPHICALGRIDSYSTEMS.CASSINI&STYLE=normal&FORMAT=image/jpeg&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}',
+        attribution: '© IGN (Cassini)',
+        maxZoom: 14, category: 'IGN', provider: 'IGN', needsKey: false,
+        preview: './assets/ign_cassini_preview.jpg'
+    },
+    'SCAN50_1950': {
+        url: 'https://data.geopf.fr/wmts?SERVICE=WMTS&VERSION=1.0.0&REQUEST=GetTile&LAYER=GEOGRAPHICALGRIDSYSTEMS.MAPS.SCAN50.1950&STYLE=normal&FORMAT=image/jpeg&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}',
+        attribution: '© IGN (Scan 50 - 1950)',
         maxZoom: 15, category: 'IGN', provider: 'IGN', needsKey: false,
-        preview: './assets/ign_scan25_preview.png',
-        serviceLabel: 'WMTS miroir (GeoWebCache)'
+        preview: './assets/vignette_scan50_1950.jpg'
+    },
+    'ETATMAJOR40': {
+        url: 'https://data.geopf.fr/wmts?SERVICE=WMTS&VERSION=1.0.0&REQUEST=GetTile&LAYER=GEOGRAPHICALGRIDSYSTEMS.ETATMAJOR40&STYLE=normal&FORMAT=image/jpeg&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}',
+        attribution: '© IGN (État-Major 1:40 000)',
+        maxZoom: 15, category: 'IGN', provider: 'IGN', needsKey: false
     },
 
-    // ── IGN (Privé - Community) ─────────────────────────────────────────────
+    // ── IGN à accès restreint (clé requise) ─────────────────────────────────
     'SCAN_EXPRESS': {
         url: 'https://data.geopf.fr/private/wmts?SERVICE=WMTS&VERSION=1.0.0&REQUEST=GetTile&LAYER=GEOGRAPHICALGRIDSYSTEMS.MAPS.SCAN-EXPRESS.CLASSIQUE&STYLE=normal&FORMAT=image/jpeg&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&apikey={key}',
         attribution: '© IGN (Scan Express)',
@@ -106,7 +115,6 @@ export const MAP_LAYERS: Record<string, MapLayer> = {
         preview: './assets/ign_scan25_preview.png'
     },
 
-    // ── IGN (Privé - Community) ─────────────────────────────────────────────
     'SCAN25': {
         url: 'https://data.geopf.fr/private/wmts?SERVICE=WMTS&VERSION=1.0.0&REQUEST=GetTile&LAYER=GEOGRAPHICALGRIDSYSTEMS.MAPS&STYLE=normal&FORMAT=image/jpeg&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&apikey={key}',
         attribution: '© IGN (Scan 25/100)',
@@ -114,19 +122,6 @@ export const MAP_LAYERS: Record<string, MapLayer> = {
         preview: './assets/ign_scan25_preview.png',
         isFavorite: true
     },
-    'CASSINI': {
-        url: 'https://data.geopf.fr/private/wmts?SERVICE=WMTS&VERSION=1.0.0&REQUEST=GetTile&LAYER=GEOGRAPHICALGRIDSYSTEMS.CASSINI&STYLE=normal&FORMAT=image/jpeg&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&apikey={key}',
-        attribution: '© IGN (Cassini)',
-        maxZoom: 15, category: 'IGN (Privé)', provider: 'IGN', needsKey: true,
-        preview: './assets/ign_cassini_preview.jpg'
-    },
-    'SCAN50_1950': {
-        url: 'https://data.geopf.fr/private/wmts?SERVICE=WMTS&VERSION=1.0.0&REQUEST=GetTile&LAYER=GEOGRAPHICALGRIDSYSTEMS.1950SCAN50&STYLE=normal&FORMAT=image/jpeg&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&apikey={key}',
-        attribution: '© IGN (Scan 50 - 1950)',
-        maxZoom: 16, category: 'IGN (Privé)', provider: 'IGN', needsKey: true,
-        preview: './assets/vignette_scan50_1950.jpg'
-    },
-
     // ── OpenStreetMap ────────────────────────────────────────────────────────
     'OSM': {
         url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
