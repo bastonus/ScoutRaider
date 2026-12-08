@@ -5,6 +5,12 @@ Tous les changements notables apportés à ce projet seront documentés dans ce 
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.12.8] - 2026-12-08
+
+### Modules à clé hors options
+- **Bridge** : les modules dont l'API est `encode(text, key)` (masque jetable, chiffre de livre, etc.) reçoivent désormais correctement la clé au lieu de l'objet d'options.
+- **Couverture** : 394/403 modules produisent un encodage direct ; les 9 restants sont des modules de carte/itinéraire/graphique sans encodage texte. Soroban fonctionne sur les nombres.
+
 ## [0.12.7] - 2026-12-08
 
 ### Liens publics et aperçu MCP

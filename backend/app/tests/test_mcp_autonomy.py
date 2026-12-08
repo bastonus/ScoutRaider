@@ -423,6 +423,11 @@ async def test_frontend_bridge_encodes_all_common_codes():
         }))
         assert atbash["encoded_text"] == "YLMQLFI"
 
+        otp = _structured(await _rpc(client, token, "scout_encode_text", {
+            "module_id": "one_time_pad", "text": "BONJOUR", "options": {"key": "XMCKLZYXW"},
+        }))
+        assert otp["encoded_text"] == "YAPTZTP"
+
         semaphore = _structured(await _rpc(client, token, "scout_encode_text", {
             "module_id": "semaphore", "text": "ABC",
         }))

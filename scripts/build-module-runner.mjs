@@ -48,6 +48,26 @@ function normalizeResult(result) {
   return { encoded_text: String(result) };
 }
 
+// Some modules expose encode(text, key) instead of encode(text, options).
+// Try the options object first, then the raw key string, then defaults.
+function safeCall(fn, text, opts, extra) {
+  const attempts = [() => fn(text, opts, extra)];
+  if (opts && typeof opts.key === 'string') attempts.push(() => fn(text, opts.key, extra));
+  if (opts && typeof opts.vigenere_key === 'string') attempts.push(() => fn(text, opts.vigenere_key, extra));
+  attempts.push(() => fn(text));
+  let firstError;
+  for (const attempt of attempts) {
+    try {
+      const value = attempt();
+      if (value !== undefined) return value;
+    } catch (error) {
+      if (!firstError) firstError = error;
+    }
+  }
+  if (firstError) throw firstError;
+  return undefined;
+}
+
 function run(moduleId, text, options = {}, mode = 'encode') {
   const key = String(moduleId || '').toLowerCase().trim();
   const mod = MODULES[key];
@@ -61,22 +81,21 @@ function run(moduleId, text, options = {}, mode = 'encode') {
     const renderFn = typeof mod.renderSVG === 'function' ? mod.renderSVG
       : typeof mod.renderSvg === 'function' ? mod.renderSvg
       : null;
-    if (renderFn) raw = renderFn(text, opts);
-    if (raw === undefined && typeof mod.transform === 'function') raw = mod.transform(text, opts);
-    if (raw === undefined && typeof mod.encode === 'function') raw = mod.encode(text, opts);
-    if (typeof mod.transform === 'function') encodedRaw = mod.transform(text, opts);
-    else if (typeof mod.encode === 'function') encodedRaw = mod.encode(text, opts);
+    if (renderFn) raw = safeCall(renderFn, text, opts);
+    if (raw === undefined && typeof mod.transform === 'function') raw = safeCall(mod.transform, text, opts);
+    if (raw === undefined && typeof mod.encode === 'function') raw = safeCall(mod.encode, text, opts);
+    if (typeof mod.transform === 'function') encodedRaw = safeCall(mod.transform, text, opts);
+    else if (typeof mod.encode === 'function') encodedRaw = safeCall(mod.encode, text, opts);
   } else if (mode === 'decode') {
     if (typeof mod.decode === 'function') {
-      const keyArg = opts.key ?? opts.vigenere_key;
-      raw = keyArg !== undefined ? mod.decode(text, keyArg) : mod.decode(text);
+      raw = safeCall(mod.decode, text, opts);
     } else if (typeof mod.transform === 'function') {
-      raw = mod.transform(text, { ...opts, decode: true });
+      raw = safeCall(mod.transform, text, { ...opts, decode: true });
     }
     encodedRaw = raw;
   } else {
-    if (typeof mod.transform === 'function') raw = mod.transform(text, opts);
-    else if (typeof mod.encode === 'function') raw = mod.encode(text, opts);
+    if (typeof mod.transform === 'function') raw = safeCall(mod.transform, text, opts);
+    else if (typeof mod.encode === 'function') raw = safeCall(mod.encode, text, opts);
     encodedRaw = raw;
   }
   const result = normalizeResult(encodedRaw ?? raw);
