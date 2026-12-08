@@ -4,7 +4,7 @@
 
 # ScoutRaider — Créateur d'énigmes & carnets de raid
 
-> **Version 0.12.5** · L'éditeur de codes et d'énigmes pour les scouts, disponible sur navigateur et en application de bureau (Electron), avec un serveur MCP pour les agents IA.
+> **Version 0.12.6** · L'éditeur de codes et d'énigmes pour les scouts, disponible sur navigateur et en application de bureau (Electron), avec un serveur MCP pour les agents IA.
 
 ---
 

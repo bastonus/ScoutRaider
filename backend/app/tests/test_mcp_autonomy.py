@@ -389,6 +389,52 @@ async def test_visual_codes_render_real_svg_and_brief_lists_documents():
         assert "A4" in export_options["pageFormats"]
         assert export_options["code"]["defaults"]["customWidth"] == 800
 
+
+@pytest.mark.asyncio
+async def test_frontend_bridge_encodes_all_common_codes():
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        session = await client.post("/api/mcp/session", json={"ttl_hours": 1})
+        token = session.json()["access_token"]
+
+        vigenere = _structured(await _rpc(client, token, "scout_encode_text", {
+            "module_id": "vigenere", "text": "BONJOUR", "key": "CLE",
+        }))
+        assert vigenere["encoded_text"] not in ("BONJOUR", "")
+        assert vigenere["encoded_text"] == "DZRLZYT"
+
+        adfgvx = _structured(await _rpc(client, token, "scout_encode_text", {
+            "module_id": "adfgvx", "text": "BONJOUR", "options": {"key": "RAID"},
+        }))
+        assert adfgvx["encoded_text"] not in ("BONJOUR", "")
+        assert set(adfgvx["encoded_text"].replace(" ", "")) <= set("ADFGVX")
+
+        bacon = _structured(await _rpc(client, token, "scout_encode_text", {
+            "module_id": "bacon", "text": "BONJOUR",
+        }))
+        assert bacon["encoded_text"].startswith("AAAAB")
+
+        t9 = _structured(await _rpc(client, token, "scout_encode_text", {
+            "module_id": "telephone_t9", "text": "BONJOUR",
+        }))
+        assert t9["encoded_text"] == "22 666 66 5 666 88 777"
+
+        atbash = _structured(await _rpc(client, token, "scout_encode_text", {
+            "module_id": "atbash", "text": "BONJOUR",
+        }))
+        assert atbash["encoded_text"] == "YLMQLFI"
+
+        semaphore = _structured(await _rpc(client, token, "scout_encode_text", {
+            "module_id": "semaphore", "text": "ABC",
+        }))
+        assert semaphore["render_type"] == "svg"
+        assert semaphore["svg_content"].startswith("<svg")
+
+        decoded = _structured(await _rpc(client, token, "scout_decode_text", {
+            "module_id": "vigenere", "text": "DZRLZYT", "key": "CLE",
+        }))
+        assert decoded["decoded"] == "BONJOUR"
+
+
         project = _structured(await _rpc(client, token, "scout_create_project", {
             "title": "Document lisible par IA",
         }))

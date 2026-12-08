@@ -30,6 +30,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     # Build tools pour wheels
     gcc \
     g++ \
+    # Runtime Node.js pour exécuter les 400+ modules frontend via le bridge MCP
+    nodejs \
     && rm -rf /var/lib/apt/lists/*
 
 # Créer utilisateur non-root

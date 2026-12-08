@@ -120,6 +120,12 @@ Les codes graphiques produisent de vrais SVG vectoriels côté backend :
 - **Templier** : croix de Malte vectorielles (`path`), pas une police ;
 - **Gilwell / Carte** : accepter `segments` pour produire une image topographique réelle.
 
+**Tous les modules** (Vigenère, ADFGVX, Bacon, clavier téléphone, Atbash, César,
+Sémaphore, etc.) sont exécutés via le bridge Node.js `module_runner.mjs` généré
+depuis les vrais fichiers TypeScript. `npm run catalog:modules` régénère le
+catalogue, les paramètres et ce bundle. Node.js est requis pour le bridge, sinon
+les renderers Python natifs servent de repli.
+
 ### Projets
 `scout_list_projects`, `scout_get_project`, `scout_get_project_summary`,
 `scout_create_project`, `scout_update_project`, `scout_patch_project`,

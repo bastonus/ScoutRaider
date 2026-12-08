@@ -156,7 +156,13 @@ class ModuleCatalog:
         key = _normalize(identifier)
         if not key:
             return None
-        canonical = self._aliases.get(key) or self._aliases.get(_slug(identifier))
+        # Exact folder/id always wins over keyword aliases (e.g. "vigenere"
+        # must not resolve to "chiffre_autoclave" because of a keyword).
+        slug = _slug(identifier)
+        for module in self._modules.values():
+            if key == _normalize(module.get("id")) or key == _normalize(module.get("folder")) or slug == _slug(module.get("folder")):
+                return module
+        canonical = self._aliases.get(key) or self._aliases.get(slug)
         if not canonical:
             # Fuzzy fallback: exact keyword/id contained in the query.
             for module in self._modules.values():

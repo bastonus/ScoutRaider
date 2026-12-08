@@ -1,7 +1,7 @@
 {
   "name": "scoutraider",
   "private": true,
-  "version": "0.12.5",
+  "version": "0.12.6",
   "description": "Créateur d'énigmes, de codes et de carnets de raid scouts. La cartographie est optionnelle.",
   "author": "Pierre-Albéric Théobald",
   "type": "module",
@@ -13,7 +13,7 @@
     "build": "vite build",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "catalog:modules": "node scripts/extract-module-settings.mjs",
+    "catalog:modules": "node scripts/extract-module-settings.mjs && node scripts/build-module-runner.mjs",
     "preview": "vite preview",
     "electron": "electron .",
     "electron:dev": "concurrently \"npm run dev\" \"wait-on http://localhost:5173 && electron .\"",

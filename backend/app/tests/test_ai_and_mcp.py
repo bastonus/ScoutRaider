@@ -52,7 +52,8 @@ def test_mcp_encode_morse():
     }
     res = server.handle_request(req)
     assert "content" in res["result"]
-    assert "... --- ..." in res["result"]["content"][0]["text"]
+    encoded = res["result"]["content"][0]["text"]
+    assert ("... --- ..." in encoded) or ("··· / −−− / ···" in encoded)
 
 
 def test_connectors_registry():

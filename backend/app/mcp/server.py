@@ -1697,33 +1697,44 @@ def _render_final_svg(
     if module == "codage_vertical":
         module = "codage_vertical"
     if module and module not in ("text", "texte", "raw", "plain"):
+        bridged = None
         try:
-            from app.modules.visual_renderers import render_visual_svg
-            visual_svg = render_visual_svg(module, plain_text, opts)
+            from app.modules.frontend_bridge import run_module
+            bridged = run_module(module, plain_text, opts, mode="svg")
         except Exception:
-            visual_svg = None
-        if not visual_svg and module in ("carte_simple", "carte", "carte_ign"):
-            visual_svg = _render_map_from_segments(segments, opts)
-        if visual_svg:
-            svg_content = visual_svg
+            bridged = None
+        if bridged and bridged.get("svg_content"):
+            svg_content = str(bridged["svg_content"])
+            encoded_text = bridged.get("encoded_text") or encoded_text
             opts["preserve_colors"] = True
-            try:
-                from app.modules.sandbox import execute_builtin_transform
-                output = execute_builtin_transform(module, plain_text, segments or [], {})
-                payload = output.model_dump() if hasattr(output, "model_dump") else dict(output)
-                encoded_text = payload.get("encoded_text") or plain_text
-            except Exception:
-                encoded_text = plain_text
         else:
             try:
-                from app.modules.sandbox import execute_builtin_transform
-                output = execute_builtin_transform(module, plain_text, segments or [], {})
-                payload = output.model_dump() if hasattr(output, "model_dump") else dict(output)
-                encoded_text = payload.get("encoded_text") or plain_text
-                svg_content = payload.get("svg_content")
+                from app.modules.visual_renderers import render_visual_svg
+                visual_svg = render_visual_svg(module, plain_text, opts)
             except Exception:
-                encoded_text = plain_text
-                svg_content = None
+                visual_svg = None
+            if not visual_svg and module in ("carte_simple", "carte", "carte_ign"):
+                visual_svg = _render_map_from_segments(segments, opts)
+            if visual_svg:
+                svg_content = visual_svg
+                opts["preserve_colors"] = True
+                try:
+                    from app.modules.sandbox import execute_builtin_transform
+                    output = execute_builtin_transform(module, plain_text, segments or [], {})
+                    payload = output.model_dump() if hasattr(output, "model_dump") else dict(output)
+                    encoded_text = payload.get("encoded_text") or plain_text
+                except Exception:
+                    encoded_text = plain_text
+            else:
+                try:
+                    from app.modules.sandbox import execute_builtin_transform
+                    output = execute_builtin_transform(module, plain_text, segments or [], {})
+                    payload = output.model_dump() if hasattr(output, "model_dump") else dict(output)
+                    encoded_text = payload.get("encoded_text") or plain_text
+                    svg_content = payload.get("svg_content")
+                except Exception:
+                    encoded_text = plain_text
+                    svg_content = None
 
     if opts.get("format") == "text":
         return {
@@ -1801,6 +1812,13 @@ def _encode_text_for_module(module_id: str, text: str, key: Optional[str] = None
     from app.modules.sandbox import execute_builtin_transform
     module = _canonical_module_id(module_id or "texte_clair") or "texte_clair"
     options = {"vigenere_key": key} if key else {}
+    try:
+        from app.modules.frontend_bridge import run_module
+        bridged = run_module(module, text, options, mode="encode")
+        if bridged and bridged.get("encoded_text"):
+            return str(bridged["encoded_text"])
+    except Exception:
+        pass
     try:
         output = execute_builtin_transform(module, text, segments or [], options)
         payload = output.model_dump() if hasattr(output, "model_dump") else dict(output)
@@ -3584,17 +3602,33 @@ class ScoutRaiderMCPServer:
         if args.get("key") and "vigenere_key" not in options:
             options["vigenere_key"] = args["key"]
         segments = args.get("segments") or []
-        output = execute_builtin_transform(module_id, text, segments, options)
-        payload = output.model_dump() if hasattr(output, "model_dump") else dict(output)
+        bridged = None
         try:
-            from app.modules.visual_renderers import render_visual_svg
-            visual_svg = render_visual_svg(module_id, text, options)
+            from app.modules.frontend_bridge import run_module
+            bridged = run_module(module_id, text, options, mode="svg")
         except Exception:
-            visual_svg = None
-        if visual_svg:
-            payload["svg_content"] = visual_svg
-            payload["render_type"] = "svg"
-            payload["graphic"] = True
+            bridged = None
+        if bridged:
+            payload = {
+                "module_id": module_id,
+                "encoded_text": bridged.get("encoded_text") or text,
+                "svg_content": bridged.get("svg_content"),
+                "render_type": "svg" if bridged.get("svg_content") else "text",
+                "graphic": bool(bridged.get("svg_content")),
+                "plain": text,
+            }
+        else:
+            output = execute_builtin_transform(module_id, text, segments, options)
+            payload = output.model_dump() if hasattr(output, "model_dump") else dict(output)
+            try:
+                from app.modules.visual_renderers import render_visual_svg
+                visual_svg = render_visual_svg(module_id, text, options)
+            except Exception:
+                visual_svg = None
+            if visual_svg:
+                payload["svg_content"] = visual_svg
+                payload["render_type"] = "svg"
+                payload["graphic"] = True
         payload["module"] = module_id
         payload["modele_demande"] = args.get("module_id")
         payload["plain"] = text
@@ -3612,7 +3646,16 @@ class ScoutRaiderMCPServer:
     def _tool_decode(self, args: dict) -> dict:
         module_id = _canonical_module_id((args.get("module_id") or "").lower().strip())
         text = str(args.get("text") or "")
-        decoded = _decode_text(module_id, text, args.get("key"))
+        decoded = None
+        try:
+            from app.modules.frontend_bridge import run_module
+            bridged = run_module(module_id, text, {"key": args.get("key")} if args.get("key") else {}, mode="decode")
+            if bridged:
+                decoded = bridged.get("encoded_text")
+        except Exception:
+            decoded = None
+        if decoded is None:
+            decoded = _decode_text(module_id, text, args.get("key"))
         return _tool_result({
             "module": module_id,
             "encoded": text,
@@ -3855,19 +3898,34 @@ class ScoutRaiderMCPServer:
         options = {"vigenere_key": args["key"]} if args.get("key") else {}
         options.update(args.get("options") or {})
         segments = args.get("segments") or []
-        output = execute_builtin_transform(module_id, text, segments, options)
-        payload = output.model_dump() if hasattr(output, "model_dump") else dict(output)
+        bridged = None
         try:
-            from app.modules.visual_renderers import render_visual_svg
-            visual_svg = render_visual_svg(module_id, text, options)
+            from app.modules.frontend_bridge import run_module
+            bridged = run_module(module_id, text, options, mode="svg")
         except Exception:
-            visual_svg = None
-        if not visual_svg and module_id in ("carte_simple", "carte", "carte_ign"):
-            visual_svg = _render_map_from_segments(segments, _normalize_output_options(options))
-        if visual_svg:
-            payload["svg_content"] = visual_svg
-            payload["render_type"] = "svg"
-            payload["graphic"] = True
+            bridged = None
+        if bridged:
+            payload = {
+                "module_id": module_id,
+                "encoded_text": bridged.get("encoded_text") or text,
+                "svg_content": bridged.get("svg_content"),
+                "render_type": "svg" if bridged.get("svg_content") else "text",
+                "graphic": bool(bridged.get("svg_content")),
+            }
+        else:
+            output = execute_builtin_transform(module_id, text, segments, options)
+            payload = output.model_dump() if hasattr(output, "model_dump") else dict(output)
+            try:
+                from app.modules.visual_renderers import render_visual_svg
+                visual_svg = render_visual_svg(module_id, text, options)
+            except Exception:
+                visual_svg = None
+            if not visual_svg and module_id in ("carte_simple", "carte", "carte_ign"):
+                visual_svg = _render_map_from_segments(segments, _normalize_output_options(options))
+            if visual_svg:
+                payload["svg_content"] = visual_svg
+                payload["render_type"] = "svg"
+                payload["graphic"] = True
         payload["module"] = module_id
         payload["modele_demande"] = args.get("module_id")
         payload["renderer_available"] = _module_renderer_available(module_id)

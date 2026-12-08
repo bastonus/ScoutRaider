@@ -5,6 +5,15 @@ Tous les changements notables apportés à ce projet seront documentés dans ce 
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.12.6] - 2026-12-08
+
+### Encodage MCP = vrais modules frontend
+- **Bridge Node.js** : les 403 modules TypeScript sont bundlés (`module_runner.mjs`) et exécutés par le backend MCP. `scout_encode_text`, `scout_decode_text`, `scout_preview_module` et `scout_render_segment` utilisent désormais les mêmes `transform`/`encode`/`decode`/`renderSvg` que l’application.
+- **Corrections** : Vigenère, ADFGVX, Bacon, clavier téléphone, Atbash, César, Sémaphore, etc. ne renvoient plus le texte clair ; les codes visuels produisent leur SVG réel.
+- **Alias prioritaires** : un dossier/id exact (`vigenere`, `vertical`, `atbash`, `telephone_t9`) ne peut plus être écrasé par un mot-clé d’un autre module (`chiffre_autoclave`).
+- **Docker** : ajout de Node.js (`nodejs`) et du bundle de modules dans l’image backend.
+- **Fallback** : si Node.js est absent, les renderers Python natifs (Morse, Maritime, Templier, Vertical, cartes) restent utilisés.
+
 ## [0.12.5] - 2026-12-07
 
 ### Correctif catalogue en production
