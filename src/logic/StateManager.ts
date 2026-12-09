@@ -418,7 +418,7 @@ export class StateManager {
                         order: order++,
                         config: {
                             cipher: step.moduleId as any,
-                            key: step.moduleId === 'vigenere' ? require('../ThemeManager').themeManager.getTheme(state.theme_id || 'Neutre').vigenere_key : undefined,
+                            key: step.moduleId === 'vigenere' ? require('./ThemeManager').themeManager.getTheme(state.theme_id || 'Neutre').vigenere_key : undefined,
                             sourceText: step.solutionText || '',
                             renderedText: step.encodedText || step.solutionText || '',
                             autoRegenerate: false
@@ -437,7 +437,7 @@ export class StateManager {
                         order: order++,
                         config: {
                             cipher: step.moduleId as any,
-                            key: step.moduleId === 'vigenere' ? require('../ThemeManager').themeManager.getTheme(state.theme_id || 'Neutre').vigenere_key : undefined,
+                            key: step.moduleId === 'vigenere' ? require('./ThemeManager').themeManager.getTheme(state.theme_id || 'Neutre').vigenere_key : undefined,
                             sourceText: step.solutionText || '',
                             renderedText: step.encodedText || step.solutionText || '',
                             autoRegenerate: true

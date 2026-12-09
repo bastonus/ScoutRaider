@@ -520,3 +520,126 @@ async def test_claude_connector_link_and_deferred_connection_status():
         assert status_after.json()["status"] == "connected"
         assert status_after.json()["last_used_at"]
 
+
+@pytest.mark.asyncio
+async def test_annexe_list_definition_and_exports():
+    import shutil
+
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        session = await client.post("/api/mcp/session", json={"label": "annexe-agent", "ttl_hours": 2})
+        assert session.status_code == 200, session.text
+        token = session.json()["access_token"]
+
+        listing = _structured(await _rpc(client, token, "scout_list_annexes", {}))
+        assert listing["count"] >= 390
+        ids = {item["module_id"] for item in listing["modules"]}
+        assert "morse" in ids and "polybe" in ids
+        assert "texte_clair" in listing["non_annexe_modules"]
+
+        definition = _structured(await _rpc(client, token, "scout_get_annexe", {
+            "module_id": "morse",
+            "help_level": "all",
+            "show_digits": True,
+            "show_letter_table": True,
+        }))
+        assert definition["definition"]["pairs"], definition["definition"].keys()
+        assert definition["definition"]["digitsPairs"]
+        assert "<svg" in definition["svg"]
+        assert definition["artifact"]["mime_type"] == "image/svg+xml"
+
+        svg_export = _structured(await _rpc(client, token, "scout_export_annexe", {
+            "module_id": "morse",
+            "format": "svg",
+            "aspect_preset": "custom",
+            "custom_width": 900,
+            "custom_height": 700,
+            "accent_color": "#1D4ED8",
+            "bg_color": "#FFFDF7",
+            "border_color": "#1D4ED8",
+            "border_width": 4,
+            "border_radius": 18,
+            "show_digits": True,
+            "show_letter_table": True,
+        }))
+        assert svg_export["width"] == 900
+        assert svg_export["height"] == 700
+        assert "#1D4ED8" in svg_export["svg"]
+        assert svg_export["artifact"]["mime_type"] == "image/svg+xml"
+
+        code_export = _structured(await _rpc(client, token, "scout_export_code", {
+            "module_id": "morse",
+            "text": "SOS",
+            "format": "svg",
+            "aspect_preset": "custom",
+            "custom_width": 500,
+            "custom_height": 320,
+            "fg_color": "#B91C1C",
+        }, req_id=2))
+        assert code_export["encoded_text"]
+        assert "<svg" in code_export["svg"]
+        assert code_export["width"] == 500
+        assert code_export["height"] == 320
+
+        if shutil.which("chromium") or shutil.which("chromium-browser") or shutil.which("google-chrome"):
+            png_export = _structured(await _rpc(client, token, "scout_export_annexe", {
+                "module_id": "morse",
+                "format": "png",
+                "width": 420,
+                "height": 300,
+                "png_scale": 1,
+                "background": "transparent",
+                "transparent": True,
+            }))
+            assert png_export["artifact"]["mime_type"] == "image/png"
+            assert png_export["width"] == 420
+            assert png_export["height"] == 300
+            assert png_export["transparent"] is True
+            download = await client.get(
+                png_export["artifact"]["download_path"],
+                headers={"Authorization": f"Bearer {token}"},
+            )
+            assert download.status_code == 200, download.text
+            assert download.content.startswith(b"\x89PNG")
+
+
+@pytest.mark.asyncio
+async def test_project_png_and_csv_exports():
+    import shutil
+
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        session = await client.post("/api/mcp/session", json={"label": "export-agent", "ttl_hours": 2})
+        assert session.status_code == 200, session.text
+        token = session.json()["access_token"]
+
+        created = _structured(await _rpc(client, token, "scout_create_project", {
+            "title": "Export tableur",
+            "template": "raid",
+        }))
+        project_id = created["id"]
+
+        csv_export = _structured(await _rpc(client, token, "scout_export_project", {
+            "project_id": project_id,
+            "format": "csv",
+            "separator": ",",
+        }, req_id=3))
+        assert csv_export["artifact"]["mime_type"].startswith("text/csv")
+        assert csv_export["artifact"]["filename"].endswith(".csv")
+
+        tsv_export = _structured(await _rpc(client, token, "scout_export_project", {
+            "project_id": project_id,
+            "format": "tsv",
+        }, req_id=4))
+        assert tsv_export["artifact"]["filename"].endswith(".tsv")
+
+        if shutil.which("chromium") or shutil.which("chromium-browser") or shutil.which("google-chrome"):
+            png_export = _structured(await _rpc(client, token, "scout_export_project", {
+                "project_id": project_id,
+                "format": "png",
+                "width": 640,
+                "height": 480,
+                "scale": 1,
+            }, req_id=5))
+            assert png_export["artifact"]["mime_type"] == "image/png"
+            assert png_export["width"] == 640
+            assert png_export["height"] == 480
+

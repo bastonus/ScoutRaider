@@ -5,6 +5,16 @@ Tous les changements notables apportés à ce projet seront documentés dans ce 
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.12.9] - 2026-12-09
+
+### Annexes MCP complètes (SVG + PNG)
+- **Registre réel** : `src/logic/annexeRegistry.ts` et `src/logic/codeExport.ts` sont bundlés dans `annexe_runner.mjs`. Les 394 annexes sont générées par le même code que l’interface (schémas, tables de lettres/chiffres, explications, polices embarquées).
+- **Nouveaux outils** : `scout_list_annexes`, `scout_get_annexe`, `scout_export_annexe`, `scout_export_code`.
+- **Paramètres complets** : couleur d’accent, niveau d’aide, table des chiffres/lettres, explication, rayons/épaisseurs, libellés et couleurs personnalisés, texte de livre ; dimensions personnalisées (`width`/`height` ou `custom_width`/`custom_height`), ratios, ajustement, marges, échelle, `png_scale`, DPI, fond, transparence, bordures et rayon des coins.
+- **PNG serveur** : rastérisation par Chromium headless (mêmes SVG/HTML que l’application), fond transparent ou couleur, sortie haute résolution.
+- **Exports projet** : `scout_export_project` accepte `png`/`image` (dimensions, échelle, DPI, fond, transparence) et `csv`/`tsv` (séparateur configurable), en plus de PDF/HTML/srproj/JSON/Markdown.
+- **Catalogue** : `scout_get_export_options` documente les sections `annexe` et `code` avec tous les defaults et bornes.
+
 ## [0.12.8] - 2026-12-08
 
 ### Modules à clé hors options

@@ -145,17 +145,36 @@ l’interface) et `scout_hub_get_manifest` inclut `settings` + `manifest`.
 `scout_hub_query_catalog`, `scout_hub_get_manifest`,
 `scout_hub_validate_manifest`, `scout_hub_resolve_dependencies`,
 `scout_hub_generate_template`, `scout_hub_publish`, `scout_search_code`,
-`scout_read_code`, `scout_preview_module`, `scout_solve_diffraction`
+`scout_read_code`, `scout_preview_module`, `scout_solve_diffraction`,
+`scout_list_annexes`, `scout_get_annexe`
+
+### Annexes de codes
+`scout_list_annexes` liste les 394 annexes (visibilité, niveau d’aide,
+couleur d’accent). `scout_get_annexe` renvoie le schéma SVG, les tables de
+lettres/chiffres, l’explication et les champs éditables. `scout_export_annexe`
+produit le SVG ou PNG exact de l’application, avec :
+
+- annexe : `accent_color`, `help_level` (`schemas`/`half`/`all`),
+  `show_digits`, `show_letter_table`, `show_explanation`, `dot_radius`,
+  `skeleton_width`, `skeleton_opacity`, `stroke_width`, `custom_labels`,
+  `custom_colors`, `book_text` ;
+- export : `format` (`svg`/`png`), `aspect_preset`, `custom_width`/`custom_height`
+  (ou `width`/`height`), `fit_mode`, `align`, marges, `scale`, `png_scale`,
+  `dpi`, `bg_color`/`background`, `fg_color`, `border_color`, `border_width`,
+  `border_radius`, `show_labels`, `transparent`.
+
+`scout_export_code` encode un texte puis applique le même compositeur.
 
 ### Export & dimensions
 `scout_get_export_options` retourne tous les paramètres : SVG/PNG (dimensions,
-ratios, fond, marges, `scale`, `pngScale`), PDF/HTML/CSV/TSV, tailles A4/A5/A3/
+ratios, fond, marges, `scale`, `pngScale`), PDF/HTML/PNG/CSV/TSV, tailles A4/A5/A3/
 Letter, orientation, marges, en-têtes/pieds, colonnes CSV, `.srproj`, JSON,
 Markdown et **classeur**.
 
 `scout_export_bundle` crée un classeur ZIP multi-documents.
 `scout_export_project` accepte `page_format`, `orientation`, `margins`,
-`background`. `scout_export_pdf` est le raccourci PDF. `scout_render_segment`
+`width`, `height`, `scale`, `dpi`, `background`, `transparent`, `separator`.
+`scout_export_pdf` est le raccourci PDF. `scout_render_segment`
 accepte `width`, `height`, `dpi`.
 
 ### Géo, connecteurs & IA
@@ -191,7 +210,7 @@ accepte `width`, `height`, `dpi`.
 - **sources** : langage, plan des fonctions/classes, extrait lisible.
 
 ### Export & assets
-`scout_export_project` (PDF, HTML, .srproj, JSON, Markdown),
+`scout_export_project` (PDF, HTML, PNG, CSV, TSV, .srproj, JSON, Markdown),
 `scout_preview_project`, `scout_list_assets`, `scout_upload_asset`,
 `scout_delete_asset`
 
@@ -223,7 +242,7 @@ scout_guest_start
   → scout_compute_route / scout_extract_content (GPX/PDF/image)
   → scout_preview_project
   → scout_create_project_version (label)
-  → scout_export_project (pdf/html/srproj/json/markdown)
+  → scout_export_project (pdf/html/png/csv/tsv/srproj/json/markdown)
 ```
 
 Chaque écriture incrémente la version du document et crée un instantané JSON.

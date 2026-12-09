@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import csv
 import hashlib
 import html as html_lib
 import io
@@ -56,6 +57,7 @@ PUBLIC_TOOLS = {
     "scout_list_cryptographic_modules",
     "scout_get_module_settings",
     "scout_get_export_options",
+    "scout_list_annexes",
     "scout_audit_safety",
     "scout_hub_query_catalog",
     "scout_hub_get_manifest",
@@ -126,6 +128,55 @@ def _tool(
 PROJECT_ID = _p("string", "Identifiant UUID du projet (ou identifiant de partage).")
 STATE = _p("object", "État complet AppState/editor_doc du document (JSON).")
 EXPECTED_VERSION = _p("integer", "Version attendue pour le verrouillage optimiste.", minimum=1)
+
+
+def _annexe_config_properties() -> dict:
+    return {
+        "accent_color": _p("string", "Couleur d'accent de l'annexe (défaut : couleur du document/module)."),
+        "help_level": _p("string", "Niveau d'aide : schémas seuls, moitié ou complet.", enum=["schemas", "half", "all"]),
+        "show_digits": _p("boolean", "Afficher la table des chiffres."),
+        "show_letter_table": _p("boolean", "Afficher la table des lettres."),
+        "show_explanation": _p("boolean", "Afficher l'explication."),
+        "dot_radius": _p("number", "Rayon des points (schémas)."),
+        "skeleton_width": _p("number", "Épaisseur du squelette (schémas)."),
+        "skeleton_opacity": _p("number", "Opacité du squelette (0–1)."),
+        "stroke_width": _p("number", "Épaisseur des traits (schémas)."),
+        "custom_labels": _p("object", "Libellés personnalisés {clé: texte}."),
+        "custom_colors": _p("object", "Couleurs personnalisées {clé: #hex}."),
+        "book_text": _p("string", "Texte de référence pour les codes de livre."),
+        "doc_color_mode": _p("string", "Mode couleur du document.", enum=["single", "by_module"]),
+        "doc_accent_color": _p("string", "Couleur d'accent globale du document."),
+    }
+
+
+def _code_export_properties() -> dict:
+    return {
+        "format": _p("string", "Format de sortie.", enum=["svg", "png"]),
+        "bg_color": _p("string", "Couleur de fond (ou 'transparent')."),
+        "fg_color": _p("string", "Couleur du contenu."),
+        "border_color": _p("string", "Couleur de bordure."),
+        "border_width": _p("number", "Épaisseur de bordure (0–40).", minimum=0, maximum=40),
+        "border_radius": _p("number", "Rayon des coins (0–80).", minimum=0, maximum=80),
+        "aspect_preset": _p("string", "Format d'image.", enum=["auto", "1:1", "4:3", "16:9", "3:4", "3:1", "custom"]),
+        "custom_width": _p("number", "Largeur personnalisée en px (80–8000).", minimum=80, maximum=8000),
+        "custom_height": _p("number", "Hauteur personnalisée en px (80–8000).", minimum=80, maximum=8000),
+        "fit_mode": _p("string", "Mode d'ajustement.", enum=["contain", "stretch", "natural"]),
+        "align": _p("string", "Alignement horizontal.", enum=["left", "center", "right"]),
+        "padding_x": _p("number", "Marge horizontale en px (0–400).", minimum=0, maximum=400),
+        "padding_y": _p("number", "Marge verticale en px (0–400).", minimum=0, maximum=400),
+        "item_gap": _p("number", "Espacement entre éléments (0–200).", minimum=0, maximum=200),
+        "line_gap": _p("number", "Espacement entre lignes (0–200).", minimum=0, maximum=200),
+        "scale": _p("number", "Échelle du contenu (0.5–4).", minimum=0.5, maximum=4),
+        "wrap_width_ratio": _p("number", "Ratio de largeur de retour à la ligne (0.25–2).", minimum=0.25, maximum=2),
+        "png_scale": _p("integer", "Suréchantillonnage PNG (1–4).", minimum=1, maximum=4),
+        "show_labels": _p("boolean", "Afficher les libellés."),
+        "width": _p("number", "Largeur finale en px (prioritaire sur custom_width)."),
+        "height": _p("number", "Hauteur finale en px (prioritaire sur custom_height)."),
+        "dpi": _p("integer", "Résolution cible (96 = 1×).", minimum=48, maximum=1200),
+        "background": _p("string", "Fond du rendu PNG (ou 'transparent')."),
+        "transparent": _p("boolean", "Fond transparent."),
+    }
+
 
 TOOLS_SCHEMA: list[dict] = [
     # ── Session / identity ────────────────────────────────────────────────
@@ -622,6 +673,53 @@ TOOLS_SCHEMA: list[dict] = [
         ["module_id", "text"], read_only=True,
     ),
     _tool(
+        "scout_list_annexes", "Lister les annexes",
+        "Liste les annexes disponibles pour chaque code (394 modules) avec leur visibilité, niveau d'aide par défaut, couleur d'accent et schéma manquant éventuel.",
+        {
+            "query": _p("string", "Filtrer par nom, identifiant ou capacité."),
+        }, read_only=True,
+    ),
+    _tool(
+        "scout_get_annexe", "Lire une annexe",
+        "Retourne l'annexe complète d'un code : titre, explication, schémas SVG, tables (lettres/chiffres), champs éditables et couleurs — avec tous les réglages de l'interface.",
+        {
+            "module_id": _p("string", "ID, dossier ou alias du module."),
+            "key": _p("string", "Clé du module (Vigenère, livre…)."),
+            "options": _p("object", "Options d'encodage du module."),
+            "include_svg": _p("boolean", "Inclure le SVG complet de l'annexe (défaut true)."),
+            "artifact": _p("boolean", "Enregistrer le SVG comme artefact téléchargeable (défaut true)."),
+            **_annexe_config_properties(),
+        },
+        ["module_id"], read_only=True,
+    ),
+    _tool(
+        "scout_export_annexe", "Exporter une annexe",
+        "Exporte l'annexe d'un code en SVG ou PNG avec les paramètres exacts de l'application : couleurs, dimensions personnalisées, ratios, marges, bordures, échelle PNG/DPI et fond transparent.",
+        {
+            "module_id": _p("string", "ID, dossier ou alias du module."),
+            "key": _p("string", "Clé du module."),
+            "options": _p("object", "Options d'encodage du module."),
+            "filename": _p("string", "Nom de fichier sans extension."),
+            **_annexe_config_properties(),
+            **_code_export_properties(),
+        },
+        ["module_id"], read_only=False, scopes=[SCOPE_EXPORT],
+    ),
+    _tool(
+        "scout_export_code", "Exporter un code",
+        "Encode un texte puis exporte le rendu en SVG/PNG avec tous les réglages de la fenêtre d'export : couleurs, dimensions, ratio, ajustement, marges, bordures, échelle et transparence.",
+        {
+            "module_id": _p("string", "ID du module."),
+            "text": _p("string", "Texte clair."),
+            "key": _p("string", "Clé éventuelle."),
+            "options": _p("object", "Options d'encodage du module."),
+            "segments": _p("array", "Segments topographiques pour les modules carte.", items={"type": "object"}),
+            "filename": _p("string", "Nom de fichier sans extension."),
+            **_code_export_properties(),
+        },
+        ["module_id", "text"], read_only=False, scopes=[SCOPE_EXPORT],
+    ),
+    _tool(
         "scout_solve_diffraction", "Diffuser les modules",
         "Répartit automatiquement les modules cryptographiques sur les étapes selon un preset.",
         {
@@ -831,10 +929,10 @@ TOOLS_SCHEMA: list[dict] = [
     ),
     _tool(
         "scout_export_project", "Exporter un projet",
-        "Exporte en PDF, HTML, .srproj, JSON ou Markdown. Retourne un artefact téléchargeable.",
+        "Exporte en PDF, HTML, PNG/image, CSV, TSV, .srproj, JSON ou Markdown. Retourne un artefact téléchargeable.",
         {
             "project_id": PROJECT_ID,
-            "format": _p("string", "Format.", enum=["pdf", "html", "srproj", "json", "markdown"]),
+            "format": _p("string", "Format.", enum=["pdf", "html", "png", "image", "csv", "tsv", "srproj", "json", "markdown"]),
             "version": _p("string", "Version du carnet.", enum=["participant", "solution", "both"]),
             "include_assets": _p("boolean", "Inclure les assets dans .srproj."),
             "page_format": _p("string", "Taille de page PDF.", enum=["A4", "A5", "A3", "letter"]),
@@ -842,6 +940,9 @@ TOOLS_SCHEMA: list[dict] = [
             "margins": _p("object", "Marges PDF {top,bottom,left,right}."),
             "width": _p("number", "Largeur cible (HTML/PNG)."),
             "height": _p("number", "Hauteur cible (HTML/PNG)."),
+            "scale": _p("number", "Échelle du rendu PNG (0.25–8).", minimum=0.25, maximum=8),
+            "dpi": _p("integer", "Résolution PNG (96 = 1×).", minimum=48, maximum=1200),
+            "separator": _p("string", "Séparateur CSV/TSV (défaut ; ou tabulation)."),
             "background": _p("string", "Couleur de fond."),
             "transparent": _p("boolean", "Fond transparent si possible."),
         },
@@ -2123,6 +2224,8 @@ class ScoutRaiderMCPServer:
             return self._unwrap(self._tool_module_settings(args))
         if name == "scout_get_export_options":
             return EXPORT_CAPABILITIES
+        if name == "scout_list_annexes":
+            return self._unwrap(self._tool_list_annexes(args))
         if name == "scout_encode_text":
             return self._unwrap(self._tool_encode(args))
         if name == "scout_decode_text":
@@ -2301,6 +2404,17 @@ class ScoutRaiderMCPServer:
             if name == "scout_preview_module":
                 self._require(ctx, SCOPE_READ)
                 return await self._tool_preview_module(args, ctx)
+            if name == "scout_list_annexes":
+                return self._tool_list_annexes(args)
+            if name == "scout_get_annexe":
+                self._require(ctx, SCOPE_READ)
+                return await self._tool_get_annexe(args, ctx)
+            if name == "scout_export_annexe":
+                self._require(ctx, SCOPE_EXPORT)
+                return await self._tool_export_annexe(args, ctx)
+            if name == "scout_export_code":
+                self._require(ctx, SCOPE_EXPORT)
+                return await self._tool_export_code(args, ctx)
             if name == "scout_solve_diffraction":
                 return await self._tool_solve_diffraction(args, ctx)
 
@@ -3682,6 +3796,313 @@ class ScoutRaiderMCPServer:
         payload["render_type"] = module.get("render_type")
         return _tool_result(payload)
 
+    # ── Annexes / code exports (frontend registry + composer) ─────────────
+    @staticmethod
+    def _annexe_config_from_args(args: dict) -> dict:
+        mapping = {
+            "accent_color": "accentColor",
+            "help_level": "helpLevel",
+            "show_digits": "showDigits",
+            "show_letter_table": "showLetterTable",
+            "show_explanation": "showExplanation",
+            "dot_radius": "dotRadius",
+            "skeleton_width": "skeletonWidth",
+            "skeleton_opacity": "skeletonOpacity",
+            "stroke_width": "strokeWidth",
+            "custom_labels": "customLabels",
+            "custom_colors": "customColors",
+            "book_text": "bookText",
+        }
+        config = {
+            camel: args[snake]
+            for snake, camel in mapping.items()
+            if args.get(snake) is not None
+        }
+        color_mode = args.get("doc_color_mode")
+        accent = args.get("doc_accent_color")
+        if color_mode is not None or accent is not None:
+            prefs = {}
+            if color_mode is not None:
+                prefs["mode"] = color_mode
+            if accent is not None:
+                prefs["accentColor"] = accent
+            config["_docColorPrefs"] = prefs
+        return config
+
+    @staticmethod
+    def _export_config_from_args(args: dict) -> dict:
+        mapping = {
+            "bg_color": "bgColor",
+            "fg_color": "fgColor",
+            "border_color": "borderColor",
+            "border_width": "borderWidth",
+            "border_radius": "borderRadius",
+            "aspect_preset": "aspectPreset",
+            "custom_width": "customWidth",
+            "custom_height": "customHeight",
+            "fit_mode": "fitMode",
+            "align": "align",
+            "padding_x": "paddingX",
+            "padding_y": "paddingY",
+            "item_gap": "itemGap",
+            "line_gap": "lineGap",
+            "scale": "scale",
+            "wrap_width_ratio": "wrapWidthRatio",
+            "png_scale": "pngScale",
+            "show_labels": "showLabels",
+        }
+        config = {
+            camel: args[snake]
+            for snake, camel in mapping.items()
+            if args.get(snake) is not None
+        }
+        width = args.get("width")
+        height = args.get("height")
+        if width is not None:
+            config["customWidth"] = width
+        if height is not None:
+            config["customHeight"] = height
+        if (width is not None or height is not None) and "aspectPreset" not in config:
+            config["aspectPreset"] = "custom"
+        fmt = str(args.get("format") or "png").lower()
+        if fmt in ("jpg", "jpeg", "webp"):
+            fmt = "png"
+        config["format"] = "svg" if fmt == "svg" else "png"
+        return config
+
+    @staticmethod
+    def _raster_options(args: dict, config: dict) -> dict:
+        background = args.get("background")
+        if background is None:
+            background = config.get("bgColor") or "#FFFFFF"
+        transparent = bool(args.get("transparent")) or str(background).lower() in (
+            "transparent", "none", "auto", "",
+        )
+        return {
+            "scale": float(config.get("pngScale") or 2),
+            "dpi": args.get("dpi"),
+            "background": "#FFFFFF" if transparent else str(background),
+            "transparent": transparent,
+        }
+
+    def _tool_list_annexes(self, args: dict) -> dict:
+        from app.modules import annexe_bridge
+
+        payload = annexe_bridge.list_annexes()
+        if not payload:
+            raise ToolError(
+                "Les annexes ne sont pas disponibles (Node.js ou bundle manquant).",
+                "annexe_unavailable",
+            )
+        query = str(args.get("query") or "").strip().lower()
+        modules = payload.get("modules") or []
+        if query:
+            modules = [
+                item for item in modules
+                if query in str(item.get("module_id", "")).lower()
+                or query in str(item.get("name", "")).lower()
+                or query in str(item.get("capability", "")).lower()
+            ]
+        result = dict(payload)
+        result["modules"] = modules
+        result["count"] = len(modules)
+        return _tool_result(result)
+
+    async def _tool_get_annexe(self, args: dict, ctx: MCPContext) -> dict:
+        from app.modules import annexe_bridge
+        from app.services.artifacts import artifact_service
+
+        module_id = _canonical_module_id(str(args.get("module_id") or "").lower().strip())
+        if not module_id:
+            raise ToolError("module_id requis.", "invalid_request")
+        annexe_config = self._annexe_config_from_args(args)
+        doc_color_prefs = annexe_config.pop("_docColorPrefs", {}) if "_docColorPrefs" in annexe_config else {}
+        module_options = dict(args.get("options") or {})
+        if args.get("key"):
+            module_options.setdefault("vigenere_key", args["key"])
+        payload = annexe_bridge.get_annexe(
+            module_id,
+            module_options=module_options,
+            annexe_config=annexe_config,
+            doc_color_prefs=doc_color_prefs,
+            mode="definition",
+        )
+        if not payload:
+            raise ToolError("Annexe indisponible (Node.js ou bundle manquant).", "annexe_unavailable")
+        if not payload.get("ok"):
+            raise ToolError(
+                f"Pas d'annexe pour « {module_id} ».",
+                payload.get("error") or "no_annexe",
+                module_id=module_id,
+                policy=payload.get("policy"),
+                missing_graphic_annexe=payload.get("missing_graphic_annexe"),
+            )
+        result = {
+            "module_id": payload.get("module_id", module_id),
+            "accent_color": payload.get("accent_color"),
+            "definition": payload.get("definition"),
+        }
+        include_svg = args.get("include_svg", True) is not False
+        svg = payload.get("content_svg")
+        if include_svg:
+            result["svg"] = svg
+        if svg and args.get("artifact", True) is not False:
+            artifact = await artifact_service.save(
+                ctx.db, ctx.user.id, svg.encode("utf-8"),
+                f"annexe-{module_id}.svg", "image/svg+xml", kind="annexe",
+            )
+            result["artifact"] = artifact_service.serialize(artifact)
+        return _tool_result(result)
+
+    async def _tool_export_annexe(self, args: dict, ctx: MCPContext) -> dict:
+        from app.modules import annexe_bridge
+        from app.services.artifacts import artifact_service
+        from app.services import svg_raster
+
+        module_id = _canonical_module_id(str(args.get("module_id") or "").lower().strip())
+        if not module_id:
+            raise ToolError("module_id requis.", "invalid_request")
+        annexe_config = self._annexe_config_from_args(args)
+        doc_color_prefs = annexe_config.pop("_docColorPrefs", {}) if "_docColorPrefs" in annexe_config else {}
+        module_options = dict(args.get("options") or {})
+        if args.get("key"):
+            module_options.setdefault("vigenere_key", args["key"])
+        export_config = self._export_config_from_args(args)
+        payload = annexe_bridge.get_annexe(
+            module_id,
+            module_options=module_options,
+            annexe_config=annexe_config,
+            doc_color_prefs=doc_color_prefs,
+            export_config=export_config,
+            mode="export",
+        )
+        if not payload:
+            raise ToolError("Annexe indisponible (Node.js ou bundle manquant).", "annexe_unavailable")
+        if not payload.get("ok"):
+            raise ToolError(
+                f"Pas d'annexe pour « {module_id} ».",
+                payload.get("error") or "no_annexe",
+                module_id=module_id,
+                policy=payload.get("policy"),
+            )
+        export = payload.get("export") or {}
+        composed_svg = export.get("svg") or payload.get("content_svg")
+        if not composed_svg:
+            raise ToolError("Le compositeur n'a produit aucun SVG.", "export_failed")
+        base = re.sub(r"[^\w.-]+", "_", str(args.get("filename") or f"annexe-{module_id}"))[:80]
+        result = {
+            "module_id": module_id,
+            "format": export_config["format"],
+            "export_config": export.get("config") or export_config,
+            "accent_color": payload.get("accent_color"),
+            "definition": payload.get("definition"),
+        }
+        if export_config["format"] == "svg":
+            data = composed_svg.encode("utf-8")
+            artifact = await artifact_service.save(
+                ctx.db, ctx.user.id, data, f"{base}.svg", "image/svg+xml",
+                kind="export", metadata={"module_id": module_id, "format": "svg"},
+            )
+            result["svg"] = composed_svg
+            result["width"] = export.get("width")
+            result["height"] = export.get("height")
+        else:
+            raster = self._raster_options(args, export_config)
+            try:
+                data, px_w, px_h = svg_raster.svg_to_png(
+                    composed_svg,
+                    width=export.get("width"),
+                    height=export.get("height"),
+                    scale=raster["scale"],
+                    dpi=raster["dpi"],
+                    background=raster["background"],
+                    transparent=raster["transparent"],
+                )
+            except svg_raster.RasterError as exc:
+                raise ToolError(f"Échec du rendu PNG : {exc}", "export_failed")
+            artifact = await artifact_service.save(
+                ctx.db, ctx.user.id, data, f"{base}.png", "image/png",
+                kind="export", metadata={"module_id": module_id, "format": "png"},
+            )
+            result["width"] = px_w
+            result["height"] = px_h
+            result["transparent"] = raster["transparent"]
+        result["artifact"] = artifact_service.serialize(artifact)
+        return _tool_result(result)
+
+    async def _tool_export_code(self, args: dict, ctx: MCPContext) -> dict:
+        from app.modules import annexe_bridge
+        from app.services.artifacts import artifact_service
+        from app.services import svg_raster
+
+        module_id = _canonical_module_id(str(args.get("module_id") or "").lower().strip())
+        if not module_id:
+            raise ToolError("module_id requis.", "invalid_request")
+        text = str(args.get("text") or "")
+        options = dict(args.get("options") or {})
+        if args.get("key"):
+            options.setdefault("vigenere_key", args["key"])
+        segments = args.get("segments") or []
+        rendered = _render_final_svg(text, module_id, options, segments)
+        svg = rendered.get("svg")
+        export_config = self._export_config_from_args(args)
+        compose_payload = None
+        if svg:
+            compose_payload = annexe_bridge.compose_export(
+                svg,
+                export_config=export_config,
+                title=str(args.get("filename") or module_id),
+                filename_base=str(args.get("filename") or f"code-{module_id}"),
+            )
+        if not compose_payload or not compose_payload.get("ok"):
+            if export_config["format"] == "svg" and svg:
+                composed_svg = svg
+                export = {"svg": svg, "width": rendered.get("width"), "height": rendered.get("height")}
+            else:
+                raise ToolError("Impossible de composer l'export du code.", "export_failed")
+        else:
+            export = compose_payload.get("export") or {}
+            composed_svg = export.get("svg") or svg
+        base = re.sub(r"[^\w.-]+", "_", str(args.get("filename") or f"code-{module_id}"))[:80]
+        result = {
+            "module_id": module_id,
+            "encoded_text": rendered.get("text"),
+            "format": export_config["format"],
+            "export_config": export.get("config") or export_config,
+        }
+        if export_config["format"] == "svg":
+            data = composed_svg.encode("utf-8")
+            artifact = await artifact_service.save(
+                ctx.db, ctx.user.id, data, f"{base}.svg", "image/svg+xml",
+                kind="export", metadata={"module_id": module_id, "format": "svg"},
+            )
+            result["svg"] = composed_svg
+            result["width"] = export.get("width")
+            result["height"] = export.get("height")
+        else:
+            raster = self._raster_options(args, export_config)
+            try:
+                data, px_w, px_h = svg_raster.svg_to_png(
+                    composed_svg,
+                    width=export.get("width"),
+                    height=export.get("height"),
+                    scale=raster["scale"],
+                    dpi=raster["dpi"],
+                    background=raster["background"],
+                    transparent=raster["transparent"],
+                )
+            except svg_raster.RasterError as exc:
+                raise ToolError(f"Échec du rendu PNG : {exc}", "export_failed")
+            artifact = await artifact_service.save(
+                ctx.db, ctx.user.id, data, f"{base}.png", "image/png",
+                kind="export", metadata={"module_id": module_id, "format": "png"},
+            )
+            result["width"] = px_w
+            result["height"] = px_h
+            result["transparent"] = raster["transparent"]
+        result["artifact"] = artifact_service.serialize(artifact)
+        return _tool_result(result)
+
     async def _tool_export_bundle(self, args: dict, ctx: MCPContext) -> dict:
         from app.services.artifacts import artifact_service
 
@@ -4464,6 +4885,67 @@ class ScoutRaiderMCPServer:
             text = _document_text(document.json_data or {}, 500_000)
             payload["artifact"] = await save(text.encode("utf-8"), f"{filename_base}.md", "text/markdown; charset=utf-8")
             payload["markdown"] = text[:20_000]
+        elif fmt in ("png", "image", "jpg", "jpeg", "webp"):
+            from app.services import svg_raster
+            html = build_project_export_html(document, version_mode)
+            width = int(float(args.get("width") or 1200))
+            height = int(float(args.get("height") or 1600))
+            if fmt in ("png", "image"):
+                width = max(8, min(12000, width))
+                height = max(8, min(12000, height))
+                transparent = bool(args.get("transparent"))
+                background = str(args.get("background") or "#FFFFFF")
+                if background.lower() in ("transparent", "none", "auto"):
+                    transparent = True
+                try:
+                    data, px_w, px_h = svg_raster.html_to_png(
+                        html,
+                        width=width,
+                        height=height,
+                        scale=float(args.get("scale") or 1.0),
+                        dpi=args.get("dpi"),
+                        background="#FFFFFF" if transparent else background,
+                        transparent=transparent,
+                    )
+                except svg_raster.RasterError as exc:
+                    raise ToolError(f"Échec du rendu PNG : {exc}", "export_failed")
+                payload["artifact"] = await save(data, f"{filename_base}.png", "image/png")
+                payload["width"] = px_w
+                payload["height"] = px_h
+                payload["transparent"] = transparent
+            else:
+                raise ToolError("Format image non supporté sur ce serveur (utiliser png).", "invalid_request")
+        elif fmt in ("csv", "tsv"):
+            separator = args.get("separator")
+            if separator is None:
+                separator = "\t" if fmt == "tsv" else ";"
+            buffer = io.StringIO()
+            writer = csv.writer(buffer, delimiter=str(separator)[:1] or ("\t" if fmt == "tsv" else ";"))
+            writer.writerow(["order", "type", "title", "content"])
+            state = document.json_data or {}
+            editor = _editor_doc(state, create=False) or {}
+            for index, block in enumerate(editor.get("blocks", []) or []):
+                if not isinstance(block, dict):
+                    continue
+                writer.writerow([
+                    block.get("order", index),
+                    block.get("type") or "",
+                    block.get("title") or "",
+                    str(block.get("content") or block.get("clearText") or ""),
+                ])
+            for index, step in enumerate(state.get("carnet_steps", []) or []):
+                if not isinstance(step, dict):
+                    continue
+                writer.writerow([
+                    index,
+                    "carnet_step",
+                    step.get("label") or step.get("title") or "",
+                    str(step.get("solutionText") or step.get("encodedText") or ""),
+                ])
+            data = buffer.getvalue().encode("utf-8-sig")
+            mime = "text/tab-separated-values; charset=utf-8" if fmt == "tsv" else "text/csv; charset=utf-8"
+            payload["artifact"] = await save(data, f"{filename_base}.{fmt}", mime)
+            payload["separator"] = separator
         else:
             raise ToolError("Format d'export non supporté.", "invalid_request")
         payload["artifacts"] = artifacts

@@ -126,6 +126,39 @@ CARNET_EXPORT_OPTIONS = {
     "transparent": {"type": "boolean", "default": False},
 }
 
+ANNEXE_CONFIG_DEFAULTS = {
+    "accentColor": None,
+    "helpLevel": "all",
+    "showDigits": True,
+    "showLetterTable": True,
+    "showExplanation": True,
+    "dotRadius": None,
+    "skeletonWidth": None,
+    "skeletonOpacity": None,
+    "strokeWidth": None,
+    "customLabels": {},
+    "customColors": {},
+    "bookText": None,
+    "docColorMode": "single",
+    "docAccentColor": None,
+}
+
+ANNEXE_CONFIG_OPTIONS = {
+    "helpLevel": ["schemas", "half", "all"],
+    "showDigits": {"type": "boolean", "default": True},
+    "showLetterTable": {"type": "boolean", "default": True},
+    "showExplanation": {"type": "boolean", "default": True},
+    "accentColor": {"type": "string", "description": "couleur d'accent (défaut : module/document)"},
+    "dotRadius": {"min": 0.5, "max": 20, "step": 0.1},
+    "skeletonWidth": {"min": 0.5, "max": 20, "step": 0.1},
+    "skeletonOpacity": {"min": 0, "max": 1, "step": 0.05},
+    "strokeWidth": {"min": 0.5, "max": 20, "step": 0.1},
+    "customLabels": {"type": "object", "description": "libellés personnalisés {clé: texte}"},
+    "customColors": {"type": "object", "description": "couleurs personnalisées {clé: #hex}"},
+    "bookText": {"type": "string", "description": "texte de référence des codes de livre"},
+    "docColorMode": ["single", "by_module"],
+}
+
 CSV_COLUMNS = [
     {"key": "step_label", "label": "étape"},
     {"key": "stage_loc", "label": "coord. étape"},
@@ -145,7 +178,13 @@ CSV_COLUMNS = [
 
 EXPORT_FORMATS = {
     "svg": {"kind": "vector", "transparent": True, "dimensions": "customWidth × customHeight"},
-    "png": {"kind": "raster", "scales": [1, 2, 3, 4], "transparent": True},
+    "png": {
+        "kind": "raster",
+        "scales": [1, 2, 3, 4],
+        "transparent": True,
+        "dimensions": "width × height",
+        "parameters": ["width", "height", "scale", "pngScale", "dpi", "background", "transparent", "bgColor", "fgColor"],
+    },
     "pdf": {"kind": "paged", "sizes": list(PAGE_FORMATS.keys()), "margins": True, "versions": ["participant", "solution", "both"]},
     "html": {"kind": "document", "inline_assets": True, "standalone": True},
     "image": {"kind": "raster", "aliases": ["png", "jpg", "webp"], "dimensions": "width × height"},
@@ -164,6 +203,15 @@ EXPORT_CAPABILITIES = {
         "options": CODE_EXPORT_OPTIONS,
         "aspectRatios": ASPECT_RATIOS,
         "note": "Rendu d'un code/segment. Le MCP expose width/height/background/color via scout_set_segment_output et scout_render_segment.",
+    },
+    "annexe": {
+        "defaults": {**CODE_EXPORT_DEFAULTS, **ANNEXE_CONFIG_DEFAULTS},
+        "options": ANNEXE_CONFIG_OPTIONS,
+        "exportDefaults": CODE_EXPORT_DEFAULTS,
+        "exportOptions": CODE_EXPORT_OPTIONS,
+        "aspectRatios": ASPECT_RATIOS,
+        "formats": ["svg", "png"],
+        "note": "Annexe d'un code (schémas, tables, explication). Même compositeur que l'application.",
     },
     "carnet": {
         "defaults": {
