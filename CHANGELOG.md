@@ -5,6 +5,12 @@ Tous les changements notables apportés à ce projet seront documentés dans ce 
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.13.2] - 2026-12-09
+
+### Correctif serveur MCP
+- **Cohérence du dispatch** : suppression d'un appel partiel à un provisionnement automatique de session invitée qui référençait une méthode absente. Les exports anonymes continuent de passer par `scout_guest_start`.
+- **SVG transparent** : un export SVG demandé avec `transparent` (ou `background=transparent/none/auto`) conserve désormais un fond transparent au lieu d'un fond blanc.
+
 ## [0.13.1] - 2026-12-09
 
 ### Correctif rendu PDF WeasyPrint
@@ -33,6 +39,14 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - **Export d'image de carte** (`mapImageExport`) et ordonnancement des calques consolidé.
 - **Marketplace** : barre de familles qui déborde proprement sur petit écran.
 - **Dépendances** : catalogue de modules et registre MCP alignés.
+
+## [0.12.11] - 2026-12-09
+
+### Exports sans authentification
+- **Annexes, codes et rendus directs** : `scout_export_annexe`, `scout_export_code`, `scout_get_annexe` et le rendu direct de `scout_render_segment` fonctionnent sans jeton ni compte invité.
+- **Sortie inline** : SVG renvoyé directement, PNG en `image_base64` ; aucun artefact ni session temporaire n’est créé pour un appel anonyme.
+- **Compte / projet** : le jeton reste requis uniquement pour accéder aux données d’un compte (projets, exports de projet, classeurs, PDF de carnet).
+- **Transparence SVG** : `transparent: true` force un fond transparent aussi pour les exports SVG.
 
 ## [0.12.10] - 2026-12-09
 

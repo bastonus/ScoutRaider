@@ -71,19 +71,6 @@ PUBLIC_TOOLS = {
     "scout_guest_start",
 }
 
-# Export/rendering tools automatically provision a disposable guest workspace
-# when called without credentials, so exports never fail with auth_required.
-AUTO_GUEST_TOOLS = {
-    "scout_export_project",
-    "scout_export_pdf",
-    "scout_export_bundle",
-    "scout_export_annexe",
-    "scout_export_code",
-    "scout_get_annexe",
-    "scout_render_segment",
-    "scout_preview_module",
-}
-
 SCOPE_READ = "read"
 SCOPE_WRITE = "write"
 SCOPE_EXPORT = "export"
@@ -2151,15 +2138,7 @@ class ScoutRaiderMCPServer:
                 arguments = params.get("arguments") or {}
                 if not name or name not in TOOL_BY_NAME:
                     return self._response(req_id, _tool_error(f"Outil inconnu: {name}", "unknown_tool"))
-                guest_session = None
-                if name in AUTO_GUEST_TOOLS:
-                    guest_session = await self._ensure_guest_context(context, name)
                 result = await self._execute_tool_async(name, arguments, context)
-                if guest_session and isinstance(result, dict):
-                    structured = result.get("structuredContent")
-                    if isinstance(structured, dict):
-                        structured["guest_session"] = guest_session
-                        result["content"] = [{"type": "text", "text": _bounded_text(structured)}]
                 return self._response(req_id, result)
             if method == "resources/list":
                 return self._response(req_id, {"resources": RESOURCES_SCHEMA})
@@ -3906,6 +3885,12 @@ class ScoutRaiderMCPServer:
         if fmt in ("jpg", "jpeg", "webp"):
             fmt = "png"
         config["format"] = "svg" if fmt == "svg" else "png"
+        if config["format"] == "svg":
+            wants_transparent = bool(args.get("transparent")) or str(
+                args.get("background") or args.get("bg_color") or ""
+            ).lower() in ("transparent", "none", "auto")
+            if wants_transparent and "bgColor" not in config:
+                config["bgColor"] = "transparent"
         return config
 
     @staticmethod
@@ -4116,13 +4101,15 @@ class ScoutRaiderMCPServer:
         }
         if export_config["format"] == "svg":
             data = composed_svg.encode("utf-8")
-            artifact = await artifact_service.save(
-                ctx.db, ctx.user.id, data, f"{base}.svg", "image/svg+xml",
-                kind="export", metadata={"module_id": module_id, "format": "svg"},
-            )
             result["svg"] = composed_svg
             result["width"] = export.get("width")
             result["height"] = export.get("height")
+            if ctx is not None and ctx.user is not None:
+                artifact = await artifact_service.save(
+                    ctx.db, ctx.user.id, data, f"{base}.svg", "image/svg+xml",
+                    kind="export", metadata={"module_id": module_id, "format": "svg"},
+                )
+                result["artifact"] = artifact_service.serialize(artifact)
         else:
             raster = self._raster_options(args, export_config)
             try:
@@ -4137,14 +4124,18 @@ class ScoutRaiderMCPServer:
                 )
             except svg_raster.RasterError as exc:
                 raise ToolError(f"Échec du rendu PNG : {exc}", "export_failed")
-            artifact = await artifact_service.save(
-                ctx.db, ctx.user.id, data, f"{base}.png", "image/png",
-                kind="export", metadata={"module_id": module_id, "format": "png"},
-            )
             result["width"] = px_w
             result["height"] = px_h
             result["transparent"] = raster["transparent"]
-        result["artifact"] = artifact_service.serialize(artifact)
+            if ctx is not None and ctx.user is not None:
+                artifact = await artifact_service.save(
+                    ctx.db, ctx.user.id, data, f"{base}.png", "image/png",
+                    kind="export", metadata={"module_id": module_id, "format": "png"},
+                )
+                result["artifact"] = artifact_service.serialize(artifact)
+            else:
+                result["image_base64"] = base64.b64encode(data).decode("ascii")
+                result["mime_type"] = "image/png"
         return _tool_result(result)
 
     async def _tool_export_bundle(self, args: dict, ctx: MCPContext) -> dict:
