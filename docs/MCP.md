@@ -153,7 +153,12 @@ l’interface) et `scout_hub_get_manifest` inclut `settings` + `manifest`.
 `scout_list_annexes` liste les 394 annexes (visibilité, niveau d’aide,
 couleur d’accent). `scout_get_annexe` renvoie le schéma SVG, les tables de
 lettres/chiffres, l’explication et les champs éditables. `scout_export_annexe`
-produit le SVG ou PNG exact de l’application, avec :
+produit le SVG ou PNG exact de l’application. Ces outils et `scout_export_code`
+fonctionnent **sans jeton** : la sortie est renvoyée directement (SVG ou
+`image_base64` pour le PNG) et aucun compte invité n’est nécessaire. Les mêmes
+outils appelés avec un jeton enregistrent en plus un artefact téléchargeable.
+
+Paramètres :
 
 - annexe : `accent_color`, `help_level` (`schemas`/`half`/`all`),
   `show_digits`, `show_letter_table`, `show_explanation`, `dot_radius`,

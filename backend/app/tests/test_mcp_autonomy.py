@@ -603,6 +603,61 @@ async def test_annexe_list_definition_and_exports():
 
 
 @pytest.mark.asyncio
+async def test_public_annexe_and_code_exports_without_auth():
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        annexe = await client.post("/api/mcp", json={
+            "jsonrpc": "2.0",
+            "id": 11,
+            "method": "tools/call",
+            "params": {
+                "name": "scout_export_annexe",
+                "arguments": {
+                    "module_id": "morse",
+                    "accent_color": "#1D4ED8",
+                    "fg_color": "#1D4ED8",
+                    "doc_accent_color": "#1D4ED8",
+                    "doc_color_mode": "single",
+                    "transparent": True,
+                    "format": "svg",
+                    "show_letter_table": True,
+                    "show_digits": True,
+                    "filename": "annexe_morse_bleu",
+                },
+            },
+        })
+        assert annexe.status_code == 200, annexe.text
+        result = annexe.json()["result"]
+        assert result.get("isError") is False, result
+        payload = result.get("structuredContent") or json.loads(result["content"][0]["text"])
+        assert payload["module_id"] == "morse"
+        assert payload["format"] == "svg"
+        assert "<svg" in payload["svg"]
+        assert "#1D4ED8" in payload["svg"]
+        assert payload["definition"]["pairs"]
+
+        code = await client.post("/api/mcp", json={
+            "jsonrpc": "2.0",
+            "id": 12,
+            "method": "tools/call",
+            "params": {
+                "name": "scout_export_code",
+                "arguments": {
+                    "module_id": "morse",
+                    "text": "SOS",
+                    "format": "svg",
+                    "fg_color": "#1D4ED8",
+                },
+            },
+        })
+        code_result = code.json()["result"]
+        assert code_result.get("isError") is False, code_result
+        code_payload = code_result.get("structuredContent") or json.loads(code_result["content"][0]["text"])
+        assert code_payload["encoded_text"]
+        assert "#1D4ED8" in code_payload["svg"]
+        assert code_payload.get("artifact") is None
+
+
+@pytest.mark.asyncio
 async def test_public_segment_render_without_auth():
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         response = await client.post("/api/mcp", json={
