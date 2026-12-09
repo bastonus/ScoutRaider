@@ -5,6 +5,29 @@ Tous les changements notables apportés à ce projet seront documentés dans ce 
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.13.0] - 2026-12-09
+
+### Gestionnaire de calques de carte
+- **Pile de superpositions** : empilement de plusieurs fonds avec opacité, visibilité et ordre de rendu par calque, en plus du fond de base.
+- **Ajout par catégorie** : panneau « Ajouter une carte » filtrant les fonds, effets procéduraux et couches de base, avec vignettes des fournisseurs.
+- **Gestion complète** : suppression, réorganisation et règles de priorité entre fond de base, surcouches transparentes et opaques.
+- **Réglages de carte** : sélection d'une couche superposée directement depuis la modale de réglages.
+
+### Effets cartographiques procéduraux
+- **ScoutMap Effects** : parchemin, froissé, pli, bords, noir et blanc et fondu, avec intensité réglable.
+- **Ink Engine** : rendu de fibres, taches et textures directement à l'écran, sans image supplémentaire.
+- **Bouton de superposition** dédié dans la carte pour activer/désactiver les effets.
+
+### Impression multi-pages du carnet
+- **Vue « Zones d'impression »** : découpage automatique d'un itinéraire en plusieurs pages (jusqu'à 24), en portrait ou paysage.
+- **Choix de l'échelle** (1:5 000 à 1:100 000) et calcul des emprises par page (`PrintZoneUtils`).
+- **Aperçu paginé** avec mini-cartes, insertion dans le carnet et impression.
+
+### Divers
+- **Export d'image de carte** (`mapImageExport`) et ordonnancement des calques consolidé.
+- **Marketplace** : barre de familles qui déborde proprement sur petit écran.
+- **Dépendances** : catalogue de modules et registre MCP alignés.
+
 ## [0.12.10] - 2026-12-09
 
 ### Rendu direct sans authentification

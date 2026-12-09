@@ -237,6 +237,13 @@ export type CarnetBlock =
     })
   | (BlockCommonStyle & {
       id: string;
+      type: 'map_print_zone';
+      title: string;
+      stageTag?: string;
+      mapPersist?: MapAppearance;
+    })
+  | (BlockCommonStyle & {
+      id: string;
       type: 'planned_stub';
       title: string;
       stageTag?: string;

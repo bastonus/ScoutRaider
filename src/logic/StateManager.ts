@@ -12,7 +12,7 @@
 import type { AppState, RouteDict, PolySegment, ExportJob } from './types';
 import { calculatePolygonArea, formatArea } from './GeoUtils';
 import { DEFAULT_MAP_APPEARANCE } from './mapLayout';
-import { getMapLayers } from './MapConfig';
+import { getMapLayers, type MapOverlayStackItem } from './MapConfig';
 
 const CURRENT_SCHEMA_VERSION = '5.0.0';
 
@@ -23,6 +23,10 @@ export class StateManager {
         // Default preferences
         let prefs = {
             active_ign_layer: 'PLAN.IGN',
+            overlay_ign_layer: null as string | null,
+            overlay_opacity: 0.45,
+            map_overlay_stack: [] as MapOverlayStackItem[],
+            map_visual_filters: { brightness: 1, contrast: 1, saturate: 1, grayscale: 0, sepia: 0, zoomOffset: 0, baseOpacity: 1, baseVisible: true, fx: {} as import('./ScoutMapEffects').ScoutMapFxState },
             mapy_api_key: '',
             ign_api_key: '',
             show_pois_on_map: false,
@@ -41,6 +45,51 @@ export class StateManager {
                     // retombe sur le fond Plan IGN par défaut.
                     if (parsed.active_ign_layer && getMapLayers()[parsed.active_ign_layer]) {
                         prefs.active_ign_layer = parsed.active_ign_layer;
+                    }
+                    if (parsed.overlay_ign_layer && getMapLayers()[parsed.overlay_ign_layer]) {
+                        prefs.overlay_ign_layer = parsed.overlay_ign_layer;
+                    }
+                    if (typeof parsed.overlay_opacity === 'number' && parsed.overlay_opacity >= 0 && parsed.overlay_opacity <= 1) {
+                        prefs.overlay_opacity = parsed.overlay_opacity;
+                    }
+                    if (Array.isArray(parsed.map_overlay_stack)) {
+                        const layers = getMapLayers();
+                        prefs.map_overlay_stack = parsed.map_overlay_stack.filter(
+                            (item: any) =>
+                                item &&
+                                typeof item.id === 'string' &&
+                                typeof item.layerId === 'string' &&
+                                Boolean(layers[item.layerId]),
+                        ).map((item: any) => ({
+                            id: item.id,
+                            layerId: item.layerId,
+                            opacity: typeof item.opacity === 'number' ? Math.max(0, Math.min(1, item.opacity)) : 0.45,
+                            visible: item.visible !== false,
+                            grayscale: item.grayscale === true,
+                            sepia: item.sepia === true,
+                        }));
+                    } else if (prefs.overlay_ign_layer) {
+                        prefs.map_overlay_stack = [
+                            {
+                                id: `ov-${prefs.overlay_ign_layer}`,
+                                layerId: prefs.overlay_ign_layer,
+                                opacity: prefs.overlay_opacity,
+                                visible: true,
+                            },
+                        ];
+                    }
+                    if (parsed.map_visual_filters && typeof parsed.map_visual_filters === 'object') {
+                        prefs.map_visual_filters = {
+                            brightness: typeof parsed.map_visual_filters.brightness === 'number' ? parsed.map_visual_filters.brightness : 1,
+                            contrast: typeof parsed.map_visual_filters.contrast === 'number' ? parsed.map_visual_filters.contrast : 1,
+                            saturate: typeof parsed.map_visual_filters.saturate === 'number' ? parsed.map_visual_filters.saturate : 1,
+                            grayscale: typeof parsed.map_visual_filters.grayscale === 'number' ? parsed.map_visual_filters.grayscale : 0,
+                            sepia: typeof parsed.map_visual_filters.sepia === 'number' ? parsed.map_visual_filters.sepia : 0,
+                            zoomOffset: typeof parsed.map_visual_filters.zoomOffset === 'number' ? parsed.map_visual_filters.zoomOffset : 0,
+                            baseOpacity: typeof parsed.map_visual_filters.baseOpacity === 'number' ? Math.max(0, Math.min(1, parsed.map_visual_filters.baseOpacity)) : 1,
+                            baseVisible: parsed.map_visual_filters.baseVisible !== false,
+                            fx: parsed.map_visual_filters.fx && typeof parsed.map_visual_filters.fx === 'object' && !Array.isArray(parsed.map_visual_filters.fx) ? parsed.map_visual_filters.fx as import('./ScoutMapEffects').ScoutMapFxState : {},
+                        };
                     }
                     if (parsed.mapy_api_key) prefs.mapy_api_key = parsed.mapy_api_key;
                     if (parsed.ign_api_key) prefs.ign_api_key = parsed.ign_api_key;
@@ -105,6 +154,10 @@ export class StateManager {
             anchor_stage_idx: -1,
             show_azimuth_arrows: false,
             active_ign_layer: prefs.active_ign_layer,
+            overlay_ign_layer: prefs.overlay_ign_layer,
+            overlay_opacity: prefs.overlay_opacity,
+            map_overlay_stack: prefs.map_overlay_stack,
+            map_visual_filters: prefs.map_visual_filters,
             mapy_api_key: prefs.mapy_api_key,
             ign_api_key: prefs.ign_api_key,
             small_roads_only: false,
@@ -207,6 +260,10 @@ export class StateManager {
         if (typeof window === 'undefined') return;
         const prefs = {
             active_ign_layer: state.active_ign_layer,
+            overlay_ign_layer: state.overlay_ign_layer ?? null,
+            overlay_opacity: state.overlay_opacity ?? 0.45,
+            map_overlay_stack: state.map_overlay_stack ?? [],
+            map_visual_filters: state.map_visual_filters,
             mapy_api_key: state.mapy_api_key,
             ign_api_key: state.ign_api_key,
             show_pois_on_map: state.show_pois_on_map,

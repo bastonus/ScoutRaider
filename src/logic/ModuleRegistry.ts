@@ -20,6 +20,8 @@ const MODULE_MANIFESTS: Record<ModuleId, ModuleManifest> = {
     texte_clair: { category: 'explicit_message',type: 'written', description: 'Message en clair — texte de navigation sans encodage.' },
     carte_ign:   { category: 'ign_map',         type: 'visual',  description: 'Carte IGN — extrait de carte avec points de départ/arrivée.' },
     carte_simple:{ category: 'ign_map',         type: 'visual',  description: 'Carte Simple — extrait de carte direct sans chiffrement pour repérage sur le terrain.' },
+    carte_zone_impression: { category: 'ign_map', type: 'visual', description: 'Zone d’impression — carte dimensionnée sur le terrain et découpée automatiquement en pages selon l’échelle.' },
+    carte_itineraire_complet: { category: 'ign_map', type: 'visual', description: 'Carte itinéraire complet — vue globale de tout le parcours, avec ou sans tracé.' },
 };
 
 // ─── Category constraints (from legacy/config/constraints_categories.json) ────
@@ -75,12 +77,15 @@ export const MODULE_META: Record<ModuleId, { label: string; color: string; defau
     texte_clair: { label: 'Texte clair',         color: '#6b7280', defaultAnnexes: [], description: MODULE_MANIFESTS.texte_clair.description },
     carte_ign:   { label: 'Carte IGN',           color: '#16a34a', defaultAnnexes: [], description: MODULE_MANIFESTS.carte_ign.description },
     carte_simple:{ label: 'Carte Simple',        color: '#10b981', defaultAnnexes: [], description: MODULE_MANIFESTS.carte_simple.description },
+    carte_zone_impression: { label: 'Zone d’impression', color: '#059669', defaultAnnexes: [], description: MODULE_MANIFESTS.carte_zone_impression.description },
+    carte_itineraire_complet: { label: 'Carte itinéraire complet', color: '#0d9488', defaultAnnexes: [], description: MODULE_MANIFESTS.carte_itineraire_complet.description },
 };
 
 // ─── All module IDs ───────────────────────────────────────────────────────────
 
 export const ALL_MODULE_IDS: ModuleId[] = [
-    'texte_clair', 'carte_simple', 'carte_ign', 'gilwell', 'drapeaux', 'morse',
+    'texte_clair', 'carte_simple', 'carte_ign', 'carte_zone_impression', 'carte_itineraire_complet',
+    'gilwell', 'drapeaux', 'morse',
     'templier', 'polybe', 'maritime', 'avocat', 'cassis', 'vigenere',
 ];
 

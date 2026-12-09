@@ -11,6 +11,20 @@ export interface UIContextValue {
     themeId: string;
     activePresetId: string;
     activeIgnLayer: string;
+    overlayIgnLayer?: string | null;
+    overlayOpacity?: number;
+    mapOverlayStack?: import('../logic/MapConfig').MapOverlayStackItem[];
+    mapVisualFilters?: {
+        brightness?: number;
+        contrast?: number;
+        saturate?: number;
+        grayscale?: number;
+        sepia?: number;
+        zoomOffset?: number;
+        baseOpacity?: number;
+        baseVisible?: boolean;
+        fx?: import('../logic/ScoutMapEffects').ScoutMapFxState;
+    };
     mapyApiKey: string;
     ignApiKey: string;
     smallRoadsOnly: boolean;

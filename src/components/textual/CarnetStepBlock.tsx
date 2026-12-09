@@ -36,6 +36,8 @@ import { useApp } from '../../AppContext';
 import { PolygonalEngine } from '../../logic/PolygonalEngine';
 import InlineEditor, { type EditSelectionMode } from './InlineEditor';
 import MiniMap, { calculateZoomForScale, calculateScaleForZoom } from './MiniMap';
+import PrintZonePagesView from './PrintZonePagesView';
+import { collectFullItineraryCoords } from '../../logic/PrintZoneUtils';
 import UnifiedContextMenu from './UnifiedContextMenu';
 import BlockGutter, { BlockDropIndicator, GUTTER_WIDTH } from './BlockGutter';
 import { mapRef } from '../map/MapComponent';
@@ -369,8 +371,11 @@ export default function CarnetStepBlock({
     }
 
     // Blocs visuels (carte, gilwell, drapeaux)
-    const isVisual = ['carte_ign', 'carte_simple', 'gilwell', 'drapeaux'].includes(step.moduleId);
-    const hasMap = ['carte_ign', 'carte_simple', 'drapeaux'].includes(step.moduleId) && step.coords && step.coords.length > 0;
+    const isVisual = ['carte_ign', 'carte_simple', 'carte_zone_impression', 'carte_itineraire_complet', 'gilwell', 'drapeaux'].includes(step.moduleId);
+    const hasMap =
+        step.moduleId === 'carte_zone_impression' ||
+        step.moduleId === 'carte_itineraire_complet' ||
+        (['carte_ign', 'carte_simple', 'drapeaux'].includes(step.moduleId) && step.coords && step.coords.length > 0);
     const hasGilwell = step.moduleId === 'gilwell' && step.gilwellSvg;
 
     const encodedLines = (step.encodedText || '').split('\n').filter(Boolean);
@@ -1606,7 +1611,10 @@ function ComputedStepLine({
     const bodyRef = useRef<HTMLDivElement>(null);
     const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-    const hasMap = ['carte_ign', 'carte_simple', 'drapeaux'].includes(step.moduleId) && step.coords && step.coords.length > 0;
+    const hasMap =
+        step.moduleId === 'carte_zone_impression' ||
+        step.moduleId === 'carte_itineraire_complet' ||
+        (['carte_ign', 'carte_simple', 'drapeaux'].includes(step.moduleId) && step.coords && step.coords.length > 0);
     const hasGilwell = step.moduleId === 'gilwell' && step.gilwellSvg;
 
     const meta = MODULE_META[step.moduleId as keyof typeof MODULE_META];
@@ -2004,7 +2012,55 @@ function ComputedStepLine({
                     ) : (
                         <div style={{ cursor: 'pointer' }} onClick={handleLineClickInternal}>
                             {hasGilwell && <div dangerouslySetInnerHTML={{ __html: step.gilwellSvg! }} style={{ marginBottom: '10px', textAlign: 'left' }} />}
-                            {hasMap && isFirst && (
+                            {hasMap && isFirst && step.moduleId === 'carte_zone_impression' && (
+                                <PrintZonePagesView
+                                    stepId={step.id}
+                                    fallbackCoords={step.coords}
+                                    initialPersist={step.mapPersist}
+                                    onOpenContextMenu={(position) => setContextMenuPos(position)}
+                                />
+                            )}
+                            {hasMap && isFirst && step.moduleId === 'carte_itineraire_complet' && (() => {
+                                const fullCoords = collectFullItineraryCoords(state.polygonal_steps, state.carnet_steps);
+                                const showRoute = step.mapPersist?.showRoute ?? true;
+                                return (
+                                    <div className="space-y-2">
+                                        <div className="flex items-center justify-between gap-2 px-2 py-1 rounded border border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-800/60 text-xs">
+                                            <span className="font-semibold text-gray-700 dark:text-gray-200">
+                                                Carte itinéraire complet ({fullCoords.length} pts)
+                                            </span>
+                                            <label className="inline-flex items-center gap-1.5 cursor-pointer select-none text-gray-700 dark:text-gray-200">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={showRoute}
+                                                    onChange={() =>
+                                                        dispatch({
+                                                            type: 'PERSIST_MAP_STATE',
+                                                            stepId: step.id,
+                                                            showRoute: !showRoute,
+                                                        })
+                                                    }
+                                                />
+                                                <span>Aperçu du chemin à parcourir</span>
+                                            </label>
+                                        </div>
+                                        <MiniMap
+                                            stepId={step.id}
+                                            moduleId="carte_ign"
+                                            coords={fullCoords.length >= 2 ? fullCoords : step.coords}
+                                            initialPersist={{
+                                                ...(step.mapPersist || {}),
+                                                autoFrame: true,
+                                                splitMode: 'single',
+                                                showRoute,
+                                            }}
+                                            fitToPage
+                                            onOpenContextMenu={(position) => setContextMenuPos(position)}
+                                        />
+                                    </div>
+                                );
+                            })()}
+                            {hasMap && isFirst && step.moduleId !== 'carte_zone_impression' && step.moduleId !== 'carte_itineraire_complet' && (
                                 <MiniMap
                                     stepId={step.id}
                                     moduleId={step.moduleId}

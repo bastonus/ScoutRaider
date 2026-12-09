@@ -15,7 +15,7 @@ export interface AnnotationsContextValue {
     areaAnnotations: AreaAnnotation[];
     drawAnnotations: DrawAnnotation[];
     textAnnotations: TextAnnotation[];
-    layerOrder: Array<{ kind: 'itin' | 'point' | 'area' | 'draw' | 'text'; id: string }>;
+    layerOrder: Array<{ kind: 'itin' | 'point' | 'area' | 'draw' | 'text' | 'map'; id: string }>;
     selectedLayerId: string | null;
     selectedSublayerId: string | null;
     dispatch: React.Dispatch<AppAction>;

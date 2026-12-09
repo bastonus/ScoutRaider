@@ -349,7 +349,9 @@ export type ModuleId =
     | 'templier'
     | 'texte_clair'
     | 'carte_ign'
-    | 'carte_simple';
+    | 'carte_simple'
+    | 'carte_zone_impression'
+    | 'carte_itineraire_complet';
 
 /** Known annexe identifiers */
 export type AnnexeId =
@@ -608,6 +610,20 @@ export interface AppState {
     anchor_stage_idx: number; // -1 = no anchor, ≥0 = insert after this stage index
     show_azimuth_arrows: boolean;
     active_ign_layer: string;
+    overlay_ign_layer?: string | null;
+    overlay_opacity?: number;
+    map_overlay_stack?: import('./MapConfig').MapOverlayStackItem[];
+    map_visual_filters?: {
+        brightness?: number;
+        contrast?: number;
+        saturate?: number;
+        grayscale?: number;
+        sepia?: number;
+        zoomOffset?: number;
+        baseOpacity?: number;
+        baseVisible?: boolean;
+        fx?: import('./ScoutMapEffects').ScoutMapFxState;
+    };
     mapy_api_key: string;
     ign_api_key: string;
     small_roads_only: boolean;
@@ -651,7 +667,7 @@ export interface AppState {
     selected_sublayer_id: string | null;
 
     // Persisted layer display order (array of { kind, id } objects)
-    layer_order: Array<{ kind: 'itin' | 'point' | 'area' | 'draw' | 'text'; id: string }>;
+    layer_order: Array<{ kind: 'itin' | 'point' | 'area' | 'draw' | 'text' | 'map'; id: string }>;
 
     // ☁️ Cloud Sync
     cloud_sync_status: 'synced' | 'pending' | 'offline' | 'error';

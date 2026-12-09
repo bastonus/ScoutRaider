@@ -171,6 +171,8 @@ export class ModuleLogic {
             case 'drapeaux':    return text; // Flag narrative handled separately
             case 'texte_clair': return this.texteClair(text);
             case 'carte_simple':
+            case 'carte_zone_impression':
+            case 'carte_itineraire_complet':
             case 'carte_ign':   return text; // Map module, no encoding
             default:            return encodeWithModule(moduleId, text, options);
         }

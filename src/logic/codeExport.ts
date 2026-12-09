@@ -51,6 +51,15 @@ export type CodeExportTarget =
       markdownSource?: string;
     }
   | {
+      kind: 'image';
+      title: string;
+      filenameBase: string;
+      imageDataUrl: string;
+      width: number;
+      height: number;
+      markdownSource?: string;
+    }
+  | {
       kind: 'multi';
       title: string;
       filenameBase: string;
@@ -1166,6 +1175,10 @@ export function composeExportSvg(
     contentW = chunk.width;
     contentH = chunk.height;
     contentBodySvg = `<svg x="0" y="0" width="${chunk.width}" height="${chunk.height}" viewBox="${chunk.viewBoxX} ${chunk.viewBoxY} ${chunk.viewBoxW} ${chunk.viewBoxH}">${resolved}</svg>`;
+  } else if (target.kind === 'image') {
+    contentW = Math.max(1, target.width);
+    contentH = Math.max(1, target.height);
+    contentBodySvg = `<image href="${target.imageDataUrl}" x="0" y="0" width="${contentW}" height="${contentH}" preserveAspectRatio="none" />`;
   } else if (target.kind === 'cipher') {
     const res = renderSingleCipherGroup(
       {

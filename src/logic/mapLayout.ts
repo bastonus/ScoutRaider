@@ -144,6 +144,8 @@ export interface MapAppearance {
     showAreaAnnotations?: boolean;
     showDrawAnnotations?: boolean;
     layerId?: string;
+    printZoneId?: string;
+    printOrientation?: 'portrait' | 'landscape';
 }
 
 export const DEFAULT_MAP_APPEARANCE: Readonly<Required<MapAppearance>> = Object.freeze({
@@ -181,6 +183,8 @@ export const DEFAULT_MAP_APPEARANCE: Readonly<Required<MapAppearance>> = Object.
     showAreaAnnotations: true,
     showDrawAnnotations: true,
     layerId: '',
+    printZoneId: '',
+    printOrientation: 'portrait',
 });
 
 /**
@@ -232,6 +236,8 @@ export function resolveMapAppearance(
         showAreaAnnotations: pick('showAreaAnnotations'),
         showDrawAnnotations: pick('showDrawAnnotations'),
         layerId: pick('layerId'),
+        printZoneId: pick('printZoneId'),
+        printOrientation: pick('printOrientation'),
     };
 }
 

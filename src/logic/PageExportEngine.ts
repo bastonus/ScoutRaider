@@ -438,7 +438,7 @@ interface ParsedTileUrl {
 }
 
 /** Reconnaît les URLs de tuiles WMTS (IGN) et XYZ (OSM/Mapy). */
-function parseTileUrl(src: string): ParsedTileUrl | null {
+export function parseTileUrl(src: string): ParsedTileUrl | null {
   try {
     const url = new URL(src, window.location.href);
     const params = url.searchParams;

@@ -17,9 +17,11 @@ import {
     Type,
     Plus,
     X,
+    Contrast,
+    Map as MapIcon,
 } from 'lucide-react';
 import { useApp } from '../../AppContext';
-import { useBottomSheetDrag } from '../../hooks';
+import { useBottomSheetDrag, useMapLayers } from '../../hooks';
 import { mapRef } from '../map/MapComponent';
 import { calculatePolygonArea, formatArea } from '../../logic/GeoUtils';
 import { formatDistanceFr, formatStageAddress } from '../../logic/geocoding';
@@ -33,7 +35,15 @@ import {
     DrawStroke,
     TextAnnotation,
 } from '../../logic/types';
-import { computeLayerOrder, layerOrdersEqual, type LayerOrderItem } from '../../logic/LayerOrder';
+import {
+    PROVIDERS,
+    getMapLayer,
+    getMapLayerPlacement,
+    resolveOrderedMapLayers,
+    type MapLayer,
+    type MapOverlayStackItem,
+} from '../../logic/MapConfig';
+import { computeLayerOrder, layerOrdersEqual, layerPaneZIndex, type LayerOrderItem } from '../../logic/LayerOrder';
 
 type OrderItem = LayerOrderItem;
 
@@ -43,7 +53,55 @@ const DEFAULT_LAYER_COLORS: Record<OrderItem['kind'], string> = {
     area: '#10b981',
     draw: '#ef4444',
     text: '#38bdf8',
+    map: '#6ec97e',
 };
+
+function MapLayerThumb({
+    id,
+    layer,
+    size = 38,
+    fullWidth = false,
+    height,
+}: {
+    id: string;
+    layer?: MapLayer;
+    size?: number;
+    fullWidth?: boolean;
+    height?: number;
+}) {
+    const [failed, setFailed] = useState(false);
+    const src = layer ? layer.preview || PROVIDERS[layer.provider]?.preview : undefined;
+    return (
+        <div
+            style={{
+                width: fullWidth ? '100%' : `${size}px`,
+                height: `${height ?? size}px`,
+                borderRadius: '6px',
+                overflow: 'hidden',
+                flexShrink: 0,
+                background: 'var(--bg-dark)',
+                outline: '1px solid oklch(1 0 0 / 0.12)',
+                outlineOffset: '-1px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: 'var(--text-dim)',
+            }}
+        >
+            {src && !failed ? (
+                <img
+                    src={src}
+                    alt={layer?.label || id}
+                    loading="lazy"
+                    onError={() => setFailed(true)}
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                />
+            ) : (
+                <MapIcon size={16} aria-hidden="true" />
+            )}
+        </div>
+    );
+}
 
 interface CtxMenuItem {
     icon: React.ReactNode;
@@ -442,6 +500,9 @@ interface LayerRowProps {
     detailSlot?: React.ReactNode;
     hoverSubline?: React.ReactNode;
     defaultSubline?: string;
+    hideColorPicker?: boolean;
+    hideDeleteRow?: boolean;
+    largeIcon?: boolean;
     dragProps: {
         draggable: boolean;
         onDragStart: () => void;
@@ -475,6 +536,9 @@ function LayerRow({
     detailSlot,
     hoverSubline,
     defaultSubline,
+    hideColorPicker = false,
+    hideDeleteRow = false,
+    largeIcon = false,
     dragProps,
     rowRef,
 }: LayerRowProps) {
@@ -619,8 +683,8 @@ function LayerRow({
                 <span
                     aria-hidden="true"
                     style={{
-                        width: '18px',
-                        height: '20px',
+                        width: largeIcon ? 'auto' : '18px',
+                        height: largeIcon ? 'auto' : '20px',
                         marginTop: isSelected && !isEditing ? '1px' : 0,
                         display: 'inline-flex',
                         alignItems: 'center',
@@ -760,32 +824,36 @@ function LayerRow({
                         }}
                     >
                         {detailSlot}
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%' }}>
-                            <ColorSwatchBar currentColor={color} defaultColor={defaultColor} onPick={onColorPick} />
-                            <button
-                                type="button"
-                                aria-label="Supprimer le calque"
-                                title="Supprimer"
-                                onClick={onDelete}
-                                style={{
-                                    boxSizing: 'border-box',
-                                    marginLeft: 'auto',
-                                    width: isMobile ? '36px' : '30px',
-                                    height: isMobile ? '36px' : '30px',
-                                    borderRadius: '6px',
-                                    border: 'none',
-                                    background: 'rgba(239, 68, 68, 0.12)',
-                                    color: 'var(--semantic-red)',
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    cursor: 'pointer',
-                                    flexShrink: 0,
-                                }}
-                            >
-                                <Trash2 size={12} aria-hidden="true" />
-                            </button>
-                        </div>
+                        {!hideDeleteRow && (
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%' }}>
+                                {!hideColorPicker && (
+                                    <ColorSwatchBar currentColor={color} defaultColor={defaultColor} onPick={onColorPick} />
+                                )}
+                                <button
+                                    type="button"
+                                    aria-label="Supprimer le calque"
+                                    title="Supprimer"
+                                    onClick={onDelete}
+                                    style={{
+                                        boxSizing: 'border-box',
+                                        marginLeft: 'auto',
+                                        width: isMobile ? '36px' : '30px',
+                                        height: isMobile ? '36px' : '30px',
+                                        borderRadius: '6px',
+                                        border: 'none',
+                                        background: 'rgba(239, 68, 68, 0.12)',
+                                        color: 'var(--semantic-red)',
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        cursor: 'pointer',
+                                        flexShrink: 0,
+                                    }}
+                                >
+                                    <Trash2 size={12} aria-hidden="true" />
+                                </button>
+                            </div>
+                        )}
                     </div>
                 </div>
             </div>
@@ -894,6 +962,14 @@ export function LayerAddButtons({
                 onCreated?.(id);
             },
         },
+        {
+            kind: 'map' as const,
+            label: 'Ajouter une carte, calque ou effet',
+            Icon: MapIcon,
+            onTap: () => {
+                window.dispatchEvent(new CustomEvent('sr-toggle-add-map-layer'));
+            },
+        },
     ];
 
     return (
@@ -903,7 +979,7 @@ export function LayerAddButtons({
             style={
                 isBar
                     ? { display: 'flex', alignItems: 'center', gap: '2px' }
-                    : { display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '4px', width: '100%' }
+                    : { display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: '4px', width: '100%' }
             }
         >
             {items.map(({ kind, label, Icon, onTap }) => (
@@ -972,6 +1048,7 @@ function LayerPreviewRow({
         area: <Pentagon size={13} strokeWidth={2.2} />,
         draw: <Pencil size={13} strokeWidth={2.2} />,
         text: <Type size={13} strokeWidth={2.2} />,
+        map: <MapIcon size={13} strokeWidth={2.2} />,
     };
     const color = DEFAULT_LAYER_COLORS[item.kind];
     return (
@@ -1039,6 +1116,43 @@ export default function LayerManagerPanel({
     const texts = ((state as any).text_annotations as TextAnnotation[]) || [];
     const selectedId = state.selected_layer_id;
     const selectedSublayerId = state.selected_sublayer_id;
+    const allMapLayers = useMapLayers();
+    const baseMapId = state.active_ign_layer || 'PLAN.IGN';
+    const overlayStack: MapOverlayStackItem[] = React.useMemo(() => {
+        if (state.map_overlay_stack && state.map_overlay_stack.length > 0) {
+            return state.map_overlay_stack;
+        }
+        if (state.overlay_ign_layer && state.overlay_ign_layer !== baseMapId && allMapLayers[state.overlay_ign_layer]) {
+            return [{
+                id: `ov-${state.overlay_ign_layer}`,
+                layerId: state.overlay_ign_layer,
+                opacity: state.overlay_opacity ?? 0.45,
+                visible: true,
+            }];
+        }
+        return [];
+    }, [state.map_overlay_stack, state.overlay_ign_layer, state.overlay_opacity, baseMapId, allMapLayers]);
+
+    const mapDescriptors = React.useMemo(() => {
+        const list: Array<{ id: string; placement: 'effect' | 'transparent' | 'opaque' }> = [];
+        for (const ov of overlayStack) {
+            const layer = allMapLayers[ov.layerId];
+            if (!layer) continue;
+            list.push({ id: ov.id, placement: getMapLayerPlacement(ov.layerId, layer) });
+        }
+        const baseLayer = getMapLayer(baseMapId);
+        list.push({ id: 'map-base', placement: getMapLayerPlacement(baseMapId, baseLayer) });
+        return list;
+    }, [overlayStack, baseMapId, allMapLayers]);
+
+    const [addMapOpen, setAddMapOpen] = useState(false);
+    const [addMapFilter, setAddMapFilter] = useState<'all' | 'maps' | 'procedural' | 'effects' | 'base'>('all');
+
+    useEffect(() => {
+        const onToggle = () => setAddMapOpen((v) => !v);
+        window.addEventListener('sr-toggle-add-map-layer', onToggle);
+        return () => window.removeEventListener('sr-toggle-add-map-layer', onToggle);
+    }, []);
 
     const savedLayerOrder = ((state as any).layer_order as OrderItem[]) || [];
     const [order, setOrder] = useState<OrderItem[]>([]);
@@ -1095,6 +1209,7 @@ export default function LayerManagerPanel({
             areas,
             draws,
             texts,
+            mapLayers: mapDescriptors,
             savedOrder: savedLayerOrder,
             currentOrder: order,
             selectedId: state.selected_layer_id,
@@ -1103,7 +1218,52 @@ export default function LayerManagerPanel({
         if (!layerOrdersEqual(savedLayerOrder, next)) {
             dispatch({ type: 'SET_LAYER_ORDER', order: next, recordHistory: false });
         }
-    }, [itineraries, points, areas, draws, texts, state.selected_layer_id, savedLayerOrder, order, dispatch]);
+    }, [itineraries, points, areas, draws, texts, mapDescriptors, state.selected_layer_id, savedLayerOrder, order, dispatch]);
+
+    const baseOpacity = state.map_visual_filters?.baseOpacity ?? 1;
+    const baseVisible = state.map_visual_filters?.baseVisible !== false;
+
+    const renderedMapKeys = React.useMemo(() => {
+        const resolved = resolveOrderedMapLayers(order, baseMapId, overlayStack, layerPaneZIndex, allMapLayers, baseOpacity, baseVisible);
+        return new Set(resolved.map((r) => r.id));
+    }, [order, baseMapId, overlayStack, allMapLayers, baseOpacity, baseVisible]);
+
+    const commitMapStack = (nextStack: MapOverlayStackItem[]) => {
+        dispatch({ type: 'SET_MAP_OVERLAY_STACK', stack: nextStack });
+    };
+
+    const addMapLayerToStack = (layerId: string) => {
+        const layer = allMapLayers[layerId];
+        const defaultOpacity = layer?.filters?.defaultOpacity ?? 0.6;
+        commitMapStack([
+            ...overlayStack,
+            {
+                id: `ov-${layerId}-${Date.now()}`,
+                layerId,
+                opacity: defaultOpacity,
+                visible: true,
+                grayscale: false,
+                sepia: false,
+            },
+        ]);
+        setAddMapOpen(false);
+    };
+
+    const updateMapStackItem = (id: string, patch: Partial<MapOverlayStackItem>) => {
+        commitMapStack(overlayStack.map((it) => (it.id === id ? { ...it, ...patch } : it)));
+    };
+
+    const removeMapStackItem = (id: string) => {
+        commitMapStack(overlayStack.filter((it) => it.id !== id));
+    };
+
+    const isMapLayerMissingKey = (id: string) => {
+        const layer = allMapLayers[id];
+        if (!layer?.needsKey) return false;
+        if (layer.provider === 'IGN') return !state.ign_api_key;
+        if (layer.provider === 'Mapy.cz') return !state.mapy_api_key;
+        return false;
+    };
 
     const handleSelectRow = (item: OrderItem) => {
         const isAlreadySelected = selectedId === item.id && !selectedSublayerId;
@@ -1212,7 +1372,14 @@ export default function LayerManagerPanel({
         else if (item.kind === 'area') dispatch({ type: 'REMOVE_AREA_ANNOTATION', id: item.id });
         else if (item.kind === 'draw') dispatch({ type: 'REMOVE_DRAW_ANNOTATION', id: item.id } as any);
         else if (item.kind === 'text') dispatch({ type: 'REMOVE_TEXT_ANNOTATION', id: item.id } as any);
-    }, [dispatch]);
+        else if (item.kind === 'map') {
+            if (item.id === 'map-base') {
+                dispatch({ type: 'SET_MAP_VISUAL_FILTERS', filters: { baseVisible: false } });
+            } else {
+                dispatch({ type: 'SET_MAP_OVERLAY_STACK', stack: overlayStack.filter((it) => it.id !== item.id) });
+            }
+        }
+    }, [dispatch, overlayStack]);
 
     /** Toggle visibility for a single layer item. */
     const toggleItemVisibility = useCallback((item: OrderItem) => {
@@ -1221,7 +1388,17 @@ export default function LayerManagerPanel({
         else if (item.kind === 'area') dispatch({ type: 'TOGGLE_AREA_VISIBILITY', id: item.id });
         else if (item.kind === 'draw') dispatch({ type: 'TOGGLE_DRAW_VISIBILITY', id: item.id } as any);
         else if (item.kind === 'text') dispatch({ type: 'TOGGLE_TEXT_VISIBILITY', id: item.id } as any);
-    }, [dispatch]);
+        else if (item.kind === 'map') {
+            if (item.id === 'map-base') {
+                dispatch({ type: 'SET_MAP_VISUAL_FILTERS', filters: { baseVisible: !baseVisible } });
+            } else {
+                dispatch({
+                    type: 'SET_MAP_OVERLAY_STACK',
+                    stack: overlayStack.map((it) => (it.id === item.id ? { ...it, visible: it.visible === false } : it)),
+                });
+            }
+        }
+    }, [dispatch, overlayStack, baseVisible]);
 
     // Escape → clear multi-selection; Delete → delete all selected
     useEffect(() => {
@@ -2025,6 +2202,223 @@ export default function LayerManagerPanel({
             );
         }
 
+        if (item.kind === 'map') {
+            const isBase = item.id === 'map-base';
+            const ovItem = isBase ? undefined : overlayStack.find((o) => o.id === item.id);
+            const targetLayerId = isBase ? baseMapId : ovItem?.layerId;
+            if (!targetLayerId) return null;
+            const mapLayer = allMapLayers[targetLayerId] || getMapLayer(targetLayerId);
+            const isLoaded = renderedMapKeys.has(item.id);
+            const isVisible = isBase ? baseVisible : ovItem?.visible !== false;
+            const pct = isBase ? Math.round(baseOpacity * 100) : Math.round((ovItem?.opacity ?? 1) * 100);
+            const isGray = isBase
+                ? (state.map_visual_filters?.grayscale ?? 0) >= 0.5
+                : Boolean(ovItem?.grayscale);
+            const isSepia = isBase
+                ? (state.map_visual_filters?.sepia ?? 0) >= 0.5
+                : Boolean(ovItem?.sepia);
+
+            const detailSlot = isExpanded ? (
+                <div
+                    style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: '6px 0 4px' }}
+                    onClick={(e) => e.stopPropagation()}
+                    onPointerDown={(e) => e.stopPropagation()}
+                >
+                    <div
+                        style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
+                        draggable={false}
+                        onDragStart={(e) => { e.preventDefault(); e.stopPropagation(); }}
+                    >
+                        <span style={{ fontSize: '11px', color: 'var(--text-dim)', minWidth: '48px' }}>Opacité</span>
+                        <input
+                            type="range"
+                            min={0}
+                            max={100}
+                            step={1}
+                            value={pct}
+                            aria-label={`Opacité de ${mapLayer.label || targetLayerId}`}
+                            onInput={(e) => {
+                                const val = Number((e.target as HTMLInputElement).value) / 100;
+                                if (isBase) {
+                                    dispatch({ type: 'SET_MAP_VISUAL_FILTERS', filters: { baseOpacity: val } });
+                                } else {
+                                    updateMapStackItem(item.id, { opacity: val });
+                                }
+                            }}
+                            onChange={(e) => {
+                                const val = Number(e.target.value) / 100;
+                                if (isBase) {
+                                    dispatch({ type: 'SET_MAP_VISUAL_FILTERS', filters: { baseOpacity: val } });
+                                } else {
+                                    updateMapStackItem(item.id, { opacity: val });
+                                }
+                            }}
+                            style={{ flex: 1, accentColor: 'var(--accent-default)', cursor: 'pointer' }}
+                        />
+                        <span style={{ minWidth: '32px', textAlign: 'right', fontSize: '11px', fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: 'var(--text-secondary)' }}>
+                            {pct}%
+                        </span>
+                    </div>
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        {!mapLayer.isEffect && (
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        if (isBase) {
+                                            dispatch({ type: 'SET_MAP_VISUAL_FILTERS', filters: { grayscale: isGray ? 0 : 1 } });
+                                        } else {
+                                            updateMapStackItem(item.id, { grayscale: !isGray });
+                                        }
+                                    }}
+                                    style={{ border: 'none', background: 'transparent', padding: 0, color: isGray ? 'var(--accent-default)' : 'var(--text-dim)', fontSize: '11px', fontWeight: isGray ? 700 : 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                                >
+                                    <Contrast size={12} aria-hidden="true" />
+                                    <span>Noir et blanc</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        if (isBase) {
+                                            dispatch({ type: 'SET_MAP_VISUAL_FILTERS', filters: { sepia: isSepia ? 0 : 1 } });
+                                        } else {
+                                            updateMapStackItem(item.id, { sepia: !isSepia });
+                                        }
+                                    }}
+                                    style={{ border: 'none', background: 'transparent', padding: 0, color: isSepia ? 'var(--accent-default)' : 'var(--text-dim)', fontSize: '11px', fontWeight: isSepia ? 700 : 600, cursor: 'pointer' }}
+                                >
+                                    Sépia
+                                </button>
+                            </div>
+                        )}
+
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginLeft: 'auto' }}>
+                            {isBase && (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setAddMapFilter('base');
+                                        setAddMapOpen(true);
+                                    }}
+                                    style={{
+                                        height: isMobile ? '34px' : '28px',
+                                        padding: '0 10px',
+                                        borderRadius: '6px',
+                                        border: '1px solid var(--border-subtle)',
+                                        background: 'rgba(255, 255, 255, 0.06)',
+                                        color: 'var(--text-primary)',
+                                        fontSize: '11px',
+                                        fontWeight: 600,
+                                        cursor: 'pointer',
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: '5px',
+                                    }}
+                                >
+                                    <MapIcon size={12} aria-hidden="true" />
+                                    <span>Changer le fond</span>
+                                </button>
+                            )}
+                            <button
+                                type="button"
+                                aria-label="Supprimer le calque"
+                                title={isBase ? 'Masquer le fond' : 'Supprimer'}
+                                onClick={() => deleteItem(item)}
+                                style={{
+                                    boxSizing: 'border-box',
+                                    width: isMobile ? '34px' : '28px',
+                                    height: isMobile ? '34px' : '28px',
+                                    borderRadius: '6px',
+                                    border: 'none',
+                                    background: 'rgba(239, 68, 68, 0.12)',
+                                    color: 'var(--semantic-red)',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    cursor: 'pointer',
+                                    flexShrink: 0,
+                                }}
+                            >
+                                <Trash2 size={12} aria-hidden="true" />
+                            </button>
+                        </div>
+                    </div>
+
+                    {!isLoaded && (
+                        <div style={{ fontSize: '10.5px', color: 'var(--text-dim)' }}>
+                            Non chargée (masquée, 0% ou occultée sous une couche opaque à 100%)
+                        </div>
+                    )}
+                </div>
+            ) : undefined;
+
+            return (
+                <LayerRow
+                    key={item.id}
+                    rowRef={setRowRef(item.id)}
+                    icon={<MapLayerThumb id={targetLayerId} layer={mapLayer} size={38} />}
+                    label={mapLayer.label || targetLayerId}
+                    rightText={`${pct}%`}
+                    defaultSubline={`${isBase ? 'Fond de base' : mapLayer.category}${!isLoaded ? ' · Non chargée' : ''}`}
+                    color={DEFAULT_LAYER_COLORS.map}
+                    defaultColor={DEFAULT_LAYER_COLORS.map}
+                    visible={isVisible}
+                    isSelected={isSelected}
+                    isMultiSelected={isInMultiSel}
+                    isEditing={false}
+                    isMobile={isMobile}
+                    chevron={isExpanded ? 'down' : 'right'}
+                    hideColorPicker={true}
+                    hideDeleteRow={true}
+                    largeIcon={true}
+                    dragProps={dragProps}
+                    detailSlot={detailSlot}
+                    onSelect={(meta) => handleLayerClick(item, idx, meta, () => handleSelectRow(item))}
+                    onToggleVisible={() => toggleItemVisibility(item)}
+                    onStartRename={() => {
+                        if (isBase) {
+                            setAddMapFilter('base');
+                            setAddMapOpen(true);
+                        }
+                    }}
+                    onConfirmRename={() => {}}
+                    onCancelRename={() => {}}
+                    onColorPick={() => {}}
+                    onContextMenu={(x, y) => {
+                        if (isInMultiSel && multiSel.size >= 2) {
+                            setCtxMenu({ x, y, items: multiCtxItems() });
+                            return;
+                        }
+                        const menuItems: (CtxMenuItem | CtxMenuSeparator)[] = [
+                            {
+                                icon: isVisible ? <EyeOff size={13} /> : <Eye size={13} />,
+                                label: isVisible ? 'Masquer' : 'Afficher',
+                                onClick: () => toggleItemVisibility(item),
+                            },
+                            ...(isBase ? [{
+                                icon: <MapIcon size={13} />,
+                                label: 'Changer le fond de base',
+                                onClick: () => {
+                                    setAddMapFilter('base');
+                                    setAddMapOpen(true);
+                                },
+                            }] : []),
+                            { separator: true as const },
+                            {
+                                icon: <Trash2 size={13} />,
+                                label: isBase ? 'Masquer le fond' : 'Supprimer',
+                                danger: true,
+                                onClick: () => deleteItem(item),
+                            },
+                        ];
+                        setCtxMenu({ x, y, items: menuItems });
+                    }}
+                    onDelete={() => deleteItem(item)}
+                />
+            );
+        }
+
         return null;
     };
 
@@ -2105,7 +2499,107 @@ export default function LayerManagerPanel({
                 </div>
             )}
 
-            {/* Scrollable layer list */}
+            {addMapOpen ? (
+                <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 8, padding: 10, overflow: 'hidden' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                        <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', flex: 1 }}>
+                            {([
+                                { id: 'all', label: 'Tout' },
+                                { id: 'maps', label: 'Cartes' },
+                                { id: 'procedural', label: 'Calques' },
+                                { id: 'effects', label: 'Effets' },
+                                { id: 'base', label: 'Fond' },
+                            ] as const).map((f) => {
+                                const active = addMapFilter === f.id;
+                                return (
+                                    <button
+                                        key={f.id}
+                                        type="button"
+                                        onClick={() => setAddMapFilter(f.id)}
+                                        style={{
+                                            flex: 1,
+                                            minWidth: 44,
+                                            height: 24,
+                                            borderRadius: 6,
+                                            border: active ? '1px solid var(--border-strong)' : '1px solid var(--border-subtle)',
+                                            background: active ? 'rgba(255,255,255,0.12)' : 'var(--bg-surface)',
+                                            color: active ? 'var(--text-primary)' : 'var(--text-dim)',
+                                            fontSize: '10.5px',
+                                            fontWeight: active ? 700 : 600,
+                                            cursor: 'pointer',
+                                        }}
+                                    >
+                                        {f.label}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => setAddMapOpen(false)}
+                            aria-label="Fermer la sélection"
+                            style={{ width: 24, height: 24, borderRadius: 6, border: 'none', background: 'transparent', color: 'var(--text-dim)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
+                        >
+                            <X size={13} />
+                        </button>
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, overflowY: 'auto', overscrollBehavior: 'contain', paddingRight: 2 }}>
+                        {Object.entries(allMapLayers)
+                            .filter(([id, layer]) => {
+                                if (addMapFilter === 'base') return !layer.isEffect && !layer.isProcedural;
+                                if (id === baseMapId && addMapFilter !== 'all') return false;
+                                if (addMapFilter === 'effects') return Boolean(layer.isEffect);
+                                if (addMapFilter === 'procedural') return Boolean(layer.isProcedural);
+                                if (addMapFilter === 'maps') return !layer.isEffect && !layer.isProcedural;
+                                return true;
+                            })
+                            .map(([id, layer]) => {
+                                const missingKey = isMapLayerMissingKey(id);
+                                const isBaseTab = addMapFilter === 'base';
+                                const countInStack = overlayStack.filter((s) => s.layerId === id).length;
+                                const isActiveEffect = Boolean(layer.isEffect && countInStack > 0);
+                                return (
+                                    <button
+                                        key={id}
+                                        type="button"
+                                        disabled={missingKey}
+                                        onClick={() => {
+                                            if (isBaseTab) {
+                                                dispatch({ type: 'SET_IGN_LAYER', layer: id });
+                                                setAddMapOpen(false);
+                                            } else if (isActiveEffect) {
+                                                commitMapStack(overlayStack.filter((s) => s.layerId !== id));
+                                            } else {
+                                                addMapLayerToStack(id);
+                                            }
+                                        }}
+                                        style={{
+                                            display: 'flex',
+                                            flexDirection: 'column',
+                                            gap: 5,
+                                            padding: 5,
+                                            borderRadius: 8,
+                                            border: isActiveEffect || (isBaseTab && id === baseMapId) ? '1px solid var(--border-strong)' : '1px solid var(--border-subtle)',
+                                            background: isActiveEffect || (isBaseTab && id === baseMapId) ? 'rgba(255,255,255,0.09)' : 'var(--bg-surface)',
+                                            color: missingKey ? 'var(--text-dim)' : 'var(--text-primary)',
+                                            opacity: missingKey ? 0.55 : 1,
+                                            cursor: missingKey ? 'not-allowed' : 'pointer',
+                                            textAlign: 'left',
+                                        }}
+                                    >
+                                        <MapLayerThumb id={id} layer={layer} fullWidth height={82} />
+                                        <div style={{ fontSize: '11px', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', width: '100%' }}>
+                                            {layer.label || id}
+                                        </div>
+                                        <div style={{ fontSize: '9.5px', color: 'var(--text-dim)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', width: '100%' }}>
+                                            {isActiveEffect ? 'Actif ✓ (cliquer pour retirer)' : missingKey ? 'Clé requise' : layer.category}
+                                        </div>
+                                    </button>
+                                );
+                            })}
+                    </div>
+                </div>
+            ) : (
             <div
                 role="listbox"
                 aria-label="Liste des calques"
@@ -2193,6 +2687,7 @@ export default function LayerManagerPanel({
                     </>
                 )}
             </div>
+            )}
 
             {/* Multi-selection summary bar */}
             {multiSel.size >= 2 && (

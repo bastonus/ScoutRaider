@@ -30,7 +30,15 @@ import { useAuth } from '../../AuthContext';
 import { useMapLayers } from '../../hooks';
 import CustomMapLayerModal from '../map/CustomMapLayerModal';
 import { CloudAuthService, MarketplaceModule, UserLibraryItem } from '../../logic/CloudAuthService';
-import { CUSTOM_PROVIDER, PROVIDERS, removeCustomMapLayer } from '../../logic/MapConfig';
+import {
+  CUSTOM_PROVIDER,
+  MAP_CATEGORIES,
+  MAP_HIKING_PRIORITY,
+  PROVIDERS,
+  getMapLayerCategories,
+  removeCustomMapLayer,
+  type MapCategoryId,
+} from '../../logic/MapConfig';
 import { ALL_MODULE_IDS } from '../../logic/ModuleRegistry';
 import { ModuleManagementService } from '../../logic/ModuleManagementService';
 import { IMPLEMENTED_MODULES, type EncodeOptions, type ImplementedModuleId } from '../../logic/ModuleEngine';
@@ -116,6 +124,7 @@ export interface UnifiedResourceItem {
     attribution: string;
     maxZoom: number;
     category: string;
+    mapCategories?: Exclude<MapCategoryId, 'all'>[];
     isSatellite?: boolean;
     needsKey?: boolean;
     hasKey?: boolean;
@@ -1677,6 +1686,7 @@ export default function UnifiedResourceHub({
             : 'Marketplace';
 
   const [familyFilter, setFamilyFilter] = useState<ManifestFamilyId | 'all'>('all');
+  const [mapCategoryFilter, setMapCategoryFilter] = useState<MapCategoryId>('all');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [sortMode, setSortMode] = useState<MarketplaceSortMode>('default');
   const filterBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -2093,6 +2103,7 @@ export default function UnifiedResourceHub({
           attribution: data.attribution,
           maxZoom: data.maxZoom,
           category: data.category,
+          mapCategories: getMapLayerCategories(id, data),
           isSatellite: data.isSatellite,
           needsKey: data.needsKey,
           hasKey,
@@ -2517,10 +2528,16 @@ export default function UnifiedResourceHub({
   );
 
   const filteredItems = useMemo(() => {
+    const isMapsTab = activeCategory === 'maps' || lockedCategory === 'maps';
     const list = allItems.filter((item) => {
       if (savedOnly && !item.isInLibrary && !item.isActive) return false;
       if (activeCategory !== 'all' && item.category !== activeCategory) {
         return false;
+      }
+      if (isMapsTab && mapCategoryFilter !== 'all' && item.category === 'maps') {
+        if (!item.mapData?.mapCategories?.includes(mapCategoryFilter)) {
+          return false;
+        }
       }
 
       if (searchQuery.trim()) {
@@ -2561,8 +2578,19 @@ export default function UnifiedResourceHub({
       });
     }
 
+    if (isMapsTab && mapCategoryFilter === 'hiking') {
+      return [...list].sort((a, b) => {
+        const idxA = MAP_HIKING_PRIORITY.indexOf(a.id);
+        const idxB = MAP_HIKING_PRIORITY.indexOf(b.id);
+        const rankA = idxA === -1 ? Number.MAX_SAFE_INTEGER : idxA;
+        const rankB = idxB === -1 ? Number.MAX_SAFE_INTEGER : idxB;
+        if (rankA !== rankB) return rankA - rankB;
+        return a.name.localeCompare(b.name, 'fr');
+      });
+    }
+
     return list;
-  }, [allItems, activeCategory, savedOnly, searchQuery, sortMode]);
+  }, [allItems, activeCategory, lockedCategory, mapCategoryFilter, savedOnly, searchQuery, sortMode]);
 
   const {
     visibleCount: visibleItemsCount,
@@ -2570,7 +2598,7 @@ export default function UnifiedResourceHub({
     sentinelRef: itemsSentinelRef,
   } = useProgressiveBatch(
     filteredItems.length,
-    `${activeCategory}|${savedOnly}|${searchQuery}|${sortMode}`,
+    `${activeCategory}|${mapCategoryFilter}|${savedOnly}|${searchQuery}|${sortMode}`,
     24,
   );
 
@@ -2660,6 +2688,7 @@ export default function UnifiedResourceHub({
 
   const isDetailOpen = Boolean(selectedResourceItem || selectedCodeModule);
   const showCipherStudio = activeCategory === 'code' && !isDetailOpen;
+  const showMapCategoriesBar = (activeCategory === 'maps' || lockedCategory === 'maps') && !isDetailOpen;
   const hasHubTopBar = !isDetailOpen;
   const hasProximityFilter = showCipherStudio && Boolean(proximityRefId);
   const activeFilterCount =
@@ -2841,6 +2870,31 @@ export default function UnifiedResourceHub({
         families={COMPANION_FAMILIES}
         activeFamily={familyFilter}
         onSelectFamily={setFamilyFilter}
+        tabClassName="sr-mkt-tab sr-mkt-subtab"
+        tabHeight={30}
+        gap={4}
+        maxWidth={compactMode || isDockedDisposition ? undefined : 1360}
+      />
+    </div>
+  );
+
+  const renderMapCategoriesBar = () => (
+    <div
+      style={{
+        background: 'var(--bg-dark)',
+        borderBottom: '1px solid var(--border-subtle)',
+        padding: compactMode
+          ? '7px 10px'
+          : isDockedDisposition
+            ? '7px 12px'
+            : '7px clamp(16px, 3vw, 28px)',
+        flexShrink: 0,
+      }}
+    >
+      <FamiliesOverflowBar<MapCategoryId>
+        families={MAP_CATEGORIES}
+        activeFamily={mapCategoryFilter}
+        onSelectFamily={setMapCategoryFilter}
         tabClassName="sr-mkt-tab sr-mkt-subtab"
         tabHeight={30}
         gap={4}
@@ -3529,8 +3583,9 @@ export default function UnifiedResourceHub({
           document.body,
         )}
 
-      {/* ── SECOND FIXED HEADER: FAMILLES (Never scrolls vertically) ── */}
+      {/* ── SECOND FIXED HEADER: FAMILLES / CATÉGORIES (Never scrolls vertically) ── */}
       {showCipherStudio && renderFamiliesBar()}
+      {showMapCategoriesBar && renderMapCategoriesBar()}
 
       {/* ── DETAIL VIEWS (Own their top bar outside scroll area for exact corner alignment) ── */}
       {selectedCodeModule ? (

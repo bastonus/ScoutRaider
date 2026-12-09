@@ -32,7 +32,16 @@ L.Marker.prototype.options.icon = DefaultIcon;
 // Global map ref accessible from sibling components
 export const mapRef: { current: L.Map | null } = { current: null };
 
-import { getMapLayer } from '../../logic/MapConfig';
+import {
+    getMapLayer,
+    getMapLayerPlacement,
+    getMapLayers,
+    resolveOrderedMapLayers,
+    type MapOverlayStackItem,
+} from '../../logic/MapConfig';
+import { buildScoutMapFxFilter, getScoutMapFxOverlays, type ScoutMapFxState } from '../../logic/ScoutMapEffects';
+import { observeMapResizeNonBlocking, scheduleDeferredEffectRender } from '../../logic/mapResizeScheduler';
+import ProceduralInkLayer from './ProceduralInkLayer';
 
 // ── Inner component: captures map instance ───────────────────────────────────
 function MapRefCapture() {
@@ -47,15 +56,30 @@ function MapRefCapture() {
 // ── Inner component: handles container resize ────────────────────────────────
 function MapResizer() {
     const map = useMap();
-    useEffect(() => {
-        const resizeObserver = new ResizeObserver(() => {
-            map.invalidateSize();
-        });
-        const container = map.getContainer();
-        resizeObserver.observe(container);
-        return () => resizeObserver.disconnect();
-    }, [map]);
+    useEffect(() => observeMapResizeNonBlocking(map, 90), [map]);
     return null;
+}
+
+function buildMapDescriptors(
+    baseLayerId: string,
+    overlayStack: MapOverlayStackItem[],
+) {
+    const allLayers = getMapLayers();
+    const descriptors: Array<{ id: string; placement: 'effect' | 'transparent' | 'opaque' }> = [];
+    for (const item of overlayStack) {
+        const layer = allLayers[item.layerId];
+        if (!layer) continue;
+        descriptors.push({
+            id: item.id,
+            placement: getMapLayerPlacement(item.layerId, layer),
+        });
+    }
+    const baseLayer = getMapLayer(baseLayerId);
+    descriptors.push({
+        id: 'map-base',
+        placement: getMapLayerPlacement(baseLayerId, baseLayer),
+    });
+    return descriptors;
 }
 
 // ── Layer panes: panel order drives map z-index ──────────────────────────────
@@ -63,15 +87,39 @@ function LayerPaneManager() {
     const map = useMap();
     const { state } = useApp();
 
+    const baseId = state.active_ign_layer || 'PLAN.IGN';
+    const overlayStack = useMemo<MapOverlayStackItem[]>(() => {
+        if (state.map_overlay_stack && state.map_overlay_stack.length > 0) {
+            return state.map_overlay_stack;
+        }
+        if (state.overlay_ign_layer && state.overlay_ign_layer !== baseId) {
+            return [
+                {
+                    id: `ov-${state.overlay_ign_layer}`,
+                    layerId: state.overlay_ign_layer,
+                    opacity: state.overlay_opacity ?? 0.45,
+                    visible: true,
+                },
+            ];
+        }
+        return [];
+    }, [state.map_overlay_stack, state.overlay_ign_layer, state.overlay_opacity, baseId]);
+
+    const mapDescriptors = useMemo(
+        () => buildMapDescriptors(baseId, overlayStack),
+        [baseId, overlayStack],
+    );
+
     const order = useMemo(() => computeLayerOrder({
         itineraries: state.itineraries || [],
         points: state.point_annotations || [],
         areas: state.area_annotations || [],
         draws: state.draw_annotations || [],
         texts: state.text_annotations || [],
+        mapLayers: mapDescriptors,
         savedOrder: state.layer_order,
         selectedId: state.selected_layer_id,
-    }), [state.itineraries, state.point_annotations, state.area_annotations, state.draw_annotations, state.text_annotations, state.layer_order, state.selected_layer_id]);
+    }), [state.itineraries, state.point_annotations, state.area_annotations, state.draw_annotations, state.text_annotations, mapDescriptors, state.layer_order, state.selected_layer_id]);
 
     // useLayoutEffect runs before react-leaflet's passive effects create the
     // layers, so every child can safely target its pane on first mount.
@@ -111,32 +159,70 @@ function MapTooltipManager() {
 }
 
 // ── Tile Layer Wrapper ───────────────────────────────────────────────────────
-function DynamicTileLayer() {
-    const { state } = useApp();
-    const layerId = state.active_ign_layer || 'PLAN.IGN';
+function renderSingleTileLayer(
+    layerId: string,
+    mapyApiKey: string,
+    ignApiKey: string,
+    options: {
+        keyPrefix: string;
+        pane?: string;
+        opacity?: number;
+        zIndex?: number;
+        zoomOffset?: number;
+        grayscale?: boolean;
+        sepia?: boolean;
+    },
+) {
     const layer = getMapLayer(layerId);
-
-    // Inject API key if needed
-    let finalUrl = layer.url;
-    if (layerId.startsWith('MAPY_')) {
-        finalUrl = finalUrl.replace('{key}', state.mapy_api_key || '');
-    } else if (layer.category === 'IGN (Privé)') {
-        finalUrl = finalUrl.replace('{key}', state.ign_api_key || '');
+    if (layer.isEffect) {
+        return null;
     }
 
-    const layerKey = layerId + (state.mapy_api_key || '') + (state.ign_api_key || '');
+    let finalUrl = layer.url;
+    if (layerId.startsWith('MAPY_')) {
+        finalUrl = finalUrl.replace('{key}', mapyApiKey);
+    } else if (layer.category === 'IGN (Privé)') {
+        finalUrl = finalUrl.replace('{key}', ignApiKey);
+    }
+
+    const minZoom = layer.filters?.minZoom;
+    const rawOffset = options.zoomOffset ?? layer.filters?.zoomOffset ?? 0;
+    const zoomOffset = Math.max(0, Math.min(2, rawOffset));
+    const tileSize = zoomOffset > 0 ? Math.round(256 / Math.pow(2, zoomOffset)) : 256;
+    const maxNativeZoom = Math.max(1, layer.maxZoom - zoomOffset);
+    const layerKey = `${options.keyPrefix}-${layerId}-${mapyApiKey}-${ignApiKey}-z${zoomOffset}-${options.grayscale ? 'bw' : 'c'}-${options.sepia ? 'sp' : 'n'}-${options.pane || ''}`;
+    const classNames: string[] = [];
+    if (options.grayscale) classNames.push('sr-tile-grayscale');
+    if (options.sepia) classNames.push('sr-tile-sepia');
+    const className = classNames.length > 0 ? classNames.join(' ') : undefined;
+
+    if (layer.isProcedural && layer.proceduralType) {
+        return (
+            <ProceduralInkLayer
+                key={`${options.keyPrefix}-${layerId}`}
+                type={layer.proceduralType}
+                opacity={options.opacity ?? 1}
+                zIndex={options.zIndex ?? 200}
+            />
+        );
+    }
 
     if (layer.type === 'wms') {
         return (
             <WMSTileLayer
                 key={layerKey}
+                pane={options.pane}
                 url={layer.url}
                 layers={layer.wmsLayer || ''}
                 format={layer.wmsFormat || 'image/png'}
-                transparent={layer.wmsTransparent === true}
+                transparent={layer.wmsTransparent === true || options.zIndex !== undefined}
                 version={layer.wmsVersion || '1.3.0'}
+                minZoom={minZoom}
                 maxZoom={Math.max(19, layer.maxZoom)}
                 maxNativeZoom={layer.maxZoom}
+                opacity={options.opacity ?? 1}
+                zIndex={options.zIndex}
+                className={className}
             />
         );
     }
@@ -144,11 +230,203 @@ function DynamicTileLayer() {
     return (
         <TileLayer
             key={layerKey}
+            pane={options.pane}
             url={finalUrl}
+            minZoom={minZoom}
+            tileSize={tileSize}
+            zoomOffset={zoomOffset}
             maxZoom={Math.max(19, layer.maxZoom)}
-            maxNativeZoom={layer.maxZoom}
+            maxNativeZoom={maxNativeZoom}
+            opacity={options.opacity ?? 1}
+            zIndex={options.zIndex}
+            className={className}
         />
     );
+}
+
+export function OrderedMapLayersRenderer({
+    overrideLayerId,
+    managePanes = false,
+}: {
+    overrideLayerId?: string;
+    managePanes?: boolean;
+}) {
+    const { state } = useApp();
+    const map = useMap();
+    const layerId = overrideLayerId || state.active_ign_layer || 'PLAN.IGN';
+    const mapyKey = state.mapy_api_key || '';
+    const ignKey = state.ign_api_key || '';
+    const vf = state.map_visual_filters;
+
+    const zoomOffset = vf?.zoomOffset ?? 0;
+
+    const overlayStack = useMemo<MapOverlayStackItem[]>(() => {
+        if (state.map_overlay_stack && state.map_overlay_stack.length > 0) {
+            return state.map_overlay_stack;
+        }
+        if (state.overlay_ign_layer && state.overlay_ign_layer !== layerId) {
+            return [
+                {
+                    id: `ov-${state.overlay_ign_layer}`,
+                    layerId: state.overlay_ign_layer,
+                    opacity: state.overlay_opacity ?? 0.45,
+                    visible: true,
+                },
+            ];
+        }
+        return [];
+    }, [state.map_overlay_stack, state.overlay_ign_layer, state.overlay_opacity, layerId]);
+
+    const mapDescriptors = useMemo(
+        () => buildMapDescriptors(layerId, overlayStack),
+        [layerId, overlayStack],
+    );
+
+    const fullOrder = useMemo(
+        () =>
+            computeLayerOrder({
+                itineraries: state.itineraries || [],
+                points: state.point_annotations || [],
+                areas: state.area_annotations || [],
+                draws: state.draw_annotations || [],
+                texts: state.text_annotations || [],
+                mapLayers: mapDescriptors,
+                savedOrder: state.layer_order,
+                selectedId: state.selected_layer_id,
+            }),
+        [
+            state.itineraries,
+            state.point_annotations,
+            state.area_annotations,
+            state.draw_annotations,
+            state.text_annotations,
+            mapDescriptors,
+            state.layer_order,
+            state.selected_layer_id,
+        ],
+    );
+
+    const baseOpacity = vf?.baseOpacity ?? 1;
+    const baseVisible = vf?.baseVisible !== false;
+
+    useLayoutEffect(() => {
+        if (!managePanes) return;
+        fullOrder.forEach((item, index) => {
+            if (item.kind !== 'map') return;
+            const name = layerPaneName(item.id);
+            const pane = map.getPane(name) ?? map.createPane(name);
+            pane.style.zIndex = String(layerPaneZIndex(index, fullOrder.length));
+        });
+    }, [map, fullOrder, managePanes]);
+
+    const visibleLayers = useMemo(
+        () =>
+            resolveOrderedMapLayers(
+                fullOrder,
+                layerId,
+                overlayStack,
+                layerPaneZIndex,
+                getMapLayers(),
+                baseOpacity,
+                baseVisible,
+            ),
+        [fullOrder, layerId, overlayStack, baseOpacity, baseVisible],
+    );
+
+    const combinedFx = useMemo<ScoutMapFxState>(() => {
+        const merged: ScoutMapFxState = { ...(vf?.fx || {}) };
+        const allLayers = getMapLayers();
+        for (const entry of visibleLayers) {
+            const layer = allLayers[entry.layerId];
+            if (layer?.isEffect && layer.effectId && entry.opacity > 0) {
+                merged[layer.effectId] = entry.opacity;
+            }
+        }
+        return merged;
+    }, [vf?.fx, visibleLayers]);
+
+    useEffect(() => {
+        const b = vf?.brightness ?? 1;
+        const c = vf?.contrast ?? 1;
+        const s = vf?.saturate ?? 1;
+        const fxFilterStr = buildScoutMapFxFilter(combinedFx);
+        const manualDefault = b === 1 && c === 1 && s === 1;
+        const manualFilterStr = manualDefault
+            ? ''
+            : `brightness(${b}) contrast(${c}) saturate(${s})`;
+        const filterStr = [fxFilterStr, manualFilterStr].filter(Boolean).join(' ');
+
+        return scheduleDeferredEffectRender(() => {
+            const tilePane = map.getPane('tilePane');
+            if (tilePane) tilePane.style.filter = filterStr;
+            for (const entry of visibleLayers) {
+                const pane = map.getPane(layerPaneName(entry.id));
+                if (pane) pane.style.filter = filterStr;
+            }
+        });
+    }, [map, vf?.brightness, vf?.contrast, vf?.saturate, combinedFx, visibleLayers]);
+
+    useEffect(() => {
+        const container = map.getContainer();
+        if (!container) return;
+        const overlays = getScoutMapFxOverlays(combinedFx);
+        let host = container.querySelector(':scope > .sr-map-fx') as HTMLDivElement | null;
+        if (overlays.length === 0) {
+            if (host) host.remove();
+            return;
+        }
+        if (!host) {
+            host = document.createElement('div');
+            host.className = 'sr-map-fx';
+            host.style.position = 'absolute';
+            host.style.inset = '0';
+            host.style.zIndex = '450';
+            host.style.pointerEvents = 'none';
+            container.appendChild(host);
+        }
+        host.innerHTML = '';
+        // Rendre chaque effet séparément en parallèle pour ne pas bloquer le thread principal
+        const cancels = overlays.map((ov, idx) =>
+            scheduleDeferredEffectRender(() => {
+                if (!host || !host.isConnected) return;
+                const dv = document.createElement('div');
+                dv.style.position = 'absolute';
+                dv.style.inset = '0';
+                dv.style.pointerEvents = 'none';
+                dv.style.backgroundImage = ov.backgroundImage;
+                dv.style.backgroundSize = ov.backgroundSize;
+                dv.style.backgroundRepeat = ov.backgroundRepeat;
+                dv.style.opacity = String(ov.opacity);
+                host.appendChild(dv);
+            }, idx * 12),
+        );
+        return () => {
+            for (const cancel of cancels) cancel();
+        };
+    }, [map, combinedFx]);
+
+    const baseGrayscale = (vf?.grayscale ?? 0) >= 0.5;
+    const baseSepia = (vf?.sepia ?? 0) >= 0.5;
+
+    return (
+        <>
+            {visibleLayers.map((entry) =>
+                renderSingleTileLayer(entry.layerId, mapyKey, ignKey, {
+                    keyPrefix: entry.id,
+                    pane: layerPaneName(entry.id),
+                    opacity: entry.opacity,
+                    zIndex: entry.zIndex,
+                    zoomOffset,
+                    grayscale: entry.isBase ? baseGrayscale : entry.grayscale,
+                    sepia: entry.isBase ? baseSepia : entry.sepia,
+                }),
+            )}
+        </>
+    );
+}
+
+function DynamicTileLayer() {
+    return <OrderedMapLayersRenderer />;
 }
 
 // ── Custom Attribution ───────────────────────────────────────────────────────

@@ -5485,3 +5485,15 @@ button {
     outline: 2px solid var(--accent-default) !important;
     outline-offset: 2px;
 }
+
+.sr-tile-grayscale {
+    filter: grayscale(1);
+}
+
+.sr-tile-sepia {
+    filter: sepia(0.85);
+}
+
+.sr-tile-grayscale.sr-tile-sepia {
+    filter: grayscale(1) sepia(0.85);
+}

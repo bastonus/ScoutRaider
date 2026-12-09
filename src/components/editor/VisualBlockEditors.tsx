@@ -42,6 +42,7 @@ import {
 } from './MarkdownCipherRenderer';
 import { renderCartoucheExportSvg, type CodeExportTarget } from '../../logic/codeExport';
 import MiniMap from '../textual/MiniMap';
+import PrintZonePagesView from '../textual/PrintZonePagesView';
 import { useApp } from '../../AppContext';
 
 // ── Shared Block <-> Declarative Module Settings Adapters ───────────────────
@@ -3203,6 +3204,31 @@ export function ElevationBlockEditor({
  * automatiquement sur tout l'itinéraire. Elle ne respecte pas une échelle
  * stricte : le zoom est recalculé pour faire tenir le tracé dans la page.
  */
+export function PrintZoneBlockEditor({
+  block,
+  onChange,
+  onOpenMenu,
+}: BlockEditorProps<Extract<CarnetBlock, { type: 'map_print_zone' }>>) {
+  return (
+    <div style={{ width: '100%' }}>
+      <PrintZonePagesView
+        stepId={`print-zone:${block.id}`}
+        initialPersist={block.mapPersist}
+        persist={(patch) =>
+          onChange({
+            ...block,
+            mapPersist: {
+              ...(block.mapPersist || {}),
+              ...patch,
+            },
+          })
+        }
+        onOpenContextMenu={onOpenMenu}
+      />
+    </div>
+  );
+}
+
 export function GeneralMapBlockEditor({
   block,
   onChange,

@@ -71,6 +71,7 @@ import {
   ElevationBlockEditor,
   GilwellBlockEditor,
   GeneralMapBlockEditor,
+  PrintZoneBlockEditor,
   MapOverviewBlockEditor,
   PlannedStubBlockEditor,
   applyBlockSettingsBatch,
@@ -311,6 +312,17 @@ export function buildBlockFromAction(action: SlashInsertAction): CarnetBlock {
           autoFrame: true,
           splitMode: 'single',
           showScaleBadge: false,
+        },
+      };
+    case 'map_print_zone':
+      return {
+        id: uid,
+        type: 'map_print_zone',
+        title: 'Zone d’impression',
+        stageTag: 'Carte',
+        mapPersist: {
+          scaleName: '1:25000',
+          printOrientation: 'portrait',
         },
       };
     case 'planned_stub':
@@ -2479,6 +2491,9 @@ export default function TextVisualEditor({
         if (b.type === 'map_general') {
           return `### ${b.title || 'Carte générale'}`;
         }
+        if (b.type === 'map_print_zone') {
+          return `### ${b.title || 'Zone d’impression'}`;
+        }
         return `### [À implémenter] ${b.title}\n\nEntrée test : \`${b.sampleInput}\``;
       }),
     ];
@@ -2537,6 +2552,7 @@ export default function TextVisualEditor({
       elevation: 'Profil altimétrique',
       map_overview: 'Cartouche carte',
       map_general: 'Carte générale',
+      map_print_zone: 'Zone d’impression',
       planned_stub: 'Gabarit Scout',
       annexe: `Annexe · ${MODULE_INFO_MAP[block.type === 'annexe' ? block.moduleId : '']?.label || 'Code'}`,
       page_break: 'Saut de page',
@@ -2841,7 +2857,7 @@ export default function TextVisualEditor({
         onChangeDoc({ ...doc, blocks: nextBlocks });
       },
       onEdit:
-        block.type === 'annexe' || block.type === 'map_general'
+        block.type === 'annexe' || block.type === 'map_general' || block.type === 'map_print_zone'
           ? undefined
           : () => {
               if (block.type === 'markdown' || block.type === 'cipher') {
@@ -2855,7 +2871,8 @@ export default function TextVisualEditor({
         block.type !== 'markdown' &&
         block.type !== 'cipher' &&
         block.type !== 'annexe' &&
-        block.type !== 'map_general'
+        block.type !== 'map_general' &&
+        block.type !== 'map_print_zone'
           ? () => setPopupBlockId(block.id)
           : undefined,
       onDuplicate: block.type !== 'annexe' ? () => duplicateBlock(idx) : undefined,
@@ -3759,6 +3776,27 @@ export default function TextVisualEditor({
                       />
                     ) : block.type === 'map_general' ? (
                       <GeneralMapBlockEditor
+                        block={block}
+                        viewMode={viewMode}
+                        isEditing={isEditing}
+                        popupOpen={isPopup}
+                        onStartEdit={() => setEditingBlockId(block.id)}
+                        onStopEdit={() => setEditingBlockId(null)}
+                        onClosePopup={() => setPopupBlockId(null)}
+                        onChange={(u) => updateBlock(block.id, u)}
+                        onOpenMenu={(pos) =>
+                          setContextMenuState({
+                            kind: 'block',
+                            blockId: block.id,
+                            x: pos.x,
+                            y: pos.y,
+                          })
+                        }
+                        onDelete={() => removeBlock(block.id)}
+                        onRequestExport={setExportTarget}
+                      />
+                    ) : block.type === 'map_print_zone' ? (
+                      <PrintZoneBlockEditor
                         block={block}
                         viewMode={viewMode}
                         isEditing={isEditing}

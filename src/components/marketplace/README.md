@@ -3,6 +3,10 @@
 ## Overview
 Unified cryptographic marketplace and resource hub. The same `UnifiedResourceHub` powers four dispositions (full page, modal, docked sidebar, single-category panel) with shared navigation state, live SVG/annexe previews, saved-library sync and direct insertion into the carnet.
 
+> **Roadmap / Architecture note:** La Marketplace mélange actuellement des ressources grand public (codes, thèmes, trames) avec des outils très techniques (**cartes / fonds de carte** et **routage**). À terme, la Marketplace sera largement remaniée et simplifiée pour en retirer les cartes et le routage vers des espaces dédiés, afin de conserver une interface accessible et centrée sur la création de parcours.
+>
+> **Filtres de couches (ScoutMap) :** Les couches cartographiques (`MapLayer.filters` / `MapLayerFilterOptions` dans `src/logic/MapConfig.ts`) embarquent désormais des paramètres de filtres (`minZoom`, `defaultOpacity`, `zoomOffset`, `brightness`, `contrast`, `saturate`, `grayscale`, `sepia`, `hueRotate`, `invert`). Il est prévu que ces filtres puissent être exposés ou ajustés ultérieurement depuis la Marketplace (ou le futur espace dédié aux cartes).
+
 ## Interface
 
 - `[CipherMarketplaceView.tsx]` — Default export `CipherMarketplaceView`. Also exports:

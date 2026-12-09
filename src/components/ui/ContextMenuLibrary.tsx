@@ -2999,6 +2999,7 @@ export interface SrContextMenuProps {
     | 'elevation'
     | 'map_overview'
     | 'map_general'
+    | 'map_print_zone'
     | 'planned_stub'
     | 'annexe'
     | 'page_break';

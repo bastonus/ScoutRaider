@@ -1,22 +1,25 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown, X } from 'lucide-react';
-import {
-  type CompanionFamilyDefinition,
-  type ManifestFamilyId,
-} from '../../logic/manifestAffinity';
+import { type ManifestFamilyId } from '../../logic/manifestAffinity';
 
-interface FamiliesOverflowBarProps {
-  families: CompanionFamilyDefinition[];
-  activeFamily: ManifestFamilyId | 'all';
-  onSelectFamily: (id: ManifestFamilyId | 'all') => void;
+export interface OverflowBarOption<T extends string = string> {
+  id: T;
+  label: string;
+  shortDesc: string;
+}
+
+interface FamiliesOverflowBarProps<T extends string = ManifestFamilyId | 'all'> {
+  families: OverflowBarOption<T>[];
+  activeFamily: T;
+  onSelectFamily: (id: T) => void;
   tabClassName?: string;
   tabHeight?: number;
   gap?: number;
   maxWidth?: number;
 }
 
-export default function FamiliesOverflowBar({
+export default function FamiliesOverflowBar<T extends string = ManifestFamilyId | 'all'>({
   families,
   activeFamily,
   onSelectFamily,
@@ -24,7 +27,7 @@ export default function FamiliesOverflowBar({
   tabHeight = 30,
   gap = 4,
   maxWidth,
-}: FamiliesOverflowBarProps) {
+}: FamiliesOverflowBarProps<T>) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const measureRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const plusMeasureRef = useRef<HTMLButtonElement | null>(null);
@@ -303,7 +306,7 @@ export default function FamiliesOverflowBar({
             <button
               type="button"
               onClick={() => {
-                onSelectFamily('all');
+                onSelectFamily((families[0]?.id ?? 'all') as T);
                 setMenuOpen(false);
               }}
               title="Réinitialiser le filtre de famille"

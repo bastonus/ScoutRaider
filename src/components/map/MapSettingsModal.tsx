@@ -10,7 +10,7 @@ interface MapSettingsModalProps {
 }
 
 export default function MapSettingsModal({ onClose }: MapSettingsModalProps) {
-    const { activeIgnLayer, mapyApiKey, ignApiKey, dispatch } = useUI();
+    const { activeIgnLayer, overlayIgnLayer, overlayOpacity, mapyApiKey, ignApiKey, dispatch } = useUI();
     const mapLayers = useMapLayers();
     const [activeTab, setActiveTab] = useState<'layers' | 'keys' | 'help'>('layers');
     const [isLayerSelectorOpen, setIsLayerSelectorOpen] = useState(false);
@@ -180,6 +180,49 @@ export default function MapSettingsModal({ onClose }: MapSettingsModalProps) {
                                     <div style={{ padding: '16px', background: 'rgba(255,255,255,0.03)', borderRadius: '14px', border: '1px solid rgba(255,255,255,0.05)' }}>
                                         <div style={{ fontSize: '10px', fontWeight: 700, color: 'rgba(255,255,255,0.4)', marginBottom: '6px', textTransform: 'uppercase' }}>Copyright & Attribution</div>
                                         <div style={{ fontSize: '13px', color: '#fff', lineHeight: '1.4' }}>{currentLayer.attribution}</div>
+                                    </div>
+                                </div>
+
+                                <div style={{ marginTop: '20px', marginBottom: '12px' }}>
+                                    <span style={{ fontSize: '11px', fontWeight: 800, color: 'rgba(255,255,255,0.3)', textTransform: 'uppercase', letterSpacing: '0.1em' }}>Superposition de tuiles (surcouche)</span>
+                                </div>
+                                <div style={{ padding: '16px', background: 'rgba(255,255,255,0.03)', borderRadius: '14px', border: '1px solid rgba(255,255,255,0.05)', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', alignItems: 'center' }}>
+                                    <div>
+                                        <div style={{ fontSize: '10px', fontWeight: 700, color: 'rgba(255,255,255,0.4)', marginBottom: '6px', textTransform: 'uppercase' }}>Couche superposée</div>
+                                        <select
+                                            value={overlayIgnLayer || ''}
+                                            onChange={(e) => dispatch({ type: 'SET_OVERLAY_LAYER', layer: e.target.value || null })}
+                                            style={{
+                                                width: '100%', padding: '8px 10px', borderRadius: '8px',
+                                                background: '#111914', color: '#fff',
+                                                border: '1px solid rgba(255,255,255,0.12)', fontSize: '12.5px',
+                                            }}
+                                        >
+                                            <option value="">Aucune superposition</option>
+                                            {Object.entries(mapLayers)
+                                                .filter(([id]) => id !== currentLayerId)
+                                                .map(([id, layer]) => (
+                                                    <option key={id} value={id}>
+                                                        {layer.label || id} ({layer.category})
+                                                    </option>
+                                                ))}
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10px', fontWeight: 700, color: 'rgba(255,255,255,0.4)', marginBottom: '6px', textTransform: 'uppercase' }}>
+                                            <span>Opacité surcouche</span>
+                                            <span style={{ color: 'var(--accent-default)' }}>{Math.round((overlayOpacity ?? 0.45) * 100)}%</span>
+                                        </div>
+                                        <input
+                                            type="range"
+                                            min={0}
+                                            max={100}
+                                            step={5}
+                                            disabled={!overlayIgnLayer}
+                                            value={Math.round((overlayOpacity ?? 0.45) * 100)}
+                                            onChange={(e) => dispatch({ type: 'SET_OVERLAY_OPACITY', opacity: Number(e.target.value) / 100 })}
+                                            style={{ width: '100%', accentColor: 'var(--accent-default)', cursor: overlayIgnLayer ? 'pointer' : 'not-allowed' }}
+                                        />
                                     </div>
                                 </div>
                             </div>

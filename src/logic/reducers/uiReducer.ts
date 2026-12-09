@@ -114,6 +114,66 @@ export function uiReducer(state: AppState, action: AppAction, getInitialState: (
             return next;
         }
 
+        case 'SET_OVERLAY_LAYER': {
+            const stack = action.layer
+                ? [
+                    {
+                        id: `ov-${action.layer}`,
+                        layerId: action.layer,
+                        opacity: state.overlay_opacity ?? 0.45,
+                        visible: true,
+                    },
+                ]
+                : [];
+            const next = { ...state, overlay_ign_layer: action.layer, map_overlay_stack: stack };
+            StateManager.savePreferences(next);
+            return next;
+        }
+
+        case 'SET_OVERLAY_OPACITY': {
+            const clamped = Math.max(0, Math.min(1, action.opacity));
+            const currentStack = state.map_overlay_stack ?? [];
+            const nextStack =
+                currentStack.length > 0
+                    ? currentStack.map((item, idx) =>
+                        idx === currentStack.length - 1 ? { ...item, opacity: clamped } : item,
+                    )
+                    : currentStack;
+            const next = { ...state, overlay_opacity: clamped, map_overlay_stack: nextStack };
+            StateManager.savePreferences(next);
+            return next;
+        }
+
+        case 'SET_MAP_OVERLAY_STACK': {
+            const top = action.stack[action.stack.length - 1];
+            const next = {
+                ...state,
+                map_overlay_stack: action.stack,
+                overlay_ign_layer: top ? top.layerId : null,
+                overlay_opacity: top ? top.opacity : (state.overlay_opacity ?? 0.45),
+            };
+            StateManager.savePreferences(next);
+            return next;
+        }
+
+        case 'SET_MAP_VISUAL_FILTERS': {
+            const merged = {
+                brightness: 1,
+                contrast: 1,
+                saturate: 1,
+                grayscale: 0,
+                sepia: 0,
+                zoomOffset: 0,
+                baseOpacity: 1,
+                baseVisible: true,
+                ...(state.map_visual_filters || {}),
+                ...action.filters,
+            };
+            const next = { ...state, map_visual_filters: merged };
+            StateManager.savePreferences(next);
+            return next;
+        }
+
         case 'SET_MAP_API_KEYS': {
             const next = { 
                 ...state, 

@@ -24,6 +24,7 @@ export type SlashInsertAction =
   | { kind: 'elevation' }
   | { kind: 'map_overview' }
   | { kind: 'map_general' }
+  | { kind: 'map_print_zone' }
   | { kind: 'page_break' }
   | { kind: 'planned_stub'; entry: CatalogEntry };
 
@@ -183,6 +184,14 @@ export function buildSlashMenuItems(installedModuleIds?: ImplementedModuleId[]):
       description: 'Carte pleine largeur cadrée sur tout l’itinéraire',
       keywords: 'carte generale itineraire trace pleine page overview',
       action: { kind: 'map_general' as const },
+    },
+    {
+      id: 'v_print_zone',
+      group: 'Topographie & Carte' as const,
+      label: 'Zone d’impression (multi-pages)',
+      description: 'Créer ou choisir une zone sur la carte et la découper en pages selon l’échelle',
+      keywords: 'zone impression carte decoupage pages echelle imprimer',
+      action: { kind: 'map_print_zone' as const },
     },
   ];
 

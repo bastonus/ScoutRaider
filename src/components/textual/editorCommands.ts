@@ -167,6 +167,24 @@ export const EDITOR_COMMANDS: EditorCommandDef[] = [
         config: { cipher: 'carte_ign' },
     },
     {
+        id: 'raid_print_zone_map',
+        label: 'Zone d’impression (multi-pages)',
+        description: 'Carte découpée automatiquement en pages selon l’échelle et la zone sur la carte',
+        group: 'Raid',
+        keywords: ['carte', 'zone', 'impression', 'decoupe', 'echelle', 'pages'],
+        blockType: 'crypto_block',
+        config: { cipher: 'carte_zone_impression' },
+    },
+    {
+        id: 'raid_full_itinerary_map',
+        label: 'Carte itinéraire complet',
+        description: 'Carte globale englobant tout l’itinéraire (avec ou sans tracé)',
+        group: 'Raid',
+        keywords: ['carte', 'itineraire', 'complet', 'global', 'total', 'parcours'],
+        blockType: 'crypto_block',
+        config: { cipher: 'carte_itineraire_complet' },
+    },
+    {
         id: 'raid_guided',
         label: 'Texte guidé',
         description: 'Bloc d\'itinéraire guidé en clair',
@@ -382,6 +400,8 @@ export function getCryptoCommands(includeSpatialModules = false): EditorCommandD
         { id: 'gilwell', label: 'Gilwell (piste)', description: 'Piste d\'azimuts graphique Gilwell' },
         { id: 'drapeaux', label: 'Drapeaux / Fanions', description: 'Piste de fanions sur carte' },
         { id: 'carte_ign', label: 'Carte IGN', description: 'Extrait cartographique IGN de l\'étape' },
+        { id: 'carte_zone_impression', label: 'Zone d’impression (multi-pages)', description: 'Zone sur la carte découpée en pages selon l’échelle' },
+        { id: 'carte_itineraire_complet', label: 'Carte itinéraire complet', description: 'Carte globale englobant tout le parcours' },
     ];
     for (const s of builtinSpatial) {
         if (!seenCiphers.has(s.id)) {

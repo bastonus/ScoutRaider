@@ -21,6 +21,11 @@ import { ZoomIn, ZoomOut, Lock, MapPinned } from 'lucide-react';
 import { useApp } from '../../AppContext';
 import { MODULE_META } from '../../logic/ModuleRegistry';
 import { getMapLayer } from '../../logic/MapConfig';
+import { OrderedMapLayersRenderer } from '../map/MapComponent';
+import { CodeExportModal, HoverExportButton } from '../export/CodeExportModal';
+import type { CodeExportTarget } from '../../logic/codeExport';
+import { captureMapElementDataUrl } from '../../logic/mapImageExport';
+import { observeMapResizeNonBlocking } from '../../logic/mapResizeScheduler';
 import { useViewport } from '../../hooks';
 import {
     DEFAULT_MAP_SCALE,
@@ -64,6 +69,9 @@ export interface MiniMapPersist {
     autoFrame?: boolean;
     /** Découpage automatique en tronçons (défaut : true). */
     splitMode?: 'auto' | 'single';
+    /** Zone d'impression (AreaAnnotation id) et orientation pour carte_zone_impression. */
+    printZoneId?: string;
+    printOrientation?: 'portrait' | 'landscape';
 
     // ── Apparence du tracé ──
     routeColor?: string;
@@ -156,15 +164,7 @@ function MapPersister({
 
 function MapResizer() {
     const map = useMap();
-    useEffect(() => {
-        if (!map) return;
-        const container = map.getContainer();
-        const ro = new ResizeObserver(() => {
-            map.invalidateSize({ debounceMoveend: true });
-        });
-        ro.observe(container);
-        return () => ro.disconnect();
-    }, [map]);
+    useEffect(() => observeMapResizeNonBlocking(map, 90), [map]);
     return null;
 }
 
@@ -249,44 +249,7 @@ function MapWheelController({ onZoomBy }: { onZoomBy: (direction: 1 | -1) => voi
 
 // ── Tuiles cartographiques dynamiques ───────────────────────────────────────
 function MiniDynamicTileLayer({ overrideLayerId }: { overrideLayerId?: string }) {
-    const { state } = useApp();
-    const layerId = overrideLayerId || state.active_ign_layer || 'PLAN.IGN';
-    const layer = getMapLayer(layerId);
-
-    let finalUrl = layer.url;
-    if (layerId.startsWith('MAPY_')) {
-        finalUrl = finalUrl.replace('{key}', state.mapy_api_key || '');
-    } else if (layer.category === 'IGN (Privé)') {
-        finalUrl = finalUrl.replace('{key}', state.ign_api_key || '');
-    }
-
-    const layerKey = layerId + (state.mapy_api_key || '') + (state.ign_api_key || '');
-
-    if (layer.type === 'wms') {
-        return (
-            <WMSTileLayer
-                key={layerKey}
-                url={layer.url}
-                layers={layer.wmsLayer || ''}
-                format={layer.wmsFormat || 'image/png'}
-                transparent={layer.wmsTransparent === true}
-                version={layer.wmsVersion || '1.3.0'}
-                maxZoom={Math.max(19, layer.maxZoom)}
-                maxNativeZoom={layer.maxZoom}
-                attribution={layer.attribution}
-            />
-        );
-    }
-
-    return (
-        <TileLayer
-            key={layerKey}
-            url={finalUrl}
-            maxZoom={Math.max(19, layer.maxZoom)}
-            maxNativeZoom={layer.maxZoom}
-            attribution={layer.attribution}
-        />
-    );
+    return <OrderedMapLayersRenderer overrideLayerId={overrideLayerId} managePanes={true} />;
 }
 
 // ── Libellés éditables directement sur la carte ────────────────────────────
@@ -525,12 +488,39 @@ function MiniMapBlock({
         };
     }, [scaleDenominator]);
 
+    const blockRef = useRef<HTMLDivElement>(null);
+    const [isExporting, setIsExporting] = useState(false);
+    const [exportTarget, setExportTarget] = useState<CodeExportTarget | null>(null);
+
+    const handleExportPng = useCallback(async () => {
+        if (!blockRef.current || isExporting) return;
+        setIsExporting(true);
+        try {
+            const suffix = count > 1 ? `-p${chunk.index + 1}` : '';
+            const { dataUrl, width: imgW, height: imgH } = await captureMapElementDataUrl(blockRef.current);
+            setExportTarget({
+                kind: 'image',
+                title: `Carte ${moduleId || 'IGN'}${count > 1 ? ` (Page ${chunk.index + 1}/${count})` : ''}`,
+                filenameBase: `carte-${moduleId || 'ign'}${suffix}`,
+                imageDataUrl: dataUrl,
+                width: imgW,
+                height: imgH,
+            });
+        } catch (err) {
+            console.error('[MiniMap] Capture haute résolution échouée', err);
+        } finally {
+            setIsExporting(false);
+        }
+    }, [isExporting, count, chunk.index, moduleId]);
+
     const latLngs = chunk.latLngs;
     const isFirstChunk = chunk.index === 0;
     const isLastChunk = chunk.index === count - 1;
 
     return (
         <div
+            ref={blockRef}
+            className="sr-export-hover-wrap"
             data-sr-page-subitem="true"
             data-map-chunk={`${chunk.index + 1}`}
             data-map-natural-height={effectiveHeight}
@@ -1399,6 +1389,16 @@ function MiniMapBlock({
             />
               </>
             )}
+            <HoverExportButton
+                visible={showControls}
+                label={isExporting ? 'Préparation…' : 'Télécharger'}
+                title="Exporter la carte (PNG haute résolution, fond, proportions…)"
+                onClick={handleExportPng}
+            />
+            <CodeExportModal
+                target={exportTarget}
+                onClose={() => setExportTarget(null)}
+            />
         </div>
     );
 }
@@ -1508,15 +1508,21 @@ export default function MiniMap({ stepId, moduleId, coords, initialPersist, onOp
 
     useEffect(() => {
         if (!wrapperRef.current) return;
+        let rafId: number | null = null;
         const ro = new ResizeObserver((entries) => {
-            for (const entry of entries) {
-                if (entry.contentRect.width > 0) {
-                    setAvailableWidth(Math.round(entry.contentRect.width));
-                }
-            }
+            const last = entries[entries.length - 1];
+            const nextWidth = last?.contentRect.width ? Math.round(last.contentRect.width) : 0;
+            if (nextWidth <= 0) return;
+            if (rafId !== null) cancelAnimationFrame(rafId);
+            rafId = requestAnimationFrame(() => {
+                setAvailableWidth(nextWidth);
+            });
         });
         ro.observe(wrapperRef.current);
-        return () => ro.disconnect();
+        return () => {
+            ro.disconnect();
+            if (rafId !== null) cancelAnimationFrame(rafId);
+        };
     }, []);
 
     const routeColor =

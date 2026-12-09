@@ -92,7 +92,7 @@ export type AppAction =
     | { type: 'SET_SELECTED_LAYER'; id: string | null }
     | { type: 'SET_SELECTED_SUBLAYER'; layerId: string | null; sublayerId: string | null }
     // Layer display order (persisted)
-    | { type: 'SET_LAYER_ORDER'; order: Array<{ kind: 'itin' | 'point' | 'area' | 'draw' | 'text'; id: string }>; recordHistory?: boolean }
+    | { type: 'SET_LAYER_ORDER'; order: Array<{ kind: 'itin' | 'point' | 'area' | 'draw' | 'text' | 'map'; id: string }>; recordHistory?: boolean }
 
     // Polygonalisation
     | { type: 'SET_POLYGONAL_LEGS'; legKey: string; segments: PolySegment[] }
@@ -187,6 +187,10 @@ export type AppAction =
     | { type: 'SET_PRESET'; presetId: string }
     | { type: 'SET_SMALL_ROADS'; enabled: boolean }
     | { type: 'SET_IGN_LAYER'; layer: string }
+    | { type: 'SET_OVERLAY_LAYER'; layer: string | null }
+    | { type: 'SET_OVERLAY_OPACITY'; opacity: number }
+    | { type: 'SET_MAP_OVERLAY_STACK'; stack: import('./logic/MapConfig').MapOverlayStackItem[] }
+    | { type: 'SET_MAP_VISUAL_FILTERS'; filters: { brightness?: number; contrast?: number; saturate?: number; grayscale?: number; sepia?: number; zoomOffset?: number; baseOpacity?: number; baseVisible?: boolean; fx?: import('./logic/ScoutMapEffects').ScoutMapFxState } }
     | { type: 'SET_MAP_API_KEYS'; mapyKey?: string; ignKey?: string }
     | { type: 'SET_MAP_DEFAULTS'; patch: Partial<MapAppearance> }
     | { type: 'SET_AUTO_CHECK_UPDATES'; enabled: boolean }
@@ -748,6 +752,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         themeId: state.theme_id,
         activePresetId: state.active_preset_id,
         activeIgnLayer: state.active_ign_layer,
+        overlayIgnLayer: state.overlay_ign_layer ?? null,
+        overlayOpacity: state.overlay_opacity ?? 0.45,
+        mapOverlayStack: state.map_overlay_stack ?? [],
+        mapVisualFilters: state.map_visual_filters,
         mapyApiKey: state.mapy_api_key,
         ignApiKey: state.ign_api_key,
         smallRoadsOnly: state.small_roads_only,

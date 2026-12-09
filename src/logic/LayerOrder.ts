@@ -6,7 +6,14 @@ import type { Itinerary, PointAnnotation, AreaAnnotation, DrawAnnotation, TextAn
  * The first item of the list is drawn on top of the map (highest z-index),
  * the last item is drawn underneath the others.
  */
-export type LayerKind = 'itin' | 'point' | 'area' | 'draw' | 'text';
+export type LayerKind = 'itin' | 'point' | 'area' | 'draw' | 'text' | 'map';
+
+export type MapLayerPlacement = 'effect' | 'transparent' | 'opaque';
+
+export interface MapOrderDescriptor {
+    id: string;
+    placement: MapLayerPlacement;
+}
 
 export interface LayerOrderItem {
     kind: LayerKind;
@@ -19,6 +26,7 @@ export interface ComputeLayerOrderInput {
     areas: AreaAnnotation[];
     draws: DrawAnnotation[];
     texts?: TextAnnotation[];
+    mapLayers?: MapOrderDescriptor[];
     savedOrder?: LayerOrderItem[] | null;
     /** In-memory order fallback used before the order has been persisted. */
     currentOrder?: LayerOrderItem[] | null;
@@ -29,6 +37,10 @@ export interface ComputeLayerOrderInput {
  * Build the current layer order from the persisted order and the current
  * layer collections. New items are inserted above the current selection
  * (or at the top when nothing is selected), matching the layer panel.
+ * Map layers use smart placement by default:
+ * - 'effect': top of stack (above everything)
+ * - 'transparent': right below effects / above vector & opaque map layers
+ * - 'opaque': bottom of stack (below all other layers)
  */
 export function computeLayerOrder({
     itineraries,
@@ -36,17 +48,25 @@ export function computeLayerOrder({
     areas,
     draws,
     texts,
+    mapLayers,
     savedOrder,
     currentOrder,
     selectedId,
 }: ComputeLayerOrderInput): LayerOrderItem[] {
-    const all: LayerOrderItem[] = [
+    const mapItems = mapLayers || [];
+    const placementById = new Map<string, MapLayerPlacement>(
+        mapItems.map((m) => [m.id, m.placement]),
+    );
+
+    const vectorAll: LayerOrderItem[] = [
         ...(itineraries || []).map(x => ({ kind: 'itin' as const, id: x.id })),
         ...(points || []).map(x => ({ kind: 'point' as const, id: x.id })),
         ...(areas || []).map(x => ({ kind: 'area' as const, id: x.id })),
         ...(draws || []).map(x => ({ kind: 'draw' as const, id: x.id })),
         ...(texts || []).map(x => ({ kind: 'text' as const, id: x.id })),
     ];
+    const mapAll: LayerOrderItem[] = mapItems.map((m) => ({ kind: 'map' as const, id: m.id }));
+    const all: LayerOrderItem[] = [...vectorAll, ...mapAll];
 
     const allIds = new Set(all.map(x => x.id));
     const baseOrder = savedOrder && savedOrder.length > 0
@@ -54,20 +74,44 @@ export function computeLayerOrder({
         : (currentOrder || []);
     const prevIds = new Set(baseOrder.map(x => x.id));
     const kept = baseOrder.filter(x => allIds.has(x.id));
-    const added = all.filter(x => !prevIds.has(x.id));
+    const addedVectors = vectorAll.filter(x => !prevIds.has(x.id));
+    const addedMaps = mapAll.filter(x => !prevIds.has(x.id));
 
-    if (added.length === 0) {
+    if (addedVectors.length === 0 && addedMaps.length === 0) {
         return kept.length === baseOrder.length ? baseOrder : kept;
     }
 
-    const selectedIndex = selectedId ? kept.findIndex(x => x.id === selectedId) : -1;
-    if (selectedIndex >= 0) {
-        const copy = [...kept];
-        copy.splice(selectedIndex, 0, ...added);
-        return copy;
+    const next = [...kept];
+
+    if (addedVectors.length > 0) {
+        const selectedIndex = selectedId ? next.findIndex(x => x.id === selectedId) : -1;
+        if (selectedIndex >= 0) {
+            next.splice(selectedIndex, 0, ...addedVectors);
+        } else {
+            const firstNonEffectIdx = next.findIndex(
+                (x) => x.kind !== 'map' || placementById.get(x.id) !== 'effect',
+            );
+            const insertAt = firstNonEffectIdx >= 0 ? firstNonEffectIdx : next.length;
+            next.splice(insertAt, 0, ...addedVectors);
+        }
     }
 
-    return [...added, ...kept];
+    for (const m of addedMaps) {
+        const placement = placementById.get(m.id) ?? 'opaque';
+        if (placement === 'effect') {
+            next.unshift(m);
+        } else if (placement === 'transparent') {
+            const firstNonEffectIdx = next.findIndex(
+                (x) => x.kind !== 'map' || placementById.get(x.id) !== 'effect',
+            );
+            const insertAt = firstNonEffectIdx >= 0 ? firstNonEffectIdx : next.length;
+            next.splice(insertAt, 0, m);
+        } else {
+            next.push(m);
+        }
+    }
+
+    return next;
 }
 
 export function layerOrdersEqual(a: LayerOrderItem[], b: LayerOrderItem[]): boolean {
@@ -85,7 +129,7 @@ export function layerOrdersEqual(a: LayerOrderItem[], b: LayerOrderItem[]): bool
 // popups and editing handles always remain above the map content.
 export const LAYER_PANE_PREFIX = 'sr-layer-';
 
-const LAYER_PANE_Z_MIN = 410;
+const LAYER_PANE_Z_MIN = 200;
 const LAYER_PANE_Z_MAX = 590;
 
 export function layerPaneName(id: string): string {
