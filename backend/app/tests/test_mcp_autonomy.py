@@ -603,6 +603,54 @@ async def test_annexe_list_definition_and_exports():
 
 
 @pytest.mark.asyncio
+async def test_public_segment_render_without_auth():
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        response = await client.post("/api/mcp", json={
+            "jsonrpc": "2.0",
+            "id": 7,
+            "method": "tools/call",
+            "params": {
+                "name": "scout_render_segment",
+                "arguments": {
+                    "module_id": "morse",
+                    "text": "ABCDEF 012345",
+                    "output_options": {
+                        "color": "#1D4ED8",
+                        "background": "transparent",
+                        "format": "svg",
+                        "theme": "light",
+                        "include_solution": True,
+                    },
+                },
+            },
+        })
+        assert response.status_code == 200, response.text
+        result = response.json()["result"]
+        assert result.get("isError") is False, result
+        payload = result.get("structuredContent") or json.loads(result["content"][0]["text"])
+        assert payload["module_id"] == "morse"
+        assert payload["output_options"]["color"] == "#1D4ED8"
+        assert "<svg" in payload["svg"]
+        assert payload.get("artifact") is None
+
+        protected = await client.post("/api/mcp", json={
+            "jsonrpc": "2.0",
+            "id": 8,
+            "method": "tools/call",
+            "params": {
+                "name": "scout_render_segment",
+                "arguments": {
+                    "project_id": "00000000-0000-0000-0000-000000000000",
+                    "segment_id": "block-1",
+                },
+            },
+        })
+        guarded = protected.json()["result"]
+        assert guarded.get("isError") is True
+        assert guarded["structuredContent"]["error"] == "auth_required"
+
+
+@pytest.mark.asyncio
 async def test_project_png_and_csv_exports():
     import shutil
 

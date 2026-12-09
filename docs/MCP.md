@@ -142,6 +142,7 @@ les renderers Python natifs servent de repli.
 l’interface) et `scout_hub_get_manifest` inclut `settings` + `manifest`.
 
 `scout_list_cryptographic_modules`, `scout_encode_text`, `scout_decode_text`,
+`scout_render_segment` (rendu direct `module_id` + `text` sans jeton),
 `scout_hub_query_catalog`, `scout_hub_get_manifest`,
 `scout_hub_validate_manifest`, `scout_hub_resolve_dependencies`,
 `scout_hub_generate_template`, `scout_hub_publish`, `scout_search_code`,

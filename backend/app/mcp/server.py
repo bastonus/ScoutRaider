@@ -65,6 +65,7 @@ PUBLIC_TOOLS = {
     "scout_hub_resolve_dependencies",
     "scout_hub_generate_template",
     "scout_solve_diffraction",
+    "scout_render_segment",
     "scout_ai_status",
     "scout_whoami",
     "scout_guest_start",
@@ -513,7 +514,7 @@ TOOLS_SCHEMA: list[dict] = [
     ),
     _tool(
         "scout_render_segment", "Rendre le segment final",
-        "Produit le rendu final (SVG transparent, couleur adaptative par défaut) d'un segment existant ou d'un texte + code.",
+        "Produit le rendu final (SVG transparent, couleur adaptative par défaut) d'un segment existant ou d'un texte + code. Le rendu direct (module_id + text, sans projet) fonctionne sans authentification.",
         {
             "project_id": _p("string", "Projet source (avec segment_id)."),
             "segment_id": _p("string", "Segment/bloc à rendre."),
@@ -2245,6 +2246,17 @@ class ScoutRaiderMCPServer:
             return self._unwrap(self._tool_hub_template(args))
         if name == "scout_solve_diffraction":
             return {"status": "requires_async_engine", "message": "Transport HTTP requis."}
+        if name == "scout_render_segment":
+            if args.get("project_id") or args.get("segment_id"):
+                raise ValueError("Le rendu d'un segment existant nécessite le transport HTTP authentifié.")
+            rendered = _render_final_svg(
+                str(args.get("text") or ""),
+                args.get("module_id") or "texte_clair",
+                args.get("output_options") or {},
+                segments=args.get("segments") or [],
+                solution_text=args.get("solution_text"),
+            )
+            return rendered
         if name == "scout_ai_status":
             return {
                 "offline_mode_ready": True,
@@ -2361,7 +2373,12 @@ class ScoutRaiderMCPServer:
                 self._require(ctx, SCOPE_WRITE)
                 return await self._tool_set_segment_output(args, ctx)
             if name == "scout_render_segment":
-                self._require(ctx, SCOPE_WRITE)
+                if (not ctx or not ctx.user) and (args.get("project_id") or args.get("segment_id")):
+                    raise ToolError(
+                        "Le rendu d'un segment existant nécessite une authentification. "
+                        "Pour un rendu direct sans compte, fournissez uniquement module_id + text.",
+                        "auth_required",
+                    )
                 return await self._tool_render_segment(args, ctx)
             if name == "scout_edit_segment_text":
                 self._require(ctx, SCOPE_WRITE)
@@ -3595,7 +3612,7 @@ class ScoutRaiderMCPServer:
             "recorded_version": version.version if version else None,
         })
 
-    async def _tool_render_segment(self, args: dict, ctx: MCPContext) -> dict:
+    async def _tool_render_segment(self, args: dict, ctx: Optional[MCPContext]) -> dict:
         module_id = (args.get("module_id") or "").lower().strip()
         text = str(args.get("text") or "")
         solution_text = args.get("solution_text")
@@ -3630,7 +3647,10 @@ class ScoutRaiderMCPServer:
             segments=segments,
             solution_text=solution_text,
         )
-        artifact = await self._save_render_artifact(ctx, rendered, f"segment-{segment_id or 'direct'}")
+        artifact = (
+            await self._save_render_artifact(ctx, rendered, f"segment-{segment_id or 'direct'}")
+            if ctx is not None and ctx.user is not None else None
+        )
         svg = rendered.get("svg") or ""
         return _tool_result({
             "project_id": project_id,

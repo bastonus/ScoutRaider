@@ -5,6 +5,13 @@ Tous les changements notables apportés à ce projet seront documentés dans ce 
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.12.10] - 2026-12-09
+
+### Rendu direct sans authentification
+- **`scout_render_segment`** : un rendu direct (`module_id` + `text`, sans projet ni segment) fonctionne désormais sans compte ni jeton, comme `scout_encode_text`. Aucun artefact n’est stocké dans ce mode.
+- **Segments existants** : le rendu d’un `project_id`/`segment_id` reste protégé et renvoie un message clair (`auth_required`) invitant à utiliser `scout_guest_start`.
+- Les options de rendu (`color`, `background`, `format`, `theme`, `include_solution`) sont appliquées à l’identique.
+
 ## [0.12.9] - 2026-12-09
 
 ### Annexes MCP complètes (SVG + PNG)
