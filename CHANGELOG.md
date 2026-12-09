@@ -5,6 +5,12 @@ Tous les changements notables apportés à ce projet seront documentés dans ce 
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.13.1] - 2026-12-09
+
+### Correctif rendu PDF WeasyPrint
+- **Paire compatible** : passage à `weasyprint==62.3` + `pydyf==0.11.0`. WeasyPrint 61.2 appelait `pydyf.PDF(version, identifier)`, signature supprimée dans pydyf 0.11, ce qui provoquait `TypeError: PDF.__init__() takes 1 positional argument but 3 were given`.
+- **Tests PDF** : les carnets participants/solutions et les annexes dédiées repassent sur la nouvelle paire, sans changement des gabarits ni de la mise en page.
+
 ## [0.13.0] - 2026-12-09
 
 ### Gestionnaire de calques de carte

@@ -15,8 +15,11 @@ boto3==1.34.100
 botocore==1.34.100
 pillow==10.2.0
 pypdf==4.2.0
-pydyf==0.10.0
-weasyprint==61.2
+# WeasyPrint 61.2 exige pydyf < 0.11 (PDF(version, identifier)) ; 62.3 utilise
+# PDF() sans argument et reste compatible avec pydyf 0.11. On épingle la paire
+# cohérente pour éviter « PDF.__init__() takes 1 positional argument… ».
+pydyf==0.11.0
+weasyprint==62.3
 aiofiles==23.2.1
 httpx==0.26.0
 python-dotenv==1.0.1
