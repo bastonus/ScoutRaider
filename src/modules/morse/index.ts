@@ -577,9 +577,9 @@ export function renderMorseTreeDiagramSVG(options: MorseTreeDiagramOptions = {})
   parts.push(
     `<text data-annexe-role="text" data-annexe-key="morse_credit" x="40" y="715" text-anchor="start" font-family="${uiFont}" font-size="13.5" font-weight="400" fill="${stroke}" opacity="0.58" style="cursor:text">${lbl('morse_credit', 'Schéma d’après Dave Nathanson KG6ZJO (copyleft 2010)')}</text>`,
     `<circle data-annexe-role="dot" cx="658" cy="710" r="${Math.min(6.5, dotR * 0.72).toFixed(2)}" fill="${accent}" style="cursor:pointer"/>`,
-    `<text x="671" y="715" text-anchor="start" font-family="${uiFont}" font-size="13.5" font-weight="600" fill="${stroke}" opacity="0.72">Point (court)</text>`,
+    `<text data-annexe-role="text" data-annexe-key="morse_legend_dot" x="671" y="715" text-anchor="start" font-family="${uiFont}" font-size="13.5" font-weight="600" fill="${stroke}" opacity="0.72" style="cursor:text">${lbl('morse_legend_dot', 'Point (court)')}</text>`,
     `<rect data-annexe-role="accent" x="772" y="705.5" width="24" height="9" rx="2.5" fill="${accent}" style="cursor:pointer"/>`,
-    `<text x="804" y="715" text-anchor="start" font-family="${uiFont}" font-size="13.5" font-weight="600" fill="${stroke}" opacity="0.72">Trait (long)</text>`,
+    `<text data-annexe-role="text" data-annexe-key="morse_legend_dash" x="804" y="715" text-anchor="start" font-family="${uiFont}" font-size="13.5" font-weight="600" fill="${stroke}" opacity="0.72" style="cursor:text">${lbl('morse_legend_dash', 'Trait (long)')}</text>`,
   );
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 92 960 648" width="960" height="648">${parts.join('')}</svg>`;

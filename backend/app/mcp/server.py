@@ -142,7 +142,12 @@ def _annexe_config_properties() -> dict:
         "skeleton_width": _p("number", "Épaisseur du squelette (schémas)."),
         "skeleton_opacity": _p("number", "Opacité du squelette (0–1)."),
         "stroke_width": _p("number", "Épaisseur des traits (schémas)."),
-        "custom_labels": _p("object", "Libellés personnalisés {clé: texte}."),
+        "custom_labels": _p(
+            "object",
+            "Libellés personnalisés {clé: texte}. Clés disponibles : title, subtitle, "
+            "explanation, puis chaque clé de editable_fields renvoyée par scout_get_annexe "
+            "(lettres de l'arbre, légendes, crédits, libellés de schéma).",
+        ),
         "custom_colors": _p("object", "Couleurs personnalisées {clé: #hex}."),
         "book_text": _p("string", "Texte de référence pour les codes de livre."),
         "doc_color_mode": _p("string", "Mode couleur du document.", enum=["single", "by_module"]),
@@ -3964,6 +3969,12 @@ class ScoutRaiderMCPServer:
             "module_id": payload.get("module_id", module_id),
             "accent_color": payload.get("accent_color"),
             "definition": payload.get("definition"),
+            "editable_fields": (payload.get("definition") or {}).get("editableFields") or [],
+            "custom_labels_hint": (
+                "Tous les textes de l'annexe sont remplaçables via custom_labels={clé: texte}. "
+                "Les clés sont celles de editable_fields : title, subtitle, explanation, "
+                "puis les clés propres à l'annexe (lettres, légendes, crédits, libellés)."
+            ),
         }
         include_svg = args.get("include_svg", True) is not False
         svg = payload.get("content_svg")
@@ -4019,6 +4030,12 @@ class ScoutRaiderMCPServer:
             "export_config": export.get("config") or export_config,
             "accent_color": payload.get("accent_color"),
             "definition": payload.get("definition"),
+            "editable_fields": (payload.get("definition") or {}).get("editableFields") or [],
+            "custom_labels_hint": (
+                "Tous les textes de l'annexe sont remplaçables via custom_labels={clé: texte}. "
+                "Les clés sont celles de editable_fields : title, subtitle, explanation, "
+                "puis les clés propres à l'annexe (lettres, légendes, crédits, libellés)."
+            ),
         }
         if export_config["format"] == "svg":
             data = composed_svg.encode("utf-8")

@@ -29,7 +29,6 @@ import {
     Download,
     FileText,
     Boxes,
-    Sparkles,
     Pencil,
     Undo2,
     Redo2,
@@ -349,8 +348,8 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
             { label: 'Texte seul', shortcut: 'Alt+2', action: () => onViewModeChange?.('text') },
             { label: 'Vue côte à côte', shortcut: 'Alt+3', action: () => onViewModeChange?.('split') },
         ],
-        'ScoutRaider': [
-            { label: 'Ouvrir ScoutRaider...', shortcut: 'Ctrl+I', action: () => setAiModalOpen(true) },
+        'MCP': [
+            { label: 'Ouvrir MCP & API...', shortcut: 'Ctrl+I', action: () => setAiModalOpen(true) },
             { label: 'Clés API, liens & documents...', action: () => setAiModalOpen(true) },
         ],
         'Marketplace': [
@@ -833,7 +832,6 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                                     onClick={() => toggleMenu(name)}
                                     onMouseEnter={() => openMenu && setOpenMenu(name)}
                                 >
-                                    {name === 'ScoutRaider' && <Sparkles size={12} color="var(--accent-default)" aria-hidden="true" />}
                                     <span>{name}</span>
                                 </button>
                                 {openMenu === name && (

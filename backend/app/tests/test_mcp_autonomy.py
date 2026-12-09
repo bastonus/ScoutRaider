@@ -547,6 +547,35 @@ async def test_annexe_list_definition_and_exports():
         assert "<svg" in definition["svg"]
         assert definition["artifact"]["mime_type"] == "image/svg+xml"
 
+        editable = {field["key"]: field for field in definition["editable_fields"]}
+        for key in (
+            "title", "subtitle", "explanation",
+            "morse_start", "morse_credit",
+            "morse_legend_dot", "morse_legend_dash",
+            "H", "S",
+        ):
+            assert key in editable, (key, sorted(editable))
+        assert editable["title"]["defaultValue"]
+
+        custom = _structured(await _rpc(client, token, "scout_get_annexe", {
+            "module_id": "morse",
+            "custom_labels": {
+                "title": "Titre perso",
+                "subtitle": "Sous-titre perso",
+                "explanation": "Explication perso",
+                "morse_start": "GO",
+                "morse_credit": "Crédit perso",
+                "morse_legend_dot": "Point nouveau",
+                "morse_legend_dash": "Trait nouveau",
+                "H": "Aa",
+            },
+        }, req_id=8))
+        assert custom["definition"]["title"] == "Titre perso"
+        assert custom["definition"]["subtitle"] == "Sous-titre perso"
+        assert custom["definition"]["explanation"] == "Explication perso"
+        for text in ("GO", "Crédit perso", "Point nouveau", "Trait nouveau", "Aa"):
+            assert text in custom["svg"], text
+
         svg_export = _structured(await _rpc(client, token, "scout_export_annexe", {
             "module_id": "morse",
             "format": "svg",

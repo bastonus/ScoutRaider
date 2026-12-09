@@ -171,6 +171,17 @@ Paramètres :
 
 `scout_export_code` encode un texte puis applique le même compositeur.
 
+#### Tous les textes sont éditables (`custom_labels`)
+`scout_get_annexe` renvoie `editable_fields` : la liste **exhaustive** des textes
+remplaçables, avec leur `key`, leur `label` et leur `defaultValue`. Elle contient
+toujours `title`, `subtitle`, `explanation`, puis les champs propres à l’annexe
+(lettres, légendes, crédits, libellés de schéma). Pour remplacer un texte,
+passez `custom_labels={"<key>": "nouveau texte"}` à `scout_get_annexe` ou
+`scout_export_annexe` — par exemple `title`, `subtitle`, `explanation`,
+`morse_start`, `morse_credit`, `morse_legend_dot`, `morse_legend_dash`, ou
+directement `H`, `S`… pour les lettres de l’arbre Morse. La réponse confirme les
+valeurs dans `definition` et dans le `svg` renvoyé.
+
 ### Export & dimensions
 `scout_get_export_options` retourne tous les paramètres : SVG/PNG (dimensions,
 ratios, fond, marges, `scale`, `pngScale`), PDF/HTML/PNG/CSV/TSV, tailles A4/A5/A3/

@@ -1440,6 +1440,8 @@ export function getModuleAnnexeDefinition(
             label: 'Crédit',
             defaultValue: 'Schéma d’après Dave Nathanson KG6ZJO (copyleft 2010)',
           },
+          { key: 'morse_legend_dot', label: 'Légende point', defaultValue: 'Point (court)' },
+          { key: 'morse_legend_dash', label: 'Légende trait', defaultValue: 'Trait (long)' },
         ],
       });
     }

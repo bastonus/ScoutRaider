@@ -83,15 +83,24 @@ const viteGlobPlugin = {
   },
 };
 
-const LOCALE_STUB = `function noop() {}
-const stub = new Proxy({}, {
-  get: (_target, prop) => {
-    if (prop === '__esModule') return true;
-    if (prop === 'default') return stub;
-    return noop;
-  },
-});
-module.exports = stub;
+const LOCALE_STUB = `function makeStub() {
+  const proto = new Proxy({}, {
+    get: () => stub,
+    set: () => true,
+  });
+  const stub = new Proxy(function () { return stub; }, {
+    get: (_target, prop) => {
+      if (prop === '__esModule') return true;
+      if (prop === 'prototype') return proto;
+      return stub;
+    },
+    set: () => true,
+    apply: () => stub,
+    construct: () => stub,
+  });
+  return stub;
+}
+module.exports = makeStub();
 `;
 
 const stubBrowserOnlyPlugin = {
@@ -131,6 +140,60 @@ const BASE_FONT_CSS = [
   "text { font-family: 'DejaVu Sans', ui-sans-serif, sans-serif; }",
 ].join('\\n');
 
+function decodeXmlText(raw) {
+  return String(raw || '')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
+    .replace(/&#([0-9]+);/g, (_, dec) => String.fromCodePoint(parseInt(dec, 10)))
+    .trim();
+}
+
+// Build the authoritative list of editable text fields: universal title/subtitle/
+// explanation, the per-annexe fields, then any extra text keys declared in the
+// rendered diagram SVG (tree letters, legend labels, credits...).
+function collectEditableFields(def) {
+  const fields = [];
+  const seen = new Set();
+  const push = (key, label, defaultValue) => {
+    if (!key || seen.has(key)) return;
+    seen.add(key);
+    fields.push({ key, label: label || key, defaultValue: defaultValue == null ? '' : String(defaultValue) });
+  };
+
+  push('title', 'Titre', def.title);
+  push('subtitle', 'Sous-titre', def.subtitle);
+  if (def.explanation) push('explanation', 'Explication', def.explanation);
+  for (const field of def.editableFields || []) {
+    push(field.key, field.label, field.defaultValue);
+  }
+
+  const svgSources = [def.diagramSvg];
+  for (const figure of def.diagramSvgs || []) {
+    svgSources.push(typeof figure === 'string' ? figure : figure && figure.svg);
+  }
+  for (const svg of svgSources) {
+    if (typeof svg !== 'string' || !svg) continue;
+    const textByKey = new Map();
+    const textRegex = /<text[^>]*data-annexe-key="([^"]+)"[^>]*>([\\s\\S]*?)<\\/text>/g;
+    let textMatch;
+    while ((textMatch = textRegex.exec(svg))) {
+      textByKey.set(textMatch[1], decodeXmlText(textMatch[2]));
+    }
+    const keyRegex = /data-annexe-key="([^"]+)"/g;
+    let keyMatch;
+    while ((keyMatch = keyRegex.exec(svg))) {
+      const key = keyMatch[1];
+      const label = key.length === 1 ? 'Lettre ' + key : key;
+      push(key, label, textByKey.get(key) || '');
+    }
+  }
+  return fields;
+}
+
 function summarizeDefinition(def) {
   if (!def) return null;
   const pick = (item) => ({ key: item.key, value: item.value, valueClass: item.valueClass });
@@ -155,7 +218,7 @@ function summarizeDefinition(def) {
     defaultSkeletonWidth: def.defaultSkeletonWidth ?? null,
     defaultSkeletonOpacity: def.defaultSkeletonOpacity ?? null,
     defaultStrokeWidth: def.defaultStrokeWidth ?? null,
-    editableFields: def.editableFields || [],
+    editableFields: collectEditableFields(def),
     colorFields: def.colorFields || [],
     pairs: def.pairs ? def.pairs.map(pick) : [],
     digitsPairs: def.digitsPairs ? def.digitsPairs.map(pick) : [],

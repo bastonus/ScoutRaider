@@ -153,7 +153,14 @@ ANNEXE_CONFIG_OPTIONS = {
     "skeletonWidth": {"min": 0.5, "max": 20, "step": 0.1},
     "skeletonOpacity": {"min": 0, "max": 1, "step": 0.05},
     "strokeWidth": {"min": 0.5, "max": 20, "step": 0.1},
-    "customLabels": {"type": "object", "description": "libellés personnalisés {clé: texte}"},
+    "customLabels": {
+        "type": "object",
+        "description": (
+            "libellés personnalisés {clé: texte} ; clés = title, subtitle, explanation "
+            "puis chaque clé de editable_fields (lettres, légendes, crédits, libellés)"
+        ),
+        "keys": ["title", "subtitle", "explanation", "*(editable_fields[].key)"],
+    },
     "customColors": {"type": "object", "description": "couleurs personnalisées {clé: #hex}"},
     "bookText": {"type": "string", "description": "texte de référence des codes de livre"},
     "docColorMode": ["single", "by_module"],

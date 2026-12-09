@@ -5,6 +5,14 @@ Tous les changements notables apportés à ce projet seront documentés dans ce 
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.13.3] - 2026-12-09
+
+### MCP plus explicite sur les textes éditables
+- **Liste exhaustive** : `scout_get_annexe` et `scout_export_annexe` renvoient `editable_fields`, qui inclut désormais `title`, `subtitle`, `explanation` et **toutes** les clés de texte de l’annexe (lettres de l’arbre, légendes, crédits, libellés de schéma).
+- **Légendes Morse éditables** : « Point (court) » et « Trait (long) » ont maintenant des clés (`morse_legend_dot`, `morse_legend_dash`) et se remplacent via `custom_labels`.
+- **Aide intégrée** : `custom_labels_hint` et les descriptions de schéma expliquent que les clés valides sont celles de `editable_fields`.
+- **Stub Leaflet durci** : le bundle d’annexes reste exécutable même lorsqu’un module importe Leaflet, sans casser le rendu.
+
 ## [0.13.2] - 2026-12-09
 
 ### Correctif serveur MCP
