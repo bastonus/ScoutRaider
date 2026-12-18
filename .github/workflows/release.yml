@@ -246,15 +246,15 @@ jobs:
           body: |
             ## 🏕️ ScoutRaider ${{ github.ref_name }}
 
-            ### 🆕 Nouveautés — Marketplace unifiée
-            - 🧭 **Un seul hub, quatre dispositions** : page plein écran (menu Projets), modale, barre latérale dockée et panneaux mono-catégorie.
-            - 🔎 **Navigation partagée** : catégorie, recherche, filtres et fiche ouverte conservés entre toutes les vues (`marketplace_nav`).
-            - 🃏 **Nouvelles cartes de codes** : aperçus SVG/annexe réels, favoris, insertion immédiate, historique et recommandations de proximité.
-            - 🖼️ **Fiche module repensée** : barre fixe (retour, Enregistrer, Insérer), carrousel d'aperçus et encodage en direct.
-            - ☁️ **Connexion backend** : catalogue communautaire et bibliothèque synchronisés (`listMarketplaceModules`, `getUserLibrary`, `add/removeFromUserLibrary`) avec repli local.
-            - 🎨 **Design system Marketplace** : cartes concentriques, accents verts, skeleton de chargement, onglets overflow et responsive bottom-sheet.
-            - 🔔 **Notifications actionnables** : état succès et bouton d'action (ex. Annuler) dans l'overlay.
-            - 📝 Voir le détail complet dans le [CHANGELOG](https://github.com/bastonus/ScoutRaider/blob/main/CHANGELOG.md).
+            ### 🆕 Nouveautés
+            - 🏠 **Vitrine publique (`/`)** : nouvelle page d'accueil avec trois raids prêts à ouvrir, démonstration interactive de codage/chaînage et visuels dédiés.
+            - 🃏 **Aperçus visuels partagés** : `ProjectVisualPreview` affiche le titre, le texte et les codes réels sur les cartes de modèles et de documents ; refonte de `ProjectsHomePage`.
+            - 🧭 **Import de traces GPX / GeoJSON / KML** : détection, analyse (dénivelé, waypoints) et import direct depuis le carnet et la carte (`traceImport.ts`, `MapTraceImportSection`).
+            - 🗺️ **Cartographie & calques** : refonte de `MapSettingsModal`, `LayerManagerPanel`, `RoutePanel` et `FloatingSearch`, avec une palette d'itinéraires plus contrastée.
+            - 🎨 **Design squircle & éditeur** : courbure `--corner-squircle` et rayons concentriques, mode page par défaut, refontes de `CipherEditPopup`, `TextualView`, `UnifiedResourceHub`, `ExportModal`, `ShareModal` et `ModuleTestWorkbench`.
+            - 🔐 **Correctif Phillips & tests** : correction du décalage des grilles dans `phillips` (avec test d'aller-retour sur les 8 carrés).
+            - 📖 **Manifeste produit** : ajout de `docs/MANIFESTE_PRODUIT.md` et clarification des ateliers dans le `README`.
+            - 📝 Voir le détail complet (dont les évolutions `0.13.x`) dans le [CHANGELOG](https://github.com/bastonus/ScoutRaider/blob/main/CHANGELOG.md).
 
             ### 💾 Installation — Desktop
             | Plateforme | Fichier | Instructions |

@@ -16,15 +16,15 @@ export default function AppFooter({ style }: AppFooterProps) {
       <div className="app-footer-brand">
         <MarketplaceLogoIcon size={18} />
         <span className="app-footer-name">ScoutRaider</span>
-        <span className="app-footer-tagline">— Créateur d'énigmes & carnets de raid</span>
+        <span className="app-footer-tagline">Raids, grands jeux, codes et cartes pour les chefs scouts</span>
       </div>
 
       <nav className="app-footer-nav" aria-label="Liens utiles">
         <button type="button" className="app-footer-link" onClick={() => navigate('/projects')}>
-          <FolderOpen size={12} aria-hidden="true" /> Projets
+          <FolderOpen size={12} aria-hidden="true" /> Carnets
         </button>
         <button type="button" className="app-footer-link" onClick={() => navigate('/marketplace')}>
-          <Store size={12} aria-hidden="true" /> Marketplace
+          <Store size={12} aria-hidden="true" /> Ressources
         </button>
         <a
           className="app-footer-link"

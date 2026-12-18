@@ -161,6 +161,30 @@ maritime, .font-maritime, [data-cipher="maritime"] {
     --radius-toolbar: 16px;
     --radius-pill:    9999px;
 
+    /* Courbure squircle extraite de public/favicon.svg (viewBox 600×600, R=300) :
+       poignée Bézier à 259.749 / 300 = 0.86583 (retrait 40.251 / 300 = 13.42%),
+       superellipse |x|^n + |y|^n = 1 d'exposant n ≈ 3.53 (RMS, err. 0.35% ;
+       n ≈ 3.60 au point médian t=0.5), soit K = log2(n) ≈ 1.819. */
+    --corner-squircle: superellipse(1.819);
+    --corner-round:    round;
+
+    /* Rayons concentriques des barres d'outils et cartes (R_ext = R_int + marge) */
+    --sr-tb-inner-r:   10px;
+    --sr-tb-outer-r:   14px;
+    --sr-tb-inner-r-m: 10px;
+    --sr-tb-outer-r-m: 14px;
+    --sr-ed-tb-inner-r: 9px;
+    --sr-ed-tb-outer-r: 14px;
+    --sr-nested-pill-r: var(--radius-pill);
+    --sr-card-badge-r:  var(--radius-pill);
+    --sr-card-corner-r: 6px;
+    --sr-cipher-btn-r:  7px;
+    --sr-cipher-card-r: 13px;
+    --sr-map-btn-r:     7px;
+    --sr-map-seg-btn-r: 5px;
+    --sr-map-row-r:     12px;
+    --sr-map-panel-r:   16px;
+
     /* Typographie — Adwaita Sans (GNOME) est la police d'interface et de
        texte courant. Les polices de codes (mono, Morse, Templier, Maritime,
        runes, etc.) restent inchangées. */
@@ -1515,6 +1539,22 @@ path.leaflet-interactive:focus {
   box-sizing: border-box;
   overscroll-behavior: contain;
   animation: popIn 100ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sr-trace-import-btn:hover:not(:disabled) {
+  background: var(--accent-hover) !important;
+  border-color: var(--accent-hover) !important;
+  color: var(--bg-base) !important;
+}
+
+.sr-trace-import-btn:disabled {
+  opacity: 0.55;
+}
+
+@media (max-width: 640px) {
+  .sr-trace-import-btn {
+    min-height: 44px !important;
+  }
 }
 
 .sr-role-menuitem {
@@ -3078,19 +3118,12 @@ div.sr-decode-dashed {
   outline: none !important;
 }
 
-/* ═══════ BARRE MODE PAGE (40 px, une seule ligne, 3 groupes) ═══════ */
+/* ═══════ BARRE MODE PAGE (40 px, fond pleine largeur, contrôles centrés) ═══════ */
 .sr-page-toolbar {
   position: relative;
   z-index: 80;
   flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px;
-  row-gap: 2px;
-  height: auto;
-  min-height: 40px;
-  padding: 4px 10px;
+  padding: 4px 0;
   box-sizing: border-box;
   background: var(--bg-base);
   border-bottom: 1px solid var(--border-subtle);
@@ -3098,6 +3131,23 @@ div.sr-decode-dashed {
   font-family: var(--font-ui);
   user-select: none;
   container-type: inline-size;
+}
+
+/* Contrôles alignés sur la colonne de contenu du carnet : même largeur
+   maximale (760 px) et mêmes marges horizontales. */
+.sr-page-toolbar-inner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  row-gap: 2px;
+  width: 100%;
+  max-width: 760px;
+  min-height: 32px;
+  margin: 0 auto;
+  padding: 0 clamp(14px, 4vw, 40px);
+  box-sizing: border-box;
 }
 
 .sr-page-group {
@@ -3108,8 +3158,11 @@ div.sr-decode-dashed {
   min-width: 0;
 }
 
-.sr-page-group-view {
+/* Groupe des volets Carte (gauche) / Ressources (droite) : aligné à droite,
+   séparé du bouton de mode d'affichage « Avec pages / Sans pages ». */
+.sr-page-group-panels {
   margin-left: auto;
+  gap: 2px;
 }
 
 .sr-page-group-format {
@@ -3124,8 +3177,7 @@ div.sr-decode-dashed {
   background: var(--border-subtle);
 }
 
-.sr-page-mode-btn,
-.sr-page-expand-btn {
+.sr-page-mode-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -3145,38 +3197,16 @@ div.sr-decode-dashed {
   transition: background 110ms ease, color 110ms ease;
 }
 
-.sr-page-expand-btn {
-  width: 28px;
-  padding: 0;
+.sr-page-group-mode {
+  margin-left: 4px;
 }
 
-/* « Ajouter une carte » : libellé explicite quand la largeur le permet.
-   La carte reste à gauche du texte en vue scindée. */
-.sr-page-expand-btn.sr-page-add-map-btn {
-  width: auto;
-  padding: 0 7px;
-  flex-shrink: 0;
-}
-
-@container (max-width: 760px) {
-  .sr-page-add-map-btn .sr-page-mode-label {
-    display: none;
-  }
-
-  .sr-page-expand-btn.sr-page-add-map-btn {
-    width: 28px;
-    padding: 0;
-  }
-}
-
-.sr-page-mode-btn:hover,
-.sr-page-expand-btn:hover {
+.sr-page-mode-btn:hover {
   background: var(--bg-hover);
   color: var(--text-primary);
 }
 
-.sr-page-mode-btn[aria-pressed="true"],
-.sr-page-expand-btn[aria-pressed="true"] {
+.sr-page-mode-btn[aria-pressed="true"] {
   background: rgba(255, 255, 255, 0.14);
   color: var(--text-primary);
   font-weight: 600;
@@ -3500,6 +3530,17 @@ div.sr-decode-dashed {
 }
 
 /* Pilule flottante de l'éditeur : libellés masqués quand la partie texte est étroite. */
+.sr-split-resizer {
+    background: transparent;
+    transition: background-color 120ms ease;
+}
+
+.sr-split-resizer:hover,
+.sr-split-resizer:focus-visible {
+    background: var(--border-strong);
+    outline: none;
+}
+
 .sr-textual-pane {
   container-type: inline-size;
   container-name: srtext;
@@ -4370,33 +4411,74 @@ div.sr-decode-dashed {
     background: var(--border-subtle);
 }
 
-/* Marketplace dans la barre d'outils de l'éditeur */
-.sr-page-marketplace-btn {
-    margin-left: 8px;
-    margin-right: 8px;
-    flex-shrink: 0;
+/* Boutons d'icônes des en-têtes de volets (Carte / Ressources) : même poids
+   visuel pour les deux panneaux, icônes Lucide 16 px, sans contour. */
+.sr-panel-head-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 32px;
+    height: 32px;
+    padding: 0 6px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-dim);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 110ms ease, color 110ms ease;
 }
 
-.sr-page-marketplace-btn[aria-pressed="true"] {
-    background: rgba(171, 241, 186, 0.08);
-    color: var(--accent-default);
+.sr-panel-head-btn:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
 }
 
-@media (hover: hover) {
-    .sr-page-marketplace-btn[aria-pressed="true"]:hover {
-        background: rgba(171, 241, 186, 0.12);
-        color: var(--accent-default);
-    }
+.sr-panel-head-btn:focus-visible {
+    outline: 2px solid var(--accent-default);
+    outline-offset: 1px;
 }
 
-@container (max-width: 760px) {
-    .sr-page-marketplace-btn .sr-page-mode-label {
-        display: none;
-    }
+.sr-panel-head-label {
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+}
 
-    .sr-page-marketplace-btn {
-        width: 28px;
-        padding: 0;
+/* Boutons de volets de la barre du carnet (PanelLeft / PanelRight) */
+.sr-page-panel-btn {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+}
+
+.sr-page-panel-btn[aria-pressed="true"] {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+}
+
+.sr-page-panel-btn:focus-visible {
+    outline: 2px solid var(--accent-default);
+    outline-offset: 1px;
+}
+
+/* En-tête du panneau Ressources : les boutons Agrandir / Fermer fournis par le
+   hub gardent le même poids visuel que ceux de la carte (icônes Lucide 16 px). */
+.sr-mkt-docked-head > div:first-child .btn-icon svg {
+    width: 16px;
+    height: 16px;
+}
+
+@media (max-width: 768px) {
+    .sr-panel-head-btn {
+        min-width: 44px;
+        height: 44px;
+        padding: 0 10px;
     }
 }
 
@@ -4420,6 +4502,407 @@ button {
 [class*="panel"],
 [class*="container"] {
     border-color: transparent !important;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   MODALE — Paramètres d'export CSV
+   Desktop : deux colonnes (réglages 280 px + aperçu).
+   Mobile  : plein écran sur la hauteur réellement visible, une colonne,
+             aperçu défilable dans les deux axes et jamais rogné.
+   ══════════════════════════════════════════════════════════════ */
+.sr-csv-modal-overlay {
+    position: fixed;
+    top: var(--sr-vv-top, 0px);
+    left: 0;
+    right: 0;
+    height: var(--sr-vvh, 100dvh);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    background: rgba(0, 0, 0, 0.7);
+    -webkit-backdrop-filter: blur(5px);
+    backdrop-filter: blur(5px);
+    overscroll-behavior: contain;
+}
+
+.sr-csv-modal {
+    width: auto;
+    min-width: 600px;
+    max-width: 100%;
+    max-height: 100%;
+    background: var(--bg-panel);
+    border: 1px solid var(--glass-border);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
+    outline: none;
+}
+
+.sr-csv-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--glass-border);
+    flex-shrink: 0;
+}
+
+.sr-csv-modal-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.sr-csv-modal-title h2 {
+    font-size: 15px;
+    font-weight: 600;
+    margin: 0;
+    color: var(--text-primary);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sr-csv-modal-close {
+    width: 32px;
+    height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: background-color 100ms ease, color 100ms ease;
+}
+
+@media (hover: hover) {
+    .sr-csv-modal-close:hover {
+        background: var(--bg-hover);
+        color: var(--text-primary);
+    }
+}
+
+.sr-csv-modal-body {
+    padding: 24px;
+    display: flex;
+    gap: 24px;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.sr-csv-settings {
+    flex: 0 0 280px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 12px;
+    border-right: 1px solid var(--border-subtle);
+    overscroll-behavior: contain;
+}
+
+.sr-csv-section-label {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+}
+
+.sr-csv-field {
+    width: 100%;
+    min-height: 36px;
+    padding: 8px 10px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: var(--text-primary);
+    border-radius: 6px;
+    font-size: 13px;
+}
+
+.sr-csv-field option {
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+}
+
+.sr-csv-check-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 300px;
+    overflow-y: auto;
+    padding-right: 2px;
+    overscroll-behavior: contain;
+}
+
+.sr-csv-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 28px;
+    font-size: 13px;
+    cursor: pointer;
+    color: var(--text-main);
+}
+
+.sr-csv-check input {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    accent-color: var(--accent-default);
+}
+
+.sr-csv-preview {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+}
+
+.sr-csv-preview-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    flex-shrink: 0;
+}
+
+.sr-csv-preview-hint {
+    font-size: 10px;
+    font-weight: 500;
+    opacity: 0.6;
+    text-transform: none;
+}
+
+.sr-csv-preview-scroll {
+    background: #09090b;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+    overflow: auto;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+}
+
+.sr-csv-preview-table {
+    border-collapse: collapse;
+    width: max-content;
+    font-size: 11px;
+    color: #cdd6f4;
+    font-family: Consolas, monospace;
+}
+
+.sr-csv-preview-table thead {
+    position: sticky;
+    top: 0;
+    background: #181825;
+    z-index: 10;
+}
+
+.sr-csv-preview-table thead tr {
+    border-bottom: 2px solid rgba(255, 255, 255, 0.15);
+}
+
+.sr-csv-preview-table th {
+    padding: 10px 14px;
+    text-align: left;
+    font-weight: 700;
+    white-space: nowrap;
+    border-right: 1px solid rgba(255, 255, 255, 0.05);
+    color: var(--accent-default);
+}
+
+.sr-csv-preview-table tbody tr {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.sr-csv-preview-table tbody tr:nth-child(even) {
+    background: rgba(255, 255, 255, 0.01);
+}
+
+.sr-csv-preview-table td {
+    padding: 8px 14px;
+    border-right: 1px solid rgba(255, 255, 255, 0.05);
+    white-space: nowrap;
+    max-width: 400px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sr-csv-preview-empty {
+    padding: 24px !important;
+    text-align: center;
+    color: var(--text-dim);
+    font-style: italic;
+    white-space: normal !important;
+}
+
+.sr-csv-modal-footer {
+    padding: 16px 20px;
+    border-top: 1px solid var(--glass-border);
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    background: rgba(0, 0, 0, 0.1);
+    flex-shrink: 0;
+}
+
+.sr-csv-btn {
+    min-height: 36px;
+    padding: 8px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    transition: background-color 100ms ease, border-color 100ms ease;
+}
+
+.sr-csv-btn-secondary {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: var(--text-primary);
+}
+
+.sr-csv-btn-primary {
+    background: var(--accent-default);
+    border: 1px solid transparent;
+    color: var(--accent-primary-text);
+    font-weight: 600;
+}
+
+@media (hover: hover) {
+    .sr-csv-btn-secondary:hover {
+        background: var(--bg-hover);
+        border-color: var(--border-strong);
+    }
+
+    .sr-csv-btn-primary:hover {
+        background: var(--accent-primary-hover);
+    }
+}
+
+@media (max-width: 767px) {
+    .sr-csv-modal-overlay {
+        padding: 0;
+        align-items: stretch;
+    }
+
+    .sr-csv-modal {
+        width: 100%;
+        min-width: 0;
+        height: 100%;
+        max-height: 100%;
+        border-radius: 0;
+        border-left: 0;
+        border-right: 0;
+    }
+
+    .sr-csv-modal-header {
+        padding: max(12px, env(safe-area-inset-top, 0px)) 14px 12px;
+    }
+
+    .sr-csv-modal-title h2 {
+        font-size: 14px;
+    }
+
+    .sr-csv-modal-close {
+        width: 44px;
+        height: 44px;
+        margin: -6px -8px -6px 0;
+    }
+
+    .sr-csv-modal-body {
+        flex-direction: column;
+        gap: 16px;
+        padding: 16px 14px;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+    }
+
+    .sr-csv-settings {
+        flex: 0 0 auto;
+        width: 100%;
+        gap: 16px;
+        overflow: visible;
+        padding: 0 0 16px;
+        border-right: 0;
+        border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .sr-csv-field {
+        min-height: 44px;
+        padding: 10px 12px;
+        font-size: 16px;
+    }
+
+    .sr-csv-check-list {
+        max-height: min(220px, 30dvh);
+        gap: 2px;
+    }
+
+    .sr-csv-check {
+        min-height: 44px;
+        font-size: 14px;
+    }
+
+    .sr-csv-check input {
+        width: 18px;
+        height: 18px;
+    }
+
+    .sr-csv-preview {
+        flex: 0 0 auto;
+        width: 100%;
+        height: clamp(220px, 38dvh, 340px);
+        min-height: 220px;
+    }
+
+    .sr-csv-preview-head {
+        flex-wrap: wrap;
+        margin-bottom: 8px;
+    }
+
+    .sr-csv-preview-scroll {
+        width: 100%;
+        max-width: 100%;
+    }
+
+    .sr-csv-modal-footer {
+        padding: 10px 14px max(10px, env(safe-area-inset-bottom, 0px));
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .sr-csv-btn {
+        min-height: 44px;
+        padding: 10px 14px;
+    }
+
+    .sr-csv-btn-primary {
+        flex: 1 1 auto;
+    }
 }
 
 /* Pied de page commun */
@@ -4453,7 +4936,10 @@ button {
 
 .app-footer-tagline {
     font-size: 10.5px;
-    opacity: 0.65;
+    /* Contraste mesuré : l'opacité réduisait le ratio à 3,77:1 (sombre)
+       et 3,08:1 (clair). Le token secondaire donne 7,3:1 / 9,5:1. */
+    color: var(--text-secondary);
+    opacity: 1;
     white-space: nowrap;
 }
 
@@ -4506,7 +4992,13 @@ button {
     }
 
     .app-footer-tagline {
-        display: none;
+        display: block;
+        flex: 1 1 100%;
+        min-width: 0;
+        font-size: 11px;
+        line-height: 1.4;
+        white-space: normal;
+        overflow-wrap: anywhere;
     }
 
     /* La rangée de liens défile horizontalement, mais sa largeur reste celle
@@ -4610,7 +5102,7 @@ button {
 /* Hauteur partagée entre cartes réelles et carte fantôme */
 .sr-projects-grid > .project-card,
 .sr-projects-grid > .sr-project-ghost {
-    min-height: var(--sr-card-height, 260px);
+    min-height: 0;
 }
 
 .sr-project-list > .project-card,
@@ -4830,7 +5322,6 @@ button {
 
 @media (max-width: 480px) {
     .sr-home-topbar-inner {
-        padding: 0 12px !important;
         gap: 8px !important;
     }
 
@@ -4912,8 +5403,12 @@ button {
 @media (max-width: 640px) {
     .sr-mkt-header-bar {
         height: auto !important;
-        min-height: 52px;
-        padding: 8px 12px !important;
+        min-height: calc(52px + env(safe-area-inset-top, 0px));
+        padding-top: calc(8px + env(safe-area-inset-top, 0px)) !important;
+        padding-bottom: 8px !important;
+        padding-left: max(12px, env(safe-area-inset-left, 0px)) !important;
+        padding-right: max(12px, env(safe-area-inset-right, 0px)) !important;
+        box-sizing: border-box;
         align-items: stretch !important;
     }
 
@@ -5273,7 +5768,7 @@ button {
     align-items: center;
     gap: 14px;
     flex-wrap: wrap;
-    padding: 16px 18px;
+    padding: 16px;
     border-radius: 12px;
     background: var(--bg-dark);
     border: 1px solid var(--border-subtle);
@@ -5333,33 +5828,14 @@ button {
     }
 }
 
-/* Marketplace de la page projets : carte entièrement cliquable */
-.sr-home-mkt-card {
-    position: relative;
-}
-
-.sr-home-mkt-card:focus-visible {
-    outline: 2px solid var(--accent-default);
-    outline-offset: 2px;
-}
-
+/* Marketplace de la page projets : action visible au toucher et au clavier */
 .sr-home-mkt-use {
-    position: absolute;
-    right: 10px;
-    bottom: 10px;
-    opacity: 0;
-    pointer-events: none;
-    transform: translateY(3px);
-    transition: opacity 130ms ease, transform 130ms ease;
-}
-
-@media (hover: hover) {
-    .sr-home-mkt-card:hover .sr-home-mkt-use,
-    .sr-home-mkt-card:focus-within .sr-home-mkt-use {
-        opacity: 1;
-        pointer-events: auto;
-        transform: translateY(0);
-    }
+    position: static;
+    align-self: flex-start;
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+    margin-top: 4px;
 }
 
 .sr-home-suggest-toggle {
@@ -5496,4 +5972,345 @@ button {
 
 .sr-tile-grayscale.sr-tile-sepia {
     filter: grayscale(1) sepia(0.85);
+}
+
+/* ═══════ SQUIRCLE UNIFIÉ (extrait de public/favicon.svg) ═══════════════
+   Applique la courbure superellipse(1.819) à tous les arrondis carrés,
+   rectangulaires et boutons de l'interface. Les pilules et les cercles
+   conservent des extrémités circulaires (`corner-shape: round`). */
+*,
+*::before,
+*::after {
+    corner-shape: var(--corner-squircle);
+}
+
+.btn-pill,
+.search-bar,
+.stage-pill,
+.stage-letter,
+.metro-pill,
+.metro-stage,
+.metro-dot,
+.bottom-sheet-handle-bar,
+.sr-annexe-pill,
+.sr-header-action.is-avatar,
+.sr-landing-eyebrow,
+.sr-landing-step-num,
+.sr-landing-chip,
+::-webkit-scrollbar-thumb,
+.sr-share-scroll::-webkit-scrollbar-thumb,
+[style*="border-radius: 999"],
+[style*="border-radius:999"],
+[style*="border-radius: 50%"],
+[style*="border-radius:50%"],
+[style*="border-radius: 100%"],
+[style*="border-radius:100%"],
+[style*="border-radius: var(--radius-pill)"],
+[style*="border-radius:var(--radius-pill)"] {
+    corner-shape: var(--corner-round);
+}
+
+/* Les pilules imbriquées à l'intérieur d'un autre élément redeviennent des squircles
+   avec un rayon calculé concentriquement (R_ext = R_int + marge). */
+.btn-discreet,
+.sr-landing-badge,
+.sr-nested-squircle {
+    corner-shape: var(--corner-squircle);
+}
+
+/* Lorsque corner-shape est pris en charge, les rayons des éléments carrés,
+   rectangulaires et des boutons sont portés aux proportions du logo
+   (≈50% de la hauteur sur les boutons/carrés) en respectant R_ext = R_int + marge. */
+@supports (corner-shape: superellipse(2)) {
+    :root {
+        --radius-xs:        9px;
+        --radius-sm:        18px;
+        --radius-md:        28px;
+        --radius-lg:        34px;
+        --radius-main:      28px;
+        --radius-toolbar:   21px;
+        --sr-tb-inner-r:    17px;
+        --sr-tb-outer-r:    21px;
+        --sr-tb-inner-r-m:  20px;
+        --sr-tb-outer-r-m:  24px;
+        --sr-ed-tb-inner-r: 16px;
+        --sr-ed-tb-outer-r: 20px;
+        --sr-nested-pill-r: 12px;
+        --sr-card-badge-r:  12px;
+        --sr-card-corner-r: 14px;
+        --sr-cipher-btn-r:  12px;
+        --sr-cipher-card-r: 18px;
+        --sr-map-btn-r:     12px;
+        --sr-map-seg-btn-r: 9px;
+        --sr-map-row-r:     18px;
+        --sr-map-panel-r:   24px;
+    }
+
+    .sr-map-head-actions .sr-panel-head-btn {
+        border-radius: var(--sr-tb-inner-r);
+    }
+
+    .sr-map-fab {
+        border-radius: 20px !important;
+    }
+
+    .sr-map-ctx-menu {
+        border-radius: var(--sr-map-row-r) !important;
+    }
+
+    .sr-map-ctx-menu .sr-menu-item {
+        border-radius: var(--sr-map-btn-r) !important;
+    }
+
+    .sr-map-search-field {
+        transition: background 140ms ease, outline-color 140ms ease;
+    }
+    .sr-map-search-field:focus-within {
+        background: var(--bg-elevated) !important;
+        outline: 1.5px solid rgba(171, 241, 186, 0.45);
+    }
+
+    kbd {
+        border-radius: 6px;
+    }
+
+    /* Boutons & carrés d'icônes (≈ 45–50% de la hauteur, comme favicon.svg) */
+    .btn-sm,
+    .btn-icon,
+    .btn-discreet,
+    .sr-btn-primary,
+    .sr-btn-secondary,
+    .sr-btn-ghost,
+    .sr-guest-reminder-close {
+        border-radius: 14px;
+    }
+
+    .sr-btn-neutral,
+    .sr-btn-danger,
+    .sr-panel-head-btn,
+    .sr-install-btn[data-installed="true"] {
+        border-radius: 15px;
+    }
+
+    .sr-header-btn {
+        border-radius: 15px !important;
+    }
+
+    .sr-header-action,
+    .sr-csv-modal-close,
+    .sr-cipher-sheet-close {
+        border-radius: 16px;
+    }
+
+    .sr-card-bookmark-btn,
+    .sr-export-hover-btn,
+    .sr-mkt-tab,
+    .sr-mkt-saved-toggle,
+    .sr-csv-btn {
+        border-radius: 13px;
+    }
+
+    .tab-x {
+        border-radius: 8px;
+    }
+
+    .tab-add-btn {
+        border-radius: 11px;
+    }
+
+    .sr-home-suggest-chevron {
+        border-radius: 12px;
+    }
+
+    .sr-menu-trigger,
+    .sr-page-mode-btn,
+    .sr-page-icon-btn,
+    .sr-page-btn-labeled,
+    .sr-page-select,
+    .sr-page-chip,
+    .sr-page-input {
+        border-radius: 12px;
+    }
+
+    .sr-project-ghost-plus {
+        border-radius: 17px;
+    }
+
+    .sr-guest-reminder-icon,
+    .sr-guest-panel-icon {
+        border-radius: 19px;
+    }
+
+    .sr-guest-reminder-connect {
+        border-radius: 18px;
+    }
+
+    .sr-new-doc-fab {
+        border-radius: 29px;
+    }
+
+    /* Conteneurs concentriques (R_ext = R_int + marge) */
+    .sr-chip-tabs {
+        border-radius: 17px;
+    }
+    .sr-chip-tab {
+        border-radius: 14px;
+    }
+
+    .sr-mkt-seg {
+        border-radius: 14px;
+    }
+    .sr-mkt-seg-btn {
+        border-radius: 12px;
+    }
+
+    .sr-page-segmented {
+        border-radius: 15px;
+    }
+    .sr-page-segmented button {
+        border-radius: 13px;
+    }
+
+    .sr-role-menu,
+    .sr-role-submenu {
+        border-radius: 20px;
+    }
+    .sr-role-menuitem,
+    .sr-role-iconbtn {
+        border-radius: 14px;
+    }
+
+    .sr-page-menu {
+        border-radius: 19px;
+    }
+    .sr-page-menu-item {
+        border-radius: 13px;
+    }
+
+    .sr-header-menu {
+        border-radius: 16px;
+    }
+    .sr-header-menu-item {
+        border-radius: 12px;
+    }
+
+    /* Cartes, champs, modales, popovers */
+    .sr-input,
+    .sr-mkt-search,
+    .sr-header-search,
+    .sr-accordion-item,
+    .sr-csv-field,
+    .sr-csv-preview-scroll,
+    .sr-home-section-head--clickable,
+    .sr-solution-tooltip {
+        border-radius: 15px;
+    }
+
+    .sr-menu-popover,
+    .sr-specialchar-popover,
+    .sr-edit-result-preview,
+    .sr-slash-menu,
+    .sr-inline-cipher-popover,
+    .sr-page-popover,
+    .sr-mkt-compact-card {
+        border-radius: 18px;
+    }
+
+    .sr-card,
+    .sr-marketplace-card,
+    .sr-marketplace-carousel-card,
+    .sr-inline-panel,
+    .sr-csv-modal,
+    .sr-project-ghost {
+        border-radius: 22px !important;
+        --sr-card-badge-r: 12px;
+        --sr-card-corner-r: 14px;
+    }
+
+    .sr-guest-panel {
+        border-radius: 30px !important;
+    }
+
+    .sr-card-bookmark-btn {
+        border-radius: 14px;
+    }
+
+    .sr-guest-reminder {
+        border-radius: 24px;
+    }
+
+    .sr-popup-modal {
+        border-radius: 28px;
+    }
+
+    .bottom-sheet-panel {
+        border-radius: 30px 30px 0 0;
+    }
+
+    .chrome-tab {
+        border-radius: 16px 16px 0 0;
+    }
+
+    .ql-toolbar.ql-snow {
+        border-radius: 16px 16px 0 0;
+    }
+    .ql-container.ql-snow {
+        border-radius: 0 0 16px 16px;
+    }
+
+    @media (max-width: 640px) {
+        .sr-account-connect-btn {
+            border-radius: 18px !important;
+        }
+        .sr-guest-reminder {
+            border-radius: 28px 28px 0 0;
+        }
+    }
+
+    @media (max-width: 767px) {
+        .sr-home-marketplace-btn {
+            border-radius: 14px !important;
+        }
+    }
+
+    /* Styles en ligne hors aperçu papier et prose */
+    :not(.sr-page-sheet *):not(.scoutraider-prose *):not(.sr-wysiwyg-editor *)[style*="border-radius: 6px;"] {
+        border-radius: 11px !important;
+    }
+    :not(.sr-page-sheet *):not(.scoutraider-prose *):not(.sr-wysiwyg-editor *)[style*="border-radius: 7px;"] {
+        border-radius: 13px !important;
+    }
+    :not(.sr-page-sheet *):not(.scoutraider-prose *):not(.sr-wysiwyg-editor *)[style*="border-radius: 8px;"] {
+        border-radius: 15px !important;
+    }
+    :not(.sr-page-sheet *):not(.scoutraider-prose *):not(.sr-wysiwyg-editor *)[style*="border-radius: 9px;"] {
+        border-radius: 17px !important;
+    }
+    :not(.sr-page-sheet *):not(.scoutraider-prose *):not(.sr-wysiwyg-editor *)[style*="border-radius: 10px;"] {
+        border-radius: 18px !important;
+    }
+    :not(.sr-page-sheet *):not(.scoutraider-prose *):not(.sr-wysiwyg-editor *)[style*="border-radius: 11px;"] {
+        border-radius: 19px !important;
+    }
+    :not(.sr-page-sheet *):not(.scoutraider-prose *):not(.sr-wysiwyg-editor *)[style*="border-radius: 12px;"] {
+        border-radius: 21px !important;
+    }
+    :not(.sr-page-sheet *):not(.scoutraider-prose *):not(.sr-wysiwyg-editor *)[style*="border-radius: 14px;"] {
+        border-radius: 24px !important;
+    }
+    :not(.sr-page-sheet *):not(.scoutraider-prose *):not(.sr-wysiwyg-editor *)[style*="border-radius: 15px;"] {
+        border-radius: 26px !important;
+    }
+    :not(.sr-page-sheet *):not(.scoutraider-prose *):not(.sr-wysiwyg-editor *)[style*="border-radius: 16px;"] {
+        border-radius: 28px !important;
+    }
+    :not(.sr-page-sheet *):not(.scoutraider-prose *):not(.sr-wysiwyg-editor *)[style*="border-radius: 18px;"] {
+        border-radius: 30px !important;
+    }
+    :not(.sr-page-sheet *):not(.scoutraider-prose *):not(.sr-wysiwyg-editor *)[style*="border-radius: 20px;"] {
+        border-radius: 32px !important;
+    }
+    :not(.sr-page-sheet *):not(.scoutraider-prose *):not(.sr-wysiwyg-editor *)[style*="border-radius: 20px 20px 0"] {
+        border-radius: 30px 30px 0 0 !important;
+    }
 }

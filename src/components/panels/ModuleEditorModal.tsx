@@ -266,7 +266,7 @@ export default function ModuleEditorModal({ onClose, activeModuleId, onSaved }: 
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <h2 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: '#fff' }}>
-                  {isCreation ? 'Créer un Module Hub v2' : `Gérer le Module : ${name || id}`}
+                  {isCreation ? 'Nouveau module Hub v2' : `Gérer le module : ${name || id}`}
                 </h2>
                 <span style={{
                   fontSize: '10.5px', padding: '2px 8px', borderRadius: '6px',

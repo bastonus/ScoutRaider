@@ -1,12 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BookMarked, FolderOpen, LogOut, User } from 'lucide-react';
+import { BookMarked, FolderOpen, LogOut, Settings, User } from 'lucide-react';
 import { useAuth } from '../../AuthContext';
 import { useApp } from '../../AppContext';
 import { useViewport } from '../../hooks';
 
-/** Bouton de compte + menu déroulant, identique sur toutes les pages hors éditeur. */
-export default function AccountButton() {
+interface AccountButtonProps {
+  /** Mode compact (icône avatar seule, ex. barre de menu de l'éditeur). */
+  compact?: boolean;
+  /** Ouvre les préférences de l'application si disponibles dans la vue courante. */
+  onPreferencesOpen?: () => void;
+}
+
+/** Bouton de compte + menu déroulant, identique sur toutes les pages. */
+export default function AccountButton({ compact = false, onPreferencesOpen }: AccountButtonProps = {}) {
   const { user, isGuest, logout } = useAuth();
   const { dispatch } = useApp();
   const { isMobile } = useViewport();
@@ -41,12 +48,13 @@ export default function AccountButton() {
       {!isGuest && user ? (
         <button
           type="button"
-          className={isMobile ? 'sr-header-action is-avatar' : 'sr-btn-secondary'}
+          className={(isMobile || compact) ? 'sr-header-action is-avatar' : 'sr-btn-secondary'}
           onClick={() => setOpen((prev) => !prev)}
           aria-haspopup="menu"
           aria-expanded={open}
+          aria-label={`Menu du compte : ${user.username}`}
           title={`Connecté en tant que ${user.username}`}
-          style={isMobile ? { width: '32px', height: '32px', padding: 0 } : { padding: '0 10px 0 6px', height: '30px' }}
+          style={isMobile ? { width: '44px', height: '44px', padding: 0 } : compact ? { position: 'relative' } : { padding: '0 10px 0 6px', height: '30px' }}
         >
           <span
             aria-hidden="true"
@@ -54,8 +62,8 @@ export default function AccountButton() {
               width: isMobile ? '18px' : '20px',
               height: isMobile ? '18px' : '20px',
               borderRadius: '50%',
-              background: 'var(--bg-hover)',
-              border: '1px solid var(--border-subtle)',
+              background: compact ? 'transparent' : 'var(--bg-hover)',
+              border: compact ? 'none' : '1px solid var(--border-subtle)',
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -67,19 +75,34 @@ export default function AccountButton() {
           >
             {user.username.charAt(0).toUpperCase()}
           </span>
-          {!isMobile && <span>{user.username}</span>}
+          {!isMobile && !compact && <span>{user.username}</span>}
+          {compact && (
+            <span
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                top: '4px',
+                right: '4px',
+                width: '5px',
+                height: '5px',
+                borderRadius: '50%',
+                background: 'var(--accent-default)',
+                border: '1.5px solid var(--bg-dark)',
+              }}
+            />
+          )}
         </button>
       ) : (
         <button
           type="button"
-          className={isMobile ? 'sr-header-action is-avatar' : 'sr-btn-neutral sr-account-connect-btn'}
+          className={(isMobile || compact) ? 'sr-header-action is-avatar' : 'sr-btn-neutral sr-account-connect-btn'}
           onClick={() => navigate('/login')}
           title="Se connecter"
           aria-label="Se connecter"
-          style={isMobile ? { width: '32px', height: '32px', padding: 0 } : { height: '30px', padding: '0 12px' }}
+          style={isMobile ? { width: '44px', height: '44px', padding: 0 } : compact ? { position: 'relative' } : { height: '30px', padding: '0 12px' }}
         >
-          <User size={isMobile ? 15 : 14} aria-hidden="true" />
-          {!isMobile && <span>Connexion</span>}
+          <User size={isMobile ? 17 : compact ? 15 : 14} aria-hidden="true" />
+          {!isMobile && !compact && <span>Se connecter</span>}
         </button>
       )}
 
@@ -91,20 +114,32 @@ export default function AccountButton() {
             position: 'absolute',
             top: 'calc(100% + 6px)',
             right: 0,
-            background: 'var(--bg-elevated)',
-            border: '1px solid var(--border-subtle)',
+            background: 'var(--bg-surface)',
+            border: 'none',
             borderRadius: '10px',
-            boxShadow: 'var(--shadow-lg)',
-            minWidth: '180px',
-            padding: '4px 0',
+            boxShadow: '0 10px 28px rgba(0, 0, 0, 0.42)',
+            minWidth: '204px',
+            padding: '4px',
             zIndex: 3500,
             overscrollBehavior: 'contain',
           }}
         >
+          <div
+            style={{
+              padding: '6px 10px 7px',
+              fontSize: '11px',
+              color: 'var(--text-dim)',
+              borderBottom: '1px solid rgba(255, 255, 255, 0.06)',
+              marginBottom: '4px',
+            }}
+          >
+            Connecté : <strong style={{ color: 'var(--text-primary)' }}>{user.username}</strong>
+          </div>
           <button
             type="button"
             role="menuitem"
             className="sr-menu-item"
+            style={{ borderRadius: '6px', ...(isMobile ? { minHeight: '44px' } : {}) }}
             onClick={() => {
               setOpen(false);
               navigate('/account');
@@ -119,6 +154,7 @@ export default function AccountButton() {
             type="button"
             role="menuitem"
             className="sr-menu-item"
+            style={{ borderRadius: '6px', ...(isMobile ? { minHeight: '44px' } : {}) }}
             onClick={() => {
               setOpen(false);
               navigate('/projects');
@@ -126,13 +162,14 @@ export default function AccountButton() {
           >
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
               <FolderOpen size={13} color="var(--text-dim)" aria-hidden="true" />
-              Mes projets
+              Mes carnets
             </span>
           </button>
           <button
             type="button"
             role="menuitem"
             className="sr-menu-item"
+            style={{ borderRadius: '6px', ...(isMobile ? { minHeight: '44px' } : {}) }}
             onClick={() => {
               setOpen(false);
               dispatch({
@@ -152,13 +189,32 @@ export default function AccountButton() {
               Ma bibliothèque
             </span>
           </button>
-          <div role="separator" style={{ height: '1px', background: 'var(--border-subtle)', margin: '4px 0' }} />
+          <button
+            type="button"
+            role="menuitem"
+            className="sr-menu-item"
+            style={{ borderRadius: '6px', ...(isMobile ? { minHeight: '44px' } : {}) }}
+            onClick={() => {
+              setOpen(false);
+              if (onPreferencesOpen) {
+                onPreferencesOpen();
+              } else {
+                navigate('/account');
+              }
+            }}
+          >
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+              <Settings size={13} color="var(--text-dim)" aria-hidden="true" />
+              Paramètres
+            </span>
+          </button>
+          <div role="separator" style={{ height: '1px', background: 'rgba(255, 255, 255, 0.06)', margin: '4px 6px' }} />
           <button
             type="button"
             role="menuitem"
             className="sr-menu-item"
             onClick={handleLogout}
-            style={{ color: 'var(--semantic-danger)' }}
+            style={{ borderRadius: '6px', color: 'var(--semantic-danger)', ...(isMobile ? { minHeight: '44px' } : {}) }}
           >
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
               <LogOut size={13} aria-hidden="true" />

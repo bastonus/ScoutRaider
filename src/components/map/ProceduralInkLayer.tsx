@@ -124,7 +124,7 @@ export default function ProceduralInkLayer({
         redraw();
       } catch (err: any) {
         if (err?.name === 'AbortError') return;
-        const msg = err instanceof Error ? err.message : 'Erreur de génération du calque.';
+        const msg = err instanceof Error ? err.message : 'Impossible de préparer le calque.';
         dispatch({
           type: 'ADD_NOTIFICATION',
           message: `Calque ${type} : ${msg}`,

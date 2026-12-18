@@ -291,7 +291,7 @@ export default function LoginPage() {
                         )}
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: '100%', marginTop: '6px' }}>
                             <button type="button" className="sr-submit" style={styles.submitBtn} onClick={() => navigate(redirectTo, { replace: true })}>
-                                Aller aux projets
+                                Aller aux carnets
                             </button>
                             <button
                                 type="button"
@@ -335,7 +335,7 @@ export default function LoginPage() {
                             <span style={styles.wordScout}>Scout</span>
                             <span style={styles.wordRaider}>Raider</span>
                         </div>
-                        <p style={styles.tagline}>Créateur d'énigmes & carnets de raid</p>
+                        <p style={styles.tagline}>Préparez vos raids et grands jeux</p>
                     </div>
 
                     <button
@@ -444,7 +444,7 @@ export default function LoginPage() {
                         <span style={styles.wordScout}>Scout</span>
                         <span style={styles.wordRaider}>Raider</span>
                     </div>
-                    <p style={styles.tagline}>Créateur d'énigmes & carnets de raid</p>
+                    <p style={styles.tagline}>Préparez vos raids et grands jeux</p>
                 </div>
 
                 {/* ── Tabs ── */}
@@ -583,7 +583,7 @@ export default function LoginPage() {
                                                 style={styles.errorLink}
                                                 onClick={() => { setTab('register'); setError(null); setFieldErrors({}); }}
                                             >
-                                                Créer un compte
+                                                S’inscrire
                                             </button>
                                         </>
                                     )}
@@ -688,7 +688,7 @@ const styles: Record<string, React.CSSProperties> = {
         background: '#121215',
         border: '1px solid #27272A',
         borderRadius: '12px',
-        padding: '3px',
+        padding: '4px',
         marginBottom: '24px',
     },
     tabBtn: {

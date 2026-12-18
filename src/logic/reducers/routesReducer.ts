@@ -6,6 +6,8 @@ import { backgroundEngine } from '../BackgroundEngine';
 import { pushHistory } from '../historyManager';
 import { syncActiveItineraryRoutes } from '../layerCleanup';
 import { autoRebuildCarnet, regenerateStepTexts } from '../carnetAutoRebuild';
+import { RouteEngine } from '../RouteEngine';
+import { calculatePathLengthLonLat } from '../GeoUtils';
 
 export function routesReducer(state: AppState, action: AppAction): AppState | null {
     switch (action.type) {
@@ -50,7 +52,7 @@ export function routesReducer(state: AppState, action: AppAction): AppState | nu
                 const newItin: Itinerary = {
                     id: newItinId,
                     name: `Itinéraire ${existingItins.length + 1}`,
-                    color: '#ABF1BA',
+                    color: '#1d4ed8',
                     visible: true,
                     stages: labeledStages,
                     routes: newRoutes,
@@ -205,7 +207,7 @@ export function routesReducer(state: AppState, action: AppAction): AppState | nu
         case 'ADD_ITINERARY': {
             pushHistory(state);
             const existing = state.itineraries || [];
-            const colors = ['#ABF1BA', '#f97316', '#10b981', '#8b5cf6', '#ec4899', '#06b6d4', '#eab308'];
+            const colors = ['#1d4ed8', '#ea580c', '#15803d', '#7c3aed', '#db2777', '#0e7490', '#b45309'];
 
             const usedNames = new Set(existing.map(i => i.name));
             let n = existing.length + 1;
@@ -395,7 +397,7 @@ export function routesReducer(state: AppState, action: AppAction): AppState | nu
             const source = (state.itineraries || []).find(it => it.id === action.id);
             if (!source) return state;
             const newId = `itin-${Date.now()}`;
-            const colors = ['#ABF1BA', '#f97316', '#10b981', '#8b5cf6', '#ec4899', '#06b6d4', '#eab308'];
+            const colors = ['#1d4ed8', '#ea580c', '#15803d', '#7c3aed', '#db2777', '#0e7490', '#b45309'];
             const color = colors[state.itineraries.length % colors.length];
             const duplicated: Itinerary = {
                 ...source,
@@ -424,6 +426,111 @@ export function routesReducer(state: AppState, action: AppAction): AppState | nu
                 newRoutes.push(action.route);
             }
             return syncActiveItineraryRoutes({ ...state, routes: newRoutes });
+        }
+
+        case 'IMPORT_TRACES': {
+            if (!action.tracks || action.tracks.length === 0) return state;
+            pushHistory(state);
+
+            const existing = state.itineraries || [];
+            const currentHasData =
+                (state.stages?.length || 0) > 0 ||
+                (state.routes || []).some(Boolean) ||
+                (state.polygonal_steps?.length || 0) > 0;
+            const savedExisting = existing
+                .filter(it => it.id !== state.active_itinerary_id || currentHasData)
+                .map(it => it.id === state.active_itinerary_id ? {
+                    ...it,
+                    stages: state.stages || [],
+                    routes: state.routes || [],
+                    polygonal_steps: state.polygonal_steps || [],
+                    polygonal_legs: state.polygonal_legs || {},
+                    carnet_steps: state.carnet_steps || [],
+                    custom_assignments: state.custom_assignments || {},
+                    custom_languages: state.custom_languages || {},
+                } : it);
+
+            const manualSteps = (state.carnet_steps || [])
+                .filter(step => step.isManual)
+                .map(step => ({ ...step }));
+            const baseTs = Date.now();
+
+            const importedItineraries: Itinerary[] = action.tracks.map((track, index) => {
+                const coordinates = track.coordinates as [number, number][];
+                const name = track.name || `Trace ${index + 1}`;
+                const route = RouteEngine.createRoute(
+                    name,
+                    { type: 'LineString', coordinates },
+                );
+                route.distance_m = calculatePathLengthLonLat(coordinates);
+                route.order = index;
+                route.geojson = {
+                    type: 'Feature',
+                    properties: {
+                        source: 'trace',
+                        traceImport: true,
+                        traceFormat: track.format,
+                        traceName: name,
+                        total_distance: route.distance_m,
+                        elevation_gain: track.elevationGainMeters,
+                        elevation_loss: track.elevationLossMeters,
+                        waypoints: track.waypoints || [],
+                    },
+                    geometry: { type: 'LineString', coordinates },
+                };
+
+                const start = coordinates[0];
+                const end = coordinates[coordinates.length - 1];
+                const stages: Stage[] = [
+                    {
+                        id: `stage-${baseTs}-${index}-a`,
+                        coords: [start[1], start[0]],
+                        label: 'A',
+                    },
+                    {
+                        id: `stage-${baseTs}-${index}-b`,
+                        coords: [end[1], end[0]],
+                        label: 'B',
+                    },
+                ];
+
+                return {
+                    id: `itin-${baseTs}-${index}`,
+                    name,
+                    color: route.color || '#1d4ed8',
+                    visible: true,
+                    stages,
+                    routes: [route],
+                    polygonal_steps: [],
+                    polygonal_legs: {},
+                    carnet_steps: manualSteps.map(step => ({ ...step })),
+                    custom_assignments: {},
+                    custom_languages: {},
+                };
+            });
+
+            const activeNew = importedItineraries[0];
+            const cleanedOrder = (state.layer_order || []).filter(
+                item => item.kind !== 'itin' || savedExisting.some(i => i.id === item.id),
+            );
+            const newOrderItems = importedItineraries.map(it => ({ kind: 'itin' as const, id: it.id }));
+
+            return {
+                ...state,
+                itineraries: [...savedExisting, ...importedItineraries],
+                layer_order: [...cleanedOrder, ...newOrderItems],
+                active_itinerary_id: activeNew.id,
+                selected_layer_id: activeNew.id,
+                active_tool: 'route',
+                stages: activeNew.stages,
+                routes: activeNew.routes,
+                polygonal_steps: [],
+                polygonal_legs: {},
+                carnet_steps: manualSteps,
+                custom_assignments: {},
+                custom_languages: {},
+                anchor_stage_idx: activeNew.stages.length - 1,
+            };
         }
 
         case 'UPDATE_ROUTE':

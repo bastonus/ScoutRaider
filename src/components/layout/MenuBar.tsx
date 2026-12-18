@@ -35,6 +35,7 @@ import {
     ArrowLeft
 } from 'lucide-react';
 import MarketplaceLogoIcon from '../marketplace/MarketplaceLogoIcon';
+import AccountButton from './AccountButton';
 import AICopilotModal from '../panels/AICopilotModal';
 import { useApp } from '../../AppContext';
 import { useAuth } from '../../AuthContext';
@@ -86,7 +87,7 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
     const measureSpanRef = useRef<HTMLSpanElement>(null);
     const titleInputRef = useRef<HTMLInputElement>(null);
 
-    const [titleInput, setTitleInput] = useState(state.document_title || 'Document sans titre');
+    const [titleInput, setTitleInput] = useState(state.document_title || 'Carnet sans titre');
     const [titleWidth, setTitleWidth] = useState(180);
     const [titleMenuOpen, setTitleMenuOpen] = useState(false);
     const [readOnlyHover, setReadOnlyHover] = useState(false);
@@ -102,7 +103,7 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
     const [aiModalOpen, setAiModalOpen] = useState(false);
 
     useEffect(() => {
-        setTitleInput(state.document_title || 'Document sans titre');
+        setTitleInput(state.document_title || 'Carnet sans titre');
     }, [state.document_title]);
 
     useEffect(() => {
@@ -113,7 +114,7 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
     }, [titleInput]);
 
     const handleCommitTitle = useCallback(() => {
-        const clean = titleInput.trim() || 'Document sans titre';
+        const clean = titleInput.trim() || 'Carnet sans titre';
         setTitleInput(clean);
         if (clean !== state.document_title) {
             dispatch({ type: 'SET_DOCUMENT_TITLE', title: clean });
@@ -260,27 +261,45 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
         setOpenMenu(null);
     };
 
+    const openResourceCategory = (
+        category: 'maps' | 'code' | 'orchestration' | 'theme',
+        section: SectionId,
+    ) => {
+        dispatch({
+            type: 'SET_MARKETPLACE_NAV',
+            patch: {
+                activeCategory: category,
+                savedOnly: false,
+                selectedResourceKey: null,
+                selectedCodeId: null,
+            },
+        });
+        onSetRightSection?.(section);
+        if (!rightSidebarOpen) onToggleSidebar?.('right');
+    };
+
     const menus: Record<string, any[]> = {
         'Fichier': [
-            { label: 'Nouveau Projet', shortcut: 'Ctrl+N', action: () => {
+            { label: 'Nouveau carnet', shortcut: 'Ctrl+N', action: () => {
                 newProject();
+                window.dispatchEvent(new CustomEvent('scoutraider:set-view-mode', { detail: { mode: 'text' } }));
                 navigate('/d/new');
-                dispatch({ type: 'ADD_NOTIFICATION', message: 'Nouveau projet créé.', notifType: 'info' });
+                dispatch({ type: 'ADD_NOTIFICATION', message: 'Nouveau carnet créé.', notifType: 'info' });
             }},
-            { label: 'Ouvrir Projet...', shortcut: 'Ctrl+O', action: async () => {
+            { label: 'Ouvrir un carnet...', shortcut: 'Ctrl+O', action: async () => {
                 const loaded = await StateManager.loadProject();
                 if (loaded) {
                     dispatch({ type: 'LOAD_PROJECT', state: loaded });
                 }
             }},
-            { label: 'Importer Projet...', action: async () => {
+            { label: 'Importer un carnet...', action: async () => {
                 const loaded = await StateManager.loadProject();
                 if (loaded) {
                     dispatch({ type: 'LOAD_PROJECT', state: loaded });
                 }
             }},
             { divider: true },
-            { label: 'Enregistrer', shortcut: 'Ctrl+S', action: async () => {
+            { label: 'Enregistrer sur cet appareil', shortcut: 'Ctrl+S', action: async () => {
                 dispatch({ type: 'SET_LOADING', isLoading: true, text: 'Enregistrement...' });
                 const res = await StateManager.saveProject(state, state.current_filepath || undefined);
                 dispatch({ type: 'SET_LOADING', isLoading: false });
@@ -288,10 +307,10 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                     if (typeof res === 'object' && res.filepath) {
                         dispatch({ type: 'SET_CURRENT_FILEPATH', filepath: res.filepath });
                     }
-                    dispatch({ type: 'ADD_NOTIFICATION', message: 'Projet enregistré.', notifType: 'info' });
+                    dispatch({ type: 'ADD_NOTIFICATION', message: 'Carnet enregistré.', notifType: 'info' });
                 }
             }},
-            { label: 'Enregistrer sous...', shortcut: 'Ctrl+Shift+S', action: async () => {
+            { label: 'Enregistrer sous un autre nom...', shortcut: 'Ctrl+Shift+S', action: async () => {
                 dispatch({ type: 'SET_LOADING', isLoading: true, text: 'Enregistrement...' });
                 const res = await StateManager.saveProject(state, undefined);
                 dispatch({ type: 'SET_LOADING', isLoading: false });
@@ -299,27 +318,27 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                     if (typeof res === 'object' && res.filepath) {
                         dispatch({ type: 'SET_CURRENT_FILEPATH', filepath: res.filepath });
                     }
-                    dispatch({ type: 'ADD_NOTIFICATION', message: 'Projet enregistré sous un nouveau nom.', notifType: 'info' });
+                    dispatch({ type: 'ADD_NOTIFICATION', message: 'Carnet enregistré sous un nouveau nom.', notifType: 'info' });
                 }
             }},
             { divider: true },
-            { label: 'Espace Documents (Cloud)...', action: () => {
+            { label: 'Mes carnets en ligne...', action: () => {
                 if (isGuest) setAuthModalOpen(true);
                 else setProjectsModalOpen(true);
             }},
-            { label: 'Partager le document...', action: () => {
+            { label: 'Partager le carnet...', action: () => {
                 if (isGuest) setAuthModalOpen(true);
                 else setShareModalOpen(true);
             }},
-            { label: 'Créer une copie modifiable', action: () => {
+            { label: 'Dupliquer le carnet', action: () => {
                 makeEditableCopy();
             }},
-            { label: 'Synchroniser avec le cloud', action: () => {
+            { label: 'Synchroniser en ligne', action: () => {
                 if (isGuest) setAuthModalOpen(true);
                 else saveToCloudNow();
             }},
             { divider: true },
-            { label: 'Exporter...', shortcut: 'Ctrl+E', action: () => onExport?.() },
+            { label: 'Exporter le carnet...', shortcut: 'Ctrl+E', action: () => onExport?.() },
         ],
         'Édition': [
             { label: 'Annuler', shortcut: 'Ctrl+Z', action: () => dispatch({ type: 'UNDO' }) },
@@ -348,25 +367,33 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
             { label: 'Texte seul', shortcut: 'Alt+2', action: () => onViewModeChange?.('text') },
             { label: 'Vue côte à côte', shortcut: 'Alt+3', action: () => onViewModeChange?.('split') },
         ],
-        'MCP': [
+        'Préférences': [
+            { label: "Préférences de l'application...", shortcut: 'Ctrl+,', action: () => onPreferencesOpen?.() },
+            { section: 'Avancé' },
             { label: 'Ouvrir MCP & API...', shortcut: 'Ctrl+I', action: () => setAiModalOpen(true) },
             { label: 'Clés API, liens & documents...', action: () => setAiModalOpen(true) },
         ],
-        'Marketplace': [
-            { label: 'Ouvrir la Marketplace & Hub...', shortcut: 'Ctrl+M', action: () => onOpenMarketplace?.() },
+        'Ressources': [
+            { label: 'Ouvrir les ressources...', shortcut: 'Ctrl+M', action: () => onOpenMarketplace?.() },
             { divider: true },
-            { label: 'Fonds de carte...', action: () => { onSetRightSection?.('maps'); onToggleSidebar?.('right'); } },
-            { label: 'Codes & Énigmes...', action: () => { onSetRightSection?.('modules'); onToggleSidebar?.('right'); } },
-            { label: 'Règles de raid & Difficulté...', action: () => { onSetRightSection?.('orchestration'); onToggleSidebar?.('right'); } },
-            { label: 'Thèmes & Récits...', action: () => { onSetRightSection?.('themes'); onToggleSidebar?.('right'); } },
+            { label: 'Fonds de carte & topographie...', action: () => openResourceCategory('maps', 'maps') },
+            { label: 'Codes & transmission...', action: () => openResourceCategory('code', 'modules') },
+            { label: 'Trames de jeu & étapes...', action: () => openResourceCategory('orchestration', 'orchestration') },
+            { label: 'Thèmes & récits...', action: () => openResourceCategory('theme', 'themes') },
             { divider: true },
-            { label: 'Documentation & Catalogue des codes...', action: () => window.dispatchEvent(new CustomEvent('scoutraider:open-catalog', { detail: { tab: 'catalog' } })) },
-            { label: 'Banc de test des codes...', action: () => window.dispatchEvent(new CustomEvent('scoutraider:open-catalog', { detail: { tab: 'workbench' } })) },
-            { label: 'Ma Bibliothèque synchronisée...', action: () => onOpenMarketplace?.() },
+            { label: 'Catalogue des codes...', action: () => window.dispatchEvent(new CustomEvent('scoutraider:open-catalog', { detail: { tab: 'catalog' } })) },
+            { label: 'Tester un code...', action: () => window.dispatchEvent(new CustomEvent('scoutraider:open-catalog', { detail: { tab: 'workbench' } })) },
+            { label: 'Mes ressources enregistrées...', action: () => {
+                dispatch({
+                    type: 'SET_MARKETPLACE_NAV',
+                    patch: { activeCategory: 'all', savedOnly: true, selectedResourceKey: null, selectedCodeId: null },
+                });
+                onOpenMarketplace?.();
+            } },
         ],
         'Aide': [
             { label: 'Documentation & Catalogue des codes...', shortcut: 'F1', action: () => window.dispatchEvent(new CustomEvent('scoutraider:open-catalog', { detail: { tab: 'catalog' } })) },
-            { label: 'Banc de test en direct (codes)...', action: () => window.dispatchEvent(new CustomEvent('scoutraider:open-catalog', { detail: { tab: 'workbench' } })) },
+            { label: 'Banc d’essai des codes...', action: () => window.dispatchEvent(new CustomEvent('scoutraider:open-catalog', { detail: { tab: 'workbench' } })) },
             { divider: true },
             { label: 'Vérifier les mises à jour...', action: async () => {
                 if ((window as any).electronAPI) {
@@ -430,20 +457,27 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
         titleInputRef.current?.select();
     };
 
-    const desktopMenuEntries = Object.entries(menus).filter(([name]) => name !== 'Marketplace');
+    const desktopMenuEntries = Object.entries(menus).filter(([name]) => name !== 'Ressources');
 
     return (
         <header className="menu-bar" style={{
-            height: isMobile ? 'auto' : '48px',
+            height: isMobile ? 'auto' : 'calc(48px + env(safe-area-inset-top, 0px))',
+            paddingTop: 'env(safe-area-inset-top, 0px)',
+            boxSizing: 'border-box',
             userSelect: 'none',
             background: 'var(--bg-dark)',
             borderBottom: '1px solid var(--glass-border)',
             display: 'flex',
             flexDirection: isMobile ? 'column' : 'row',
             alignItems: isMobile ? 'stretch' : 'center',
-            padding: isMobile ? '0' : '0 12px',
+            paddingLeft: isMobile ? 0 : 'max(12px, env(safe-area-inset-left, 0px))',
+            paddingRight: isMobile ? 0 : 'max(12px, env(safe-area-inset-right, 0px))',
+            paddingBottom: 0,
             gap: isMobile ? 0 : '10px',
             justifyContent: isMobile ? 'flex-start' : 'space-between',
+            position: 'sticky',
+            top: 'var(--sr-vv-top, 0px)',
+            flexShrink: 0,
             zIndex: 2000,
         } as React.CSSProperties & { WebkitAppRegion: string }}>
 {/* @ts-ignore WebkitAppRegion is Electron-specific */}
@@ -457,7 +491,8 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                         justifyContent: 'space-between',
                         width: '100%',
                         height: '48px',
-                        padding: '0 10px',
+                        paddingLeft: 'max(10px, env(safe-area-inset-left, 0px))',
+                        paddingRight: 'max(10px, env(safe-area-inset-right, 0px))',
                         boxSizing: 'border-box',
                         WebkitAppRegion: 'no-drag'
                     } as any}>
@@ -466,8 +501,8 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                             <button
                                 type="button"
                                 onClick={() => navigate('/projects')}
-                                title="Retour aux projets"
-                                aria-label="Retour aux projets"
+                                title="Retour aux carnets"
+                                aria-label="Retour aux carnets"
                                 className="sr-header-action"
                                 style={{ width: 'auto', padding: '0 5px', gap: '3px' }}
                             >
@@ -484,10 +519,10 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                                     onFocus={(e) => e.target.select()}
                                     onKeyDown={(e) => {
                                         if (e.key === 'Enter') e.currentTarget.blur();
-                                        else if (e.key === 'Escape') { setTitleInput(state.document_title || 'Document sans titre'); e.currentTarget.blur(); }
+                                        else if (e.key === 'Escape') { setTitleInput(state.document_title || 'Carnet sans titre'); e.currentTarget.blur(); }
                                     }}
-                                    title={`Renommer le document · ${syncLabel}`}
-                                    placeholder="Document sans titre"
+                                    title={`Renommer le carnet · ${syncLabel}`}
+                                    placeholder="Carnet sans titre"
                                     style={{
                                         flex: 1, minWidth: 0, height: '26px',
                                         background: 'transparent', border: '1px solid transparent',
@@ -522,7 +557,7 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                                 {currentProjectRole === 'viewer' && (
                                     <div style={{ display: 'inline-flex', alignItems: 'center', flexShrink: 0 }}>
                                         <div
-                                            title={`${syncLabel} · Toucher pour créer une copie modifiable`}
+                                            title={`${syncLabel} · Toucher pour dupliquer ce carnet`}
                                             onClick={() => makeEditableCopy()}
                                             style={{
                                                 display: 'inline-flex',
@@ -530,7 +565,7 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                                                 gap: '4px',
                                                 height: '22px',
                                                 padding: '0 8px',
-                                                borderRadius: 'var(--radius-pill)',
+                                                borderRadius: 'var(--sr-nested-pill-r, 9999px)',
                                                 background: 'rgba(245, 158, 11, 0.12)',
                                                 border: 'none',
                                                 color: '#FCD34D',
@@ -553,8 +588,8 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
                             <button
                                 onClick={() => { if (isGuest) setAuthModalOpen(true); else setShareModalOpen(true); }}
-                                title="Partager ce document"
-                                aria-label="Partager ce document"
+                                title="Partager ce carnet"
+                                aria-label="Partager ce carnet"
                                 className="sr-header-action"
                             >
                                 <Share2 size={15} aria-hidden="true" />
@@ -644,7 +679,7 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                                 }}
                             >
                                 <Boxes size={13} strokeWidth={2.2} style={{ flexShrink: 0 }} />
-                                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Market</span>
+                                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Ressources</span>
                             </button>
                         </div>
                     </div>
@@ -656,8 +691,8 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                 <button
                     type="button"
                     onClick={() => navigate('/projects')}
-                    title="Retour aux projets"
-                    aria-label="Retour aux projets"
+                    title="Retour aux carnets"
+                    aria-label="Retour aux carnets"
                     className="sr-header-action"
                     style={{ width: 'auto', padding: '0 6px', gap: '4px' }}
                 >
@@ -667,7 +702,7 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
 
                 <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: '4px', minWidth: 0, flexShrink: 1 }}>
                     <span ref={measureSpanRef} style={{ position: 'absolute', visibility: 'hidden', height: 0, overflow: 'hidden', whiteSpace: 'pre', fontSize: '15px', fontWeight: 600, fontFamily: 'inherit', pointerEvents: 'none' }}>
-                        {titleInput || 'Document sans titre'}
+                        {titleInput || 'Carnet sans titre'}
                     </span>
                     <input
                         ref={titleInputRef}
@@ -675,9 +710,9 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                         onChange={(e) => setTitleInput(e.target.value)}
                         onBlur={handleCommitTitle}
                         onFocus={(e) => e.target.select()}
-                        onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); else if (e.key === 'Escape') { setTitleInput(state.document_title || 'Document sans titre'); e.currentTarget.blur(); } }}
-                        title={`Renommer le document · ${syncLabel}`}
-                        placeholder="Document sans titre"
+                        onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); else if (e.key === 'Escape') { setTitleInput(state.document_title || 'Carnet sans titre'); e.currentTarget.blur(); } }}
+                        title={`Renommer le carnet · ${syncLabel}`}
+                        placeholder="Carnet sans titre"
                         style={{ width: `${titleWidth}px`, maxWidth: compactMenus ? '170px' : width < 1280 ? '220px' : '320px', height: '26px', background: 'transparent', border: '1px solid transparent', borderRadius: '6px', color: '#ffffff', fontSize: '15px', fontWeight: 600, lineHeight: '22px', padding: '1px 6px', outline: 'none', cursor: 'text', transition: 'background-color 100ms ease, border-color 100ms ease, box-shadow 100ms ease', textOverflow: 'ellipsis' }}
                         onMouseEnter={(e) => { if (document.activeElement !== e.currentTarget) { e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.05)'; } }}
                         onMouseLeave={(e) => { if (document.activeElement !== e.currentTarget) { e.currentTarget.style.backgroundColor = 'transparent'; } }}
@@ -750,7 +785,7 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                                     <button type="button" className="sr-header-menu-item" onClick={() => { setReadOnlyHover(false); makeEditableCopy(); }}>
                                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
                                             <Copy size={13} aria-hidden="true" />
-                                            Créer une copie modifiable
+                                            Dupliquer le carnet
                                         </span>
                                     </button>
                                 </div>
@@ -802,6 +837,14 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                                         {items.map((item, idx) =>
                                             (item as any).divider ? (
                                                 <div key={idx} className="sr-header-menu-divider" />
+                                            ) : (item as any).section ? (
+                                                <div
+                                                    key={idx}
+                                                    role="presentation"
+                                                    style={{ padding: '8px 9px 3px', fontSize: '10.5px', fontWeight: 600, color: 'var(--text-dim)' }}
+                                                >
+                                                    {(item as any).section}
+                                                </div>
                                             ) : (
                                                 <button
                                                     key={idx}
@@ -843,6 +886,14 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                                         {items.map((item, idx) =>
                                             (item as any).divider ? (
                                                 <div key={idx} role="separator" style={{ height: '1px', background: 'var(--border-subtle)', margin: '4px 0' }} />
+                                            ) : (item as any).section ? (
+                                                <div
+                                                    key={idx}
+                                                    role="presentation"
+                                                    style={{ padding: '8px 12px 3px', fontSize: '10.5px', fontWeight: 600, color: 'var(--text-dim)' }}
+                                                >
+                                                    {(item as any).section}
+                                                </div>
                                             ) : (
                                                 <button
                                                     key={idx}
@@ -892,8 +943,8 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                     type="button"
                     className="sr-btn-secondary sr-header-btn"
                     onClick={() => { if (isGuest) setAuthModalOpen(true); else setShareModalOpen(true); }}
-                    title="Partager ce document"
-                    aria-label="Partager ce document"
+                    title="Partager ce carnet"
+                    aria-label="Partager ce carnet"
                     style={{ padding: showShareLabel ? '0 12px' : '0', width: showShareLabel ? undefined : '32px', background: 'transparent' }}
                 >
                     <Share2 size={14} color="var(--text-dim)" aria-hidden="true" />
@@ -913,11 +964,11 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                     </button>
                 )}
                 {updateStatus !== 'idle' && (
-                    <div role="status" style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '4px 10px', borderRadius: '20px', background: 'var(--accent-transparent)', border: '1px solid var(--border-strong)', marginRight: '8px' }}>
-                        {updateStatus === 'checking' && <span style={{ fontSize: '11px', color: 'var(--text-dim)', fontWeight: 600 }}>Recherche…</span>}
-                        {updateStatus === 'available' && <span style={{ fontSize: '11px', color: 'var(--accent-hover)', fontWeight: 600 }}>Mise à jour disponible</span>}
+                    <div role="status" style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '4px', borderRadius: 'var(--sr-tb-outer-r, 14px)', background: 'var(--accent-transparent)', border: '1px solid var(--border-strong)', marginRight: '8px' }}>
+                        {updateStatus === 'checking' && <span style={{ fontSize: '11px', color: 'var(--text-dim)', fontWeight: 600, padding: '0 6px' }}>Recherche…</span>}
+                        {updateStatus === 'available' && <span style={{ fontSize: '11px', color: 'var(--accent-hover)', fontWeight: 600, padding: '0 6px' }}>Mise à jour disponible</span>}
                         {updateStatus === 'downloading' && (
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '0 6px' }}>
                                 <div style={{ width: '60px', height: '4px', background: 'var(--bg-hover)', borderRadius: '2px', overflow: 'hidden' }}>
                                     <div style={{ width: `${updateProgress}%`, height: '100%', background: 'var(--accent-primary)', transition: 'width 0.3s' }} />
                                 </div>
@@ -928,7 +979,7 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                             <button
                                 type="button"
                                 onClick={() => (window as any).electronAPI?.quitAndInstall()}
-                                style={{ background: 'var(--accent-primary)', border: 'none', borderRadius: '12px', padding: '3px 10px', fontSize: '10.5px', fontWeight: 600, color: 'var(--accent-primary-text)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px' }}
+                                style={{ background: 'var(--accent-primary)', border: 'none', borderRadius: 'var(--sr-tb-inner-r, 10px)', padding: '3px 10px', fontSize: '10.5px', fontWeight: 600, color: 'var(--accent-primary-text)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px' }}
                             >
                                 Redémarrer pour mettre à jour
                             </button>
@@ -960,28 +1011,15 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                         </div>
                     )}
                 </div>
-                <div style={{ position: 'relative', marginLeft: '2px' }} ref={userMenuRef}>
+                <div style={{ marginLeft: '2px' }}>
                     {!isGuest && user ? (
-                        <button type="button" onClick={() => setUserMenuOpen(prev => !prev)} title={`Connecté : ${user.username} (${syncLabel})`} aria-label={`Menu utilisateur (${user.username})`} aria-expanded={userMenuOpen}
-                            className="sr-header-action is-avatar" style={{ position: 'relative' }}>
-                            <span style={{ fontSize: '11px', fontWeight: 600, textTransform: 'uppercase' }}>{user.username ? user.username.charAt(0) : <User size={13} aria-hidden="true" />}</span>
-                            <span aria-hidden="true" style={{ position: 'absolute', top: '4px', right: '4px', width: '5px', height: '5px', borderRadius: '50%', background: 'var(--accent-default)', border: '1.5px solid var(--bg-dark)' }} />
-                        </button>
+                        <AccountButton compact onPreferencesOpen={onPreferencesOpen} />
                     ) : (
                         <button type="button" onClick={() => setAuthModalOpen(true)} title="Connexion au compte (Actuellement en mode Invité)" aria-label="Connexion au compte"
                             className="sr-header-action is-avatar" style={{ position: 'relative' }}>
                             <User size={15} aria-hidden="true" />
                             <span aria-hidden="true" style={{ position: 'absolute', top: '4px', right: '4px', width: '5px', height: '5px', borderRadius: '50%', background: 'var(--accent-default)', border: '1.5px solid var(--bg-dark)' }} />
                         </button>
-                    )}
-                    {userMenuOpen && !isGuest && user && (
-                        <div style={{ position: 'absolute', top: 'calc(100% + 6px)', right: 0, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-lg)', minWidth: '200px', padding: '4px 0', zIndex: 3500, overscrollBehavior: 'contain' }}>
-                            <div style={{ padding: '6px 12px 8px', borderBottom: '1px solid var(--border-subtle)', fontSize: '11px', color: 'var(--text-dim)' }}>Connecté : <strong style={{ color: 'var(--text-primary)' }}>{user.username}</strong></div>
-                            <div className="menu-item-hover" onClick={() => { setProjectsModalOpen(true); setUserMenuOpen(false); }} style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 12px', cursor: 'pointer', fontSize: '12px', color: 'var(--text-primary)' }}><FolderOpen size={13} color="var(--text-dim)" /><span>Mes documents cloud</span></div>
-                            <div className="menu-item-hover" onClick={() => { saveToCloudNow(); setUserMenuOpen(false); }} style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 12px', cursor: 'pointer', fontSize: '12px', color: 'var(--text-primary)' }}><Cloud size={13} color="var(--text-dim)" /><span>Enregistrer maintenant</span></div>
-                            <div style={{ height: '1px', background: 'var(--border-subtle)', margin: '4px 0' }} />
-                            <div className="menu-item-hover" onClick={() => { logout(); setUserMenuOpen(false); }} style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 12px', cursor: 'pointer', fontSize: '12px', color: 'var(--semantic-danger)' }}><LogOut size={13} /><span>Se déconnecter</span></div>
-                        </div>
                     )}
                 </div>
                 {(window as any).electronAPI && (
@@ -1138,7 +1176,7 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                                             }}
                                         >
                                             <FolderOpen size={13} color="var(--text-dim)" />
-                                            <span>Mes documents</span>
+                                            <span>Mes carnets</span>
                                         </button>
                                         <button
                                             onClick={() => {
@@ -1222,6 +1260,13 @@ export default function MenuBar({ onToggleSidebar, rightSidebarOpen, viewMode = 
                                                 {items.map((item, idx) =>
                                                     (item as any).divider ? (
                                                         <div key={idx} style={{ height: '1px', background: 'var(--border-subtle)', margin: '6px 0' }} />
+                                                    ) : (item as any).section ? (
+                                                        <div
+                                                            key={idx}
+                                                            style={{ padding: '8px 10px 2px', fontSize: '10.5px', fontWeight: 600, color: 'var(--text-dim)' }}
+                                                        >
+                                                            {(item as any).section}
+                                                        </div>
                                                     ) : (
                                                         <div
                                                             key={idx}

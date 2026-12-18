@@ -53,7 +53,7 @@ const DEFAULT_LAYER_COLORS: Record<OrderItem['kind'], string> = {
     area: '#10b981',
     draw: '#ef4444',
     text: '#38bdf8',
-    map: '#6ec97e',
+    map: '#ABF1BA',
 };
 
 function MapLayerThumb({
@@ -76,12 +76,10 @@ function MapLayerThumb({
             style={{
                 width: fullWidth ? '100%' : `${size}px`,
                 height: `${height ?? size}px`,
-                borderRadius: '6px',
+                borderRadius: 'var(--sr-map-btn-r)',
                 overflow: 'hidden',
                 flexShrink: 0,
-                background: 'var(--bg-dark)',
-                outline: '1px solid oklch(1 0 0 / 0.12)',
-                outlineOffset: '-1px',
+                background: 'var(--bg-base)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -165,6 +163,7 @@ function LayerContextMenu({
         <div
             ref={ref}
             role="menu"
+            className={mobile ? undefined : 'sr-map-ctx-menu'}
             onClick={(e) => e.stopPropagation()}
             onContextMenu={(e) => e.preventDefault()}
             style={mobile ? {
@@ -173,10 +172,9 @@ function LayerContextMenu({
                 right: 0,
                 bottom: 0,
                 zIndex: 9999,
-                background: 'var(--bg-elevated)',
-                borderTop: '1px solid var(--border-strong)',
+                background: 'var(--bg-panel)',
+                borderTop: 'none',
                 borderRadius: '20px 20px 0 0',
-                boxShadow: 'var(--shadow-lg)',
                 padding: '10px 12px calc(12px + env(safe-area-inset-bottom, 0px))',
                 display: 'flex',
                 flexDirection: 'column',
@@ -189,14 +187,13 @@ function LayerContextMenu({
                 left: `${pos.left}px`,
                 width: '200px',
                 background: 'var(--bg-elevated)',
-                border: '1px solid var(--border-strong)',
-                borderRadius: '10px',
-                boxShadow: 'var(--shadow-lg)',
-                padding: '4px',
+                border: 'none',
+                borderRadius: 'var(--sr-map-row-r)',
+                padding: '6px',
                 zIndex: 9999,
                 display: 'flex',
                 flexDirection: 'column',
-                gap: '1px',
+                gap: '2px',
             }}
         >
             {mobile && (
@@ -226,7 +223,7 @@ function LayerContextMenu({
             )}
             {items.map((item, i) =>
                 'separator' in item ? (
-                    <div key={`sep-${i}`} style={{ height: '1px', background: 'var(--border-subtle)', margin: '2px 4px' }} />
+                    <div key={`sep-${i}`} style={{ height: '4px' }} aria-hidden="true" />
                 ) : (
                     <button
                         key={i}
@@ -289,11 +286,11 @@ function InlineRename({
                 alignItems: 'center',
                 width: '100%',
                 boxSizing: 'border-box',
-                minHeight: '28px',
-                padding: '2px 4px 2px 6px',
-                background: 'rgba(255, 255, 255, 0.06)',
-                border: '1px solid var(--border-strong)',
-                borderRadius: '7px',
+                minHeight: '30px',
+                padding: '3px 4px 3px 8px',
+                background: 'var(--bg-surface)',
+                outline: '1.5px solid rgba(171, 241, 186, 0.45)',
+                borderRadius: 'var(--sr-map-btn-r)',
             }}
         >
             <input
@@ -338,13 +335,13 @@ function InlineRename({
                     height: '22px',
                     border: 'none',
                     background: 'transparent',
-                    color: '#94A3B8',
+                    color: 'var(--text-dim)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     cursor: 'pointer',
                     flexShrink: 0,
-                    borderRadius: '4px',
+                    borderRadius: 'var(--sr-map-seg-btn-r)',
                 }}
             >
                 <RotateCcw size={12} />
@@ -400,11 +397,13 @@ function ColorSwatchBar({
                             padding: 0,
                             borderRadius: '999px',
                             background: c.value,
-                            border: active ? '2px solid #ffffff' : '1px solid rgba(255,255,255,0.18)',
+                            border: 'none',
+                            outline: active ? '2px solid var(--text-primary)' : 'none',
+                            outlineOffset: '1.5px',
                             cursor: 'pointer',
                             flexShrink: 0,
                             transition: 'transform 100ms ease',
-                            transform: active ? 'scale(1.12)' : 'scale(1)',
+                            transform: active ? 'scale(1.1)' : 'scale(1)',
                             position: 'relative',
                         }}
                     />
@@ -427,18 +426,17 @@ function ChipSelector<T extends number>({
 }) {
     return (
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{ fontSize: '11.5px', color: '#94A3B8', flexShrink: 0 }}>{label}</span>
+            <span style={{ fontSize: '11.5px', color: 'var(--text-secondary)', flexShrink: 0 }}>{label}</span>
             <div
                 role="group"
                 aria-label={label}
                 style={{
                     display: 'inline-flex',
                     alignItems: 'center',
-                    height: '26px',
-                    padding: '2px',
-                    borderRadius: '7px',
-                    background: 'rgba(255, 255, 255, 0.05)',
-                    border: '1px solid var(--border-subtle)',
+                    height: '28px',
+                    padding: '3px',
+                    borderRadius: 'var(--sr-map-btn-r)',
+                    background: 'var(--bg-surface)',
                     gap: '2px',
                 }}
             >
@@ -457,12 +455,12 @@ function ChipSelector<T extends number>({
                             style={{
                                 height: '100%',
                                 padding: '0 8px',
-                                borderRadius: '5px',
+                                borderRadius: 'var(--sr-map-seg-btn-r)',
                                 border: 'none',
-                                background: active ? 'rgba(255, 255, 255, 0.14)' : 'transparent',
-                                color: active ? '#ffffff' : '#94A3B8',
+                                background: active ? 'var(--accent-default)' : 'transparent',
+                                color: active ? 'var(--accent-primary-text)' : 'var(--text-secondary)',
                                 fontSize: '11px',
-                                fontWeight: active ? 600 : 500,
+                                fontWeight: active ? 700 : 500,
                                 cursor: 'pointer',
                                 whiteSpace: 'nowrap',
                             }}
@@ -623,19 +621,19 @@ function LayerRow({
                 }
             }}
             style={{
-                borderBottom: '1px solid var(--border-subtle)',
+                borderRadius: 'var(--sr-map-row-r)',
                 background: (() => {
                     const isCustomColor = color.toLowerCase() !== defaultColor.toLowerCase();
-                    const overlay = isSelected
-                        ? 'rgba(255, 255, 255, 0.06)'
+                    const baseBg = isSelected
+                        ? 'var(--bg-elevated)'
                         : isMultiSelected
-                          ? 'rgba(255, 255, 255, 0.045)'
+                          ? 'rgba(171, 241, 186, 0.10)'
                           : isHovered
-                            ? 'rgba(255, 255, 255, 0.03)'
-                            : 'transparent';
-                    if (!isCustomColor) return overlay;
+                            ? 'var(--bg-hover)'
+                            : 'var(--bg-surface)';
+                    if (!isCustomColor) return baseBg;
                     const tintPct = visible ? 14 : 7;
-                    return `linear-gradient(${overlay}, ${overlay}), color-mix(in srgb, ${color} ${tintPct}%, transparent)`;
+                    return `linear-gradient(color-mix(in srgb, ${color} ${tintPct}%, transparent), color-mix(in srgb, ${color} ${tintPct}%, transparent)), ${baseBg}`;
                 })(),
                 transition: 'background 120ms ease',
                 cursor: isEditing ? 'text' : 'grab',
@@ -647,7 +645,7 @@ function LayerRow({
                     display: 'flex',
                     alignItems: isSelected && !isEditing ? 'flex-start' : 'center',
                     gap: '8px',
-                    padding: isEditing ? '6px 12px' : isSelected ? '10px 12px 0 12px' : '4px 12px',
+                    padding: isEditing ? '6px 8px' : isSelected ? '10px 10px 0 8px' : '6px 10px 6px 8px',
                     minHeight: isSelected ? undefined : isMobile ? '48px' : '40px',
                 }}
             >
@@ -661,13 +659,13 @@ function LayerRow({
                         onToggleVisible();
                     }}
                     style={{
-                        width: '24px',
-                        height: '24px',
+                        width: '26px',
+                        height: '26px',
                         marginTop: isSelected && !isEditing ? '-1px' : 0,
                         border: 'none',
-                        borderRadius: '6px',
+                        borderRadius: 'var(--sr-map-btn-r)',
                         background: 'transparent',
-                        color: visible ? '#94A3B8' : '#64748B',
+                        color: visible ? 'var(--text-secondary)' : 'var(--text-dim)',
                         opacity: visible ? 1 : 0.45,
                         display: 'inline-flex',
                         alignItems: 'center',
@@ -733,7 +731,7 @@ function LayerRow({
                                             background: 'transparent',
                                             border: 'none',
                                             padding: '0 2px',
-                                            color: '#94A3B8',
+                                            color: 'var(--text-dim)',
                                             display: 'inline-flex',
                                             alignItems: 'center',
                                             cursor: 'pointer',
@@ -752,7 +750,7 @@ function LayerRow({
                                         display: 'flex',
                                         alignItems: 'center',
                                         fontSize: '12px',
-                                        color: '#94A3B8',
+                                        color: 'var(--text-dim)',
                                         lineHeight: 1.25,
                                         overflow: 'hidden',
                                         whiteSpace: 'nowrap',
@@ -787,7 +785,7 @@ function LayerRow({
                                 className="tabular-nums"
                                 style={{
                                     fontSize: '12px',
-                                    color: '#94A3B8',
+                                    color: 'var(--text-secondary)',
                                     fontWeight: 500,
                                     whiteSpace: 'nowrap',
                                     opacity: visible ? 1 : 0.45,
@@ -799,7 +797,13 @@ function LayerRow({
                                 {rightText}
                             </span>
                         )}
-                        {chevron}
+                        {chevron === 'down' ? (
+                            <ChevronDown size={13} style={{ color: 'var(--text-dim)', flexShrink: 0 }} aria-hidden="true" />
+                        ) : chevron === 'right' ? (
+                            <ChevronRight size={13} style={{ color: 'var(--text-dim)', flexShrink: 0 }} aria-hidden="true" />
+                        ) : (
+                            chevron
+                        )}
                     </div>
                 )}
             </div>
@@ -817,7 +821,7 @@ function LayerRow({
                 <div style={{ overflow: 'hidden' }}>
                     <div
                         style={{
-                            padding: '10px 12px 10px 12px',
+                            padding: '8px 10px 10px 10px',
                             display: 'flex',
                             flexDirection: 'column',
                             gap: '10px',
@@ -839,10 +843,10 @@ function LayerRow({
                                         marginLeft: 'auto',
                                         width: isMobile ? '36px' : '30px',
                                         height: isMobile ? '36px' : '30px',
-                                        borderRadius: '6px',
+                                        borderRadius: 'var(--sr-map-btn-r)',
                                         border: 'none',
-                                        background: 'rgba(239, 68, 68, 0.12)',
-                                        color: 'var(--semantic-red)',
+                                        background: 'var(--semantic-danger-bg)',
+                                        color: 'var(--semantic-danger)',
                                         display: 'inline-flex',
                                         alignItems: 'center',
                                         justifyContent: 'center',
@@ -979,7 +983,7 @@ export function LayerAddButtons({
             style={
                 isBar
                     ? { display: 'flex', alignItems: 'center', gap: '2px' }
-                    : { display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: '4px', width: '100%' }
+                    : { display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: '5px', width: '100%' }
             }
         >
             {items.map(({ kind, label, Icon, onTap }) => (
@@ -990,21 +994,21 @@ export function LayerAddButtons({
                     title={label}
                     onClick={onTap}
                     onMouseEnter={(e) => {
-                        e.currentTarget.style.background = 'rgba(255, 255, 255, 0.08)';
+                        e.currentTarget.style.background = 'var(--bg-hover)';
                         e.currentTarget.style.color = 'var(--text-primary)';
                     }}
                     onMouseLeave={(e) => {
-                        e.currentTarget.style.background = isBar ? 'transparent' : 'rgba(255, 255, 255, 0.04)';
-                        e.currentTarget.style.color = '#94A3B8';
+                        e.currentTarget.style.background = isBar ? 'transparent' : 'var(--bg-surface)';
+                        e.currentTarget.style.color = 'var(--text-secondary)';
                     }}
                     style={{
                         position: 'relative',
                         width: isBar ? '32px' : undefined,
-                        height: isBar ? '32px' : isDock ? '30px' : '44px',
-                        borderRadius: isBar ? '10px' : '7px',
+                        height: isBar ? '32px' : isDock ? '32px' : '44px',
+                        borderRadius: isBar ? 'var(--sr-tb-inner-r)' : 'var(--sr-map-btn-r)',
                         border: 'none',
-                        background: isBar ? 'transparent' : 'rgba(255, 255, 255, 0.04)',
-                        color: '#94A3B8',
+                        background: isBar ? 'transparent' : 'var(--bg-surface)',
+                        color: 'var(--text-secondary)',
                         display: 'inline-flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -1067,16 +1071,15 @@ function LayerPreviewRow({
                 display: 'flex',
                 alignItems: 'center',
                 gap: '10px',
-                margin: '2px 6px',
                 padding: '6px 10px',
-                minHeight: '34px',
-                borderRadius: '8px',
-                background: 'rgba(148, 163, 184, 0.07)',
-                border: '1.5px dashed rgba(148, 163, 184, 0.4)',
+                minHeight: '38px',
+                borderRadius: 'var(--sr-map-row-r)',
+                background: 'rgba(171, 241, 186, 0.08)',
+                border: '1.5px dashed rgba(171, 241, 186, 0.45)',
                 pointerEvents: 'auto',
             }}
         >
-            <span style={{ color, opacity: 0.6, flexShrink: 0, display: 'flex' }}>
+            <span style={{ color, opacity: 0.7, flexShrink: 0, display: 'flex' }}>
                 {iconMap[item.kind]}
             </span>
             <span
@@ -1085,7 +1088,7 @@ function LayerPreviewRow({
                     minWidth: 0,
                     fontSize: '12px',
                     fontWeight: 500,
-                    color: '#94A3B8',
+                    color: 'var(--text-secondary)',
                     whiteSpace: 'nowrap',
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
@@ -1600,13 +1603,13 @@ export default function LayerManagerPanel({
                                         type="button"
                                         onClick={() => dispatch({ type: 'SET_ACTIVE_ITINERARY', id: itin.id })}
                                         style={{
-                                            padding: '3px 8px',
-                                            borderRadius: '6px',
-                                            border: '1px solid var(--border-subtle)',
-                                            background: 'rgba(255,255,255,0.06)',
+                                            padding: '4px 10px',
+                                            borderRadius: 'var(--sr-map-btn-r)',
+                                            border: 'none',
+                                            background: 'var(--bg-hover)',
                                             color: 'var(--text-primary)',
                                             fontSize: '11px',
-                                            fontWeight: 500,
+                                            fontWeight: 600,
                                             cursor: 'pointer',
                                         }}
                                     >
@@ -1651,7 +1654,7 @@ export default function LayerManagerPanel({
                                     background: 'transparent',
                                     border: 'none',
                                     fontSize: '11.5px',
-                                    color: isCopied ? '#CBD5E1' : '#94A3B8',
+                                    color: isCopied ? 'var(--accent-default)' : 'var(--text-secondary)',
                                     fontFamily: 'var(--font-mono)',
                                     lineHeight: 1.25,
                                     whiteSpace: 'nowrap',
@@ -1825,12 +1828,13 @@ export default function LayerManagerPanel({
                                         });
                                     }}
                                     style={{
-                                        width: '20px',
-                                        height: '20px',
+                                        width: '22px',
+                                        height: '22px',
                                         padding: 0,
                                         border: 'none',
+                                        borderRadius: 'var(--sr-map-seg-btn-r)',
                                         background: 'transparent',
-                                        color: '#94A3B8',
+                                        color: 'var(--text-dim)',
                                         display: 'inline-flex',
                                         alignItems: 'center',
                                         justifyContent: 'center',
@@ -1896,9 +1900,9 @@ export default function LayerManagerPanel({
                         dragProps={dragProps}
                     />
 
-                    {/* Child strokes indented 24px + vertical guide line (only when >1 element) */}
+                    {/* Child strokes indented 20px (only when >1 element) */}
                     {isDrawExpanded && (
-                        <div style={{ marginLeft: '24px', borderLeft: '1px solid var(--border-subtle)', paddingLeft: '12px' }}>
+                        <div style={{ margin: '4px 0 0 20px', paddingLeft: '8px', display: 'flex', flexDirection: 'column', gap: '3px' }}>
                         {strokes.map((stroke, sIdx) => {
                             const isSubSelected = isLayerOnlySelected && selectedSublayerId === stroke.id;
                             return (
@@ -1919,9 +1923,9 @@ export default function LayerManagerPanel({
                                         alignItems: 'center',
                                         gap: '8px',
                                         minHeight: isMobile ? '40px' : '34px',
-                                        padding: '4px 12px 4px 8px',
-                                        borderBottom: '1px solid var(--border-subtle)',
-                                        background: isSubSelected ? 'rgba(255, 255, 255, 0.08)' : 'transparent',
+                                        padding: '4px 8px',
+                                        borderRadius: 'var(--sr-map-btn-r)',
+                                        background: isSubSelected ? 'var(--bg-elevated)' : 'var(--bg-surface)',
                                         cursor: 'pointer',
                                     }}
                                 >
@@ -1930,9 +1934,8 @@ export default function LayerManagerPanel({
                                         style={{
                                             width: '20px',
                                             height: '20px',
-                                            borderRadius: '999px',
-                                            border: isSubSelected ? '1px solid rgba(255,255,255,0.3)' : '1px solid transparent',
-                                            background: isSubSelected ? 'rgba(255,255,255,0.08)' : 'transparent',
+                                            borderRadius: 'var(--sr-map-seg-btn-r)',
+                                            background: isSubSelected ? 'var(--bg-hover)' : 'rgba(255,255,255,0.04)',
                                             color: stroke.color,
                                             display: 'inline-flex',
                                             alignItems: 'center',
@@ -1958,7 +1961,7 @@ export default function LayerManagerPanel({
                                     </span>
                                     {isSubSelected && (
                                         <>
-                                            <span className="tabular-nums" style={{ fontSize: '11.5px', color: '#94A3B8' }}>
+                                            <span className="tabular-nums" style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
                                                 {stroke.strokeWidth}px
                                             </span>
                                             <button
@@ -1973,9 +1976,9 @@ export default function LayerManagerPanel({
                                                     width: '24px',
                                                     height: '24px',
                                                     border: 'none',
-                                                    borderRadius: '6px',
-                                                    background: 'rgba(239, 68, 68, 0.12)',
-                                                    color: 'var(--semantic-red)',
+                                                    borderRadius: 'var(--sr-map-seg-btn-r)',
+                                                    background: 'var(--semantic-danger-bg)',
+                                                    color: 'var(--semantic-danger)',
                                                     display: 'inline-flex',
                                                     alignItems: 'center',
                                                     justifyContent: 'center',
@@ -2032,12 +2035,13 @@ export default function LayerManagerPanel({
                                         });
                                     }}
                                     style={{
-                                        width: '20px',
-                                        height: '20px',
+                                        width: '22px',
+                                        height: '22px',
                                         padding: 0,
                                         border: 'none',
+                                        borderRadius: 'var(--sr-map-seg-btn-r)',
                                         background: 'transparent',
-                                        color: '#94A3B8',
+                                        color: 'var(--text-dim)',
                                         display: 'inline-flex',
                                         alignItems: 'center',
                                         justifyContent: 'center',
@@ -2103,9 +2107,9 @@ export default function LayerManagerPanel({
                         dragProps={dragProps}
                     />
 
-                    {/* Child text items indented 24px + vertical guide line (only when >1 element) */}
+                    {/* Child text items indented 20px (only when >1 element) */}
                     {isTextExpanded && (
-                        <div style={{ marginLeft: '24px', borderLeft: '1px solid var(--border-subtle)', paddingLeft: '12px' }}>
+                        <div style={{ margin: '4px 0 0 20px', paddingLeft: '8px', display: 'flex', flexDirection: 'column', gap: '3px' }}>
                         {textItems.map((tItem, tIdx) => {
                             const isSubSelected = isLayerOnlySelected && selectedSublayerId === tItem.id;
                             return (
@@ -2126,9 +2130,9 @@ export default function LayerManagerPanel({
                                         alignItems: 'center',
                                         gap: '8px',
                                         minHeight: isMobile ? '40px' : '34px',
-                                        padding: '4px 12px 4px 8px',
-                                        borderBottom: '1px solid var(--border-subtle)',
-                                        background: isSubSelected ? 'rgba(255, 255, 255, 0.08)' : 'transparent',
+                                        padding: '4px 8px',
+                                        borderRadius: 'var(--sr-map-btn-r)',
+                                        background: isSubSelected ? 'var(--bg-elevated)' : 'var(--bg-surface)',
                                         cursor: 'pointer',
                                     }}
                                 >
@@ -2137,9 +2141,8 @@ export default function LayerManagerPanel({
                                         style={{
                                             width: '20px',
                                             height: '20px',
-                                            borderRadius: '999px',
-                                            border: isSubSelected ? '1px solid rgba(255,255,255,0.3)' : '1px solid transparent',
-                                            background: isSubSelected ? 'rgba(255,255,255,0.08)' : 'transparent',
+                                            borderRadius: 'var(--sr-map-seg-btn-r)',
+                                            background: isSubSelected ? 'var(--bg-hover)' : 'rgba(255,255,255,0.04)',
                                             color: tItem.color,
                                             display: 'inline-flex',
                                             alignItems: 'center',
@@ -2165,7 +2168,7 @@ export default function LayerManagerPanel({
                                     </span>
                                     {isSubSelected && (
                                         <>
-                                            <span className="tabular-nums" style={{ fontSize: '11.5px', color: '#94A3B8' }}>
+                                            <span className="tabular-nums" style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
                                                 {tItem.fontSize}px
                                             </span>
                                             <button
@@ -2180,9 +2183,9 @@ export default function LayerManagerPanel({
                                                     width: '24px',
                                                     height: '24px',
                                                     border: 'none',
-                                                    borderRadius: '6px',
-                                                    background: 'rgba(239, 68, 68, 0.12)',
-                                                    color: 'var(--semantic-red)',
+                                                    borderRadius: 'var(--sr-map-seg-btn-r)',
+                                                    background: 'var(--semantic-danger-bg)',
+                                                    color: 'var(--semantic-danger)',
                                                     display: 'inline-flex',
                                                     alignItems: 'center',
                                                     justifyContent: 'center',
@@ -2304,9 +2307,9 @@ export default function LayerManagerPanel({
                                     style={{
                                         height: isMobile ? '34px' : '28px',
                                         padding: '0 10px',
-                                        borderRadius: '6px',
-                                        border: '1px solid var(--border-subtle)',
-                                        background: 'rgba(255, 255, 255, 0.06)',
+                                        borderRadius: 'var(--sr-map-btn-r)',
+                                        border: 'none',
+                                        background: 'var(--bg-hover)',
                                         color: 'var(--text-primary)',
                                         fontSize: '11px',
                                         fontWeight: 600,
@@ -2329,10 +2332,10 @@ export default function LayerManagerPanel({
                                     boxSizing: 'border-box',
                                     width: isMobile ? '34px' : '28px',
                                     height: isMobile ? '34px' : '28px',
-                                    borderRadius: '6px',
+                                    borderRadius: 'var(--sr-map-btn-r)',
                                     border: 'none',
-                                    background: 'rgba(239, 68, 68, 0.12)',
-                                    color: 'var(--semantic-red)',
+                                    background: 'var(--semantic-danger-bg)',
+                                    color: 'var(--semantic-danger)',
                                     display: 'inline-flex',
                                     alignItems: 'center',
                                     justifyContent: 'center',
@@ -2359,7 +2362,7 @@ export default function LayerManagerPanel({
                     rowRef={setRowRef(item.id)}
                     icon={<MapLayerThumb id={targetLayerId} layer={mapLayer} size={38} />}
                     label={mapLayer.label || targetLayerId}
-                    rightText={`${pct}%`}
+                    rightText={`Opacité : ${pct} %`}
                     defaultSubline={`${isBase ? 'Fond de base' : mapLayer.category}${!isLoaded ? ' · Non chargée' : ''}`}
                     color={DEFAULT_LAYER_COLORS.map}
                     defaultColor={DEFAULT_LAYER_COLORS.map}
@@ -2448,10 +2451,9 @@ export default function LayerManagerPanel({
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
-                        padding: '0 10px 0 14px',
+                        padding: '0 8px 0 12px',
                         height: '40px',
                         flexShrink: 0,
-                        borderBottom: '1px solid var(--border-subtle)',
                         cursor: !isMobile ? (isDraggingDockedHeader ? 'grabbing' : 'grab') : undefined,
                         userSelect: 'none',
                         touchAction: 'none',
@@ -2465,7 +2467,7 @@ export default function LayerManagerPanel({
                                 <circle cx="2.5" cy="12" r="1.3"/><circle cx="7.5" cy="12" r="1.3"/>
                             </svg>
                         )}
-                        <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '0.01em' }}>
+                        <span style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '0.01em' }}>
                             Calques
                         </span>
                     </div>
@@ -2482,15 +2484,16 @@ export default function LayerManagerPanel({
                                 alignItems: 'center',
                                 justifyContent: 'center',
                                 border: 'none',
-                                borderRadius: 8,
+                                borderRadius: 'var(--sr-map-btn-r)',
                                 background: 'transparent',
                                 color: 'var(--text-dim)',
                                 cursor: 'pointer',
-                                fontSize: 16,
+                                fontSize: 15,
                                 lineHeight: 1,
                                 flexShrink: 0,
+                                transition: 'background 100ms, color 100ms',
                             }}
-                            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.08)'; (e.currentTarget as HTMLElement).style.color = 'var(--text-primary)'; }}
+                            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--bg-hover)'; (e.currentTarget as HTMLElement).style.color = 'var(--text-primary)'; }}
                             onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent'; (e.currentTarget as HTMLElement).style.color = 'var(--text-dim)'; }}
                         >
                             ✕
@@ -2500,8 +2503,8 @@ export default function LayerManagerPanel({
             )}
 
             {addMapOpen ? (
-                <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 8, padding: 10, overflow: 'hidden' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 6, padding: '6px', overflow: 'hidden' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
                         <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', flex: 1 }}>
                             {([
                                 { id: 'all', label: 'Tout' },
@@ -2519,12 +2522,12 @@ export default function LayerManagerPanel({
                                         style={{
                                             flex: 1,
                                             minWidth: 44,
-                                            height: 24,
-                                            borderRadius: 6,
-                                            border: active ? '1px solid var(--border-strong)' : '1px solid var(--border-subtle)',
-                                            background: active ? 'rgba(255,255,255,0.12)' : 'var(--bg-surface)',
-                                            color: active ? 'var(--text-primary)' : 'var(--text-dim)',
-                                            fontSize: '10.5px',
+                                            height: 28,
+                                            borderRadius: 'var(--sr-map-btn-r)',
+                                            border: 'none',
+                                            background: active ? 'var(--accent-default)' : 'var(--bg-surface)',
+                                            color: active ? 'var(--accent-primary-text)' : 'var(--text-secondary)',
+                                            fontSize: '11px',
                                             fontWeight: active ? 700 : 600,
                                             cursor: 'pointer',
                                         }}
@@ -2538,12 +2541,12 @@ export default function LayerManagerPanel({
                             type="button"
                             onClick={() => setAddMapOpen(false)}
                             aria-label="Fermer la sélection"
-                            style={{ width: 24, height: 24, borderRadius: 6, border: 'none', background: 'transparent', color: 'var(--text-dim)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
+                            style={{ width: 28, height: 28, borderRadius: 'var(--sr-map-btn-r)', border: 'none', background: 'var(--bg-surface)', color: 'var(--text-dim)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
                         >
                             <X size={13} />
                         </button>
                     </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, overflowY: 'auto', overscrollBehavior: 'contain', paddingRight: 2 }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 6, overflowY: 'auto', overscrollBehavior: 'contain' }}>
                         {Object.entries(allMapLayers)
                             .filter(([id, layer]) => {
                                 if (addMapFilter === 'base') return !layer.isEffect && !layer.isProcedural;
@@ -2577,10 +2580,12 @@ export default function LayerManagerPanel({
                                             display: 'flex',
                                             flexDirection: 'column',
                                             gap: 5,
-                                            padding: 5,
-                                            borderRadius: 8,
-                                            border: isActiveEffect || (isBaseTab && id === baseMapId) ? '1px solid var(--border-strong)' : '1px solid var(--border-subtle)',
-                                            background: isActiveEffect || (isBaseTab && id === baseMapId) ? 'rgba(255,255,255,0.09)' : 'var(--bg-surface)',
+                                            padding: 6,
+                                            borderRadius: 'var(--sr-map-row-r)',
+                                            border: 'none',
+                                            outline: isActiveEffect || (isBaseTab && id === baseMapId) ? '1.5px solid rgba(171, 241, 186, 0.55)' : 'none',
+                                            outlineOffset: '-1.5px',
+                                            background: isActiveEffect || (isBaseTab && id === baseMapId) ? 'rgba(171, 241, 186, 0.12)' : 'var(--bg-surface)',
                                             color: missingKey ? 'var(--text-dim)' : 'var(--text-primary)',
                                             opacity: missingKey ? 0.55 : 1,
                                             cursor: missingKey ? 'not-allowed' : 'pointer',
@@ -2610,19 +2615,23 @@ export default function LayerManagerPanel({
                     overscrollBehavior: 'contain',
                     display: 'flex',
                     flexDirection: 'column',
+                    gap: '4px',
+                    padding: docked ? '2px 6px 6px' : '0 6px 6px',
                 }}
             >
                 {isEmpty ? (
                     <div
                         style={{
-                            padding: '28px 16px',
+                            padding: '20px 14px',
                             textAlign: 'center',
-                            color: '#94A3B8',
+                            borderRadius: 'var(--sr-map-row-r)',
+                            background: 'rgba(255, 255, 255, 0.025)',
+                            color: 'var(--text-secondary)',
                             fontSize: '12px',
                             lineHeight: 1.5,
                         }}
                     >
-                        Aucun calque sur la carte. Utilisez la barre d&apos;outils en bas pour créer un tracé, repère ou dessin.
+                        Aucun calque sur la carte. Utilisez la barre d&apos;outils en bas pour tracer un itinéraire, placer un repère ou dessiner une zone.
                     </div>
                 ) : (
                     <>
@@ -2695,14 +2704,15 @@ export default function LayerManagerPanel({
                     style={{
                         display: 'flex',
                         alignItems: 'center',
-                        gap: '8px',
-                        padding: '7px 12px',
-                        borderTop: '1px solid var(--border-subtle)',
-                        background: 'rgba(255,255,255,0.04)',
+                        gap: '6px',
+                        margin: '0 6px 4px',
+                        padding: '6px 8px 6px 12px',
+                        borderRadius: 'var(--sr-map-row-r)',
+                        background: 'var(--bg-surface)',
                         flexShrink: 0,
                     }}
                 >
-                    <span style={{ flex: 1, fontSize: '12px', color: '#94A3B8', fontWeight: 500 }}>
+                    <span style={{ flex: 1, fontSize: '12px', color: 'var(--text-secondary)', fontWeight: 500 }}>
                         {multiSel.size} calques sélectionnés
                     </span>
                     <button
@@ -2710,7 +2720,7 @@ export default function LayerManagerPanel({
                         title="Masquer/Afficher la sélection"
                         aria-label="Basculer visibilité de la sélection"
                         onClick={() => order.filter((x) => multiSel.has(x.id)).forEach(toggleItemVisibility)}
-                        style={{ padding: '4px 6px', border: 'none', borderRadius: '6px', background: 'rgba(255,255,255,0.08)', color: '#94A3B8', cursor: 'pointer', display: 'inline-flex' }}
+                        style={{ padding: '5px 7px', border: 'none', borderRadius: 'var(--sr-map-btn-r)', background: 'var(--bg-hover)', color: 'var(--text-secondary)', cursor: 'pointer', display: 'inline-flex' }}
                     >
                         <Eye size={13} />
                     </button>
@@ -2725,7 +2735,7 @@ export default function LayerManagerPanel({
                             setMultiSel(new Set());
                             dispatch({ type: 'SET_SELECTED_LAYER', id: null });
                         }}
-                        style={{ padding: '4px 6px', border: 'none', borderRadius: '6px', background: 'rgba(239,68,68,0.12)', color: 'var(--semantic-red)', cursor: 'pointer', display: 'inline-flex' }}
+                        style={{ padding: '5px 7px', border: 'none', borderRadius: 'var(--sr-map-btn-r)', background: 'var(--semantic-danger-bg)', color: 'var(--semantic-danger)', cursor: 'pointer', display: 'inline-flex' }}
                     >
                         <Trash2 size={13} />
                     </button>
@@ -2734,7 +2744,7 @@ export default function LayerManagerPanel({
                         title="Désélectionner · Échap"
                         aria-label="Annuler la sélection"
                         onClick={() => setMultiSel(new Set())}
-                        style={{ padding: '4px 6px', border: 'none', borderRadius: '6px', background: 'transparent', color: '#64748B', cursor: 'pointer', display: 'inline-flex' }}
+                        style={{ padding: '5px 7px', border: 'none', borderRadius: 'var(--sr-map-btn-r)', background: 'transparent', color: 'var(--text-dim)', cursor: 'pointer', display: 'inline-flex' }}
                     >
                         ✕
                     </button>
@@ -2745,8 +2755,7 @@ export default function LayerManagerPanel({
             {isMobile && (
                 <div
                     style={{
-                        padding: '8px 10px',
-                        borderTop: '1px solid var(--border-subtle)',
+                        padding: '8px',
                         flexShrink: 0,
                     }}
                 >
@@ -2758,10 +2767,7 @@ export default function LayerManagerPanel({
             {docked && !isMobile && (
                 <div
                     style={{
-                        padding: '6px 10px',
-                        borderTop: '1px solid var(--border-subtle)',
-                        background: 'rgba(255, 255, 255, 0.035)',
-                        minHeight: '38px',
+                        padding: '4px 6px 6px',
                         flexShrink: 0,
                         display: 'flex',
                         alignItems: 'center',
@@ -2785,9 +2791,8 @@ export default function LayerManagerPanel({
                             transform: 'translateX(-50%)',
                             zIndex: 9999,
                             background: 'var(--bg-elevated)',
-                            border: '1px solid var(--border-strong)',
-                            borderRadius: '12px',
-                            boxShadow: 'var(--shadow-lg)',
+                            border: 'none',
+                            borderRadius: 'var(--sr-map-row-r)',
                             padding: '8px 12px',
                             display: 'flex',
                             alignItems: 'center',
@@ -2796,7 +2801,7 @@ export default function LayerManagerPanel({
                             color: 'var(--text-primary)',
                         }}
                     >
-                        <Check size={13} style={{ color: 'var(--semantic-green)', flexShrink: 0 }} aria-hidden="true" />
+                        <Check size={13} style={{ color: 'var(--accent-default)', flexShrink: 0 }} aria-hidden="true" />
                         <span>{copyToast.text} copié</span>
                     </div>,
                     document.body

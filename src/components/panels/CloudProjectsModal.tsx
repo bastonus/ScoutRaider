@@ -26,7 +26,7 @@ export default function CloudProjectsModal({ onClose }: { onClose: () => void })
             const list = await CloudAuthService.listProjects();
             setProjects(list);
         } catch (e: any) {
-            setError(e.message || 'Impossible de récupérer vos projets.');
+            setError(e.message || 'Impossible de récupérer vos carnets.');
         } finally {
             setLoading(false);
         }
@@ -49,17 +49,17 @@ export default function CloudProjectsModal({ onClose }: { onClose: () => void })
             const ok = await CloudAuthService.deleteProject(id);
             if (ok) {
                 setProjects(prev => prev.filter(p => p.id !== id));
-                dispatch({ type: 'ADD_NOTIFICATION', message: 'Projet supprimé du cloud.', notifType: 'info' });
+                dispatch({ type: 'ADD_NOTIFICATION', message: 'Carnet supprimé du cloud.', notifType: 'info' });
             }
         } catch {
-            dispatch({ type: 'ADD_NOTIFICATION', message: 'Erreur lors de la suppression du projet.', notifType: 'error' });
+            dispatch({ type: 'ADD_NOTIFICATION', message: 'Erreur lors de la suppression du carnet.', notifType: 'error' });
         }
     };
 
     const handleCreateNew = () => {
         dispatch({ type: 'NEW_PROJECT' });
         onClose();
-        dispatch({ type: 'ADD_NOTIFICATION', message: 'Nouveau projet initialisé.', notifType: 'info' });
+        dispatch({ type: 'ADD_NOTIFICATION', message: 'Nouveau carnet initialisé.', notifType: 'info' });
     };
 
     return (
@@ -68,7 +68,7 @@ export default function CloudProjectsModal({ onClose }: { onClose: () => void })
             title={
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
                     <Cloud size={16} color="var(--accent-hover)" aria-hidden="true" />
-                    Mes Projets Cloud
+                    Mes carnets cloud
                 </span>
             }
             onClose={onClose}
@@ -81,7 +81,7 @@ export default function CloudProjectsModal({ onClose }: { onClose: () => void })
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: 'var(--text-dim)' }}>
                         <span>Sauvegardés sur votre serveur PostgreSQL.</span>
                         {user && (
-                            <span style={{ fontSize: '11px', color: 'var(--text-primary)', background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', padding: '2px 8px', borderRadius: '12px' }}>
+                            <span style={{ fontSize: '11px', color: 'var(--text-primary)', background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', padding: '2px 8px', borderRadius: 'var(--sr-nested-pill-r, var(--radius-pill))' }}>
                                 {user.username}
                             </span>
                         )}
@@ -90,7 +90,7 @@ export default function CloudProjectsModal({ onClose }: { onClose: () => void })
                         type="button"
                         onClick={fetchProjects}
                         title="Actualiser"
-                        aria-label="Actualiser la liste des projets"
+                        aria-label="Actualiser la liste des carnets"
                         style={{
                             background: 'var(--bg-surface)',
                             border: '1px solid var(--border-subtle)',
@@ -122,7 +122,7 @@ export default function CloudProjectsModal({ onClose }: { onClose: () => void })
                         }}
                     >
                         <Plus size={14} aria-hidden="true" />
-                        Nouveau projet
+                        Nouveau carnet
                     </button>
                 </div>
 
@@ -130,7 +130,7 @@ export default function CloudProjectsModal({ onClose }: { onClose: () => void })
                 <div style={{ flex: 1, overflowY: 'auto', overscrollBehavior: 'contain', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
                     {loading && (
                         <div style={{ padding: '30px', textAlign: 'center', color: 'rgba(255,255,255,0.4)', fontSize: '13px' }}>
-                            Chargement des projets...
+                            Chargement des carnets...
                         </div>
                     )}
 
@@ -143,7 +143,7 @@ export default function CloudProjectsModal({ onClose }: { onClose: () => void })
                     {!loading && !error && projects.length === 0 && (
                         <div style={{ padding: '40px 20px', textAlign: 'center', color: 'rgba(255,255,255,0.4)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px' }}>
                             <Cloud size={32} opacity={0.3} />
-                            <div style={{ fontSize: '13px', fontWeight: 600 }}>Aucun projet dans le cloud</div>
+                            <div style={{ fontSize: '13px', fontWeight: 600 }}>Aucun carnet dans le cloud</div>
                             <div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.3)', maxWidth: '300px' }}>
                                 Vos modifications actuelles seront automatiquement synchronisées dès que vous commencez à travailler.
                             </div>
@@ -178,7 +178,7 @@ export default function CloudProjectsModal({ onClose }: { onClose: () => void })
                                 <FolderOpen size={18} color="var(--accent-default)" />
                                 <div>
                                     <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#fff' }}>
-                                        {proj.title || 'Document sans titre'}
+                                        {proj.title || 'Carnet sans titre'}
                                     </div>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '11px', color: 'rgba(255,255,255,0.35)', marginTop: '2px' }}>
                                         <Clock size={11} />
@@ -192,7 +192,7 @@ export default function CloudProjectsModal({ onClose }: { onClose: () => void })
                             <button
                                 type="button"
                                 onClick={e => handleDelete(proj.id, e)}
-                                title="Supprimer ce projet"
+                                title="Supprimer ce carnet"
                                 aria-label={`Supprimer ${proj.title}`}
                                 style={{
                                     background: 'transparent',
@@ -212,9 +212,9 @@ export default function CloudProjectsModal({ onClose }: { onClose: () => void })
         </Modal>
         {pendingDeleteId && (
             <ConfirmDialog
-                title="Supprimer ce projet du cloud ?"
-                message="Ce projet sera définitivement supprimé de votre espace cloud. Cette action est irréversible."
-                confirmLabel="Supprimer le projet"
+                title="Supprimer ce carnet du cloud ?"
+                message="Ce carnet sera définitivement supprimé de votre espace cloud. Cette action est irréversible."
+                confirmLabel="Supprimer le carnet"
                 onConfirm={confirmDelete}
                 onCancel={() => setPendingDeleteId(null)}
             />

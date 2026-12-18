@@ -7,6 +7,8 @@ export interface CategoryBarItem<T extends string> {
   label: string;
   tooltip: string;
   icon: React.ReactNode;
+  /** Nombre d'éléments listés dans cette catégorie. */
+  count?: number;
 }
 
 interface CategoryOverflowBarProps<T extends string> {
@@ -219,6 +221,11 @@ export default function CategoryOverflowBar<T extends string>({
           >
             {cat.icon}
             <span>{cat.label}</span>
+            {typeof cat.count === 'number' && (
+              <span className="sr-mkt-tab-count" style={{ fontSize: '10.5px', fontWeight: 500, fontVariantNumeric: 'tabular-nums', opacity: 0.72 }}>
+                {cat.count}
+              </span>
+            )}
           </button>
         ))}
 
@@ -246,7 +253,7 @@ export default function CategoryOverflowBar<T extends string>({
       >
         <div
           role="tablist"
-          aria-label="Catégories de la Marketplace"
+          aria-label="Catégories de ressources"
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -263,7 +270,12 @@ export default function CategoryOverflowBar<T extends string>({
                 type="button"
                 role="tab"
                 aria-selected={active}
-                title={cat.tooltip}
+                aria-label={
+                  typeof cat.count === 'number'
+                    ? `${cat.label}, ${cat.count} ${cat.count > 1 ? 'éléments' : 'élément'}`
+                    : cat.label
+                }
+                title={typeof cat.count === 'number' ? `${cat.tooltip} · ${cat.count} ${cat.count > 1 ? 'éléments' : 'élément'}` : cat.tooltip}
                 onClick={() => {
                   onSelectCategory(cat.id);
                   setMenuOpen(false);
@@ -273,6 +285,11 @@ export default function CategoryOverflowBar<T extends string>({
               >
                 {cat.icon}
                 <span>{cat.label}</span>
+                {typeof cat.count === 'number' && (
+                  <span className="sr-mkt-tab-count" style={{ fontSize: '10.5px', fontWeight: 500, fontVariantNumeric: 'tabular-nums', opacity: 0.72 }}>
+                    {cat.count}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -296,6 +313,11 @@ export default function CategoryOverflowBar<T extends string>({
                 <>
                   {activeOverflowCategory.icon}
                   <span>{activeOverflowCategory.label}</span>
+                  {typeof activeOverflowCategory.count === 'number' && (
+                    <span className="sr-mkt-tab-count" style={{ fontSize: '10.5px', fontWeight: 500, fontVariantNumeric: 'tabular-nums', opacity: 0.72 }}>
+                      {activeOverflowCategory.count}
+                    </span>
+                  )}
                 </>
               ) : (
                 <span>{visibleCategories.length === 0 ? 'Catégories' : 'Plus'}</span>
@@ -327,7 +349,7 @@ export default function CategoryOverflowBar<T extends string>({
           <div
             ref={menuRef}
             role="menu"
-            aria-label="Autres catégories de la Marketplace"
+            aria-label="Autres catégories de ressources"
             style={{
               position: 'fixed',
               top: `${menuPos.top}px`,
@@ -395,6 +417,11 @@ export default function CategoryOverflowBar<T extends string>({
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: '7px', overflow: 'hidden' }}>
                     {cat.icon}
                     <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{cat.label}</span>
+                    {typeof cat.count === 'number' && (
+                      <span className="sr-mkt-tab-count" style={{ fontSize: '10.5px', fontWeight: 500, fontVariantNumeric: 'tabular-nums', opacity: 0.72 }}>
+                        {cat.count}
+                      </span>
+                    )}
                   </span>
                   {active && <Check size={14} aria-hidden="true" style={{ flexShrink: 0, color: 'var(--text-primary)' }} />}
                 </button>

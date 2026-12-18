@@ -6,6 +6,8 @@ Ce dossier regroupe la documentation produit, technique, pédagogique et histori
 
 ## 🧭 Feuille de Route & Spécifications Actives
 
+- **[MANIFESTE_PRODUIT.md](./MANIFESTE_PRODUIT.md)** : Objectifs produit révisés, distinction grand jeu / raid, ateliers autonomes et vocabulaire de l’interface.
+- **[agent-orchestration](../.agents/skills/agent-orchestration/SKILL.md)** : Méthode d’orchestration adaptée à OpenCode pour déléguer des tâches indépendantes, protéger les changements existants et vérifier l’intégration.
 - **[MARKETPLACE_UI_ARCHITECTURE.md](./MARKETPLACE_UI_ARCHITECTURE.md)** : **[NOUVEAU]** Architecture du hub Marketplace unifié (dispositions page / modale / sidebar / panneau), état `marketplace_nav`, sources de données et conventions du design system.
 - **[RELEASE_CHECKLIST.md](./RELEASE_CHECKLIST.md)** : **[NOUVEAU]** Procédure complète de préparation, tag, publication GitHub/Docker et vérification d'une release.
 - **[ROADMAP.md](./ROADMAP.md)** : Feuille de route produit et technique consolidée (objectifs court et moyen terme).
@@ -24,7 +26,7 @@ Ce dossier regroupe la documentation produit, technique, pédagogique et histori
 ## 🏕️ Pédagogie & Métier Scout
 
 - **[pédagogie_scout_raid.md](./pédagogie_scout_raid.md)** : Recommandations pédagogiques, standards de marche, règles de sécurité et épreuves par niveau (Guides et Scouts d'Europe).
-- **Documentation & Catalogue interactif (in-app)** : Fenêtre modale `CodeCatalogModal` (`CodeCatalogView` + banc d'essai `ModuleTestWorkbench`) accessible depuis les sous-menus **Aide** → *Documentation & Catalogue des codes* et **Marketplace** (`MenuBar.tsx`) ainsi que via la palette de commandes (`CommandPalette`).
+- **Documentation & Catalogue interactif (in-app)** : Fenêtre `CodeCatalogModal` (`CodeCatalogView` + atelier `ModuleTestWorkbench`) accessible depuis le menu **Aide** → *Catalogue du chiffrement*, depuis l’atelier **Codes & transmission** ou via la palette de commandes.
 
 ---
 

@@ -497,7 +497,7 @@ export function CodeExportModal({ target, onClose }: CodeExportModalProps) {
               <Download size={13} />
               <span>
                 {busy
-                  ? 'Génération…'
+                  ? 'Préparation…'
                   : config.format === 'png'
                     ? `Télécharger .PNG (${config.pngScale}×)`
                     : 'Télécharger .SVG'}
@@ -577,7 +577,7 @@ export function CodeExportModal({ target, onClose }: CodeExportModalProps) {
               />
             ) : (
               <span style={{ fontSize: '12px', color: 'var(--text-dim)' }}>
-                Génération de l’aperçu…
+                Préparation de l’aperçu…
               </span>
             )}
           </div>

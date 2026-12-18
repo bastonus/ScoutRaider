@@ -43,7 +43,7 @@ export default function InactiveItinerariesLayer() {
     return (
         <>
             {dashedItineraries.map((itin: Itinerary) => {
-                const color = itin.color || '#ABF1BA';
+                const color = itin.color || '#1d4ed8';
                 const routes = (itin.id === activeId) ? activeRoutes : (itin.routes || []);
                 const stages = (itin.id === activeId) ? activeStages : (itin.stages || []);
 

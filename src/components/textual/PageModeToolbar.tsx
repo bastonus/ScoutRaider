@@ -4,6 +4,8 @@ import {
   Moon,
   SlidersHorizontal,
   PanelTop,
+  PanelLeft,
+  PanelRight,
   SplitSquareVertical,
   ChevronDown,
   Check,
@@ -13,14 +15,11 @@ import {
   RectangleHorizontal,
   BookOpen,
   ScrollText,
-  Minimize2,
   Bold,
   Italic,
   Underline,
   Strikethrough,
   Code,
-  Boxes,
-  Map as MapIcon,
 } from 'lucide-react';
 import type { ViewMode } from '../../App';
 import {
@@ -159,6 +158,10 @@ export default function PageModeToolbar({
     window.dispatchEvent(new CustomEvent('scoutraider:inline-format', { detail: { action } }));
   };
 
+  // La carte est ouverte dès qu'on n'est pas seul sur le carnet (elle occupe
+  // alors le volet gauche). Le carnet reste toujours l'ancre centrale.
+  const mapOpen = viewMode !== 'text';
+
   return (
     <div
       ref={toolbarRef}
@@ -166,6 +169,9 @@ export default function PageModeToolbar({
       className="sr-page-toolbar"
       aria-label="Mise en page du carnet"
     >
+      {/* Colonne centrée, alignée sur la colonne de contenu du carnet (760 px,
+          mêmes marges). La barre garde son fond et sa bordure pleine largeur. */}
+      <div className="sr-page-toolbar-inner">
       {/* ── Groupe gauche : page ─────────────────────────────────────────── */}
       {layout.mode === 'page' && (
       <div className="sr-page-group sr-page-group-page">
@@ -254,6 +260,28 @@ export default function PageModeToolbar({
       </div>
       )}
 
+      {/* ── Groupe affichage : avec pages / sans pages, dans son propre groupe
+           pour ne pas être confondu avec les volets Carte / Ressources ────── */}
+      <div className="sr-page-group sr-page-group-mode">
+        <button
+          type="button"
+          aria-pressed={layout.mode === 'page'}
+          onClick={() => onChangeLayout({ ...layout, mode: layout.mode === 'page' ? 'scroll' : 'page' })}
+          title={layout.mode === 'page' ? 'Afficher sans pages (flux continu)' : 'Afficher avec des pages (A4)'}
+          aria-label={layout.mode === 'page' ? 'Passer en affichage sans pages' : 'Passer en affichage avec pages'}
+          className="sr-page-mode-btn"
+        >
+          {layout.mode === 'page' ? (
+            <BookOpen size={15} strokeWidth={2.2} aria-hidden="true" />
+          ) : (
+            <ScrollText size={15} strokeWidth={2.2} aria-hidden="true" />
+          )}
+          <span className="sr-page-mode-label">
+            {layout.mode === 'page' ? 'Avec pages' : 'Sans pages'}
+          </span>
+        </button>
+      </div>
+
       {/* ── Groupe mise en forme : visible seulement si la largeur le permet ── */}
       <div className="sr-page-group sr-page-group-format" role="group" aria-label="Mise en forme du texte">
         <button type="button" className="sr-page-icon-btn" title="Gras (Ctrl+B)" aria-label="Gras" onClick={() => applyInlineFormat('bold')}>
@@ -273,62 +301,37 @@ export default function PageModeToolbar({
         </button>
       </div>
 
-      {/* ── Groupe droite : mode d'affichage + agrandir ─────────────────── */}
-      <div className="sr-page-group sr-page-group-view sr-editor-pill">
-        <button
-          type="button"
-          aria-pressed={layout.mode === 'page'}
-          onClick={() => onChangeLayout({ ...layout, mode: layout.mode === 'page' ? 'scroll' : 'page' })}
-          title={layout.mode === 'page' ? 'Afficher sans pages (flux continu)' : 'Afficher avec des pages (A4)'}
-          aria-label={layout.mode === 'page' ? 'Passer en affichage sans pages' : 'Passer en affichage avec pages'}
-          className="sr-page-mode-btn"
-        >
-          {layout.mode === 'page' ? (
-            <BookOpen size={15} strokeWidth={2.2} aria-hidden="true" />
-          ) : (
-            <ScrollText size={15} strokeWidth={2.2} aria-hidden="true" />
+      {/* ── Groupe volets : carte (gauche) et ressources (droite) ─────────── */}
+      {((showExpand && onViewModeChange) || onToggleSidebar) && (
+        <div className="sr-page-group sr-page-group-panels" role="group" aria-label="Panneaux latéraux">
+          {showExpand && onViewModeChange && (
+            <button
+              type="button"
+              aria-pressed={mapOpen}
+              onClick={() => onViewModeChange(mapOpen ? 'text' : 'split')}
+              title={mapOpen ? 'Masquer la carte' : 'Afficher la carte à côté du texte'}
+              aria-label={mapOpen ? 'Masquer la carte' : 'Afficher la carte'}
+              className="sr-page-icon-btn sr-page-panel-btn"
+              data-sr-toolbar-action="panel-left"
+            >
+              <PanelLeft size={16} strokeWidth={2} aria-hidden="true" />
+            </button>
           )}
-          <span className="sr-page-mode-label">
-            {layout.mode === 'page' ? 'Avec pages' : 'Sans pages'}
-          </span>
-        </button>
-        {onToggleSidebar && (
-          <>
+          {onToggleSidebar && (
             <button
               type="button"
               aria-pressed={rightSidebarOpen}
               onClick={() => onToggleSidebar('right')}
-              title="Marketplace — Codes & ressources à insérer"
-              aria-label="Marketplace — Codes et ressources à insérer"
-              className="sr-page-mode-btn sr-page-marketplace-btn"
+              title={rightSidebarOpen ? 'Masquer les ressources' : 'Afficher les ressources'}
+              aria-label={rightSidebarOpen ? 'Masquer les ressources' : 'Afficher les ressources'}
+              className="sr-page-icon-btn sr-page-panel-btn"
+              data-sr-toolbar-action="panel-right"
             >
-              <Boxes size={15} strokeWidth={2.2} aria-hidden="true" />
-              <span className="sr-page-mode-label">Marketplace</span>
+              <PanelRight size={16} strokeWidth={2} aria-hidden="true" />
             </button>
-          </>
-        )}
-        {showExpand && onViewModeChange && (
-          <>
-            <button
-              type="button"
-              aria-pressed={viewMode === 'text'}
-              onClick={() => onViewModeChange(viewMode === 'text' ? 'split' : 'text')}
-              title={viewMode === 'text' ? 'Ajouter une carte (la carte reste à gauche du texte)' : 'Masquer la carte et agrandir le carnet'}
-              aria-label={viewMode === 'text' ? 'Ajouter une carte' : 'Masquer la carte'}
-              className={`sr-page-expand-btn${viewMode === 'text' ? ' sr-page-add-map-btn' : ''}`}
-            >
-              {viewMode === 'text' ? (
-                <MapIcon size={15} strokeWidth={2.2} aria-hidden="true" />
-              ) : (
-                <Minimize2 size={15} strokeWidth={2.2} aria-hidden="true" />
-              )}
-              {viewMode === 'text' && (
-                <span className="sr-page-mode-label">Ajouter une carte</span>
-              )}
-            </button>
-          </>
-        )}
-      </div>
+          )}
+        </div>
+      )}
 
       {/* ── Menu affichage ───────────────────────────────────────────────── */}
       {openPopover === 'display' && (
@@ -587,6 +590,7 @@ export default function PageModeToolbar({
           )}
         </div>
       )}
+      </div>
     </div>
   );
 }

@@ -153,7 +153,7 @@ export default function ElevationProfileBar() {
                         padding: '7px 14px',
                         background: 'var(--bg-elevated)',
                         border: '1px solid var(--border-subtle)',
-                        borderRadius: '20px',
+                        borderRadius: 'var(--radius-pill)',
                         boxShadow: 'var(--shadow-lg)',
                         color: 'var(--text-primary)',
                         fontSize: '12px', fontWeight: 600,

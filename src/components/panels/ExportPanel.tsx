@@ -6,7 +6,7 @@
  *   BOTTOM: Completed / errored jobs with metrics
  */
 import React, { useState, useCallback, useEffect } from 'react';
-import { Zap, ShieldCheck, AlertTriangle, CheckCircle, FileText, Share2, Table2, Settings2 } from 'lucide-react';
+import { Zap, ShieldCheck, AlertTriangle, CheckCircle, FileText, Globe, Table2, Settings2 } from 'lucide-react';
 import type { ExportJob, ExportFormat } from '../../logic/types';
 import ExportJobItem from './ExportJobItem';
 import CsvSettingsModal from './CsvSettingsModal';
@@ -17,18 +17,21 @@ import { useApp } from '../../AppContext';
 
 const FORMAT_LABELS: Record<ExportFormat, string> = {
     pdf:  'Carnet PDF',
-    html: 'Carnet Web (HTML)',
-    docx: 'Fichier Word (DOCX)',
-    csv:  'Données CSV',
+    html: 'Carnet HTML autonome',
+    docx: 'Document Word',
+    csv:  'Tableau CSV des étapes',
 };
 
+function versionLabel(version: string): string {
+    return version === 'both' ? 'Participant + solution' : version === 'solution' ? 'Solution' : 'Participant';
+}
+
 function makeJob(format: ExportFormat, version: string): ExportJob {
-    const versionLabel = version === 'both' ? 'P+S' : version === 'solution' ? 'SOL' : 'PAR';
     return {
         id: `job-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         format,
         status: 'pending',
-        label: `${FORMAT_LABELS[format]} (${versionLabel})`,
+        label: `${FORMAT_LABELS[format]} · ${versionLabel(version)}`,
         progress: 0,
         createdAt: Date.now(),
     };
@@ -92,7 +95,7 @@ export default function ExportPanel() {
 
     const changeFormat = (id: string, format: ExportFormat) => {
         setJobs(prev => prev.map(j =>
-            j.id === id ? { ...j, format, label: FORMAT_LABELS[format] } : j
+            j.id === id ? { ...j, format, label: `${FORMAT_LABELS[format]} · ${versionLabel(version)}` } : j
         ));
     };
 
@@ -176,7 +179,12 @@ export default function ExportPanel() {
             {/* ── CONFIG: WeasyPrint status + version + engine ──────────── */}
             <div style={{ flexShrink: 0, marginBottom: '14px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
-                    <h2 className="section-title">Configuration d'export</h2>
+                    <div style={{ minWidth: 0 }}>
+                        <h2 className="section-title">Exporter le carnet</h2>
+                        <div style={{ fontSize: '11px', color: 'var(--text-dim)', marginTop: '2px' }}>
+                            Fichiers enregistrés sur cet appareil.
+                        </div>
+                    </div>
                     <Settings2 size={14} color="var(--text-dim)" />
                 </div>
 
@@ -196,37 +204,40 @@ export default function ExportPanel() {
                         : <AlertTriangle size={13} color="#f59e0b" />
                     }
                     <span style={{ fontSize: '11px', color: wpStatus.available ? '#10b981' : '#f59e0b' }}>
-                        {!wpStatus.checked ? 'Vérification de WeasyPrint...'
+                        {!wpStatus.checked ? 'Vérification du moteur PDF…'
                             : wpStatus.available ? `WeasyPrint disponible ${wpStatus.version ? `(${wpStatus.version})` : ''}`
-                            : 'WeasyPrint non installé — pip install weasyprint'}
+                            : 'WeasyPrint absent : le PDF sera rendu par Electron'}
                     </span>
                 </div>
 
                 {/* Version selector */}
-                <div style={{ marginBottom: '8px' }}>
+                <div style={{ marginBottom: '10px' }}>
                     <div style={{ fontSize: '10px', fontWeight: 600, color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '5px' }}>
-                        Version
+                        Version du PDF
                     </div>
-                    <div style={{ display: 'flex', gap: '6px' }}>
+                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                         {(['participant', 'solution', 'both'] as ExportVersion[]).map(v => (
                             <button key={v} style={chipStyle(version === v)} onClick={() => setVersion(v)}>
-                                {v === 'participant' ? '👤 Participant' : v === 'solution' ? '🔑 Solution' : '📦 Les deux'}
+                                {v === 'participant' ? 'Participant' : v === 'solution' ? 'Solution' : 'Participant + solution'}
                             </button>
                         ))}
+                    </div>
+                    <div style={{ fontSize: '10.5px', color: 'var(--text-dim)', marginTop: '5px', lineHeight: 1.4 }}>
+                        Participant : consignes seules. Solution : corrigés inclus.
                     </div>
                 </div>
 
                 {/* PDF Engine selector */}
                 <div style={{ marginBottom: '8px' }}>
                     <div style={{ fontSize: '10px', fontWeight: 600, color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '5px' }}>
-                        Moteur PDF
+                        Rendu PDF
                     </div>
-                    <div style={{ display: 'flex', gap: '6px' }}>
+                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                         {(['auto', 'weasyprint', 'electron'] as PdfEngine[]).map(e => (
                             <button key={e} style={chipStyle(pdfEngine === e)} onClick={() => setPdfEngine(e)}
                                 disabled={e === 'weasyprint' && !wpStatus.available}
                             >
-                                {e === 'auto' ? '🔄 Auto' : e === 'weasyprint' ? '🐍 WeasyPrint' : '⚡ Electron'}
+                                {e === 'auto' ? 'Automatique' : e === 'weasyprint' ? 'WeasyPrint' : 'Electron'}
                             </button>
                         ))}
                     </div>
@@ -244,10 +255,10 @@ export default function ExportPanel() {
             {/* ── ADD JOB BUTTONS ──────────────────────────────────────── */}
             <div style={{ flexShrink: 0, display: 'flex', gap: '6px', marginBottom: '12px', flexWrap: 'wrap' }}>
                 <button style={addBtnStyle} onClick={() => addJob('pdf')}>
-                    <FileText size={13} /> + PDF
+                    <FileText size={13} /> + Carnet PDF
                 </button>
                 <button style={addBtnStyle} onClick={() => addJob('html')}>
-                    <Share2 size={13} /> + HTML
+                    <Globe size={13} /> + Carnet HTML
                 </button>
                 <button style={addBtnStyle} onClick={() => setCsvModalOpen(true)}>
                     <Table2 size={13} /> + CSV
@@ -267,7 +278,10 @@ export default function ExportPanel() {
                         border: '1px dashed rgba(255,255,255,0.07)',
                     }}>
                         <div style={{ fontSize: '28px', marginBottom: '8px' }}>📭</div>
-                        File vide — ajoutez un export ci-dessus
+                        <div style={{ fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '2px' }}>
+                            Aucun export en attente
+                        </div>
+                        <div>Choisissez un format ci-dessus.</div>
                     </div>
                 ) : (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
@@ -337,12 +351,15 @@ export default function ExportPanel() {
             <div style={{ flexShrink: 0, marginTop: '16px', padding: '12px 14px', background: 'rgba(255,255,255,0.03)', borderRadius: 'var(--radius-md)', border: '1px solid var(--glass-border)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '4px' }}>
                     <ShieldCheck size={14} color="var(--semantic-green)" />
-                    <span style={{ fontSize: '12px', fontWeight: 600 }}>Pipeline HTML-First</span>
+                    <span style={{ fontSize: '12px', fontWeight: 600 }}>Moteur d'impression</span>
                 </div>
-                <div style={{ fontSize: '11px', color: 'var(--text-dim)' }}>
+                <div style={{ fontSize: '11px', color: 'var(--text-dim)', lineHeight: 1.45 }}>
                     {wpStatus.available
-                        ? 'WeasyPrint actif — exports PDF haute fidélité avec support @page CSS.'
-                        : 'Mode Electron — export PDF via navigateur intégré.'}
+                        ? 'WeasyPrint rend le PDF avec la mise en page du carnet.'
+                        : 'Le PDF est rendu par Electron, sans WeasyPrint.'}
+                </div>
+                <div style={{ fontSize: '10.5px', color: 'var(--text-dim)', lineHeight: 1.45, marginTop: '6px' }}>
+                    Le partage en ligne se fait par lien, pas par ces fichiers.
                 </div>
             </div>
 

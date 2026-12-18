@@ -56,12 +56,12 @@ interface FormatDef {
 }
 
 const FORMATS: FormatDef[] = [
-  { id: 'pdf', label: 'PDF', description: 'Document vectoriel identique', icon: <FileText size={14} /> },
-  { id: 'png', label: 'PNG', description: 'Images haute résolution (2×)', icon: <ImageIcon size={14} /> },
-  { id: 'html', label: 'HTML', description: 'Page autonome + polices', icon: <Globe size={14} /> },
-  { id: 'csv', label: 'CSV', description: 'Tableur (point-virgule)', icon: <Table2 size={14} /> },
-  { id: 'tsv', label: 'TSV', description: 'Tableur (tabulation)', icon: <Table2 size={14} /> },
-  { id: 'srdoc', label: 'SRDOC', description: 'Document éditable ScoutRaider', icon: <Save size={14} /> },
+  { id: 'pdf', label: 'PDF', description: 'Carnet paginé, prêt à imprimer', icon: <FileText size={14} /> },
+  { id: 'png', label: 'PNG', description: 'Images des pages du carnet (2×)', icon: <ImageIcon size={14} /> },
+  { id: 'html', label: 'HTML', description: 'Carnet autonome, hors ligne', icon: <Globe size={14} /> },
+  { id: 'csv', label: 'CSV', description: 'Tableau des étapes (point-virgule)', icon: <Table2 size={14} /> },
+  { id: 'tsv', label: 'TSV', description: 'Tableau des étapes (tabulation)', icon: <Table2 size={14} /> },
+  { id: 'srdoc', label: 'SRDOC', description: 'Copie de travail locale (.srdoc)', icon: <Save size={14} /> },
 ];
 
 /** Parse « 1,3,5 » ou « 4-7 » en numéros de pages (1-based). */
@@ -156,6 +156,8 @@ export default function ExportModal({ onClose, embedded = false }: ExportModalPr
 
   const [activeFormat, setActiveFormat] = useState<ExportFormatId>('pdf');
   const [docTitle, setDocTitle] = useState(state.document_title || 'Carnet de Route');
+  const carnetView = state.carnet_view === 'solution' ? 'solution' : 'participant';
+  const viewLabel = carnetView === 'solution' ? 'Solution' : 'Participant';
 
   useEffect(() => {
     if (state.document_title) setDocTitle(state.document_title);
@@ -241,7 +243,7 @@ export default function ExportModal({ onClose, embedded = false }: ExportModalPr
     header: titleHeader.enabled ? titleHeader : { enabled: false },
     footer: titleFooter.enabled ? titleFooter : { enabled: false },
   };
-  const buildKey = `${titleKey}\u0000${contentVersion}\u0000${tileBoost}\u0000${JSON.stringify(layoutForKey)}`;
+  const buildKey = `${titleKey}\u0000${contentVersion}\u0000${tileBoost}\u0000${carnetView}\u0000${JSON.stringify(layoutForKey)}`;
   const paginatedRef = useRef<{
     key: string;
     promise: Promise<{
@@ -458,7 +460,7 @@ html, body {
     setPreviewPageIndex(0);
     const win = previewIframeRef.current?.contentWindow;
     win?.scrollTo({ top: 0, left: 0, behavior: 'auto' });
-  }, [layout.orientation, layout.format, activeFormat, pageSelectionMode, pageSelectionInput]);
+  }, [layout.orientation, layout.format, activeFormat, pageSelectionMode, pageSelectionInput, carnetView]);
 
   // Après un rafraîchissement de contenu, on reste sur la page consultée.
   const handlePreviewLoad = useCallback(() => {
@@ -615,7 +617,7 @@ html, body {
           (assetCache.paginatedPages = await Promise.all(
             built.pageHtmlList.map((page) => inlinePageHtmlAssets(page)),
           ));
-        setExportProgress({ percent: 85, label: 'Génération des images…' });
+        setExportProgress({ percent: 85, label: 'Préparation des images…' });
         await exportCarnetPixelPerfectFromHtml(
           inlinedFull,
           inlinedPages,
@@ -664,6 +666,7 @@ html, body {
   };
 
   const isCsvLike = activeFormat === 'csv' || activeFormat === 'tsv';
+  const activeFormatDef = FORMATS.find((f) => f.id === activeFormat) ?? FORMATS[0];
   const paginatedFormat = activeFormat === 'pdf';
   const pageSelectionActive = paginatedFormat && pageSelectionMode === 'custom';
   const selectedPages = useMemo(
@@ -711,10 +714,56 @@ html, body {
     outline: 'none',
   };
 
+  const outputSummary = (() => {
+    if (activeFormat === 'srdoc') return 'Sauvegarde locale .srdoc · pas d’envoi en ligne';
+    if (activeFormat === 'csv' || activeFormat === 'tsv') {
+      return `Tableau ${activeFormat.toUpperCase()} des étapes · sur cet appareil`;
+    }
+    if (activeFormat === 'pdf') return `PDF du carnet · ${viewLabel} · sur cet appareil`;
+    if (activeFormat === 'png') return `Images PNG des pages · ${viewLabel} · sur cet appareil`;
+    return `Carnet HTML autonome · ${viewLabel} · sur cet appareil`;
+  })();
+
+  const exportActionLabel =
+    activeFormat === 'srdoc'
+      ? 'Télécharger la copie (.srdoc)'
+      : activeFormat === 'pdf'
+        ? 'Exporter le PDF'
+        : activeFormat === 'png'
+          ? 'Exporter les images PNG'
+          : activeFormat === 'html'
+            ? 'Exporter le carnet HTML'
+            : activeFormat === 'csv'
+              ? 'Exporter le tableau CSV'
+              : 'Exporter le tableau TSV';
+
   // Action d'export partagée : sur mobile elle doit rester accessible depuis
   // les trois onglets, ancrée en bas de la fenêtre visible.
   const exportAction = (
     <>
+      <div style={{ marginBottom: '8px' }}>
+        {activeFormat === 'srdoc' && (
+          <div style={{ fontSize: '10.5px', lineHeight: 1.4, color: 'var(--text-dim)', marginBottom: '4px' }}>
+            Pour partager, utilisez le lien de partage : ce fichier ne publie rien en ligne.
+          </div>
+        )}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'flex-start',
+            gap: '6px',
+            fontSize: '10.5px',
+            lineHeight: 1.35,
+            color: 'var(--text-secondary)',
+            minWidth: 0,
+          }}
+        >
+          <span style={{ color: 'var(--text-dim)', flexShrink: 0, display: 'inline-flex', marginTop: '1px' }} aria-hidden="true">
+            {activeFormatDef.icon}
+          </span>
+          <span style={{ minWidth: 0 }}>{outputSummary}</span>
+        </div>
+      </div>
       {exporting && exportProgress && (
         <div style={{ marginBottom: '8px' }}>
           <div
@@ -787,9 +836,7 @@ html, body {
             ? 'Calcul de la mise en page…'
             : exporting
               ? `Export en cours… ${Math.round(exportProgress?.percent ?? 0)}%`
-              : activeFormat === 'srdoc'
-                ? 'Télécharger (SRDOC)'
-                : `Exporter (${activeFormat.toUpperCase()})`}
+              : exportActionLabel}
         </span>
       </button>
     </>
@@ -850,7 +897,7 @@ html, body {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            padding: isNarrow ? '10px 14px' : '12px 18px',
+            padding: isNarrow ? '12px' : '12px 16px',
             borderBottom: '1px solid var(--border-subtle)',
             flexShrink: 0,
             background: 'var(--bg-panel)',
@@ -860,7 +907,7 @@ html, body {
             <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>
               Exporter le carnet
             </span>
-            {!isNarrow && !isCsvLike && (
+            {!isNarrow && !isCsvLike && activeFormat !== 'srdoc' && (
               <span
                 style={{
                   fontSize: '10.5px',
@@ -869,7 +916,7 @@ html, body {
                   background: 'var(--bg-surface)',
                   border: '1px solid var(--border-subtle)',
                   padding: '2px 8px',
-                  borderRadius: '9999px',
+                  borderRadius: 'var(--sr-nested-pill-r, 9999px)',
                 }}
               >
                 {layout.format} {layout.orientation === 'portrait' ? 'Portrait' : 'Paysage'} &bull;{' '}
@@ -902,65 +949,82 @@ html, body {
 
         {/* Mobile : sélecteur de format + onglets Aperçu / Paramètres */}
         {isNarrow && (
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              margin: '8px 12px',
-              padding: 0,
-              flexShrink: 0,
-            }}
-          >
-            <select
-              aria-label="Format d’export"
-              title="Format d’export"
-              value={activeFormat}
-              onChange={(e) => setActiveFormat(e.target.value as ExportFormatId)}
+          <>
+            <div
               style={{
-                flex: '0 0 96px',
-                width: '96px',
-                height: '30px',
-                padding: '0 6px',
-                borderRadius: '8px',
-                border: '1px solid var(--border-subtle)',
-                background: 'var(--bg-surface)',
-                color: 'var(--text-primary)',
-                colorScheme: 'dark',
-                fontSize: '11.5px',
-                fontWeight: 600,
-                cursor: 'pointer',
-                outline: 'none',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                margin: '8px 12px 0',
+                padding: 0,
+                flexShrink: 0,
               }}
             >
-              {FORMATS.map((fmt) => (
-                <option key={fmt.id} value={fmt.id}>
-                  {fmt.label}
-                </option>
-              ))}
-            </select>
-            {(['preview', 'params'] as const).map((tab) => (
-              <button
-                key={tab}
-                type="button"
-                onClick={() => setMobileTab(tab)}
+              <select
+                aria-label="Format d’export"
+                title="Format d’export"
+                value={activeFormat}
+                onChange={(e) => setActiveFormat(e.target.value as ExportFormatId)}
                 style={{
-                  flex: 1,
+                  flex: '0 0 104px',
+                  width: '104px',
+                  minWidth: 0,
                   height: '30px',
-                  background: mobileTab === tab ? 'var(--bg-surface)' : 'transparent',
-                  border: 'none',
+                  padding: '0 6px',
                   borderRadius: '8px',
-                  color: mobileTab === tab ? 'var(--text-primary)' : 'var(--text-dim)',
+                  border: '1px solid var(--border-subtle)',
+                  background: 'var(--bg-surface)',
+                  color: 'var(--text-primary)',
+                  colorScheme: 'dark',
                   fontSize: '11.5px',
-                  fontWeight: mobileTab === tab ? 700 : 500,
+                  fontWeight: 600,
                   cursor: 'pointer',
-                  transition: 'background-color 120ms ease, color 120ms ease',
+                  outline: 'none',
                 }}
               >
-                {tab === 'preview' ? 'Aperçu' : 'Paramètres'}
-              </button>
-            ))}
-          </div>
+                {FORMATS.map((fmt) => (
+                  <option key={fmt.id} value={fmt.id}>
+                    {fmt.label}
+                  </option>
+                ))}
+              </select>
+              {(['preview', 'params'] as const).map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => setMobileTab(tab)}
+                  style={{
+                    flex: 1,
+                    minWidth: 0,
+                    height: '30px',
+                    background: mobileTab === tab ? 'var(--bg-surface)' : 'transparent',
+                    border: 'none',
+                    borderRadius: '8px',
+                    color: mobileTab === tab ? 'var(--text-primary)' : 'var(--text-dim)',
+                    fontSize: '11.5px',
+                    fontWeight: mobileTab === tab ? 700 : 500,
+                    cursor: 'pointer',
+                    transition: 'background-color 120ms ease, color 120ms ease',
+                  }}
+                >
+                  {tab === 'preview' ? 'Aperçu' : 'Paramètres'}
+                </button>
+              ))}
+            </div>
+            <div
+              style={{
+                margin: '4px 12px 8px',
+                flexShrink: 0,
+                fontSize: '10.5px',
+                lineHeight: 1.35,
+                color: 'var(--text-secondary)',
+              }}
+            >
+              <strong style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{activeFormatDef.label}</strong>
+              {' · '}
+              {activeFormatDef.description}
+            </div>
+          </>
         )}
 
         {/* Body */}
@@ -978,7 +1042,7 @@ html, body {
           {!isNarrow && (
             <div
               style={{
-                width: isNarrow ? '100%' : '196px',
+                width: isNarrow ? '100%' : '210px',
                 flexShrink: 0,
                 display: 'flex',
                 flexDirection: 'column',
@@ -1031,33 +1095,50 @@ html, body {
                       <div style={{ fontSize: '12.5px', fontWeight: active ? 700 : 500 }}>
                         {fmt.label}
                       </div>
+                      <div
+                        style={{
+                          marginTop: '2px',
+                          fontSize: '10.5px',
+                          lineHeight: 1.3,
+                          color: active ? 'var(--text-secondary)' : 'var(--text-dim)',
+                        }}
+                      >
+                        {fmt.description}
+                      </div>
                     </div>
                   </button>
                 );
               })}
 
-              {!isCsvLike && activeFormat !== 'srdoc' && (
-                <div
-                  title={`${loadedFontsCount} polices actives inlinées en Base64`}
-                  style={{
-                    marginTop: 'auto',
-                    padding: '8px 0 0',
-                    fontSize: '10.5px',
-                    color: 'var(--text-secondary)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '5px',
-                    fontWeight: 600,
-                  }}
-                >
-                  <Type size={12} />
-                  <span>
-                    {activeFormat === 'pdf'
-                      ? 'Polices incluses dans le PDF ✓'
-                      : 'Polices incluses dans l’export ✓'}
-                  </span>
+              <div style={{ marginTop: 'auto', paddingTop: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                {!isCsvLike && activeFormat !== 'srdoc' && (
+                  <div
+                    title={`${loadedFontsCount} polices actives inlinées en Base64`}
+                    style={{
+                      fontSize: '10.5px',
+                      color: 'var(--text-secondary)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                      fontWeight: 600,
+                    }}
+                  >
+                    <Type size={12} />
+                    <span>
+                      {activeFormat === 'pdf'
+                        ? 'Polices incluses dans le PDF ✓'
+                        : 'Polices incluses dans l’export ✓'}
+                    </span>
+                  </div>
+                )}
+                <div style={{ fontSize: '10px', lineHeight: 1.45, color: 'var(--text-dim)' }}>
+                  <div style={{ fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '2px' }}>
+                    Autres résultats
+                  </div>
+                  <div>Code : SVG/PNG dans Code &amp; transmission.</div>
+                  <div>Carte : image exportée depuis la carte.</div>
                 </div>
-              )}
+              </div>
             </div>
           )}
 
@@ -1069,8 +1150,8 @@ html, body {
                 display: 'flex',
                 flexDirection: 'column',
                 minWidth: 0,
-                borderLeft: '1px solid var(--border-subtle)',
-                padding: '0 12px 12px 12px',
+                borderLeft: isNarrow ? 'none' : '1px solid var(--border-subtle)',
+                padding: isNarrow ? '0 12px 12px' : '0 12px 12px 12px',
                 overflow: 'hidden',
               }}
             >
@@ -1096,7 +1177,7 @@ html, body {
                   </span>
                 )}
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-                  {!isCsvLike && (
+                  {!isCsvLike && activeFormat !== 'srdoc' && (
                     <span
                       style={{
                         fontSize: '10.5px',
@@ -1316,8 +1397,8 @@ html, body {
                 flexShrink: 0,
                 display: 'flex',
                 flexDirection: 'column',
-                borderLeft: '1px solid var(--border-subtle)',
-                padding: '0 0 10px 12px',
+                borderLeft: isNarrow ? 'none' : '1px solid var(--border-subtle)',
+                padding: isNarrow ? '0 12px 10px' : '0 0 10px 12px',
                 overflow: 'visible',
               }}
             >
@@ -1334,7 +1415,11 @@ html, body {
                   letterSpacing: '-0.01em',
                 }}
               >
-                Mise en page
+                {activeFormat === 'srdoc'
+                  ? 'Sauvegarde locale'
+                  : isCsvLike
+                    ? 'Colonnes'
+                    : 'Mise en page'}
               </div>
 
               <div
@@ -1347,18 +1432,65 @@ html, body {
                   overflowY: 'auto',
                 }}
               >
-                <div>
-                  <ParamLabel>Titre du carnet</ParamLabel>
-                  <input
-                    type="text"
-                    value={docTitle}
-                    onChange={(e) => setDocTitle(e.target.value)}
-                    placeholder="Carnet de Route"
-                    style={inputStyle}
-                  />
-                </div>
+                {activeFormat !== 'srdoc' && (
+                  <div>
+                    <ParamLabel>Titre du carnet</ParamLabel>
+                    <input
+                      type="text"
+                      value={docTitle}
+                      onChange={(e) => setDocTitle(e.target.value)}
+                      placeholder="Carnet de Route"
+                      style={inputStyle}
+                    />
+                  </div>
+                )}
 
-                {!isCsvLike && (
+                {!isCsvLike && activeFormat !== 'srdoc' && (
+                  <div>
+                    <ParamLabel>Version du carnet</ParamLabel>
+                    <div
+                      role="group"
+                      aria-label="Version du carnet à exporter"
+                      style={{
+                        display: 'flex',
+                        gap: '4px',
+                        background: 'var(--bg-surface)',
+                        borderRadius: '8px',
+                        padding: '2px',
+                      }}
+                    >
+                      {(['participant', 'solution'] as const).map((view) => (
+                        <button
+                          key={view}
+                          type="button"
+                          aria-pressed={carnetView === view}
+                          onClick={() => dispatch({ type: 'SET_CARNET_VIEW', view })}
+                          style={{
+                            flex: 1,
+                            height: '28px',
+                            borderRadius: '6px',
+                            border: 'none',
+                            background: carnetView === view ? 'var(--bg-base)' : 'transparent',
+                            color: carnetView === view ? 'var(--text-primary)' : 'var(--text-secondary)',
+                            fontSize: '11px',
+                            fontWeight: carnetView === view ? 700 : 500,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          {view === 'participant' ? 'Participant' : 'Solution'}
+                        </button>
+                      ))}
+                    </div>
+                    <div style={{ marginTop: '4px', fontSize: '10.5px', lineHeight: 1.35, color: 'var(--text-secondary)' }}>
+                      {carnetView === 'participant'
+                        ? 'Consignes seules, sans corrigés.'
+                        : 'Consignes et corrigés inclus.'}
+                      {' '}Le fichier reprend cette version.
+                    </div>
+                  </div>
+                )}
+
+                {!isCsvLike && activeFormat !== 'srdoc' && (
                   <>
                     {/* Format & Dimensions */}
                     <div>

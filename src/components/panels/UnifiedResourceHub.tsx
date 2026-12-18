@@ -18,7 +18,6 @@ import {
   Trophy,
   Drama,
   Map as MapIcon,
-  Route,
   Compass,
   FileText,
   Sparkles,
@@ -47,7 +46,7 @@ import {
   getModuleChronologyYear,
   parseEraToYear,
 } from '../../logic/moduleHistoryCatalog';
-import { COMPANION_FAMILIES, type ManifestFamilyId } from '../../logic/manifestAffinity';
+import { COMPANION_FAMILIES, formatKeywordLabel, getModuleFamily, getModuleKeywords, type ManifestFamilyId } from '../../logic/manifestAffinity';
 import {
   ALL_IMPLEMENTED_MODULE_IDS,
   loadInstalledModuleIds,
@@ -61,7 +60,6 @@ import CipherMarketplaceView, {
 import MarketplaceLogoIcon from '../marketplace/MarketplaceLogoIcon';
 import {
   PresetPreviewMedia,
-  RoutingPreviewMedia,
   ThemePreviewMedia,
 } from '../marketplace/MarketplaceResourcePreview';
 import FamiliesOverflowBar from '../marketplace/FamiliesOverflowBar';
@@ -88,6 +86,7 @@ import PreferencesModal from './PreferencesModal';
 export type UnifiedCategory =
   | 'all'
   | 'maps'
+  /** Ancienne catégorie « Traces », conservée pour les liens existants (redirigée vers « Tout »). */
   | 'routing'
   | 'code'
   | 'orchestration'
@@ -97,7 +96,7 @@ export type MarketplaceDisposition = 'page' | 'modal' | 'sidebar' | 'panel' | 'e
 export interface UnifiedResourceItem {
   id: string;
   name: string;
-  category: 'maps' | 'routing' | 'code' | 'orchestration' | 'theme';
+  category: 'maps' | 'code' | 'orchestration' | 'theme';
   categoryLabel: string;
   description: string;
   subtitle?: string;
@@ -129,12 +128,6 @@ export interface UnifiedResourceItem {
     needsKey?: boolean;
     hasKey?: boolean;
   };
-  routingData?: {
-    network: string;
-    mode: string;
-    formats: string[];
-    features: string[];
-  };
   onApply: () => void;
   onEdit?: () => void;
   onRemove?: () => void;
@@ -162,6 +155,11 @@ function normalizeSearch(value: string): string {
     .toLowerCase();
 }
 
+function normalizeResourceCategory(category: UnifiedCategory | undefined): UnifiedCategory {
+  if (!category || category === 'routing') return 'all';
+  return category;
+}
+
 function resolveActionLabel(item: UnifiedResourceItem): { label: string; icon: React.ReactNode } {
   if (item.isActive) {
     return { label: 'Actif', icon: <Check size={12} strokeWidth={2.4} aria-hidden="true" /> };
@@ -173,10 +171,10 @@ function resolveActionLabel(item: UnifiedResourceItem): { label: string; icon: R
     return { label: 'Tester', icon: <Play size={11} aria-hidden="true" /> };
   }
   if (item.category === 'maps') {
-    return { label: 'Activer', icon: null };
-  }
-  if (item.category === 'routing') {
-    return { label: 'Choisir', icon: null };
+    return {
+      label: 'Choisir ce fond',
+      icon: <MapIcon size={11} aria-hidden="true" />,
+    };
   }
   return { label: 'Appliquer', icon: null };
 }
@@ -190,16 +188,6 @@ function ResourcePreviewFallback({
 }) {
   if (item.themeData) {
     return <ThemePreviewMedia theme={item.themeData} description={item.description} detailed={detailed} />;
-  }
-  if (item.routingData) {
-    return (
-      <RoutingPreviewMedia
-        id={item.id}
-        routing={item.routingData}
-        description={item.description}
-        detailed={detailed}
-      />
-    );
   }
   if (item.presetData) {
     return <PresetPreviewMedia preset={item.presetData} compact={!detailed} />;
@@ -429,50 +417,6 @@ function ResourceSpecPreview({
     );
   }
 
-  if (item.routingData) {
-    const r = item.routingData;
-    return (
-      <div
-        style={{
-          width: '100%',
-          height: '100%',
-          padding: detailed ? '20px 22px' : '14px 16px',
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'space-between',
-          gap: '8px',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-          <span style={{ fontSize: detailed ? '12px' : '11px', fontWeight: 600, color: 'var(--text-secondary)' }}>
-            {r.network}
-          </span>
-          <span className="font-mono" style={{ fontSize: detailed ? '11.5px' : '10.5px', color: 'var(--text-dim)' }}>
-            {r.formats.join(' · ')}
-          </span>
-        </div>
-
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            color: 'var(--text-primary)',
-            fontSize: detailed ? '14px' : '12.5px',
-            fontWeight: 600,
-          }}
-        >
-          <Route size={detailed ? 18 : 15} aria-hidden="true" style={{ color: 'var(--text-secondary)', flexShrink: 0 }} />
-          <span>{r.mode}</span>
-        </div>
-
-        <div style={{ fontSize: detailed ? '11.5px' : '10.5px', color: 'var(--text-dim)' }}>
-          {r.features.slice(0, 2).join(' · ')}
-        </div>
-      </div>
-    );
-  }
-
   return null;
 }
 
@@ -663,10 +607,9 @@ function ResourceAdvancedDetails({ item }: { item: UnifiedResourceItem }) {
   const theme = item.themeData;
   const preset = item.presetData;
   const map = item.mapData;
-  const routing = item.routingData;
   const poiList = theme ? (Array.isArray(theme.poi) ? theme.poi : theme.poi ? [theme.poi] : []) : [];
   const hasContent =
-    Boolean(theme || preset || map || routing || item.rawModule) || Boolean(item.detailLines?.length);
+    Boolean(theme || preset || map || item.rawModule) || Boolean(item.detailLines?.length);
 
   if (!hasContent) return null;
 
@@ -726,25 +669,6 @@ function ResourceAdvancedDetails({ item }: { item: UnifiedResourceItem }) {
           <AdvancedKeyValue label="Attribution" value={map.attribution} />
           <AdvancedKeyValue label="Identifiant de couche" value={item.id} mono />
           <AdvancedKeyValue label="Source cartographique (WMTS / XYZ / WMS)" value={map.url} mono />
-        </AdvancedGroup>
-      )}
-
-      {routing && (
-        <AdvancedGroup
-          title="Moteur de routage"
-          description="Réseau utilisé, mode de calcul et capacité d’export de la trace."
-        >
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: '10px' }}>
-            <AdvancedStat label="Réseau de référence" value={routing.network} />
-            <AdvancedStat label="Mode de calcul" value={routing.mode} />
-            <AdvancedStat label="Formats d’export" value={routing.formats.join(' · ')} mono />
-            <AdvancedStat label="Fonctionnalités" value={`${routing.features.length} atout${routing.features.length > 1 ? 's' : ''}`} mono />
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <span style={{ fontSize: '11.5px', fontWeight: 600, color: 'var(--text-dim)' }}>Fonctionnalités</span>
-            <AdvancedPillList items={routing.features} />
-          </div>
-          <AdvancedKeyValue label="Identifiant moteur" value={item.id} mono />
         </AdvancedGroup>
       )}
 
@@ -871,7 +795,7 @@ function ResourceAdvancedDetails({ item }: { item: UnifiedResourceItem }) {
       )}
 
       {item.rawModule && (
-        <AdvancedGroup title="Publication" description="Métadonnées de la ressource partagée sur la Marketplace.">
+        <AdvancedGroup title="Publication" description="Métadonnées de la ressource partagée dans les Ressources.">
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: '10px' }}>
             <AdvancedStat label="Auteur" value={item.author ? `@${item.author}` : '—'} />
             <AdvancedStat label="Version" value={item.version || '—'} mono />
@@ -987,7 +911,7 @@ function ResourceGridCard({
                       height: '26px',
                       fontSize: '11px',
                       padding: '0 8px',
-                      borderRadius: '6px',
+                      borderRadius: 'var(--sr-card-corner-r, 6px)',
                       background: 'var(--bg-hover)',
                       borderColor: 'var(--border-strong)',
                       color: 'var(--text-primary)',
@@ -997,7 +921,7 @@ function ResourceGridCard({
                       height: '26px',
                       fontSize: '11px',
                       padding: '0 8px',
-                      borderRadius: '6px',
+                      borderRadius: 'var(--sr-card-corner-r, 6px)',
                     }
               }
             >
@@ -1604,7 +1528,7 @@ function ResourceDetailSheet({
             </div>
           </section>
 
-          {/* ── Advanced technical content (maps, routing, themes, presets, cloud) ── */}
+          {/* ── Advanced technical content (maps, themes, presets, cloud) ── */}
           <ResourceAdvancedDetails item={item} />
 
           {relatedItems.length > 0 && (
@@ -1619,13 +1543,7 @@ function ResourceDetailSheet({
               <h3 style={{ margin: 0, fontSize: '20px', fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--text-primary)' }}>
                 Dans la même catégorie
               </h3>
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 260px), 1fr))',
-                  gap: '14px',
-                }}
-              >
+              <div className="sr-projects-grid">
                 {relatedItems.map((rel) => (
                   <ResourceGridCard
                     key={`${rel.category}-${rel.id}`}
@@ -1678,12 +1596,12 @@ export default function UnifiedResourceHub({
     lockedCategory === 'code'
       ? 'Codes'
       : lockedCategory === 'maps'
-        ? 'Cartes'
+        ? 'Cartographie'
         : lockedCategory === 'theme'
           ? 'Thèmes'
           : lockedCategory === 'orchestration'
             ? 'Trames'
-            : 'Marketplace';
+            : 'Ressources';
 
   const [familyFilter, setFamilyFilter] = useState<ManifestFamilyId | 'all'>('all');
   const [mapCategoryFilter, setMapCategoryFilter] = useState<MapCategoryId>('all');
@@ -1698,34 +1616,11 @@ export default function UnifiedResourceHub({
   const [isNarrowViewport, setIsNarrowViewport] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth < 640 : false,
   );
-  const dockedTabsWrapRef = useRef<HTMLDivElement | null>(null);
-  const [dockedIconOnlyTabs, setDockedIconOnlyTabs] = useState<boolean>(true);
-  const [dockedTabTooltip, setDockedTabTooltip] = useState<{
-    label: string;
-    description: string;
-    rect: DOMRect;
-  } | null>(null);
-
   useEffect(() => {
     const onResize = () => setIsNarrowViewport(window.innerWidth < 640);
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
-
-  useEffect(() => {
-    const el = dockedTabsWrapRef.current;
-    if (!el) return;
-    const update = () => {
-      const w = el.clientWidth;
-      if (w > 0) {
-        setDockedIconOnlyTabs(w < 450);
-      }
-    };
-    update();
-    const ro = new ResizeObserver(update);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [isDockedDisposition, lockedCategory]);
 
   // Theme and preset configs are fetched asynchronously by AppContext. Without
   // this flag the resource lists memoize an empty theme catalogue and never
@@ -1820,7 +1715,7 @@ export default function UnifiedResourceHub({
 
   // Isolated state for locked single-category panels, shared AppContext state across dispositions otherwise
   const [localNav, setLocalNav] = useState<MarketplaceNavState>(() => ({
-    activeCategory: lockedCategory ?? initialCategory ?? 'all',
+    activeCategory: normalizeResourceCategory(lockedCategory ?? initialCategory),
     savedOnly: false,
     selectedCodeId: null,
     selectedResourceKey: null,
@@ -1831,7 +1726,7 @@ export default function UnifiedResourceHub({
   useEffect(() => {
     if (lockedCategory) {
       setLocalNav({
-        activeCategory: lockedCategory,
+        activeCategory: normalizeResourceCategory(lockedCategory),
         savedOnly: false,
         selectedCodeId: null,
         selectedResourceKey: null,
@@ -1842,7 +1737,7 @@ export default function UnifiedResourceHub({
       dispatch({
         type: 'SET_MARKETPLACE_NAV',
         patch: {
-          activeCategory: initialCategory,
+          activeCategory: normalizeResourceCategory(initialCategory),
           selectedCodeId: null,
           selectedResourceKey: null,
         },
@@ -1851,7 +1746,12 @@ export default function UnifiedResourceHub({
   }, [lockedCategory, initialCategory, dispatch]);
 
   const navState = lockedCategory ? localNav : state.marketplace_nav;
-  const activeCategory = lockedCategory ?? navState.activeCategory;
+  const activeCategory = normalizeResourceCategory(lockedCategory ?? navState.activeCategory);
+  const isIsolatedCartographyView =
+    lockedCategory === 'maps' || (!lockedCategory && initialCategory === 'maps');
+  const isCartographyView =
+    isIsolatedCartographyView || (!lockedCategory && activeCategory === 'maps');
+  const effectiveActiveCategory: UnifiedCategory = isCartographyView ? 'maps' : activeCategory;
   const savedOnly = state.marketplace_nav.savedOnly;
   const searchQuery = navState.searchQuery;
   const selectedResourceKey = navState.selectedResourceKey;
@@ -1959,7 +1859,7 @@ export default function UnifiedResourceHub({
     try {
       const [mList, uLib] = await Promise.all([
         CloudAuthService.listMarketplaceModules(
-          activeCategory === 'all' ? undefined : activeCategory,
+          effectiveActiveCategory === 'all' ? undefined : effectiveActiveCategory,
         ),
         CloudAuthService.getUserLibrary(),
       ]);
@@ -1970,7 +1870,7 @@ export default function UnifiedResourceHub({
     } finally {
       setIsLoadingCloud(false);
     }
-  }, [activeCategory]);
+  }, [effectiveActiveCategory]);
 
   useEffect(() => {
     loadCloudData();
@@ -2208,186 +2108,7 @@ export default function UnifiedResourceHub({
     });
   }, [disabledLibraryIds, installedModuleIds, openQuickTester, managedModuleOverrides]);
 
-  // ── 3. Routage & Traces (no fake SVG drawings) ─────────────────────────────
-  const [activeRoutingEngine, setActiveRoutingEngine] = useState<string>(() => {
-    return localStorage.getItem('scoutraider_active_routing_engine') || 'routing_brouter';
-  });
-
-  const routingItems = useMemo<UnifiedResourceItem[]>(() => {
-    return [
-      {
-        id: 'routing_brouter',
-        name: 'BRouter Randonnée',
-        category: 'routing',
-        categoryLabel: 'Routage pédestre',
-        subtitle: 'Sentiers GR / PR · OpenStreetMap',
-        description: 'Calcul d’itinéraires optimisé pour les sentiers GR et PR en évitant les axes routiers.',
-        isActive: activeRoutingEngine === 'routing_brouter',
-        isBuiltIn: true,
-        isInLibrary: !disabledLibraryIds.has('routing_brouter'),
-        detailLines: [{ label: 'Usage', value: 'Sentiers balisés et chemins ruraux' }],
-        routingData: {
-          network: 'OpenStreetMap (GR / PR)',
-          mode: 'Calcul pédestre sur graphe',
-          formats: ['GPX', 'GeoJSON', 'KML'],
-          features: [
-            'Évite les routes nationales et départementales passantes',
-            'Priorise les sentiers balisés GR, GRP et PR',
-            'Calcul du dénivelé positif et négatif intégré',
-          ],
-        },
-        onApply: () => {
-          setActiveRoutingEngine('routing_brouter');
-          localStorage.setItem('scoutraider_active_routing_engine', 'routing_brouter');
-          dispatch({ type: 'ADD_NOTIFICATION', message: 'Moteur BRouter sélectionné.', notifType: 'info' });
-        },
-        onDragStart: (e: React.DragEvent) => {
-          e.dataTransfer.setData(
-            'application/x-scoutraider-resource',
-            JSON.stringify({ kind: 'routing', id: 'routing_brouter', name: 'BRouter Randonnée' }),
-          );
-          e.dataTransfer.setData('text/plain', 'BRouter Randonnée');
-          e.dataTransfer.effectAllowed = 'copy';
-        },
-      },
-      {
-        id: 'routing_valhalla_ign',
-        name: 'Valhalla BD TOPO IGN',
-        category: 'routing',
-        categoryLabel: 'Géoplateforme IGN',
-        subtitle: 'Réseau IGN France',
-        description: 'Calcul d’itinéraires sur le réseau officiel des sentiers balisés IGN BD TOPO.',
-        isActive: activeRoutingEngine === 'routing_valhalla_ign',
-        isBuiltIn: true,
-        isInLibrary: !disabledLibraryIds.has('routing_valhalla_ign'),
-        detailLines: [{ label: 'Réseau', value: 'IGN BD TOPO officiel' }],
-        routingData: {
-          network: 'BD TOPO IGN France',
-          mode: 'Routage officiel IGN',
-          formats: ['GPX', 'GeoJSON'],
-          features: [
-            'Couverture forestière et rurale haute précision en France',
-            'Chemins forestiers ONF et servitudes pédestres',
-            'Isochrones et profils altimétriques RGE ALTI',
-          ],
-        },
-        onApply: () => {
-          setActiveRoutingEngine('routing_valhalla_ign');
-          localStorage.setItem('scoutraider_active_routing_engine', 'routing_valhalla_ign');
-          dispatch({ type: 'ADD_NOTIFICATION', message: 'Moteur Valhalla IGN sélectionné.', notifType: 'info' });
-        },
-        onDragStart: (e: React.DragEvent) => {
-          e.dataTransfer.setData(
-            'application/x-scoutraider-resource',
-            JSON.stringify({ kind: 'routing', id: 'routing_valhalla_ign', name: 'Valhalla BD TOPO IGN' }),
-          );
-          e.dataTransfer.setData('text/plain', 'Valhalla BD TOPO IGN');
-          e.dataTransfer.effectAllowed = 'copy';
-        },
-      },
-      {
-        id: 'routing_direct',
-        name: 'Azimut direct',
-        category: 'routing',
-        categoryLabel: 'Hors-piste & boussole',
-        subtitle: 'Hors-ligne · Vol d’oiseau',
-        description: 'Tracés directs à vol d’oiseau pour progression à la boussole hors sentiers.',
-        isActive: activeRoutingEngine === 'routing_direct',
-        isBuiltIn: true,
-        isInLibrary: !disabledLibraryIds.has('routing_direct'),
-        detailLines: [{ label: 'Mode', value: 'Calcul géométrique hors-ligne' }],
-        routingData: {
-          network: 'Hors-sentiers (orthodromie / loxodromie)',
-          mode: 'Calcul géométrique hors-ligne',
-          formats: ['Azimut °', 'Gilwell', 'GPX'],
-          features: [
-            'Fonctionne sans connexion réseau sur le terrain',
-            'Calcul automatique des caps aller et retour (azimuts)',
-            'Compatible avec l’export en tableau de Gilwell',
-          ],
-        },
-        onApply: () => {
-          setActiveRoutingEngine('routing_direct');
-          localStorage.setItem('scoutraider_active_routing_engine', 'routing_direct');
-          dispatch({ type: 'ADD_NOTIFICATION', message: 'Mode azimut direct sélectionné.', notifType: 'info' });
-        },
-        onDragStart: (e: React.DragEvent) => {
-          e.dataTransfer.setData(
-            'application/x-scoutraider-resource',
-            JSON.stringify({ kind: 'routing', id: 'routing_direct', name: 'Azimut direct' }),
-          );
-          e.dataTransfer.setData('text/plain', 'Azimut direct');
-          e.dataTransfer.effectAllowed = 'copy';
-        },
-      },
-      {
-        id: 'loader_gpx',
-        name: 'Chargeur GPX',
-        category: 'routing',
-        categoryLabel: 'Import de traces',
-        subtitle: 'GPX 1.0 / 1.1',
-        description: 'Importateur de traces GPS GPX avec altitudes, chronos et waypoints.',
-        isActive: false,
-        isBuiltIn: true,
-        isInLibrary: !disabledLibraryIds.has('loader_gpx'),
-        routingData: {
-          network: 'Import de fichier local',
-          mode: 'Analyseur XML GPX',
-          formats: ['GPX 1.0', 'GPX 1.1'],
-          features: [
-            'Extraction des traces (trk), routes (rte) et points de passage (wpt)',
-            'Conservation des altitudes et horodatages GPS',
-            'Conversion directe en étapes d’itinéraire',
-          ],
-        },
-        onApply: () => {
-          dispatch({ type: 'ADD_NOTIFICATION', message: 'Chargeur GPX prêt.', notifType: 'info' });
-        },
-        onDragStart: (e: React.DragEvent) => {
-          e.dataTransfer.setData(
-            'application/x-scoutraider-resource',
-            JSON.stringify({ kind: 'routing', id: 'loader_gpx', name: 'Chargeur GPX' }),
-          );
-          e.dataTransfer.setData('text/plain', 'Chargeur GPX');
-          e.dataTransfer.effectAllowed = 'copy';
-        },
-      },
-      {
-        id: 'loader_geojson',
-        name: 'Chargeur GeoJSON',
-        category: 'routing',
-        categoryLabel: 'Données vectorielles',
-        subtitle: 'GeoJSON · KML',
-        description: 'Importateur de tracés vectoriels GeoJSON et KML compatible QGIS et OSM.',
-        isActive: false,
-        isBuiltIn: true,
-        isInLibrary: !disabledLibraryIds.has('loader_geojson'),
-        routingData: {
-          network: 'Import SIG vectoriel',
-          mode: 'Analyseur GeoJSON / KML',
-          formats: ['GeoJSON', 'KML', 'KMZ'],
-          features: [
-            'Prise en charge des LineString, MultiLineString et Point',
-            'Compatible avec les exports QGIS, uMap et Google Earth',
-            'Extraction automatique des propriétés et libellés d’étapes',
-          ],
-        },
-        onApply: () => {
-          dispatch({ type: 'ADD_NOTIFICATION', message: 'Chargeur GeoJSON prêt.', notifType: 'info' });
-        },
-        onDragStart: (e: React.DragEvent) => {
-          e.dataTransfer.setData(
-            'application/x-scoutraider-resource',
-            JSON.stringify({ kind: 'routing', id: 'loader_geojson', name: 'Chargeur GeoJSON' }),
-          );
-          e.dataTransfer.setData('text/plain', 'Chargeur GeoJSON');
-          e.dataTransfer.effectAllowed = 'copy';
-        },
-      },
-    ];
-  }, [activeRoutingEngine, disabledLibraryIds, dispatch]);
-
-  // ── 4. Trames de raid (no fake banners — show real stages & constraints) ───
+  // ── 3. Trames de raid (no fake banners — show real stages & constraints) ───
   const orchestrationItems = useMemo<UnifiedResourceItem[]>(() => {
     const rawPresets = presetsManager.getAllPresets();
     return rawPresets.map((p) => {
@@ -2499,7 +2220,7 @@ export default function UnifiedResourceHub({
         category,
         categoryLabel: 'Communauté',
         subtitle: mod.author_username ? `@${mod.author_username}` : undefined,
-        description: mod.description || 'Ressource partagée sur la Marketplace.',
+        description: mod.description || 'Ressource partagée avec les chefs scouts.',
         previewImage: mod.preview_image || undefined,
         isActive: false,
         isBuiltIn: false,
@@ -2523,18 +2244,22 @@ export default function UnifiedResourceHub({
   }, [cloudModules, isInLibrary, handleToggleLibrary, dispatch]);
 
   const allItems = useMemo<UnifiedResourceItem[]>(
-    () => [...mapItems, ...routingItems, ...codeItems, ...orchestrationItems, ...themeItems, ...cloudItems],
-    [mapItems, routingItems, codeItems, orchestrationItems, themeItems, cloudItems],
+    () => [...mapItems, ...codeItems, ...orchestrationItems, ...themeItems, ...cloudItems],
+    [mapItems, codeItems, orchestrationItems, themeItems, cloudItems],
   );
 
   const filteredItems = useMemo(() => {
-    const isMapsTab = activeCategory === 'maps' || lockedCategory === 'maps';
     const list = allItems.filter((item) => {
       if (savedOnly && !item.isInLibrary && !item.isActive) return false;
-      if (activeCategory !== 'all' && item.category !== activeCategory) {
-        return false;
+      if (isCartographyView) {
+        if (item.category !== 'maps') return false;
+      } else {
+        if (item.category === 'maps') return false;
+        if (effectiveActiveCategory !== 'all' && item.category !== effectiveActiveCategory) {
+          return false;
+        }
       }
-      if (isMapsTab && mapCategoryFilter !== 'all' && item.category === 'maps') {
+      if (isCartographyView && mapCategoryFilter !== 'all' && item.category === 'maps') {
         if (!item.mapData?.mapCategories?.includes(mapCategoryFilter)) {
           return false;
         }
@@ -2578,7 +2303,7 @@ export default function UnifiedResourceHub({
       });
     }
 
-    if (isMapsTab && mapCategoryFilter === 'hiking') {
+    if (isCartographyView && mapCategoryFilter === 'hiking') {
       return [...list].sort((a, b) => {
         const idxA = MAP_HIKING_PRIORITY.indexOf(a.id);
         const idxB = MAP_HIKING_PRIORITY.indexOf(b.id);
@@ -2590,7 +2315,37 @@ export default function UnifiedResourceHub({
     }
 
     return list;
-  }, [allItems, activeCategory, lockedCategory, mapCategoryFilter, savedOnly, searchQuery, sortMode]);
+  }, [allItems, effectiveActiveCategory, isCartographyView, mapCategoryFilter, savedOnly, searchQuery, sortMode]);
+
+  // Compteurs par onglet : mêmes filtres que la liste réellement affichée
+  // (enregistrés, recherche, vue cartographie), sans le filtre de catégorie.
+  const categoryCounts = useMemo<Record<'all' | 'code' | 'orchestration' | 'theme', number>>(() => {
+    const counts = { all: 0, code: 0, orchestration: 0, theme: 0 };
+    const q = searchQuery.trim() ? normalizeSearch(searchQuery.trim()) : '';
+    for (const item of allItems) {
+      if (savedOnly && !item.isInLibrary && !item.isActive) continue;
+      if (isCartographyView) {
+        if (item.category !== 'maps') continue;
+        if (mapCategoryFilter !== 'all' && !item.mapData?.mapCategories?.includes(mapCategoryFilter)) continue;
+      } else if (item.category === 'maps') {
+        continue;
+      }
+      if (q) {
+        if (
+          !normalizeSearch(item.name).includes(q) &&
+          !normalizeSearch(item.description).includes(q) &&
+          !(item.subtitle ? normalizeSearch(item.subtitle).includes(q) : false) &&
+          !normalizeSearch(item.categoryLabel).includes(q) &&
+          !normalizeSearch(item.id).includes(q)
+        ) {
+          continue;
+        }
+      }
+      counts.all += 1;
+      if (item.category !== 'maps') counts[item.category] += 1;
+    }
+    return counts;
+  }, [allItems, isCartographyView, mapCategoryFilter, savedOnly, searchQuery]);
 
   const {
     visibleCount: visibleItemsCount,
@@ -2598,7 +2353,7 @@ export default function UnifiedResourceHub({
     sentinelRef: itemsSentinelRef,
   } = useProgressiveBatch(
     filteredItems.length,
-    `${activeCategory}|${mapCategoryFilter}|${savedOnly}|${searchQuery}|${sortMode}`,
+    `${effectiveActiveCategory}|${mapCategoryFilter}|${savedOnly}|${searchQuery}|${sortMode}`,
     24,
   );
 
@@ -2649,26 +2404,14 @@ export default function UnifiedResourceHub({
       {
         id: 'all' as UnifiedCategory,
         label: 'Tout',
-        tooltip: 'Toutes les ressources de la Marketplace',
+        tooltip: 'Toutes les ressources pour préparer vos jeux',
         icon: <LayoutGrid size={14} aria-hidden="true" />,
       },
       {
         id: 'code' as UnifiedCategory,
         label: 'Codes',
-        tooltip: 'Codes, chiffrements et énigmes',
+        tooltip: 'Codes, chiffrement et transmission',
         icon: <Lock size={14} aria-hidden="true" />,
-      },
-      {
-        id: 'maps' as UnifiedCategory,
-        label: 'Cartes',
-        tooltip: 'Fonds de carte et couches IGN / OSM',
-        icon: <MapIcon size={14} aria-hidden="true" />,
-      },
-      {
-        id: 'routing' as UnifiedCategory,
-        label: 'Routage',
-        tooltip: 'Moteurs de tracé et chargeurs GPX / GeoJSON',
-        icon: <Route size={14} aria-hidden="true" />,
       },
       {
         id: 'orchestration' as UnifiedCategory,
@@ -2687,8 +2430,69 @@ export default function UnifiedResourceHub({
   );
 
   const isDetailOpen = Boolean(selectedResourceItem || selectedCodeModule);
-  const showCipherStudio = activeCategory === 'code' && !isDetailOpen;
-  const showMapCategoriesBar = (activeCategory === 'maps' || lockedCategory === 'maps') && !isDetailOpen;
+  const showCipherStudio = effectiveActiveCategory === 'code' && !isDetailOpen;
+  const showMapCategoriesBar = isCartographyView && !isDetailOpen;
+
+  // Nombre réellement listé dans la vue Codes (mêmes filtres que CipherMarketplaceView :
+  // famille, recherche sur mots-clés, installation).
+  const cipherResultCount = useMemo<number | null>(() => {
+    if (!showCipherStudio) return null;
+    const q = searchQuery.trim() ? normalizeSearch(searchQuery.trim()) : '';
+    const installedSet = new Set<string>(installedModuleIds);
+    return IMPLEMENTED_MODULES.filter((mod) => {
+      if (savedOnly && !installedSet.has(mod.id)) return false;
+      if (familyFilter !== 'all' && getModuleFamily(mod.id) !== familyFilter) return false;
+      if (!q) return true;
+      const profile = MODULE_HISTORY_CATALOG[mod.id];
+      const keywordsText = normalizeSearch(
+        getModuleKeywords(mod.id)
+          .map((k) => `${k} ${formatKeywordLabel(k)}`)
+          .join(' '),
+      );
+      return (
+        normalizeSearch(mod.label).includes(q) ||
+        normalizeSearch(mod.id).includes(q) ||
+        normalizeSearch(mod.shortDesc).includes(q) ||
+        keywordsText.includes(q) ||
+        (profile ? normalizeSearch(profile.shortHistory).includes(q) : false)
+      );
+    }).length;
+  }, [showCipherStudio, savedOnly, installedModuleIds, familyFilter, searchQuery]);
+
+  const tabCounts = useMemo<Record<string, number>>(
+    () => ({
+      all: categoryCounts.all,
+      code: cipherResultCount !== null ? cipherResultCount : categoryCounts.code,
+      orchestration: categoryCounts.orchestration,
+      theme: categoryCounts.theme,
+    }),
+    [categoryCounts, cipherResultCount],
+  );
+
+  const categoriesWithCounts = useMemo(
+    () => categories.map((cat) => ({ ...cat, count: tabCounts[cat.id] })),
+    [categories, tabCounts],
+  );
+
+  const displayedResourceCount = cipherResultCount !== null ? cipherResultCount : filteredItems.length;
+  const resultsCountLabel = useMemo(() => {
+    const n = displayedResourceCount;
+    const plural = n > 1;
+    if (searchQuery.trim()) {
+      return `${n} ${plural ? 'résultats' : 'résultat'}`;
+    }
+    const nouns: Record<string, [string, string]> = {
+      all: ['ressource', 'ressources'],
+      code: ['code', 'codes'],
+      orchestration: ['trame', 'trames'],
+      theme: ['thème', 'thèmes'],
+      maps: ['fond de carte', 'fonds de carte'],
+      routing: ['ressource', 'ressources'],
+    };
+    const key = isCartographyView ? 'maps' : effectiveActiveCategory;
+    const [singular, pluralNoun] = nouns[key] || nouns.all;
+    return `${n} ${plural ? pluralNoun : singular}`;
+  }, [displayedResourceCount, searchQuery, effectiveActiveCategory, isCartographyView]);
   const hasHubTopBar = !isDetailOpen;
   const hasProximityFilter = showCipherStudio && Boolean(proximityRefId);
   const activeFilterCount =
@@ -2821,14 +2625,15 @@ export default function UnifiedResourceHub({
   );
 
   const savedCount = useMemo(() => {
-    if (activeCategory === 'code') {
+    if (effectiveActiveCategory === 'code') {
       return installedModuleIds.length;
     }
     return allItems.filter((item) => {
-      if (activeCategory !== 'all' && item.category !== activeCategory) return false;
+      if (!isCartographyView && item.category === 'maps') return false;
+      if (effectiveActiveCategory !== 'all' && item.category !== effectiveActiveCategory) return false;
       return item.isInLibrary || item.isActive;
     }).length;
-  }, [allItems, activeCategory, installedModuleIds.length]);
+  }, [allItems, effectiveActiveCategory, installedModuleIds.length, isCartographyView]);
 
   const renderSavedOnlyButton = () => (
     <button
@@ -2905,8 +2710,6 @@ export default function UnifiedResourceHub({
 
   const overviewSections: Array<{ id: UnifiedCategory; title: string }> = [
     { id: 'code', title: 'Codes & Énigmes' },
-    { id: 'maps', title: 'Fonds de carte' },
-    { id: 'routing', title: 'Routage & Traces' },
     { id: 'orchestration', title: 'Trames de raid' },
     { id: 'theme', title: 'Thèmes narratifs' },
   ];
@@ -2961,7 +2764,7 @@ export default function UnifiedResourceHub({
           {effectiveDisposition === 'embedded' && (
             <div className="sr-mkt-embedded-title">
               <MarketplaceLogoIcon size={18} />
-              <span>Marketplace</span>
+              <span>Ressources</span>
             </div>
           )}
 
@@ -3006,7 +2809,7 @@ export default function UnifiedResourceHub({
                     className="btn-icon"
                     onClick={onExpandFullscreen}
                     title="Agrandir"
-                    aria-label="Agrandir la Marketplace"
+                    aria-label="Agrandir les ressources"
                     style={{
                       height: '30px',
                       width: '30px',
@@ -3043,108 +2846,52 @@ export default function UnifiedResourceHub({
           )}
 
           {/* Docked Row 2: Category tabs on left + Enregistrés checkbox on right */}
-          {!lockedCategory && (
+          {!lockedCategory && !isIsolatedCartographyView && (
             <div
-              ref={dockedTabsWrapRef}
               style={{
                 width: '100%',
                 display: 'flex',
                 alignItems: 'center',
-                gap: dockedIconOnlyTabs ? '8px' : '12px',
+                gap: '12px',
                 minWidth: 0,
               }}
             >
+              {/* Libellés et compteurs toujours visibles ; si la largeur manque,
+                  la rangée défile horizontalement plutôt que de masquer les noms. */}
               <ScrollFadeRow
                 role="tablist"
-                aria-label="Catégories de la Marketplace"
+                aria-label="Catégories de ressources"
                 style={{ flex: '1 1 0%', minWidth: 0 }}
               >
-                {categories.map((cat) => {
+                {categoriesWithCounts.map((cat) => {
                   const isActive = activeCategory === cat.id;
+                  const countUnit = cat.count === 1 ? 'élément' : 'éléments';
                   return (
                     <button
                       key={cat.id}
                       type="button"
                       role="tab"
                       aria-selected={isActive}
-                      aria-label={cat.label}
-                      title={!dockedIconOnlyTabs ? cat.tooltip : undefined}
-                      onMouseEnter={(e) => {
-                        if (dockedIconOnlyTabs) {
-                          setDockedTabTooltip({
-                            label: cat.label,
-                            description: cat.tooltip,
-                            rect: e.currentTarget.getBoundingClientRect(),
-                          });
-                        }
-                      }}
-                      onMouseLeave={() => setDockedTabTooltip(null)}
-                      onFocus={(e) => {
-                        if (dockedIconOnlyTabs) {
-                          setDockedTabTooltip({
-                            label: cat.label,
-                            description: cat.tooltip,
-                            rect: e.currentTarget.getBoundingClientRect(),
-                          });
-                        }
-                      }}
-                      onBlur={() => setDockedTabTooltip(null)}
+                      aria-label={typeof cat.count === 'number' ? `${cat.label}, ${cat.count} ${countUnit}` : cat.label}
+                      title={typeof cat.count === 'number' ? `${cat.tooltip} · ${cat.count} ${countUnit}` : cat.tooltip}
                       onClick={() => handleCategoryChange(cat.id)}
                       className="sr-mkt-tab"
-                      style={
-                        dockedIconOnlyTabs
-                          ? isActive
-                            ? {
-                                flex: '0 0 auto',
-                                padding: '0 9px',
-                              }
-                            : {
-                                flex: '1 1 0%',
-                                minWidth: '28px',
-                                padding: '0 4px',
-                                justifyContent: 'center',
-                              }
-                          : undefined
-                      }
+                      style={{ flex: '0 0 auto' }}
                     >
                       {cat.icon}
-                      {(!dockedIconOnlyTabs || isActive) && <span>{cat.label}</span>}
+                      <span>{cat.label}</span>
+                      {typeof cat.count === 'number' && (
+                        <span
+                          className="sr-mkt-tab-count"
+                          style={{ fontSize: '10.5px', fontWeight: 500, fontVariantNumeric: 'tabular-nums', opacity: 0.72 }}
+                        >
+                          {cat.count}
+                        </span>
+                      )}
                     </button>
                   );
                 })}
               </ScrollFadeRow>
-
-              {dockedTabTooltip &&
-                dockedIconOnlyTabs &&
-                typeof document !== 'undefined' &&
-                createPortal(
-                  <div
-                    role="tooltip"
-                    style={{
-                      position: 'fixed',
-                      top: `${Math.min(window.innerHeight - 44, dockedTabTooltip.rect.bottom + 6)}px`,
-                      left: `${Math.max(
-                        8,
-                        Math.min(dockedTabTooltip.rect.left, window.innerWidth - 230),
-                      )}px`,
-                      maxWidth: '220px',
-                      padding: '5px 8px',
-                      borderRadius: '6px',
-                      background: 'var(--tooltip-bg)',
-                      border: '1px solid var(--tooltip-border)',
-                      color: 'var(--tooltip-text)',
-                      fontSize: '11px',
-                      lineHeight: 1.35,
-                      boxShadow: 'var(--shadow-md)',
-                      pointerEvents: 'none',
-                      zIndex: 10000010,
-                    }}
-                  >
-                    <div style={{ fontWeight: 600 }}>{dockedTabTooltip.label}</div>
-                    <div style={{ opacity: 0.78, fontSize: '10.5px' }}>{dockedTabTooltip.description}</div>
-                  </div>,
-                  document.body,
-                )}
 
               <div style={{ flexShrink: 0 }}>
                 {renderSavedOnlyButton()}
@@ -3173,11 +2920,11 @@ export default function UnifiedResourceHub({
               <Search size={14} color="var(--text-dim)" aria-hidden="true" style={{ flexShrink: 0 }} />
               <input
                 type="text"
-                aria-label="Rechercher dans la marketplace"
+                aria-label="Rechercher dans les ressources"
                 value={searchQuery}
                 onChange={(e) => updateNav({ searchQuery: e.target.value })}
                 placeholder={
-                  lockedCategory === 'maps'
+                  isCartographyView
                     ? 'Rechercher un fond de carte…'
                     : lockedCategory === 'theme'
                       ? 'Rechercher un thème…'
@@ -3219,13 +2966,20 @@ export default function UnifiedResourceHub({
           className="sr-mkt-header-bar"
           data-disposition={effectiveDisposition}
           style={{
-            height: '52px',
-            padding: '0 clamp(16px, 3vw, 28px)',
+            height: 'calc(52px + env(safe-area-inset-top, 0px))',
+            paddingTop: 'env(safe-area-inset-top, 0px)',
+            paddingBottom: 0,
+            paddingLeft: 'max(clamp(16px, 3vw, 28px), env(safe-area-inset-left, 0px))',
+            paddingRight: 'max(clamp(16px, 3vw, 28px), env(safe-area-inset-right, 0px))',
+            boxSizing: 'border-box',
             borderBottom: '1px solid var(--border-subtle)',
             background: 'var(--bg-dark)',
             display: 'flex',
             alignItems: 'center',
             flexShrink: 0,
+            position: 'sticky',
+            top: 'var(--sr-vv-top, 0px)',
+            zIndex: 20,
             ...(effectiveDisposition === 'page' ? { WebkitAppRegion: 'drag' } : {}),
           } as React.CSSProperties}
         >
@@ -3251,10 +3005,10 @@ export default function UnifiedResourceHub({
               </div>
             )}
 
-            {!lockedCategory && (
-              <div className="sr-mkt-header-tabs" role="navigation" aria-label="Filtres et catégories de la Marketplace" style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}>
+            {!lockedCategory && !isIsolatedCartographyView && (
+              <div className="sr-mkt-header-tabs" role="navigation" aria-label="Filtres et catégories de ressources" style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}>
                 <CategoryOverflowBar
-                  categories={categories}
+                  categories={categoriesWithCounts}
                   activeCategory={activeCategory}
                   onSelectCategory={handleCategoryChange}
                   trailingSlot={renderSavedOnlyButton()}
@@ -3273,11 +3027,11 @@ export default function UnifiedResourceHub({
                 <Search size={14} color="var(--text-dim)" aria-hidden="true" style={{ flexShrink: 0 }} />
                 <input
                   type="text"
-                  aria-label="Rechercher dans la marketplace"
+                  aria-label="Rechercher dans les ressources"
                   value={searchQuery}
                   onChange={(e) => updateNav({ searchQuery: e.target.value })}
                   placeholder={
-                    lockedCategory === 'maps'
+                    isCartographyView
                       ? 'Rechercher un fond de carte…'
                       : lockedCategory === 'theme'
                         ? 'Rechercher un thème…'
@@ -3332,7 +3086,7 @@ export default function UnifiedResourceHub({
                     className="btn-icon"
                     onClick={onExpandFullscreen}
                     title="Agrandir"
-                    aria-label="Agrandir la Marketplace"
+                    aria-label="Agrandir les ressources"
                     style={{
                       height: '30px',
                       width: '30px',
@@ -3659,6 +3413,20 @@ export default function UnifiedResourceHub({
                 margin: '0 auto',
               }}
             >
+              <div
+                role="status"
+                aria-live="polite"
+                title="Nombre d’éléments correspondant aux filtres actuels"
+                style={{
+                  fontSize: '11.5px',
+                  fontWeight: 500,
+                  color: 'var(--text-dim)',
+                  marginBottom: '10px',
+                  fontVariantNumeric: 'tabular-nums',
+                }}
+              >
+                {resultsCountLabel}
+              </div>
               {showCipherStudio ? (
                 <CipherMarketplaceView
                   installedModuleIds={installedModuleIds}
@@ -3686,58 +3454,60 @@ export default function UnifiedResourceHub({
                 />
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: compactMode ? '16px' : '22px' }}>
-                  {(activeCategory === 'maps' || lockedCategory === 'maps') && (
-                    <button
-                      type="button"
-                      onClick={() => setShowCustomMapModal(true)}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '11px',
-                        width: '100%',
-                        padding: compactMode ? '12px' : '14px 16px',
-                        borderRadius: '12px',
-                        border: '1px dashed var(--border-strong)',
-                        background: 'var(--bg-surface)',
-                        color: 'var(--text-secondary)',
-                        cursor: 'pointer',
-                        textAlign: 'left',
-                      }}
-                    >
-                      <span
-                        aria-hidden="true"
+                  {isCartographyView && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                      <p style={{ margin: 0, fontSize: '12.5px', lineHeight: 1.5, color: 'var(--text-secondary)' }}>
+                        Choisissez un fond de carte, puis annotez-le dans l’espace carte.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setShowCustomMapModal(true)}
                         style={{
-                          width: '28px',
-                          height: '28px',
-                          borderRadius: '8px',
-                          background: 'var(--accent-transparent)',
-                          color: 'var(--accent-hover)',
-                          display: 'inline-flex',
+                          display: 'flex',
                           alignItems: 'center',
-                          justifyContent: 'center',
-                          flexShrink: 0,
+                          gap: '11px',
+                          width: '100%',
+                          padding: compactMode ? '12px' : '14px 16px',
+                          borderRadius: '12px',
+                          border: '1px dashed var(--border-strong)',
+                          background: 'var(--bg-surface)',
+                          color: 'var(--text-secondary)',
+                          cursor: 'pointer',
+                          textAlign: 'left',
                         }}
                       >
-                        <Plus size={15} />
-                      </span>
-                      <span style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 }}>
-                        <span style={{ fontSize: '13px', fontWeight: 650, color: 'var(--text-primary)' }}>
-                          Ajouter un fond de carte
+                        <span
+                          aria-hidden="true"
+                          style={{
+                            width: '28px',
+                            height: '28px',
+                            borderRadius: '8px',
+                            background: 'var(--accent-transparent)',
+                            color: 'var(--accent-hover)',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            flexShrink: 0,
+                          }}
+                        >
+                          <Plus size={15} />
                         </span>
-                        <span style={{ fontSize: '11.5px', fontWeight: 500, color: 'var(--text-dim)' }}>
-                          WMTS/XYZ ou WMS personnalisé (URL + nom du calque)
+                        <span style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 }}>
+                          <span style={{ fontSize: '13px', fontWeight: 650, color: 'var(--text-primary)' }}>
+                            Ajouter un fond de carte
+                          </span>
+                          <span style={{ fontSize: '11.5px', fontWeight: 500, color: 'var(--text-dim)' }}>
+                            WMTS/XYZ ou WMS personnalisé (URL + nom du calque)
+                          </span>
                         </span>
-                      </span>
-                    </button>
+                      </button>
+                    </div>
                   )}
 
                   {isLoadingCloud && filteredItems.length === 0 ? (
                     <div
-                      style={{
-                        display: 'grid',
-                        gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 260px), 1fr))',
-                        gap: compactMode ? '12px' : '16px',
-                      }}
+                      className="sr-projects-grid"
+                      style={compactMode ? { gap: '12px' } : undefined}
                     >
                       {[0, 1, 2].map((idx) => (
                         <div
@@ -3818,11 +3588,8 @@ export default function UnifiedResourceHub({
                             </div>
 
                             <div
-                              style={{
-                                display: 'grid',
-                                gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 260px), 1fr))',
-                                gap: compactMode ? '12px' : '16px',
-                              }}
+                              className="sr-projects-grid"
+                              style={compactMode ? { gap: '12px' } : undefined}
                             >
                               {visibleSlice.map(renderUniformItemCard)}
                             </div>
@@ -3833,10 +3600,9 @@ export default function UnifiedResourceHub({
                   ) : (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                       <div
+                        className="sr-projects-grid"
                         style={{
-                          display: 'grid',
-                          gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 260px), 1fr))',
-                          gap: compactMode ? '12px' : '16px',
+                          ...(compactMode ? { gap: '12px' } : {}),
                           alignItems: 'stretch',
                         }}
                       >

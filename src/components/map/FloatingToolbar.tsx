@@ -23,14 +23,14 @@ interface FloatingToolbarProps {
 // ── Shared island cell style ──────────────────────────────────────────────────
 // Inner radius rule:
 // Container: padding 4px, border-radius 14px (--radius-toolbar/--radius-sm).
-// Inner buttons: 34px × 34px, border-radius 10px (14px - 4px = 10px).
+// Inner buttons: 34px × 34px desktop (40px × 40px mobile), border-radius 10px (14px - 4px = 10px).
 const CELL: React.CSSProperties = {
   display: 'flex',
   alignItems: 'center',
   gap: '3px',
   background: 'var(--bg-elevated)',
   border: '1px solid var(--border-subtle)',
-  borderRadius: '14px',
+  borderRadius: 'var(--sr-tb-outer-r, 14px)',
   padding: '4px',
   boxShadow: 'none',
   pointerEvents: 'all' as const,
@@ -67,6 +67,14 @@ export default function FloatingToolbar({ activeTool, onToolChange, centerOffset
   const [lastRouteMode, setLastRouteMode] = useState<'route' | 'route_direct'>('route');
   const [routeMenuOpen, setRouteMenuOpen] = useState(false);
   const routeMenuRef = useRef<HTMLDivElement>(null);
+
+  // Cibles tactiles : 40 px sur mobile (au lieu de 34 px), pour rester
+  // utilisables au pouce tout en tenant sur un écran de 320 px.
+  const btnSize = isMobile ? 40 : 34;
+  const cellGap = isMobile ? 2 : 3;
+  const routeTitle = lastRouteMode === 'route'
+    ? "Tracé pédestre BRouter (P) — Cliquer pour changer de mode"
+    : "Tracé polygonal hors piste (H) — Cliquer pour changer de mode";
 
   // Resize listener
   useEffect(() => {
@@ -188,17 +196,20 @@ export default function FloatingToolbar({ activeTool, onToolChange, centerOffset
     return (
       <button
         key={id}
+        type="button"
         onClick={() => onToolChange(id)}
         title={label}
+        aria-label={label}
+        aria-pressed={isActive}
         style={{
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          width: '34px',
-          height: '34px',
+          width: `${btnSize}px`,
+          height: `${btnSize}px`,
           border: isActive ? '1px solid var(--accent-default)' : '1px solid transparent',
           background: isActive ? 'var(--accent-default)' : 'transparent',
-          borderRadius: '10px',
+          borderRadius: isMobile ? 'var(--sr-tb-inner-r-m, 10px)' : 'var(--sr-tb-inner-r, 10px)',
           cursor: 'pointer',
           color: isActive ? 'var(--accent-primary-text)' : 'var(--text-dim)',
           transition: 'all 100ms ease',
@@ -280,6 +291,8 @@ export default function FloatingToolbar({ activeTool, onToolChange, centerOffset
             key="main-toolbar"
             style={{
               ...CELL,
+              borderRadius: isMobile ? 'var(--sr-tb-outer-r-m, 14px)' : 'var(--sr-tb-outer-r, 14px)',
+              gap: `${cellGap}px`,
               animation: 'toolbarSwapIn 160ms cubic-bezier(0.16, 1, 0.3, 1)',
             }}
           >
@@ -296,16 +309,20 @@ export default function FloatingToolbar({ activeTool, onToolChange, centerOffset
                 }}
                 onMouseDown={(e) => e.stopPropagation()}
                 onTouchStart={(e) => e.stopPropagation()}
-                title={lastRouteMode === 'route' ? "Tracé pédestre BRouter (P) — Cliquer pour changer de mode" : "Tracé polygonal hors piste (H) — Cliquer pour changer de mode"}
+                title={routeTitle}
+                aria-label={routeTitle}
+                aria-haspopup="menu"
+                aria-expanded={routeMenuOpen}
+                aria-pressed={isRouteActive}
                 style={{
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  width: '34px',
-                  height: '34px',
+                  width: `${btnSize}px`,
+                  height: `${btnSize}px`,
                   border: isRouteActive ? '1px solid var(--accent-default)' : '1px solid transparent',
                   background: isRouteActive ? 'var(--accent-default)' : 'transparent',
-                  borderRadius: '10px',
+                  borderRadius: isMobile ? 'var(--sr-tb-inner-r-m, 10px)' : 'var(--sr-tb-inner-r, 10px)',
                   cursor: 'pointer',
                   color: isRouteActive ? 'var(--accent-primary-text)' : 'var(--text-dim)',
                   transition: 'all 100ms ease',
@@ -461,6 +478,7 @@ export default function FloatingToolbar({ activeTool, onToolChange, centerOffset
 
             {/* Déclencheur du panneau d'annotations */}
             <button
+              type="button"
               onClick={() => {
                 setToolbarMode('annotations');
                 if (!ANNOTATION_TOOLS.includes(activeTool)) {
@@ -468,15 +486,17 @@ export default function FloatingToolbar({ activeTool, onToolChange, centerOffset
                 }
               }}
               title="Ouvrir la palette d'annotations (Repères, Zones, Dessin, Texte)"
+              aria-label="Ouvrir la palette d'annotations (Repères, Zones, Dessin, Texte)"
+              aria-pressed={isAnnotationActive}
               style={{
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                width: '34px',
-                height: '34px',
+                width: `${btnSize}px`,
+                height: `${btnSize}px`,
                 border: isAnnotationActive ? '1px solid var(--accent-default)' : '1px solid transparent',
                 background: isAnnotationActive ? 'var(--accent-default)' : 'transparent',
-                borderRadius: '10px',
+                borderRadius: isMobile ? 'var(--sr-tb-inner-r-m, 10px)' : 'var(--sr-tb-inner-r, 10px)',
                 cursor: 'pointer',
                 color: isAnnotationActive ? 'var(--accent-primary-text)' : 'var(--text-dim)',
                 transition: 'all 100ms ease',
@@ -504,26 +524,30 @@ export default function FloatingToolbar({ activeTool, onToolChange, centerOffset
             key="annotations-toolbar"
             style={{
               ...CELL,
+              borderRadius: isMobile ? 'var(--sr-tb-outer-r-m, 14px)' : 'var(--sr-tb-outer-r, 14px)',
+              gap: `${cellGap}px`,
               animation: 'toolbarSwapIn 160ms cubic-bezier(0.16, 1, 0.3, 1)',
             }}
           >
             {/* Bouton retour vers les outils de tracé */}
             <button
+              type="button"
               onClick={() => {
                 setToolbarMode('main');
                 onToolChange(lastRouteMode);
               }}
               title="Retour aux outils de tracé (Échap)"
+              aria-label="Retour aux outils de tracé (Échap)"
               style={{
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: '4px',
-                height: '34px',
+                height: `${btnSize}px`,
                 padding: isMobile ? '0 8px' : '0 10px',
                 border: '1px solid var(--border-subtle)',
                 background: 'rgba(255, 255, 255, 0.05)',
-                borderRadius: '10px',
+                borderRadius: isMobile ? 'var(--sr-tb-inner-r-m, 10px)' : 'var(--sr-tb-inner-r, 10px)',
                 cursor: 'pointer',
                 color: 'var(--text-primary)',
                 fontSize: '11px',
@@ -544,7 +568,7 @@ export default function FloatingToolbar({ activeTool, onToolChange, centerOffset
               <span>Tracé</span>
             </button>
 
-            <div style={{ width: '1px', height: '18px', background: 'var(--border-subtle)', margin: '0 2px' }} />
+            <div style={{ width: '1px', height: isMobile ? '22px' : '18px', background: 'var(--border-subtle)', margin: '0 2px' }} />
 
             {/* Repère */}
             {btn('annotate_point', <MapPin size={18} strokeWidth={2} />, 'Repère (R)')}

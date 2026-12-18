@@ -117,7 +117,7 @@ Jetons ajoutés dans `:root` :
 
 Conventions :
 
-- Rayons concentriques : carte 12 px → cadre interne 8 px → bouton 6 px.
+- Squircles et rayons concentriques : courbure `--corner-squircle: superellipse(1.819)` issue de `public/favicon.svg` (repli sur les rayons standards si `corner-shape` n’est pas supporté). Sous `corner-shape`, carte `22 px` (repli `12 px`) → actions à `8 px` des bords `14 px` (`--sr-card-corner-r`) / badges de pied à `10 px` `12 px` (`--sr-card-badge-r`), en respectant $R_{\text{ext}} = R_{\text{int}} + \text{marge}$ et en convertissant les pastilles imbriquées en squircles.
 - Vert `--mkt-ref-green` réservé à l'état actif, aux liens de fiche et aux CTA d'insertion.
 - Transitions ≤ 160 ms, pas d'animation de layout coûteuse.
 - Focus visible sur tous les boutons ; `aria-pressed` sur les favoris et la bascule Enregistrés.

@@ -48,6 +48,7 @@ import {
   getSennaarLanguageMeta,
   translateTextToSennaar,
   type EncodeOptions,
+  type ImplementedModuleInfo,
   type ImplementedModuleId,
   type ModuleSettingsValues,
   type SennaarLanguageId,
@@ -58,7 +59,6 @@ import {
 } from '../../modules/plannedCatalog';
 import {
   NATURE_FILTERS,
-  formatNatureLabel,
   type NatureFilterId,
 } from '../../logic/manifestAffinity';
 import { buildOccurrenceAttrPatch, serializeAttrMap } from '../editor/MarkdownCipherRenderer';
@@ -97,6 +97,38 @@ const NUMERIC_ONLY_MODULES = new Set<string>([
   'systeme_majeur',
   'chiffres_romains',
 ]);
+
+const QUICK_START_MODULE_IDS = ['morse', 'vigenere', 'polybe', 'templier'];
+
+// Mobile-only touch targets for the workbench card actions. Scoped here so the
+// desktop layout (27px CTAs) stays untouched.
+const WORKBENCH_MOBILE_CSS = `
+@media (max-width: 640px) {
+  .sr-workbench-card-actions {
+    width: 100%;
+    gap: 8px !important;
+  }
+  .sr-workbench-card-cta {
+    min-height: 44px !important;
+    height: auto !important;
+    padding: 8px 12px !important;
+    font-size: 12px !important;
+    line-height: 1.2;
+    flex: 1 1 auto;
+  }
+  .sr-workbench-chip-btn {
+    min-height: 44px !important;
+    height: auto !important;
+    padding: 8px 10px !important;
+    font-size: 12px !important;
+  }
+  .sr-workbench-card .sr-export-hover-btn {
+    min-height: 44px;
+    height: auto;
+    padding: 8px 12px;
+  }
+}
+`;
 
 function CodageVerticalWorkbenchPreview({
   source,
@@ -152,6 +184,7 @@ export default function ModuleTestWorkbench({ onSendToEditor }: ModuleTestWorkbe
   const [originFilter, setOriginFilter] = useState<OriginFilter>('all');
   const [natureFilter, setNatureFilter] = useState<NatureFilterId>('all');
   const [capFilter, setCapFilter] = useState<CapabilityFilter>('all');
+  const [additionalTechniquePages, setAdditionalTechniquePages] = useState(0);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [copiedTextId, setCopiedTextId] = useState<string | null>(null);
   const [exportTarget, setExportTarget] = useState<CodeExportTarget | null>(null);
@@ -194,6 +227,26 @@ export default function ModuleTestWorkbench({ onSendToEditor }: ModuleTestWorkbe
       return true;
     });
   }, [testModules, originFilter, natureFilter, capFilter, searchQuery]);
+
+  const hasActiveTechniqueFilter =
+    Boolean(searchQuery.trim()) ||
+    originFilter !== 'all' ||
+    natureFilter !== 'all' ||
+    capFilter !== 'all';
+  const orderedModules = useMemo(() => {
+    if (hasActiveTechniqueFilter) return filteredModules;
+    const quickStartModules = QUICK_START_MODULE_IDS
+      .map((id) => filteredModules.find((mod) => mod.id === id))
+      .filter((mod): mod is ImplementedModuleInfo => Boolean(mod));
+    const quickStartIds = new Set(quickStartModules.map((mod) => mod.id));
+    return [
+      ...quickStartModules,
+      ...filteredModules.filter((mod) => !quickStartIds.has(mod.id)),
+    ];
+  }, [filteredModules, hasActiveTechniqueFilter]);
+  const initialTechniqueLimit = hasActiveTechniqueFilter ? 8 : 4;
+  const visibleTechniqueLimit = initialTechniqueLimit + additionalTechniquePages * 8;
+  const visibleModules = orderedModules.slice(0, visibleTechniqueLimit);
 
   const getModuleSettingsState = (moduleId: ImplementedModuleId): ModuleSettingsValues => {
     const schema = getModuleSettingsSchema(moduleId);
@@ -410,38 +463,47 @@ export default function ModuleTestWorkbench({ onSendToEditor }: ModuleTestWorkbe
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      {/* Marketplace Header, Filters & Shared Test Inputs */}
-      <div className="sr-card" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      <style>{WORKBENCH_MOBILE_CSS}</style>
+      {/* 1 · Message */}
+      <div className="sr-card" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+        {/* Un seul point d’entrée; l’entrée numérique reste disponible au besoin. */}
+        <div>
+          <label htmlFor="workbench-message-input" className="lbl" style={{ display: 'block' }}>
+            Message à chiffrer
+          </label>
+          <input
+            id="workbench-message-input"
+            type="text"
+            value={textInput}
+            onChange={(e) => setTextInput(e.target.value)}
+            className="sr-input w-full font-mono"
+          />
+          <details style={{ marginTop: '10px' }}>
+            <summary style={{ cursor: 'pointer', color: 'var(--text-secondary)', fontSize: '12px' }}>
+              Saisir une suite de nombres
+            </summary>
+            <label htmlFor="workbench-numeric-input" className="lbl" style={{ display: 'block', marginTop: '8px' }}>
+              Nombres à chiffrer
+            </label>
+            <input
+              id="workbench-numeric-input"
+              type="text"
+              value={numericInput}
+              onChange={(e) => setNumericInput(e.target.value)}
+              className="sr-input w-full font-mono tabular-nums"
+            />
+          </details>
+        </div>
+      </div>
+
+      <div className="sr-card" style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
           <div>
-            <h1 style={{ margin: 0, fontSize: '20px', fontWeight: 600, color: 'var(--text-primary)' }}>
-              Marketplace &amp; Banc de Test des Modules Implémentés
-            </h1>
-            <p style={{ margin: '4px 0 0', fontSize: '13px', color: 'var(--text-secondary)' }}>
-              Testez en direct tous les modules de chiffrement actifs (anciens ScoutRaider, nouvelles implémentations et scripts Unicode), puis insérez-les dans l’éditeur.
-            </p>
+            <h2 style={{ margin: 0, fontSize: '15px', fontWeight: 600, color: 'var(--text-primary)' }}>
+              Choisir une technique
+            </h2>
           </div>
 
-          <div className="flex flex-wrap items-center gap-6 text-sm tabular-nums shrink-0">
-            <div>
-              <div style={{ fontSize: '11px', color: 'var(--text-dim)' }}>Actifs</div>
-              <div className="font-mono" style={{ fontSize: '20px', fontWeight: 700, color: 'var(--text-primary)' }}>
-                {originCounts.total}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: '11px', color: 'var(--text-dim)' }}>Nouveaux</div>
-              <div className="font-mono" style={{ fontSize: '20px', fontWeight: 700, color: 'var(--semantic-green)' }}>
-                {originCounts.newlyAdded}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: '11px', color: 'var(--text-dim)' }}>Anciens ScoutRaider</div>
-              <div className="font-mono" style={{ fontSize: '20px', fontWeight: 700, color: 'var(--accent-hover)' }}>
-                {originCounts.legacy}
-              </div>
-            </div>
-          </div>
         </div>
 
         {/* Search + Origin + Capability filters */}
@@ -450,106 +512,111 @@ export default function ModuleTestWorkbench({ onSendToEditor }: ModuleTestWorkbe
           style={{ borderTop: '1px solid var(--border-subtle)' }}
         >
           <div className="flex flex-wrap items-center gap-2.5">
-            <div className="sr-chip-tabs">
+            <div className="sr-chip-tabs" role="group" aria-label="Nature du code">
               {NATURE_FILTERS.map((nf) => (
                 <button
                   key={nf.id}
                   type="button"
                   data-active={natureFilter === nf.id}
-                  onClick={() => setNatureFilter(nf.id)}
+                  aria-pressed={natureFilter === nf.id}
+                  onClick={() => {
+                    setNatureFilter(nf.id);
+                    setAdditionalTechniquePages(0);
+                  }}
                   className="sr-chip-tab"
                 >
-                  {nf.label}
+                  {nf.id === 'all'
+                    ? 'Tous'
+                    : nf.id === 'algorithmic'
+                      ? 'Lettres & nombres'
+                      : 'Symboles & alphabets'}
                 </button>
               ))}
             </div>
 
-            <div className="sr-chip-tabs">
-              {(
-                [
-                  { id: 'all', label: 'Tous' },
-                  { id: 'new', label: 'Nouveaux implémentés' },
-                  { id: 'legacy', label: 'Anciens ScoutRaider' },
-                ] as const
-              ).map((o) => (
-                <button
-                  key={o.id}
-                  type="button"
-                  data-active={originFilter === o.id}
-                  onClick={() => setOriginFilter(o.id)}
-                  className="sr-chip-tab"
-                >
-                  {o.label}
-                </button>
-              ))}
-            </div>
+            <details>
+              <summary style={{ cursor: 'pointer', color: 'var(--text-secondary)', fontSize: '12px' }}>
+                Filtres avancés
+              </summary>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '8px' }}>
+                <div className="sr-chip-tabs" role="group" aria-label="Origine">
+                  {(
+                    [
+                      { id: 'all', label: 'Tous' },
+                      { id: 'new', label: 'Récents' },
+                      { id: 'legacy', label: 'Classiques' },
+                    ] as const
+                  ).map((o) => (
+                    <button
+                      key={o.id}
+                      type="button"
+                      data-active={originFilter === o.id}
+                      aria-pressed={originFilter === o.id}
+                      onClick={() => {
+                        setOriginFilter(o.id);
+                        setAdditionalTechniquePages(0);
+                      }}
+                      className="sr-chip-tab"
+                    >
+                      {o.label}
+                    </button>
+                  ))}
+                </div>
 
-            <div className="sr-chip-tabs">
-              {(
-                [
-                  { id: 'all', label: 'Toutes capacités' },
-                  { id: 'alphabetic', label: 'Alphabétiques' },
-                  { id: 'numeric', label: 'Numériques' },
-                  { id: 'alphanumeric', label: 'Alphanumériques' },
-                  { id: 'symbolic_visual', label: 'Symboles, Polices & Unicode' },
-                ] as const
-              ).map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  data-active={capFilter === c.id}
-                  onClick={() => setCapFilter(c.id)}
-                  className="sr-chip-tab"
-                >
-                  {c.label}
-                </button>
-              ))}
-            </div>
+                <div className="sr-chip-tabs" role="group" aria-label="Capacité des données">
+                  {(
+                    [
+                      { id: 'all', label: 'Toutes capacités' },
+                      { id: 'alphabetic', label: 'Lettres' },
+                      { id: 'numeric', label: 'Nombres' },
+                      { id: 'alphanumeric', label: 'Lettres et nombres' },
+                      { id: 'symbolic_visual', label: 'Symboles et alphabets visuels' },
+                    ] as const
+                  ).map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      data-active={capFilter === c.id}
+                      aria-pressed={capFilter === c.id}
+                      onClick={() => {
+                        setCapFilter(c.id);
+                        setAdditionalTechniquePages(0);
+                      }}
+                      className="sr-chip-tab"
+                    >
+                      {c.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </details>
           </div>
 
           <div className="search-bar" style={{ maxWidth: '280px' }}>
             <Search size={14} style={{ color: 'var(--text-dim)', flexShrink: 0 }} />
             <input
               type="text"
+              aria-label="Rechercher un code"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Rechercher (runes, braille, wizpen, maya…)"
-            />
-          </div>
-        </div>
-
-        {/* Shared test inputs (no global Vigenere key; key is contextual per module) */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
-          <div className="md:col-span-2">
-            <div className="lbl">Texte source (alphabétique / alphanumérique)</div>
-            <input
-              type="text"
-              value={textInput}
-              onChange={(e) => setTextInput(e.target.value)}
-              className="sr-input w-full font-mono"
-            />
-          </div>
-
-          <div>
-            <div className="lbl">Nombres (Cistercien / Maya / Numériques)</div>
-            <input
-              type="text"
-              value={numericInput}
-              onChange={(e) => setNumericInput(e.target.value)}
-              className="sr-input w-full font-mono tabular-nums"
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setAdditionalTechniquePages(0);
+              }}
+              placeholder="Rechercher un code…"
             />
           </div>
         </div>
       </div>
 
       {/* Live Output Matrix */}
-      {filteredModules.length === 0 ? (
+      {visibleModules.length === 0 ? (
         <div className="sr-card" style={{ padding: '48px 16px', textAlign: 'center', color: 'var(--text-secondary)' }}>
-          Aucun module implémenté ne correspond à votre recherche.
+          Aucun code ne correspond à votre recherche.
         </div>
       ) : (
+        <>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {filteredModules.map((mod) => {
+          {visibleModules.map((mod) => {
             const schema = getModuleSettingsSchema(mod.id);
             const vals = getModuleSettingsState(mod.id);
             const opts = toEncodeOptions(mod.id, vals);
@@ -623,7 +690,7 @@ export default function ModuleTestWorkbench({ onSendToEditor }: ModuleTestWorkbe
             return (
               <div
                 key={mod.id}
-                className="sr-card sr-card-hover"
+                className="sr-card sr-card-hover sr-workbench-card"
                 style={{
                   padding: '18px',
                   display: 'flex',
@@ -633,62 +700,60 @@ export default function ModuleTestWorkbench({ onSendToEditor }: ModuleTestWorkbe
                 }}
               >
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                  <div className="flex items-start justify-between gap-3">
+                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                     <div style={{ minWidth: 0 }}>
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                         <h2 style={{ margin: 0, fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)' }}>
                           {mod.label}
                         </h2>
-                        <span style={{ color: 'var(--text-dim)' }} aria-hidden="true">·</span>
-                        <span
-                          style={{
-                            fontSize: '11.5px',
-                            fontWeight: 500,
-                            color: origin === 'new' ? 'var(--semantic-green)' : 'var(--accent-hover)',
-                          }}
-                        >
-                          {origin === 'new' ? 'Nouveau' : 'ScoutRaider d’origine'}
-                        </span>
-                      </div>
-                      <div className="font-mono" style={{ fontSize: '11px', color: 'var(--text-dim)', marginTop: '2px' }}>
-                        {mod.id} · {formatNatureLabel(getCipherNature(mod.id))} · {mod.dataCapability} · {mod.renderType}
+                        {origin === 'new' && (
+                          <span
+                            style={{
+                              fontSize: '11.5px',
+                              fontWeight: 500,
+                              color: 'var(--semantic-green)',
+                            }}
+                          >
+                            Nouveau
+                          </span>
+                        )}
                       </div>
                       <p style={{ margin: '4px 0 0', fontSize: '12px', color: 'var(--text-secondary)' }}>
                         {mod.shortDesc}
                       </p>
                     </div>
 
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="sr-workbench-card-actions flex flex-wrap items-center gap-1.5 sm:justify-end">
+                      {cardExportTarget && (
+                        <button
+                          type="button"
+                          onClick={() => setExportTarget(cardExportTarget)}
+                          className="sr-btn-primary sr-workbench-card-cta"
+                          style={{ height: '27px', padding: '0 10px', fontSize: '11.5px' }}
+                          title="Exporter en SVG ou PNG (fond, proportions, espacements…)"
+                        >
+                          <Download size={12} />
+                          <span>Exporter SVG / PNG</span>
+                        </button>
+                      )}
                       {cardClassicLatinText && (
                         <button
                           type="button"
                           onClick={() => handleCopyClassicText(mod.id, cardClassicLatinText)}
-                          className="sr-btn-secondary"
+                          className="sr-btn-secondary sr-workbench-card-cta"
                           style={{ height: '27px', padding: '0 9px', fontSize: '11.5px' }}
-                          title="Copier le rendu encodé (alphabet latin classique)"
+                          title="Copier le texte encodé (alphabet latin classique)"
                         >
                           {copiedTextId === mod.id ? <Check size={12} /> : <Copy size={12} />}
                           <span>{copiedTextId === mod.id ? 'Copié' : 'Copier'}</span>
                         </button>
                       )}
-                      {cardExportTarget && (
-                        <button
-                          type="button"
-                          onClick={() => setExportTarget(cardExportTarget)}
-                          className="sr-btn-secondary"
-                          style={{ height: '27px', padding: '0 9px', fontSize: '11.5px' }}
-                          title="Exporter (PNG, SVG, fond, proportions…)"
-                        >
-                          <Download size={12} />
-                          <span>Exporter</span>
-                        </button>
-                      )}
                       <button
                         type="button"
                         onClick={() => handleCopy(mod.id, tagSnippet)}
-                        className="sr-btn-secondary"
+                        className="sr-btn-secondary sr-workbench-card-cta"
                         style={{ height: '27px', padding: '0 9px', fontSize: '11.5px' }}
-                        title="Copier balise Markdown"
+                        title="Copier la balise Markdown"
                       >
                         {copiedId === mod.id ? <Check size={12} /> : <Copy size={12} />}
                         <span>Balise</span>
@@ -696,10 +761,11 @@ export default function ModuleTestWorkbench({ onSendToEditor }: ModuleTestWorkbe
                       <button
                         type="button"
                         onClick={() => onSendToEditor(mod.id, source, modVigKey)}
-                        className="sr-btn-primary"
-                        style={{ height: '27px', padding: '0 10px', fontSize: '11.5px' }}
+                        className="sr-btn-secondary sr-workbench-card-cta"
+                        style={{ height: '27px', padding: '0 9px', fontSize: '11.5px' }}
+                        title="Insérer ce code dans le carnet (facultatif)"
                       >
-                        <span>Éditeur</span>
+                        <span>Insérer au carnet</span>
                         <ArrowRight size={12} />
                       </button>
                     </div>
@@ -783,7 +849,7 @@ export default function ModuleTestWorkbench({ onSendToEditor }: ModuleTestWorkbe
                             key={ex.input}
                             type="button"
                             onClick={() => setSennaarTextInput(ex.input)}
-                            className="sr-btn-ghost"
+                            className="sr-btn-ghost sr-workbench-chip-btn"
                             style={{
                               height: '22px',
                               fontSize: '11px',
@@ -1358,6 +1424,8 @@ export default function ModuleTestWorkbench({ onSendToEditor }: ModuleTestWorkbe
                       <HoverExportButton
                         copyText={cardClassicLatinText}
                         onClick={() => setExportTarget(cardExportTarget)}
+                        label="Exporter"
+                        title="Exporter en SVG ou PNG (fond, proportions, espacements…)"
                       />
                     )}
                   </div>
@@ -1394,6 +1462,32 @@ export default function ModuleTestWorkbench({ onSendToEditor }: ModuleTestWorkbe
             );
           })}
         </div>
+        {orderedModules.length > initialTechniqueLimit && (
+          <div style={{ display: 'flex', justifyContent: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            {visibleModules.length < orderedModules.length && (
+              <button
+                type="button"
+                className="sr-btn-secondary sr-pressable"
+                onClick={() => setAdditionalTechniquePages((count) => count + 1)}
+                style={{ minHeight: '44px', padding: '0 18px' }}
+              >
+                Afficher 8 autres · {orderedModules.length - visibleModules.length}{' '}
+                {orderedModules.length - visibleModules.length > 1 ? 'restants' : 'restant'}
+              </button>
+            )}
+            {additionalTechniquePages > 0 && (
+              <button
+                type="button"
+                className="sr-btn-secondary sr-pressable"
+                onClick={() => setAdditionalTechniquePages(0)}
+                style={{ minHeight: '44px', padding: '0 18px' }}
+              >
+                Réduire la liste
+              </button>
+            )}
+          </div>
+        )}
+        </>
       )}
 
       <CodeExportModal

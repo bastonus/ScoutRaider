@@ -431,7 +431,7 @@ export class CloudAuthService {
             headers: this.getHeaders()
         });
         if (!res.ok) {
-            throw new Error('Impossible de charger les projets distants');
+            throw new Error('Impossible de charger les carnets distants');
         }
         return await res.json();
     }
@@ -445,7 +445,7 @@ export class CloudAuthService {
             if (res.status === 403) {
                 throw this.createAccessDeniedError(projectId, false, await res.json().catch(() => null));
             }
-            throw new Error('Impossible de charger le projet distant');
+            throw new Error('Impossible de charger le carnet distant');
         }
         const data = await res.json();
         return { ...data, role: normalizeProjectRole(data.role) };

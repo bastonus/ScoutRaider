@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
     X, UserPlus, Link, Check, Shield, Globe, Lock, Trash2, Inbox, RefreshCw,
+    Cloud, Download,
 } from 'lucide-react';
 import { CloudAuthService, type ProjectSharingDetails } from '../../logic/CloudAuthService';
 import { getDocumentUrl } from '../../logic/documentLink';
@@ -39,12 +40,13 @@ const css = `
 .sr-share-scroll { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
 .sr-share-scroll::-webkit-scrollbar { width: 7px; }
 .sr-share-scroll::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
-.sr-share-tabs { display: flex; align-items: center; gap: 6px; padding: 8px 22px 0; background: transparent; flex-shrink: 0; }
+.sr-share-tabs { display: flex; align-items: center; gap: 6px; padding: 8px 22px 0; background: transparent; flex-shrink: 0; overflow-x: auto; scrollbar-width: none; }
+.sr-share-tabs::-webkit-scrollbar { display: none; }
 .sr-share-tab {
     display: inline-flex; align-items: center; gap: 6px;
     height: 32px; padding: 0 12px; border: none; border-radius: 8px;
     background: transparent; color: var(--text-dim);
-    font-family: inherit; font-size: 12.5px; font-weight: 600;
+    font-family: inherit; font-size: 12.5px; font-weight: 600; white-space: nowrap;
     cursor: pointer; transition: background 120ms ease, color 120ms ease;
 }
 .sr-share-tab[aria-selected="true"] {
@@ -57,6 +59,15 @@ const css = `
         background: var(--bg-hover);
         color: var(--text-primary);
     }
+}
+@media (max-width: 640px) {
+    .sr-share-tabs { padding: 6px 12px 0; }
+    .sr-share-tab { flex: 1 1 0; justify-content: center; min-width: 0; }
+}
+@supports (corner-shape: superellipse(2)) {
+    .sr-share-skeleton { border-radius: 18px; }
+    .sr-share-tab { border-radius: 15px; }
+}
 }
 `;
 
@@ -118,6 +129,21 @@ const s = {
         textTransform: 'uppercase', letterSpacing: '0.06em',
     } as React.CSSProperties,
     inviteRow: { display: 'flex', alignItems: 'stretch', gap: '8px', flexWrap: 'wrap' } as React.CSSProperties,
+    linkRow: { display: 'flex', alignItems: 'stretch', gap: '8px', flexWrap: 'wrap' } as React.CSSProperties,
+    linkField: {
+        flex: '1 1 240px', display: 'flex', alignItems: 'center', gap: '8px',
+        padding: '0 12px', minHeight: '42px', minWidth: 0,
+        background: 'var(--bg-surface)', borderRadius: '10px',
+    } as React.CSSProperties,
+    linkInput: {
+        flex: 1, minWidth: 0, padding: '10px 0', background: 'transparent',
+        border: 'none', outline: 'none', color: 'var(--text-secondary)',
+        fontSize: '11.5px', fontFamily: 'var(--font-mono)',
+    } as React.CSSProperties,
+    hint: {
+        margin: '6px 0 0', fontSize: '11px', color: 'var(--text-dim)',
+        lineHeight: 1.45,
+    } as React.CSSProperties,
     inputWrap: {
         flex: '1 1 240px', display: 'flex', alignItems: 'center', gap: '8px',
         padding: '0 12px', minHeight: '44px',
@@ -228,7 +254,7 @@ export default function ShareModal({ projectId: propProjectId, projectTitle: pro
     const { documentTitle: uiDocumentTitle, dispatch } = useUI();
 
     const activeProjectId = propProjectId || cloudProjectId;
-    const documentTitle = propProjectTitle || uiDocumentTitle || 'Document sans titre';
+    const documentTitle = propProjectTitle || uiDocumentTitle || 'Carnet sans titre';
 
     const cached = activeProjectId ? CloudAuthService.peekSharingDetails(activeProjectId) : null;
     const [loading, setLoading] = useState(!cached);
@@ -299,6 +325,17 @@ export default function ShareModal({ projectId: propProjectId, projectTitle: pro
         // Même lien que celui du fichier ouvert : l'UUID du projet, pas le token.
         return activeProjectId ? getDocumentUrl(activeProjectId) : '';
     };
+    const shareUrl = getShareUrl();
+
+    const handleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, current: 'share' | 'export') => {
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        e.preventDefault();
+        const next = current === 'share' ? 'export' : 'share';
+        setActiveTab(next);
+        window.setTimeout(() => {
+            document.getElementById(`sr-share-tab-${next}`)?.focus();
+        }, 0);
+    };
 
     const handleCopyLink = async () => {
         const url = getShareUrl();
@@ -307,7 +344,7 @@ export default function ShareModal({ projectId: propProjectId, projectTitle: pro
             await navigator.clipboard.writeText(url);
             setCopied(true);
             setTimeout(() => setCopied(false), 2500);
-            notify('Lien du document copié dans le presse-papier.', 'success');
+            notify('Lien de partage copié dans le presse-papier.', 'success');
         } catch {
             notify('Erreur lors de la copie du lien.', 'error');
         }
@@ -393,7 +430,7 @@ export default function ShareModal({ projectId: propProjectId, projectTitle: pro
 
     return (
         <Modal
-            title="Partage et export"
+            title={isExportTab ? 'Exporter le carnet' : 'Partager le carnet'}
             hideHeader
             onClose={onClose}
             width={isExportTab ? 'min(1180px, 96vw)' : 'min(760px, 96vw)'}
@@ -427,6 +464,19 @@ export default function ShareModal({ projectId: propProjectId, projectTitle: pro
                         >
                             <SrdocFileIcon size={22} />
                             <div style={{ minWidth: 0 }}>
+                                <div
+                                    style={{
+                                        fontSize: '9px',
+                                        fontWeight: 700,
+                                        letterSpacing: '0.06em',
+                                        textTransform: 'uppercase',
+                                        color: 'var(--text-secondary)',
+                                        lineHeight: 1.2,
+                                        marginBottom: '3px',
+                                    }}
+                                >
+                                    {isExportTab ? 'Exporter le carnet' : 'Partager le carnet'}
+                                </div>
                                 <div
                                     title={documentTitle}
                                     style={{
@@ -477,10 +527,49 @@ export default function ShareModal({ projectId: propProjectId, projectTitle: pro
                     </div>
                 </div>
 
+                {showExportTab && (
+                    <div className="sr-share-tabs" role="tablist" aria-label="Choisir le résultat">
+                        <button
+                            type="button"
+                            id="sr-share-tab-share"
+                            role="tab"
+                            aria-selected={activeTab === 'share'}
+                            aria-controls="sr-share-panel-share"
+                            tabIndex={activeTab === 'share' ? 0 : -1}
+                            className="sr-share-tab"
+                            onClick={() => setActiveTab('share')}
+                            onKeyDown={(e) => handleTabKeyDown(e, 'share')}
+                        >
+                            <Link size={14} aria-hidden="true" />
+                            Partager le lien
+                        </button>
+                        <button
+                            type="button"
+                            id="sr-share-tab-export"
+                            role="tab"
+                            aria-selected={activeTab === 'export'}
+                            aria-controls="sr-share-panel-export"
+                            tabIndex={activeTab === 'export' ? 0 : -1}
+                            className="sr-share-tab"
+                            onClick={() => setActiveTab('export')}
+                            onKeyDown={(e) => handleTabKeyDown(e, 'export')}
+                        >
+                            <Download size={14} aria-hidden="true" />
+                            Exporter le carnet
+                        </button>
+                    </div>
+                )}
+
                 {(activeTab === 'share' || !showExportTab) ? (
                 <>
                 {/* Body */}
-                <div style={s.body} className="sr-share-scroll">
+                <div
+                    id="sr-share-panel-share"
+                    role="tabpanel"
+                    aria-labelledby={showExportTab ? 'sr-share-tab-share' : undefined}
+                    style={{ ...s.body, padding: isMobile ? '14px 14px 18px' : s.body.padding }}
+                    className="sr-share-scroll"
+                >
                     {errorMsg && <div role="alert" style={s.error}>{errorMsg}</div>}
 
                     {!activeProjectId ? (
@@ -490,10 +579,10 @@ export default function ShareModal({ projectId: propProjectId, projectTitle: pro
                             </div>
                             <div>
                                 <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '6px' }}>
-                                    Document non enregistré
+                                    Document pas encore en ligne
                                 </div>
                                 <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-dim)', lineHeight: 1.5 }}>
-                                    Enregistrez ce document dans le cloud pour le partager avec d'autres personnes.
+                                    Le fichier reste sur cet appareil. Synchronisez-le pour obtenir un lien de partage.
                                 </p>
                             </div>
                             <button
@@ -506,7 +595,7 @@ export default function ShareModal({ projectId: propProjectId, projectTitle: pro
                                     await loadDetails(false);
                                 }}
                             >
-                                Enregistrer dans le Cloud
+                                Synchroniser en ligne
                             </button>
                         </div>
                     ) : showSkeleton ? (
@@ -519,6 +608,41 @@ export default function ShareModal({ projectId: propProjectId, projectTitle: pro
                         </div>
                     ) : (
                         <>
+                            {/* Lien de partage : le résultat « partage », distinct des fichiers exportés */}
+                            <section>
+                                <h3 style={s.sectionLabel}>Lien de partage</h3>
+                                <div style={s.linkRow}>
+                                    <div style={s.linkField} className="sr-share-input">
+                                        <Link size={14} color="var(--text-dim)" aria-hidden="true" />
+                                        <input
+                                            type="text"
+                                            readOnly
+                                            value={shareUrl}
+                                            title={shareUrl}
+                                            aria-label="Lien de partage du document"
+                                            onFocus={(e) => e.currentTarget.select()}
+                                            style={s.linkInput}
+                                        />
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={handleCopyLink}
+                                        disabled={!shareUrl}
+                                        className="sr-share-secondary"
+                                        style={{ ...s.secondaryBtn, opacity: shareUrl ? 1 : 0.5, cursor: shareUrl ? 'pointer' : 'default' }}
+                                    >
+                                        {copied ? <Check size={15} /> : <Link size={15} />}
+                                        {copied ? 'Lien copié' : 'Copier le lien'}
+                                    </button>
+                                </div>
+                                <p style={s.hint}>
+                                    {sharingDetails?.is_public
+                                        ? 'Ouvre la version en ligne : toute personne avec le lien peut y accéder.'
+                                        : 'Ouvre la version en ligne : seules les personnes invitées peuvent y accéder.'}
+                                    {' '}Le fichier local reste sur cet appareil.
+                                </p>
+                            </section>
+
                             {/* Invite */}
                             <form onSubmit={handleInvite} style={s.inviteRow}>
                                 <div style={s.inputWrap} className="sr-share-input">
@@ -548,7 +672,7 @@ export default function ShareModal({ projectId: propProjectId, projectTitle: pro
                                     disabled={!inviteInput.trim() || submittingInvite}
                                     style={{ ...s.primaryBtn, opacity: !inviteInput.trim() || submittingInvite ? 0.5 : 1, cursor: !inviteInput.trim() || submittingInvite ? 'default' : 'pointer' }}
                                 >
-                                    {submittingInvite ? 'Ajout…' : 'Envoyer'}
+                                    {submittingInvite ? 'Invitation…' : 'Inviter'}
                                 </button>
                             </form>
 
@@ -740,22 +864,16 @@ export default function ShareModal({ projectId: propProjectId, projectTitle: pro
                 </div>
 
                 {/* Footer */}
-                <div style={s.footer}>
-                    <button
-                        type="button"
-                        onClick={handleCopyLink}
-                        disabled={!activeProjectId}
-                        className="sr-share-secondary"
-                        style={{
-                            ...s.secondaryBtn,
-                            opacity: activeProjectId ? 1 : 0.45,
-                            cursor: activeProjectId ? 'pointer' : 'default',
-                            color: 'var(--text-primary)',
-                        }}
-                    >
-                        {copied ? <Check size={15} /> : <Link size={15} />}
-                        {copied ? 'Lien copié' : 'Copier le lien'}
-                    </button>
+                <div
+                    style={{ ...s.footer, padding: isMobile ? '8px 14px calc(12px + env(safe-area-inset-bottom, 0px))' : s.footer.padding }}
+                    className="sr-share-footer"
+                >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '7px', minWidth: 0, fontSize: '11px', color: 'var(--text-dim)' }}>
+                        {activeProjectId ? <Cloud size={13} aria-hidden="true" /> : <Lock size={13} aria-hidden="true" />}
+                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {activeProjectId ? 'Le lien ouvre la version en ligne.' : 'Document local — aucun lien de partage.'}
+                        </span>
+                    </div>
 
                     <button type="button" onClick={onClose} className="sr-share-primary" style={s.primaryBtn}>
                         Terminé
@@ -763,7 +881,12 @@ export default function ShareModal({ projectId: propProjectId, projectTitle: pro
                 </div>
                 </>
                 ) : (
-                    <div style={{ flex: 1, minHeight: 0, display: 'flex', overflow: 'hidden' }}>
+                    <div
+                        id="sr-share-panel-export"
+                        role="tabpanel"
+                        aria-labelledby="sr-share-tab-export"
+                        style={{ flex: 1, minHeight: 0, display: 'flex', overflow: 'hidden' }}
+                    >
                         <ExportModal embedded onClose={() => setActiveTab('share')} />
                     </div>
                 )}

@@ -339,7 +339,7 @@ export const DEFAULT_PAGE_FOOTER: PageHeaderFooterConfig = {
 };
 
 export const DEFAULT_CARNET_PAGE_LAYOUT: CarnetPageLayout = {
-  mode: 'scroll',
+  mode: 'page',
   format: 'A4',
   orientation: 'portrait',
   marginsMm: { top: 18, right: 18, bottom: 18, left: 18 },
@@ -352,6 +352,33 @@ export const DEFAULT_CARNET_PAGE_LAYOUT: CarnetPageLayout = {
   footer: DEFAULT_PAGE_FOOTER,
   zoom: 1,
 };
+
+/** Largeur minimale du viewport (px) pour proposer le mode « avec pages » par défaut. */
+export const DEFAULT_PAGE_MODE_MIN_VIEWPORT_WIDTH = 900;
+/** Largeur minimale de la zone de texte (px) pour que des pages A4 restent lisibles. */
+export const DEFAULT_PAGE_MODE_MIN_PANE_WIDTH = 520;
+
+/**
+ * Mode d'affichage par défaut d'un carnet sans préférence explicite :
+ * « avec pages » sur desktop quand la place disponible le permet,
+ * flux continu sur mobile, petits écrans ou panneau trop étroit.
+ */
+export function resolveDefaultPageMode(
+  viewportWidth?: number,
+  paneWidth?: number,
+): 'page' | 'scroll' {
+  const vw = viewportWidth ?? (typeof window !== 'undefined' ? window.innerWidth : 1280);
+  if (!Number.isFinite(vw) || vw < DEFAULT_PAGE_MODE_MIN_VIEWPORT_WIDTH) return 'scroll';
+  if (
+    paneWidth != null &&
+    Number.isFinite(paneWidth) &&
+    paneWidth > 0 &&
+    paneWidth < DEFAULT_PAGE_MODE_MIN_PANE_WIDTH
+  ) {
+    return 'scroll';
+  }
+  return 'page';
+}
 
 export interface CarnetDocument {
   title: string;

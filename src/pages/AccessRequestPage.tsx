@@ -39,7 +39,7 @@ const s = {
     } as React.CSSProperties,
     card: {
         width: '100%', maxWidth: '460px', background: '#1C1C21',
-        border: '1px solid #27272A', borderRadius: '18px', padding: '34px 32px 30px',
+        border: '1px solid #27272A', borderRadius: '18px', padding: '32px',
         boxShadow: '0 8px 24px rgba(0,0,0,0.85)', color: '#FAFAFA',
     } as React.CSSProperties,
     brand: {
@@ -51,7 +51,7 @@ const s = {
     wordRaider: { fontSize: '24px', fontWeight: 800, letterSpacing: '-1px', color: 'var(--accent-hover)' } as React.CSSProperties,
     badge: {
         display: 'inline-flex', alignItems: 'center', gap: '6px',
-        padding: '5px 10px', marginBottom: '16px', borderRadius: '999px',
+        padding: '5px 10px', marginBottom: '16px', borderRadius: 'var(--sr-nested-pill-r, 999px)',
         background: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.22)',
         color: '#FCA5A5', fontSize: '11px', fontWeight: 600,
         textTransform: 'uppercase', letterSpacing: '0.05em',
@@ -357,7 +357,7 @@ export default function AccessRequestPage() {
 
                             <div style={s.actions}>
                                 <button type="button" className="sr-access-secondary" style={s.backBtn} onClick={() => navigate('/projects')}>
-                                    <ArrowLeft size={14} /> Mes projets
+                                    <ArrowLeft size={14} /> Mes carnets
                                 </button>
                                 <button type="submit" className="sr-access-primary" style={{ ...s.submitBtn, opacity: sending ? 0.65 : 1 }} disabled={sending}>
                                     {sending ? <RefreshCw size={14} style={{ animation: 'sr-access-spin 900ms linear infinite' }} /> : <Send size={14} />}
@@ -394,7 +394,7 @@ export default function AccessRequestPage() {
                             style={{ ...s.submitBtn, width: '100%' }}
                             onClick={() => navigate(alreadyHasAccess ? docPath : '/projects', { replace: alreadyHasAccess })}
                         >
-                            {alreadyHasAccess ? 'Ouvrir le document' : 'Retour à mes projets'}
+                            {alreadyHasAccess ? 'Ouvrir le document' : 'Retour à mes carnets'}
                         </button>
                     </div>
                 )}

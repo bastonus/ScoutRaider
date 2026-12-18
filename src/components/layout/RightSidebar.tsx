@@ -9,6 +9,7 @@ interface RightSidebarProps {
   initialCategory?: UnifiedCategory;
   onSectionChange?: (id: SectionId) => void;
   onPreferencesOpen?: () => void;
+  /** Ouvre la pop-up Ressources (grande modale plein écran du hub). */
   onMarketplaceOpen?: () => void;
   onClose?: () => void;
   width: number | string;
@@ -44,14 +45,15 @@ export default function RightSidebar({
           alignItems: 'center',
         }}
       >
-        Marketplace
+        Ressources
       </span>
     </div>
   );
 
   return (
     <aside
-      aria-label="Panneau Marketplace"
+      aria-label="Ressources à insérer dans le carnet"
+      data-sr-resources-panel={isFull ? 'sheet' : 'docked'}
       style={{
         width: typeof width === 'number' ? `${width}px` : width,
         flexShrink: 0,

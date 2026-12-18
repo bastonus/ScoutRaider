@@ -535,7 +535,7 @@ export class CloudSyncService {
   async exportPdf(version: 'participant' | 'solution' | 'both' = 'participant') {
     if (!this.config) return;
     const state = this.config.getState();
-    if (!state.cloud_project_id) throw new Error('Projet non sauvegardé dans le cloud');
+    if (!state.cloud_project_id) throw new Error('Carnet non sauvegardé dans le cloud');
 
     const blob = await exportApi.exportPdf(state.cloud_project_id, { format: 'pdf', version, includeAnnexes: true });
     return blob;

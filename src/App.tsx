@@ -79,6 +79,23 @@ function App() {
     setViewMode(mode);
   }, [isMobile, lastSingleView, setLastSingleView, setMobilePane, setViewMode]);
 
+  // Ouvrir les ressources depuis la carte seule réaffiche aussi le carnet :
+  // le texte reste l'ancre centrale de la disposition.
+  const openResources = useCallback(() => {
+    setRightSidebarOpen(true);
+    if (!isMobile && effectiveViewMode === 'map') handleViewModeChange('split');
+  }, [isMobile, effectiveViewMode, handleViewModeChange, setRightSidebarOpen]);
+
+  const toggleResources = useCallback(() => {
+    if (rightSidebarOpen) {
+      setRightSidebarOpen(false);
+    } else {
+      openResources();
+    }
+  }, [rightSidebarOpen, openResources, setRightSidebarOpen]);
+  const toggleResourcesRef = useRef(toggleResources);
+  toggleResourcesRef.current = toggleResources;
+
   // Permet aux raccourcis « Créer un code » de l'accueil d'ouvrir un document
   // sans carte, sans dépendre de l'état local de la page d'accueil.
   useEffect(() => {
@@ -153,7 +170,7 @@ function App() {
   // Keep document title synchronized with package version
   useEffect(() => {
     const version = typeof __APP_VERSION__ !== 'undefined' ? `v${__APP_VERSION__}` : 'v0.3.14';
-    const title = state.document_title || 'Document sans titre';
+    const title = state.document_title || 'Carnet sans titre';
     document.title = `${title} — ScoutRaider ${version}`;
   }, [state.document_title]);
 
@@ -166,7 +183,7 @@ function App() {
                 window.dispatchEvent(new CustomEvent('scoutraider:toggle-route-panel'));
             } else if (e.key === ']') {
                 e.preventDefault();
-                setRightSidebarOpen(prev => !prev);
+                toggleResourcesRef.current();
             }
         }
     };
@@ -178,7 +195,7 @@ function App() {
     if (side === 'left') {
       window.dispatchEvent(new CustomEvent('scoutraider:toggle-route-panel'));
     } else if (side === 'right') {
-      setRightSidebarOpen(!rightSidebarOpen);
+      toggleResources();
     }
   };
 
@@ -428,7 +445,7 @@ function App() {
           )}
         </main>
 
-        {/* DESKTOP RIGHT SIDEBAR: Marketplace & Ressources */}
+        {/* DESKTOP RIGHT SIDEBAR: Ressources */}
         {!isMobileOrTablet && rightSidebarOpen && (
           <>
             {/* Right Resizer */}
@@ -445,15 +462,13 @@ function App() {
                 if (e.key === 'ArrowLeft') { e.preventDefault(); setRightWidth(w => Math.min(600, w + 24)); }
                 if (e.key === 'ArrowRight') { e.preventDefault(); setRightWidth(w => Math.max(200, w - 24)); }
               }}
-              style={{ width: '4px', cursor: 'col-resize', background: 'var(--bg-border)', zIndex: 10, marginLeft: '-2px', marginRight: '-2px' }}
+              className="sr-split-resizer"
+              style={{ width: '4px', cursor: 'col-resize', zIndex: 10, marginLeft: '-2px', marginRight: '-2px' }}
             />
-            <RightSidebar 
-              width={rightWidth} 
+            <RightSidebar
+              width={rightWidth}
               onClose={() => setRightSidebarOpen(false)}
-              onMarketplaceOpen={() => {
-                setRightSidebarOpen(false);
-                setMarketplaceModalOpen(true);
-              }}
+              onMarketplaceOpen={() => setMarketplaceModalOpen(true)}
               onPreferencesOpen={() => setPreferencesModalOpen(true)}
             />
           </>

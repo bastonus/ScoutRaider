@@ -41,7 +41,7 @@ export default function AuthModal({ onClose }: { onClose: () => void }) {
 
     return (
         <Modal
-            title={tab === 'login' ? 'Connexion' : 'Créer un compte'}
+            title={tab === 'login' ? 'Connexion' : 'Inscription'}
             onClose={onClose}
             maxWidth="400px"
         >
@@ -236,7 +236,7 @@ export default function AuthModal({ onClose }: { onClose: () => void }) {
                             opacity: loading ? 0.7 : 1
                         }}
                     >
-                        {loading ? 'Chargement...' : (tab === 'login' ? 'Se connecter' : 'Créer mon compte')}
+                        {loading ? 'Chargement...' : (tab === 'login' ? 'Se connecter' : 'S’inscrire')}
                         <ArrowRight size={14} aria-hidden="true" />
                     </button>
                 </form>

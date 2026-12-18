@@ -197,7 +197,7 @@ export function syncActiveItinerary(nextState: AppState): AppState {
             itineraries: [{
                 id: defaultId,
                 name: 'Itinéraire 1',
-                color: '#ABF1BA',
+                color: '#1d4ed8',
                 visible: true,
                 stages: nextState.stages || [],
                 routes: nextState.routes || [],

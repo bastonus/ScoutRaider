@@ -189,7 +189,7 @@ export function buildSlashMenuItems(installedModuleIds?: ImplementedModuleId[]):
       id: 'v_print_zone',
       group: 'Topographie & Carte' as const,
       label: 'Zone d’impression (multi-pages)',
-      description: 'Créer ou choisir une zone sur la carte et la découper en pages selon l’échelle',
+      description: 'Choisir ou dessiner une zone sur la carte et la découper en pages selon l’échelle',
       keywords: 'zone impression carte decoupage pages echelle imprimer',
       action: { kind: 'map_print_zone' as const },
     },

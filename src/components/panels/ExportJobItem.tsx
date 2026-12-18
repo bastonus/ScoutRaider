@@ -45,11 +45,11 @@ export default function ExportJobItem({ job, onRemove, onFormatChange }: ExportJ
             display: 'flex',
             alignItems: 'center',
             gap: '12px',
-            padding: '12px 14px',
+            padding: '12px',
             background: isDone ? 'rgba(16,185,129,0.04)' : isError ? 'rgba(239,68,68,0.05)' : 'rgba(255,255,255,0.03)',
             border: '1px solid',
             borderColor: isDone ? 'rgba(16,185,129,0.12)' : isError ? 'rgba(239,68,68,0.15)' : 'rgba(255,255,255,0.07)',
-            borderRadius: '10px',
+            borderRadius: '14px',
             transition: 'all 0.2s',
         }}>
             {/* Format icon */}
@@ -77,7 +77,7 @@ export default function ExportJobItem({ job, onRemove, onFormatChange }: ExportJ
                             style={{
                                 background: `${fmt.color}15`,
                                 border: `1px solid ${fmt.color}30`,
-                                borderRadius: '10px',
+                                borderRadius: '6px',
                                 color: fmt.color,
                                 fontSize: '10px',
                                 fontWeight: 700,
@@ -96,7 +96,7 @@ export default function ExportJobItem({ job, onRemove, onFormatChange }: ExportJ
                         <span style={{
                             background: `${fmt.color}15`,
                             border: `1px solid ${fmt.color}30`,
-                            borderRadius: '10px',
+                            borderRadius: '6px',
                             color: fmt.color,
                             fontSize: '10px',
                             fontWeight: 700,

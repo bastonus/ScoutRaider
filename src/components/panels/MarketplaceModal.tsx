@@ -15,7 +15,7 @@ export default function MarketplaceModal({ onClose, initialCategory }: Marketpla
     initialCategory === 'maps'
       ? 'maps'
       : initialCategory === 'routing'
-        ? 'routing'
+        ? 'all'
         : initialCategory === 'code'
           ? 'code'
           : initialCategory === 'orchestration'
@@ -28,7 +28,7 @@ export default function MarketplaceModal({ onClose, initialCategory }: Marketpla
 
   return (
     <Modal
-      title="Marketplace"
+      title="Ressources"
       hideHeader={true}
       onClose={onClose}
       width="1260px"
@@ -47,7 +47,7 @@ export default function MarketplaceModal({ onClose, initialCategory }: Marketpla
             <>
               <MarketplaceLogoIcon size={18} />
               <span style={{ lineHeight: 1, display: 'inline-flex', alignItems: 'center' }}>
-                Marketplace
+                Ressources
               </span>
             </>
           }

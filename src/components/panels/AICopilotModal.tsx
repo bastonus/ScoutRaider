@@ -172,7 +172,7 @@ export default function AICopilotModal({ isOpen, onClose, initialTab }: AICopilo
 
     const handleCreateKey = async () => {
         if (!isAuthenticated) {
-            notify('Connecte-toi pour créer une clé durable.', 'warning');
+            notify('Connecte-toi pour obtenir une clé durable.', 'warning');
             return;
         }
         setCreatingKey(true);
@@ -183,7 +183,7 @@ export default function AICopilotModal({ isOpen, onClose, initialTab }: AICopilo
             await loadKeys();
             notify('Clé API créée. Copie-la maintenant : elle ne sera plus affichée.', 'success');
         } catch (e: any) {
-            setError(humanError(e, 'Création de clé impossible.'));
+            setError(humanError(e, 'Impossible d’obtenir la clé.'));
         } finally {
             setCreatingKey(false);
         }
@@ -231,7 +231,7 @@ export default function AICopilotModal({ isOpen, onClose, initialTab }: AICopilo
             });
             notify('Lien créé. Colle-le dans l’IA ou dans Claude → Server URL.', 'success');
         } catch (e: any) {
-            setError(humanError(e, 'Création du lien impossible.'));
+            setError(humanError(e, 'Impossible de préparer le lien.'));
         } finally {
             setCreatingLink(false);
         }
@@ -455,7 +455,7 @@ export default function AICopilotModal({ isOpen, onClose, initialTab }: AICopilo
                                         style={primaryButtonStyle(creatingLink)}
                                     >
                                         {creatingLink ? <Loader2 size={13} className="animate-spin" /> : <ExternalLink size={13} />}
-                                        {connectorLink ? 'Nouveau lien' : 'Générer le lien'}
+                                        {connectorLink ? 'Lien prêt' : 'Préparer le lien'}
                                     </button>
                                 </div>
                                 <p style={mutedText}>
@@ -561,7 +561,7 @@ export default function AICopilotModal({ isOpen, onClose, initialTab }: AICopilo
                                             </label>
                                             <button type="button" onClick={handleCreateKey} disabled={creatingKey} style={primaryButtonStyle(creatingKey)}>
                                                 {creatingKey ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />}
-                                                Créer la clé
+                                                Ajouter la clé
                                             </button>
                                         </div>
 
@@ -614,7 +614,7 @@ export default function AICopilotModal({ isOpen, onClose, initialTab }: AICopilo
                                                 Session invitée 24 h
                                             </button>
                                             <button type="button" onClick={openAccount} style={secondaryButtonStyle}>
-                                                Créer un compte / se connecter
+                                                S’inscrire / se connecter
                                             </button>
                                         </div>
                                         {guestSession && (
@@ -686,7 +686,7 @@ export default function AICopilotModal({ isOpen, onClose, initialTab }: AICopilo
 const badgeStyle: React.CSSProperties = {
     fontSize: '10px',
     padding: '2px 7px',
-    borderRadius: '999px',
+    borderRadius: 'var(--sr-nested-pill-r, 999px)',
     background: 'var(--surface-tint, rgba(255,255,255,0.05))',
     border: '1px solid var(--border-subtle, #27272a)',
     color: 'var(--text-dim, #8a8f98)',
@@ -698,7 +698,7 @@ const statusPillStyle = (color: string): React.CSSProperties => ({
     alignItems: 'center',
     gap: '6px',
     padding: '4px 9px',
-    borderRadius: '999px',
+    borderRadius: 'var(--sr-nested-pill-r, 999px)',
     fontSize: '10.5px',
     fontWeight: 650,
     color,
@@ -722,7 +722,7 @@ const iconButtonStyle: React.CSSProperties = {
 
 const cardStyle: React.CSSProperties = {
     padding: '16px',
-    borderRadius: '12px',
+    borderRadius: '16px',
     background: 'var(--bg-elevated, #1C1C21)',
     border: '1px solid var(--border-subtle, #27272a)',
     display: 'flex',

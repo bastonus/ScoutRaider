@@ -8,7 +8,8 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from './AuthContext';
 import { useVisualViewport } from './hooks';
 import LoginPage from './pages/LoginPage';
-import ProjectsHomePage from './pages/ProjectsHomePage';
+import ProjectsHomePage, { TEMPLATE_CARDS } from './pages/ProjectsHomePage';
+import PublicLandingPage from './pages/PublicLandingPage';
 import EditorPage from './pages/EditorPage';
 import AccessRequestPage from './pages/AccessRequestPage';
 import MarketplacePage from './pages/MarketplacePage';
@@ -49,8 +50,8 @@ export default function RouterRoot() {
 
     return (
         <Routes>
-            {/* Root: redirect based on auth state */}
-            <Route path="/" element={<Navigate to="/projects" replace />} />
+            {/* Root: vitrine publique accessible connecté ou non */}
+            <Route path="/" element={<PublicLandingPage templates={TEMPLATE_CARDS} />} />
 
             {/* Login / Register page */}
             <Route path="/login" element={<LoginPage />} />

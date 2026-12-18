@@ -13,6 +13,7 @@ import { calculatePolygonArea, formatArea } from './logic/GeoUtils';
 import { rootReducer } from './logic/reducers/rootReducer';
 import { buildAreaDisplayCoords } from './logic/layerCleanup';
 import type { MapAppearance } from './logic/mapLayout';
+import type { ImportableTrace } from './logic/traceImport';
 
 // Specialized Contexts
 import { RoutesContext, type RoutesContextValue, useRoutes } from './context/RoutesContext';
@@ -36,6 +37,7 @@ export type AppAction =
 
     // Route management
     | { type: 'ADD_ROUTE'; route: RouteDict; insertIdx?: number }
+    | { type: 'IMPORT_TRACES'; tracks: ImportableTrace[] }
     | { type: 'UPDATE_ROUTE'; id: string; updater: (r: RouteDict) => RouteDict }
     | { type: 'SWAP_ROUTE_ALTERNATIVE'; id: string; altIdx: number }
     | { type: 'REMOVE_ROUTE'; id: string }
@@ -557,7 +559,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 dispatch({ type: 'SET_LOADING', isLoading: false });
                 dispatch({ 
                     type: 'ADD_NOTIFICATION', 
-                    message: ok ? 'Projet enregistré.' : 'Échec de l\'enregistrement.', 
+                    message: ok ? 'Carnet enregistré.' : 'Échec de l\'enregistrement.',
                     notifType: ok ? 'info' : 'error',
                     duration: 3000
                 });
@@ -637,7 +639,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                         const ok = await StateManager.saveProject(stateRef.current);
                         dispatch({ type: 'SET_LOADING', isLoading: false });
                         if (ok) {
-                            dispatch({ type: 'ADD_NOTIFICATION', message: 'Projet enregistré.', notifType: 'info', duration: 3000 });
+                            dispatch({ type: 'ADD_NOTIFICATION', message: 'Carnet enregistré.', notifType: 'info', duration: 3000 });
                         } else {
                             dispatch({ type: 'ADD_NOTIFICATION', message: 'Échec de l\'enregistrement.', notifType: 'error' });
                         }

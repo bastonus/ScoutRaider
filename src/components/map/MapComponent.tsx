@@ -425,14 +425,14 @@ export function OrderedMapLayersRenderer({
     );
 }
 
-function DynamicTileLayer() {
-    return <OrderedMapLayersRenderer />;
+function DynamicTileLayer({ overrideLayerId }: { overrideLayerId?: string }) {
+    return <OrderedMapLayersRenderer overrideLayerId={overrideLayerId} />;
 }
 
 // ── Custom Attribution ───────────────────────────────────────────────────────
-function CustomAttribution({ side = 'left', mobileFooter = false }: { side?: 'left' | 'right'; mobileFooter?: boolean }) {
+function CustomAttribution({ side = 'left', mobileFooter = false, overrideLayerId }: { side?: 'left' | 'right'; mobileFooter?: boolean; overrideLayerId?: string }) {
     const { state } = useApp();
-    const layerId = state.active_ign_layer || 'PLAN.IGN';
+    const layerId = overrideLayerId || state.active_ign_layer || 'PLAN.IGN';
     const layer = getMapLayer(layerId);
 
     if (mobileFooter) {
@@ -733,12 +733,24 @@ function MapEvents({ setCursorPos }: { setCursorPos: (pos: [number, number] | nu
 }
 
 
-export default function MapComponent({ attributionSide = 'left' }: { attributionSide?: 'left' | 'right' }) {
+export default function MapComponent({
+    attributionSide = 'left',
+    initialCenter,
+    initialZoom = 13,
+    lockViewport = false,
+    basemapId,
+}: {
+    attributionSide?: 'left' | 'right';
+    initialCenter?: [number, number];
+    initialZoom?: number;
+    lockViewport?: boolean;
+    basemapId?: string;
+}) {
     const { state, dispatch } = useApp();
     const { isMobile } = useViewport();
     const [cursorPos, setCursorPos] = React.useState<[number, number] | null>(null);
     const [isSatellite, setIsSatellite] = React.useState(false);
-    const position: [number, number] = [48.8566, 2.3522];
+    const position: [number, number] = initialCenter || [48.8566, 2.3522];
 
     // Expose satellite toggle globally so FloatingSearch can call it
     useEffect(() => {
@@ -807,14 +819,20 @@ export default function MapComponent({ attributionSide = 'left' }: { attribution
         >
             <MapContainer
                 center={position}
-                zoom={13}
+                zoom={initialZoom}
                 style={{ height: '100%', width: '100%' }}
                 zoomControl={false}
                 attributionControl={false}
+                dragging={!lockViewport}
+                scrollWheelZoom={!lockViewport}
+                doubleClickZoom={!lockViewport}
+                touchZoom={!lockViewport}
+                boxZoom={!lockViewport}
+                keyboard={!lockViewport}
             >
                 <MapCursorManager activeTool={state.active_tool} />
-                <DynamicTileLayer />
-                <CustomAttribution side={attributionSide} mobileFooter={isMobile} />
+                <DynamicTileLayer overrideLayerId={basemapId} />
+                <CustomAttribution side={attributionSide} mobileFooter={isMobile && !lockViewport} overrideLayerId={basemapId} />
                 <MapRefCapture />
                 <MapResizer />
                 <MapTooltipManager />

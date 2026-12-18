@@ -247,7 +247,7 @@ export class CarnetEngine {
         html += `
 <div class="cover">
     <div class="cover-title">${title}</div>
-    <div class="cover-subtitle">${projectInfo.name || 'Projet Sans Titre'}</div>
+    <div class="cover-subtitle">${projectInfo.name || 'Carnet sans titre'}</div>
     ${projectInfo.address ? `<div class="cover-address">Point de départ: ${projectInfo.address}</div>` : ''}
     <div class="cover-date">${projectInfo.date || new Date().toLocaleDateString('fr-FR')}</div>
 </div>

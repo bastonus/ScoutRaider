@@ -3,13 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import {
     X, Plus, Search, User, Trash2,
     Share2, Link, Check, RefreshCw, Globe, Lock,
-    Eye, Loader2,
+    Eye, Loader2, Route, ShieldAlert,
 } from 'lucide-react';
 import { CloudAuthService, type CloudProjectSummary } from '../../logic/CloudAuthService';
 import { getDocumentUrl } from '../../logic/documentLink';
-import { cacheProjectPreview, extractProjectPreview, getCachedProjectPreview } from '../../logic/projectPreview';
+import { cacheProjectPreview, cacheProjectPreviewData, extractProjectPreviewData, getCachedProjectPreviewData, getCarnetDisplayTitle, type ProjectPreviewData } from '../../logic/projectPreview';
+import ProjectVisualPreview from '../preview/ProjectVisualPreview';
 import { useAuth } from '../../AuthContext';
-import SrdocFileIcon from '../layout/SrdocFileIcon';
 import { useUI } from '../../hooks';
 import FleurDeLysLogo from '../layout/FleurDeLysLogo';
 import ShareModal from './ShareModal';
@@ -36,12 +36,12 @@ function formatRelativeDate(dateStr?: string, nowMs = Date.now()): string {
     const diffH = Math.floor(diffMin / 60);
     const diffD = Math.floor(diffH / 24);
 
-    if (diffMin < 1) return "À l'instant";
+    if (diffMin < 1) return 'À l’instant';
     if (diffMin < 60) return `Il y a ${diffMin} min`;
     if (diffH < 24) return `Il y a ${diffH} h`;
     if (diffD < 2) return 'Hier';
-    if (diffD < 7) return `Il y a ${diffD} jours`;
-    return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: diffD > 365 ? 'numeric' : undefined });
+    if (diffD < 30) return `Il y a ${diffD} jours`;
+    return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
 function getGreeting(username: string): string {
@@ -67,7 +67,8 @@ export default function ProjectsDashboardModal({ onClose }: ProjectsDashboardMod
     }, []);
 
     const [projects, setProjects] = useState<CloudProjectSummary[]>([]);
-    const [previewTexts, setPreviewTexts] = useState<Record<string, string>>({});
+    const [projectPreviews, setProjectPreviews] = useState<Record<string, ProjectPreviewData>>({});
+    const [previewErrors, setPreviewErrors] = useState<Record<string, string>>({});
     const previewAccountKey = user?.id || user?.username || 'guest';
     const [nowMs, setNowMs] = useState(() => Date.now());
 
@@ -89,7 +90,7 @@ export default function ProjectsDashboardModal({ onClose }: ProjectsDashboardMod
             const list = await CloudAuthService.listProjects();
             setProjects(list);
         } catch (err: any) {
-            setError(err.message || 'Impossible de charger la liste des documents.');
+            setError(err.message || 'Impossible de charger la liste des carnets.');
         } finally {
             setLoading(false);
         }
@@ -114,27 +115,50 @@ export default function ProjectsDashboardModal({ onClose }: ProjectsDashboardMod
         });
     }, [projects, activeTab, searchQuery]);
 
-    // Aperçus .srdoc : cache par compte, régénéré automatiquement s'il manque.
+    // Aperçus .srdoc : cache structuré par compte (texte + codes + carte),
+    // enrichi depuis le vrai contenu du document, avec repli sur preview_text serveur.
     useEffect(() => {
         if (projects.length === 0) return;
         let cancelled = false;
-        const next: Record<string, string> = {};
+        const next: Record<string, ProjectPreviewData> = {};
         const missing: CloudProjectSummary[] = [];
 
         for (const project of projects) {
             const fromServer = project.preview_text?.trim();
-            const cached = getCachedProjectPreview(previewAccountKey, project);
-            if (fromServer) {
-                next[project.id] = fromServer;
-                cacheProjectPreview(previewAccountKey, project, fromServer);
-            } else if (cached) {
+            const cached = getCachedProjectPreviewData(previewAccountKey, project);
+            if (cached?.structured) {
                 next[project.id] = cached;
-            } else {
-                missing.push(project);
+                if (fromServer && !cached.text) {
+                    next[project.id] = { ...cached, text: fromServer, textBlocks: cached.textBlocks?.length ? cached.textBlocks : [fromServer] };
+                }
+                continue;
             }
+            if (cached) {
+                next[project.id] = fromServer && !cached.text
+                    ? { ...cached, text: fromServer, textBlocks: [fromServer] }
+                    : cached;
+                missing.push(project);
+                continue;
+            }
+            if (fromServer) {
+                const fallback: ProjectPreviewData = {
+                    text: fromServer,
+                    textBlocks: [fromServer],
+                    codes: [],
+                    map: null,
+                    maps: [],
+                    structured: false,
+                };
+                next[project.id] = fallback;
+                cacheProjectPreview(previewAccountKey, project, fromServer);
+                missing.push(project);
+                continue;
+            }
+            missing.push(project);
         }
 
-        setPreviewTexts(next);
+        setProjectPreviews(next);
+        setPreviewErrors({});
         if (missing.length === 0) return;
 
         const regenerate = async () => {
@@ -144,13 +168,21 @@ export default function ProjectsDashboardModal({ onClose }: ProjectsDashboardMod
                     const project = missing[cursor++];
                     try {
                         const full = await CloudAuthService.getProject(project.id);
-                        const text = extractProjectPreview(full.state);
-                        if (!cancelled && text) {
-                            cacheProjectPreview(previewAccountKey, project, text);
-                            setPreviewTexts((prev) => ({ ...prev, [project.id]: text }));
+                        const extracted = extractProjectPreviewData(full.state);
+                        if (!cancelled) {
+                            cacheProjectPreviewData(previewAccountKey, project, extracted);
+                            setProjectPreviews((prev) => ({ ...prev, [project.id]: extracted }));
+                            setPreviewErrors((prev) => {
+                                if (!prev[project.id]) return prev;
+                                const copy = { ...prev };
+                                delete copy[project.id];
+                                return copy;
+                            });
                         }
                     } catch {
-                        // Projet inaccessible : pas d'aperçu.
+                        if (!cancelled) {
+                            setPreviewErrors((prev) => ({ ...prev, [project.id]: 'Aperçu indisponible' }));
+                        }
                     }
                 }
             };
@@ -168,17 +200,20 @@ export default function ProjectsDashboardModal({ onClose }: ProjectsDashboardMod
 
     const handleNewDocument = () => {
         newProject();
+        // Le flux « Nouvel itinéraire » doit ouvrir la carte : le carnet vide
+        // est l'autre parcours et reste en mode texte.
+        window.dispatchEvent(new CustomEvent('scoutraider:set-view-mode', { detail: { mode: 'map' } }));
         onClose();
         navigate('/d/new');
     };
 
     const handleDelete = async (project: CloudProjectSummary, e: React.MouseEvent) => {
         e.stopPropagation();
-        if (!confirm(`Supprimer définitivement le document « ${project.title} » ?`)) return;
+        if (!confirm(`Supprimer définitivement le carnet « ${getCarnetDisplayTitle(project.title)} » ?`)) return;
         try {
             await CloudAuthService.deleteProject(project.id);
             setProjects(prev => prev.filter(x => x.id !== project.id));
-            dispatch({ type: 'ADD_NOTIFICATION', message: 'Document supprimé.', notifType: 'info' });
+            dispatch({ type: 'ADD_NOTIFICATION', message: 'Carnet supprimé.', notifType: 'info' });
         } catch (err: any) {
             dispatch({ type: 'ADD_NOTIFICATION', message: err.message || 'Erreur de suppression.', notifType: 'error' });
         }
@@ -215,7 +250,7 @@ export default function ProjectsDashboardModal({ onClose }: ProjectsDashboardMod
             <div
                 role="dialog"
                 aria-modal="true"
-                aria-label="Espace documents"
+                aria-label="Espace carnets"
                 style={{
                     width: '100%',
                     maxWidth: isMobile ? '100vw' : '1360px',
@@ -233,8 +268,7 @@ export default function ProjectsDashboardModal({ onClose }: ProjectsDashboardMod
                     <div style={s.brandGroup}>
                         <FleurDeLysLogo size={22} color="var(--text-primary)" />
                         <span style={s.brandName}>ScoutRaider</span>
-                        <span style={s.headerDivider} aria-hidden="true" />
-                        <span className="font-mono" style={s.headerEyebrow}>Espace Documents</span>
+                        <span className="font-mono" style={s.headerEyebrow}>Espace carnets</span>
                     </div>
 
                     <div style={s.headerActions}>
@@ -242,7 +276,7 @@ export default function ProjectsDashboardModal({ onClose }: ProjectsDashboardMod
                             type="button"
                             className="sr-btn-secondary"
                             onClick={fetchProjects}
-                            title="Actualiser les documents"
+                            title="Actualiser les carnets"
                             disabled={loading}
                         >
                             <RefreshCw size={13} className={loading ? 'spin' : ''} aria-hidden="true" />
@@ -252,7 +286,7 @@ export default function ProjectsDashboardModal({ onClose }: ProjectsDashboardMod
                             type="button"
                             className="sr-btn-secondary"
                             onClick={onClose}
-                            aria-label="Fermer l'espace documents"
+                            aria-label="Fermer l'espace carnets"
                             style={{ padding: '0 10px' }}
                         >
                             <X size={14} aria-hidden="true" />
@@ -268,22 +302,27 @@ export default function ProjectsDashboardModal({ onClose }: ProjectsDashboardMod
                         <div style={s.pageHead}>
                             <div style={s.pageHeadText}>
                                 <h1 style={s.pageTitle}>{getGreeting(user?.username || '')}</h1>
+                                <p style={s.pageSubtitle}>
+                                    Un itinéraire tracé sur la carte calcule les étapes, distances et azimuts du carnet ;
+                                    vous ajoutez ensuite les épreuves et vérifiez la sécurité.
+                                </p>
                             </div>
 
                             <button
                                 type="button"
                                 className="sr-btn-primary sr-pressable"
                                 onClick={handleNewDocument}
-                                style={{ height: '32px', padding: '0 14px', fontSize: '12px' }}
+                                title="Préparer un raid à partir d'un itinéraire"
+                                style={{ height: isMobile ? '44px' : '32px', padding: '0 14px', fontSize: '12px' }}
                             >
                                 <Plus size={14} aria-hidden="true" />
-                                <span>Nouveau projet</span>
+                                <span>Nouvel itinéraire</span>
                             </button>
                         </div>
 
                         {/* Onglets + recherche */}
                         <div style={s.toolbar}>
-                            <div className="sr-mkt-tabs-scroll" role="tablist" aria-label="Filtrer les documents" style={s.tabRow}>
+                            <div className="sr-mkt-tabs-scroll" role="tablist" aria-label="Filtrer les carnets" style={s.tabRow}>
                                 {(['all', 'owned', 'shared'] as TabType[]).map(t => (
                                     <button
                                         key={t}
@@ -293,7 +332,7 @@ export default function ProjectsDashboardModal({ onClose }: ProjectsDashboardMod
                                         className="sr-mkt-tab"
                                         onClick={() => setActiveTab(t)}
                                     >
-                                        <span>{t === 'all' ? 'Tous' : t === 'owned' ? 'Mes projets' : 'Partagés'}</span>
+                                        <span>{t === 'all' ? 'Tous' : t === 'owned' ? 'Mes carnets' : 'Partagés'}</span>
                                         <span className="tabular-nums" style={s.tabCount}>{counts[t]}</span>
                                     </button>
                                 ))}
@@ -303,8 +342,8 @@ export default function ProjectsDashboardModal({ onClose }: ProjectsDashboardMod
                                 <Search size={13} style={{ color: 'var(--text-dim)', flexShrink: 0 }} aria-hidden="true" />
                                 <input
                                     type="text"
-                                    aria-label="Rechercher un document"
-                                    placeholder="Rechercher un document…"
+                                    aria-label="Rechercher un carnet"
+                                    placeholder="Rechercher un carnet…"
                                     value={searchQuery}
                                     onChange={e => setSearchQuery(e.target.value)}
                                 />
@@ -322,8 +361,8 @@ export default function ProjectsDashboardModal({ onClose }: ProjectsDashboardMod
                                     type="button"
                                     style={s.searchRefresh}
                                     onClick={fetchProjects}
-                                    title="Actualiser les documents"
-                                    aria-label="Actualiser les documents"
+                                    title="Actualiser les carnets"
+                                    aria-label="Actualiser les carnets"
                                     disabled={loading}
                                 >
                                     <RefreshCw size={13} className={loading ? 'spin' : ''} aria-hidden="true" />
@@ -343,29 +382,51 @@ export default function ProjectsDashboardModal({ onClose }: ProjectsDashboardMod
                         {loading && (
                             <div role="status" style={s.loadingRow}>
                                 <Loader2 size={18} className="spin" style={{ color: 'var(--accent-primary)' }} aria-hidden="true" />
-                                <span style={{ color: 'var(--text-dim)', fontSize: '13px' }}>Chargement des documents…</span>
+                                <span style={{ color: 'var(--text-dim)', fontSize: '13px' }}>Chargement des carnets…</span>
                             </div>
                         )}
 
                         {/* Vide */}
                         {!loading && !error && filteredProjects.length === 0 && (
                             <div style={s.emptyPanel}>
-                                <div style={s.emptyIcon}><SrdocFileIcon size={24} /></div>
+                                <div style={s.emptyIcon}><Route size={24} aria-hidden="true" /></div>
                                 <div style={s.emptyTitle}>
                                     {searchQuery ? `Aucun résultat pour « ${searchQuery} »` : 'Aucun carnet de raid pour le moment'}
                                 </div>
                                 <p style={s.emptyHint}>
                                     {searchQuery
                                         ? 'Essayez un autre mot-clé ou réinitialisez la recherche.'
-                                        : 'Créez votre premier itinéraire pour tracer votre parcours et générer le carnet.'}
+                                        : 'Tracez un itinéraire : ScoutRaider calcule les étapes, distances et azimuts. Ajoutez les épreuves puis vérifiez les azimuts avant l’export.'}
                                 </p>
+                                {!searchQuery && (
+                                    <div style={s.workflowNote}>
+                                        <span style={s.workflowRow}>
+                                            <span style={s.workflowBadgeAuto}>Auto</span>
+                                            Tracé, étapes, distances, azimuts et répartition proposée.
+                                        </span>
+                                        <span style={s.workflowRow}>
+                                            <span style={s.workflowBadgeManual}>Chef</span>
+                                            Ajouter ou redistribuer les épreuves, vérifier la sécurité, tester puis exporter.
+                                        </span>
+                                        <span style={{ ...s.workflowRow, color: 'var(--semantic-amber, #f59e0b)' }}>
+                                            <ShieldAlert size={12} aria-hidden="true" style={{ flexShrink: 0 }} />
+                                            Les azimuts calculés peuvent être inexacts : vérifiez-les sur une carte IGN.
+                                        </span>
+                                    </div>
+                                )}
                                 {searchQuery ? (
                                     <button type="button" className="sr-btn-secondary" onClick={() => setSearchQuery('')}>
                                         Effacer la recherche
                                     </button>
                                 ) : (
-                                    <button type="button" className="sr-btn-primary" onClick={handleNewDocument}>
-                                        <Plus size={13} aria-hidden="true" /> Nouveau projet
+                                    <button
+                                        type="button"
+                                        className="sr-btn-primary"
+                                        onClick={handleNewDocument}
+                                        title="Préparer un raid à partir d'un itinéraire"
+                                        style={{ minHeight: isMobile ? '44px' : undefined }}
+                                    >
+                                        <Plus size={13} aria-hidden="true" /> Tracer un itinéraire
                                     </button>
                                 )}
                             </div>
@@ -384,7 +445,11 @@ export default function ProjectsDashboardModal({ onClose }: ProjectsDashboardMod
                                         onShare={() => setShareModalTarget({ id: p.id, title: p.title })}
                                         onCopyLink={(e) => handleCopyPermalink(p, e)}
                                         onDelete={(e) => handleDelete(p, e)}
-                                        previewText={previewTexts[p.id] || p.preview_text || ''}
+                                        previewData={projectPreviews[p.id] || (p.preview_text?.trim()
+                                            ? { text: p.preview_text.trim(), textBlocks: [p.preview_text.trim()], codes: [], map: null, maps: [], structured: false }
+                                            : null)}
+                                        previewError={previewErrors[p.id] || null}
+                                        previewText={projectPreviews[p.id]?.text || p.preview_text || ''}
                                         nowMs={nowMs}
                                     />
                                 ))}
@@ -406,8 +471,27 @@ export default function ProjectsDashboardModal({ onClose }: ProjectsDashboardMod
             <style>{`
                 @keyframes spin { to { transform: rotate(360deg); } }
                 @keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+                .project-card,
+                .project-card:hover {
+                    border: none !important;
+                    transform: none !important;
+                    box-shadow: none !important;
+                }
+                [role="dialog"] .sr-projects-grid > .project-card {
+                    min-height: 220px;
+                }
+                @media (max-width: 640px) {
+                    .project-card .proj-action-btn {
+                        min-width: 44px;
+                        height: 44px !important;
+                        padding: 0 9px;
+                    }
+                    .project-card-meta-row {
+                        min-height: 52px;
+                        padding: 4px 10px;
+                    }
+                }
                 @media (hover: hover) {
-                    .project-card:hover { border-color: var(--border-strong) !important; }
                     .proj-action-btn:hover { background: var(--bg-hover) !important; color: var(--text-primary) !important; }
                     .proj-action-btn--danger { color: var(--text-dim); }
                     .proj-action-btn--danger:hover { background: var(--semantic-danger-bg) !important; color: var(--semantic-red) !important; }
@@ -427,104 +511,83 @@ interface DocumentCardProps {
     onCopyLink: (e: React.MouseEvent) => void;
     onDelete: (e: React.MouseEvent) => void;
     previewText?: string;
+    previewData?: ProjectPreviewData | null;
+    previewError?: string | null;
     nowMs: number;
 }
 
-function DocumentCard({ project: p, active, copied, onOpen, onShare, onCopyLink, onDelete, previewText, nowMs }: DocumentCardProps) {
+function DocumentCard({ project: p, active, copied, onOpen, onShare, onCopyLink, onDelete, previewText, previewData, previewError, nowMs }: DocumentCardProps) {
+    const displayTitle = getCarnetDisplayTitle(p.title);
     return (
         <article className="sr-marketplace-card project-card" style={s.card} data-active={active || undefined}>
             <button
                 type="button"
                 onClick={onOpen}
-                aria-label={`Ouvrir le document ${p.title}`}
+                aria-label={`Ouvrir le carnet ${displayTitle}`}
+                className="project-card-preview"
                 style={s.cardPreview}
             >
-                <span style={s.previewTitle}>{p.title || 'Document sans titre'}</span>
-                {previewText ? (
-                    <span style={s.previewText}>{previewText}</span>
-                ) : (
-                    <span style={s.previewSkeleton} aria-hidden="true">
-                        <span style={{ ...s.previewSkeletonLine, width: '92%' }} />
-                        <span style={{ ...s.previewSkeletonLine, width: '84%' }} />
-                        <span style={{ ...s.previewSkeletonLine, width: '68%' }} />
-                    </span>
-                )}
-                {active && (
-                    <span style={s.openBadge}>Ouvert</span>
-                )}
+                <ProjectVisualPreview
+                    preview={previewData}
+                    fallbackText={previewText}
+                    title={displayTitle || 'Carnet sans titre'}
+                    compact
+                    maxCodes={2}
+                    error={previewError}
+                    badge={(
+                        <>
+                            {p.is_public && (
+                                <span style={s.publicOverlayBadge} aria-label="Carnet public" title="Carnet public">
+                                    <Globe size={9} aria-hidden="true" /> Public
+                                </span>
+                            )}
+                            {active && (
+                                <span style={s.openBadge}>Ouvert</span>
+                            )}
+                        </>
+                    )}
+                />
             </button>
 
-            <div style={s.cardBody}>
-                <span style={s.cardBodyLogo} aria-hidden="true">
-                    <SrdocFileIcon size={96} style={{ height: '100%', width: 'auto', maxHeight: '100%' }} />
+            <div className="project-card-meta-row" style={s.cardGridBody}>
+                <span className="tabular-nums" style={s.dateText}>
+                    {formatRelativeDate(p.updated_at, nowMs)}
                 </span>
-                <div style={s.cardBodyContent}>
-                <div style={s.cardTop}>
-                    <button type="button" onClick={onOpen} style={s.cardTitle} title={p.title}>
-                        {p.title || 'Document sans titre'}
+                <div style={s.actionRow}>
+                    <button
+                        type="button"
+                        className="proj-action-btn"
+                        style={s.actionBtn}
+                        title="Partager le carnet"
+                        aria-label={`Partager ${displayTitle}`}
+                        onClick={(e) => { e.stopPropagation(); onShare(); }}
+                    >
+                        <Share2 size={13} aria-hidden="true" />
                     </button>
-                    <div style={s.badgeRow}>
-                        {p.is_public
-                            ? <span style={{ ...s.badge, ...s.badgePublic }}><Globe size={9} aria-hidden="true" /> Public</span>
-                            : <span style={{ ...s.badge, ...s.badgePrivate }}><Lock size={9} aria-hidden="true" /> Privé</span>
-                        }
-                        {p.role && p.role !== 'owner' && (
-                            <span style={{ ...s.badge, ...s.badgeRole }}>
-                                {p.role === 'editor' ? 'Éditeur' : <><Eye size={9} aria-hidden="true" /> Lecteur</>}
-                            </span>
-                        )}
-                    </div>
-                </div>
-
-                {!p.is_owner && p.owner_username && (
-                    <p style={s.ownerLine}>
-                        <User size={10} aria-hidden="true" />
-                        {p.owner_username}
-                    </p>
-                )}
-
-                <div style={s.cardFooter}>
-                    <span className="tabular-nums" style={s.dateText}>
-                        {formatRelativeDate(p.updated_at, nowMs)}
-                    </span>
-
-                    <div style={s.actionRow}>
+                    <button
+                        type="button"
+                        className="proj-action-btn"
+                        style={s.actionBtn}
+                        title={copied ? 'Lien copié' : 'Copier le lien du carnet'}
+                        aria-label={copied ? 'Lien copié' : `Copier le lien de ${displayTitle}`}
+                        onClick={onCopyLink}
+                    >
+                        {copied
+                            ? <Check size={13} aria-hidden="true" style={{ color: 'var(--semantic-green)' }} />
+                            : <Link size={13} aria-hidden="true" />}
+                    </button>
+                    {p.is_owner && (
                         <button
                             type="button"
-                            className="proj-action-btn"
+                            className="proj-action-btn proj-action-btn--danger"
                             style={s.actionBtn}
-                            title="Partager le document"
-                            aria-label={`Partager ${p.title}`}
-                            onClick={(e) => { e.stopPropagation(); onShare(); }}
+                            title="Supprimer le carnet"
+                            aria-label={`Supprimer ${displayTitle}`}
+                            onClick={onDelete}
                         >
-                            <Share2 size={12} aria-hidden="true" />
+                            <Trash2 size={13} aria-hidden="true" />
                         </button>
-                        <button
-                            type="button"
-                            className="proj-action-btn"
-                            style={s.actionBtn}
-                            title={copied ? 'Lien copié' : 'Copier le lien du document'}
-                            aria-label={copied ? 'Lien copié' : `Copier le lien de ${p.title}`}
-                            onClick={onCopyLink}
-                        >
-                            {copied
-                                ? <Check size={12} aria-hidden="true" style={{ color: 'var(--semantic-green)' }} />
-                                : <Link size={12} aria-hidden="true" />}
-                        </button>
-                        {p.is_owner && (
-                            <button
-                                type="button"
-                                className="proj-action-btn proj-action-btn--danger"
-                                style={s.actionBtn}
-                                title="Supprimer le document"
-                                aria-label={`Supprimer ${p.title}`}
-                                onClick={onDelete}
-                            >
-                                <Trash2 size={12} aria-hidden="true" />
-                            </button>
-                        )}
-                    </div>
-                </div>
+                    )}
                 </div>
             </div>
         </article>
@@ -536,7 +599,6 @@ const s: Record<string, React.CSSProperties> = {
     topBar: {
         height: '52px',
         flexShrink: 0,
-        borderBottom: '1px solid var(--border-subtle)',
         background: 'var(--bg-dark)',
         padding: '0 clamp(14px, 2.5vw, 22px)',
         display: 'flex',
@@ -556,13 +618,6 @@ const s: Record<string, React.CSSProperties> = {
         color: 'var(--text-primary)',
         letterSpacing: '-0.02em',
         whiteSpace: 'nowrap',
-    },
-    headerDivider: {
-        width: '1px',
-        height: '16px',
-        background: 'var(--border-subtle)',
-        margin: '0 2px',
-        flexShrink: 0,
     },
     headerEyebrow: {
         fontSize: '11.5px',
@@ -607,14 +662,56 @@ const s: Record<string, React.CSSProperties> = {
         letterSpacing: '-0.03em',
         lineHeight: 1.15,
     },
+    pageSubtitle: {
+        margin: '4px 0 0',
+        fontSize: '12.5px',
+        lineHeight: 1.5,
+        color: 'var(--text-dim)',
+        maxWidth: '620px',
+    },
+    workflowNote: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '5px',
+        marginTop: '2px',
+        padding: '10px 12px',
+        borderRadius: '9px',
+        border: '1px solid var(--border-subtle)',
+        background: 'var(--bg-surface)',
+        maxWidth: '560px',
+    },
+    workflowRow: {
+        display: 'flex',
+        alignItems: 'flex-start',
+        gap: '7px',
+        fontSize: '11.5px',
+        lineHeight: 1.45,
+        color: 'var(--text-secondary)',
+    },
+    workflowBadgeAuto: {
+        flexShrink: 0,
+        fontSize: '9.5px',
+        fontWeight: 700,
+        padding: '1px 5px',
+        borderRadius: '5px',
+        background: 'rgba(171,241,186,0.12)',
+        color: 'var(--accent-default)',
+    },
+    workflowBadgeManual: {
+        flexShrink: 0,
+        fontSize: '9.5px',
+        fontWeight: 700,
+        padding: '1px 5px',
+        borderRadius: '5px',
+        background: 'rgba(245,158,11,0.12)',
+        color: '#f59e0b',
+    },
     toolbar: {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
         flexWrap: 'wrap',
         gap: '10px',
-        paddingBottom: '12px',
-        borderBottom: '1px solid var(--border-subtle)',
     },
     tabRow: {
         display: 'flex',
@@ -651,7 +748,6 @@ const s: Record<string, React.CSSProperties> = {
     searchRefresh: {
         background: 'transparent',
         border: 'none',
-        borderLeft: '1px solid var(--border-subtle)',
         color: 'var(--text-dim)',
         cursor: 'pointer',
         padding: '0 6px',
@@ -725,7 +821,7 @@ const s: Record<string, React.CSSProperties> = {
     },
     card: {
         background: 'var(--bg-surface)',
-        border: '1px solid var(--border-subtle)',
+        border: 'none',
         borderRadius: '12px',
         overflow: 'hidden',
         display: 'flex',
@@ -734,12 +830,11 @@ const s: Record<string, React.CSSProperties> = {
     },
     cardPreview: {
         position: 'relative',
-        height: '136px',
+        height: '176px',
         width: '100%',
-        padding: '14px 16px 12px',
+        padding: 0,
         border: 'none',
-        borderBottom: '1px solid #e2e8f0',
-        background: '#ffffff',
+        background: '#f1ede4',
         color: '#18181b',
         cursor: 'pointer',
         display: 'flex',
@@ -785,22 +880,33 @@ const s: Record<string, React.CSSProperties> = {
         borderRadius: '3px',
         background: '#e2e8f0',
     },
-    openBadge: {
-        position: 'absolute',
-        right: '10px',
-        top: '9px',
-        fontSize: '9px',
+    publicOverlayBadge: {
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: '4px',
+        fontSize: '10px',
         fontWeight: 700,
-        letterSpacing: '0.05em',
-        textTransform: 'uppercase',
-        color: 'var(--accent-primary)',
-        background: 'rgba(171,241,186,0.12)',
-        border: '1px solid rgba(171,241,186,0.28)',
-        borderRadius: '5px',
-        padding: '2px 6px',
+        lineHeight: 1.2,
+        color: '#d9fbe2',
+        background: '#14532d',
+        borderRadius: 'var(--sr-card-badge-r, 999px)',
+        padding: '3px 8px',
+        whiteSpace: 'nowrap',
+    },
+    openBadge: {
+        display: 'inline-flex',
+        alignItems: 'center',
+        fontSize: '10px',
+        fontWeight: 700,
+        lineHeight: 1.2,
+        color: '#d9fbe2',
+        background: '#14532d',
+        borderRadius: 'var(--sr-card-badge-r, 999px)',
+        padding: '3px 8px',
+        whiteSpace: 'nowrap',
     },
     cardBody: {
-        padding: '14px 16px',
+        padding: '12px',
         display: 'flex',
         alignItems: 'stretch',
         gap: '12px',
@@ -850,28 +956,28 @@ const s: Record<string, React.CSSProperties> = {
         display: 'flex',
         gap: '4px',
         flexWrap: 'wrap',
+        justifyContent: 'flex-end',
     },
     badge: {
         display: 'inline-flex',
         alignItems: 'center',
         gap: '3px',
-        fontSize: '9.5px',
-        fontWeight: 600,
-        borderRadius: '5px',
-        padding: '2px 6px',
+        fontSize: '10px',
+        fontWeight: 700,
+        borderRadius: 'var(--sr-card-badge-r, 999px)',
+        padding: '3px 8px',
         lineHeight: 1.2,
     },
     badgePublic: {
-        background: 'rgba(171,241,186,0.12)',
-        color: 'var(--mkt-ref-green)',
+        background: 'rgba(171, 241, 186, 0.14)',
+        color: '#ABF1BA',
     },
     badgePrivate: {
-        background: 'var(--bg-dark)',
-        color: 'var(--text-dim)',
-        border: '1px solid var(--border-subtle)',
+        background: '#27272a',
+        color: '#e4e4e7',
     },
     badgeRole: {
-        background: 'rgba(171, 241, 186, 0.12)',
+        background: '#243b2e',
         color: '#ABF1BA',
     },
     ownerLine: {
@@ -886,17 +992,28 @@ const s: Record<string, React.CSSProperties> = {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
+        flexWrap: 'wrap',
         marginTop: 'auto',
         paddingTop: '4px',
+        gap: '6px 8px',
+    },
+    cardGridBody: {
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
         gap: '8px',
+        padding: '10px',
+        minHeight: '44px',
+        minWidth: 0,
     },
     dateText: {
         display: 'flex',
         alignItems: 'center',
         gap: '4px',
-        fontSize: '10.5px',
-        color: 'var(--text-dim)',
-        fontFamily: 'var(--font-mono)',
+        fontSize: '11.5px',
+        color: 'var(--text-secondary)',
+        fontFamily: 'var(--font-ui)',
+        whiteSpace: 'nowrap',
     },
     actionRow: {
         display: 'flex',

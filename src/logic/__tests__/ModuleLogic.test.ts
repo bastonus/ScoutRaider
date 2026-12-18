@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { ModuleLogic } from '../ModuleLogic';
+import { decodeModule as decodePhillips, encodeModule as encodePhillips } from '../../modules/phillips';
 
 describe('ModuleLogic ciphers', () => {
     it('encodes morse with symbols', () => {
@@ -29,6 +30,14 @@ describe('ModuleLogic ciphers', () => {
     it('encodes polybe', () => {
         const encoded = ModuleLogic.polybe('A');
         expect(encoded).toBe('11');
+    });
+
+    it('encodes and decodes Phillips across all eight squares', () => {
+        const plain = 'RDV AU COL DE LA CROIX A 14H30';
+        const encoded = encodePhillips(plain, { key: 'PHILLIPS' }).encoded_text;
+
+        expect(encoded).not.toBe(plain);
+        expect(decodePhillips(encoded, { key: 'PHILLIPS' }).decoded_text).toBe(plain);
     });
 
     it('generic encode fallback returns unchanged text for clear text', () => {

@@ -81,7 +81,7 @@ const AzimutHandle = React.memo(({ idx, position, azimut, onDrag, onDragEnd }: {
             zIndexOffset={2000}
             icon={L.divIcon({
                 className: 'azi-handle',
-                html: '<div style="width:28px;height:28px;display:flex;align-items:center;justify-content:center;cursor:move;pointer-events:all;"><div style="width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid #ABF1BA;box-shadow:0 1px 6px rgba(0,0,0,0.5);"></div></div>',
+                html: '<div style="width:28px;height:28px;display:flex;align-items:center;justify-content:center;cursor:move;pointer-events:all;"><div style="width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid #1d4ed8;box-shadow:0 1px 6px rgba(0,0,0,0.5);"></div></div>',
                 iconSize: [28, 28], iconAnchor: [14, 14]
             })}
             eventHandlers={{
@@ -574,7 +574,7 @@ export default function ActiveRouteLayer() {
                                         <Polyline 
                                             positions={[startPt, destPt]} 
                                             pane={itinPane}
-                                            color="#ABF1BA" 
+                                            color="#1d4ed8" 
                                             weight={3} 
                                             dashArray="5, 8"
                                             opacity={1}
@@ -595,17 +595,17 @@ export default function ActiveRouteLayer() {
                                         <Polyline 
                                             positions={[startPt, destPt]} 
                                             pane={itinPane}
-                                            color="#ABF1BA" 
+                                            color="#1d4ed8" 
                                             weight={2} 
                                             dashArray="5, 8" 
-                                            opacity={0.8} 
+                                            opacity={0.85} 
                                         />
                                         <Marker 
                                             position={destPt} 
                                             interactive={false}
                                             icon={L.divIcon({
                                                 className: 'azi-label',
-                                                html: `<span style="color:#ABF1BA;font-weight:700;font-size:12px">${azimut}°</span>`,
+                                                html: `<span style="color:#1d4ed8;font-weight:700;font-size:12px;text-shadow:0 0 3px #fff,0 0 6px #fff">${azimut}°</span>`,
                                                 iconAnchor: [-6, 12]
                                             })}
                                         />

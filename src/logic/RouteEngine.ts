@@ -11,7 +11,7 @@ function generateId(): string {
 
 function getPaletteColor(index: number): string {
     const PALETTE = [
-        "#ABF1BA", "#ef4444", "#22c55e", "#f59e0b",
+        "#1d4ed8", "#ef4444", "#15803d", "#d97706",
         "#8b5cf6", "#ec4899", "#06b6d4", "#84cc16"
     ];
     return PALETTE[Math.abs(index) % PALETTE.length];

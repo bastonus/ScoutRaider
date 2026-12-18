@@ -24,7 +24,10 @@ export default function ProjectWorkspace({ onExport, viewMode = 'map', onViewMod
     const { leftColOpen, leftColWidth } = usePanelDock();
 
     const MIN_PANE_PX = 360;
-    const MIN_SPLIT_WIDTH = 880;
+    // Deux panneaux lisibles côte à côte : on ne referme automatiquement la
+    // vue scindée que sous 2 × MIN_PANE_PX (ex. 1280 px avec ressources 460 px
+    // laisse ~816 px, donc carte + texte + ressources restent visibles).
+    const MIN_SPLIT_WIDTH = MIN_PANE_PX * 2;
 
     const clampRatio = (ratio: number) => {
         const width = containerRef.current?.clientWidth || window.innerWidth || 1200;
@@ -170,11 +173,11 @@ export default function ProjectWorkspace({ onExport, viewMode = 'map', onViewMod
                                 window.dispatchEvent(new Event('resize'));
                             }
                         }}
+                        className="sr-split-resizer"
                         style={{ 
                             width: isMobile ? '100%' : '4px', 
                             height: isMobile ? '4px' : '100%',
                             cursor: isMobile ? 'row-resize' : 'col-resize', 
-                            background: 'var(--bg-border)', 
                             zIndex: 50, 
                             margin: isMobile ? '-2px 0' : '0 -2px' 
                         }} 

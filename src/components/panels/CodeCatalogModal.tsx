@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { BookOpen, FlaskConical } from 'lucide-react';
+import { BookOpen, Lock } from 'lucide-react';
 import Modal from '../common/Modal';
 import { useViewport } from '../../hooks';
 import CodeCatalogView from '../catalog/CodeCatalogView';
@@ -21,6 +21,7 @@ export default function CodeCatalogModal({
   const { isMobile } = useViewport();
   const [activeTab, setActiveTab] = useState<'catalog' | 'workbench'>(initialTab);
   const [selectedEntryId, setSelectedEntryId] = useState<string | null>(initialEntryId);
+  const isWorkbench = activeTab === 'workbench';
 
   useEffect(() => {
     if (initialEntryId) {
@@ -55,8 +56,12 @@ export default function CodeCatalogModal({
     <Modal
       title={
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-          <BookOpen size={16} color="var(--accent-hover)" aria-hidden="true" />
-          Documentation &amp; Référentiel des codes
+          {isWorkbench ? (
+            <Lock size={16} color="var(--accent-hover)" aria-hidden="true" />
+          ) : (
+            <BookOpen size={16} color="var(--accent-hover)" aria-hidden="true" />
+          )}
+          {isWorkbench ? 'Chiffrer un message' : 'Documentation & catalogue des codes'}
         </span>
       }
       onClose={onClose}
@@ -81,30 +86,38 @@ export default function CodeCatalogModal({
             flexWrap: 'wrap',
           }}
         >
-          <div className="sr-chip-tabs">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <div className="sr-chip-tabs">
+              <button
+                type="button"
+                data-active={!isWorkbench}
+                onClick={() => setActiveTab('catalog')}
+                className="sr-chip-tab"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+              >
+                <BookOpen size={13} />
+                <span>Documentation &amp; catalogue</span>
+              </button>
+            </div>
+            <span
+              aria-hidden="true"
+              style={{ width: '1px', height: '20px', background: 'var(--border-subtle)' }}
+            />
             <button
               type="button"
-              data-active={activeTab === 'catalog'}
-              onClick={() => setActiveTab('catalog')}
-              className="sr-chip-tab"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-            >
-              <BookOpen size={13} />
-              <span>Documentation &amp; Catalogue</span>
-            </button>
-            <button
-              type="button"
-              data-active={activeTab === 'workbench'}
               onClick={() => setActiveTab('workbench')}
-              className="sr-chip-tab"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+              className={isWorkbench ? 'sr-btn-primary' : 'sr-btn-secondary'}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', height: '32px' }}
+              aria-pressed={isWorkbench}
             >
-              <FlaskConical size={13} />
-              <span>Banc de test en direct</span>
+              <Lock size={13} />
+              <span>Chiffrer un message</span>
             </button>
           </div>
           <span style={{ fontSize: '11.5px', color: 'var(--text-dim)' }}>
-            Origines, règles pédagogiques, annexes et insertion directe dans le carnet
+            {isWorkbench
+              ? 'Message seul · export SVG ou PNG'
+              : 'Références, usages et aides-mémoire des codes'}
           </span>
         </div>
 

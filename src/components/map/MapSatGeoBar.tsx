@@ -75,19 +75,19 @@ export default function MapSatGeoBar({ style }: { style?: React.CSSProperties })
     const tbBtnStyle = (active = false): React.CSSProperties => ({
         width: '32px',
         height: '32px',
-        border: active ? '1px solid var(--border-strong)' : '1px solid transparent',
-        background: active ? 'rgba(255,255,255,0.14)' : 'transparent',
-        borderRadius: '10px',
+        border: 'none',
+        background: active ? 'rgba(171, 241, 186, 0.16)' : 'transparent',
+        borderRadius: 'var(--sr-tb-inner-r)',
         cursor: 'pointer',
         color: active
-            ? 'var(--text-primary)'
+            ? 'var(--accent-default)'
             : geoState === 'failed'
               ? 'var(--semantic-danger)'
               : 'var(--text-secondary)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        transition: 'all 100ms ease',
+        transition: 'background 100ms ease, color 100ms ease',
     });
 
     const geoIcon = () => {
@@ -130,12 +130,12 @@ export default function MapSatGeoBar({ style }: { style?: React.CSSProperties })
             style={{
                 display: 'flex',
                 alignItems: 'center',
-                gap: '2px',
-                padding: '3px',
+                gap: '4px',
+                padding: '4px',
                 height: '40px',
                 background: 'var(--bg-elevated)',
-                border: '1px solid var(--border-subtle)',
-                borderRadius: '14px',
+                border: 'none',
+                borderRadius: 'var(--sr-tb-outer-r)',
                 pointerEvents: 'all',
                 flexShrink: 0,
                 ...style,
@@ -154,8 +154,6 @@ export default function MapSatGeoBar({ style }: { style?: React.CSSProperties })
                     <path d="m20 14.285 1.5.845a1 1 0 0 1 0 1.74L13 21.74a2 2 0 0 1-2 0l-8.5-4.87a1 1 0 0 1 0-1.74l1.5-.845" />
                 </svg>
             </button>
-
-            <div style={{ width: '1px', height: '20px', background: 'var(--border-subtle)', margin: '0 1px' }} />
 
             <button
                 type="button"

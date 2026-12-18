@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { X, Table2 } from 'lucide-react';
 import { CSV_COLUMNS, ExportService } from '../../logic/ExportService';
 import type { CsvColumnKey, ExportPipelineOptions } from '../../logic/ExportService';
@@ -70,6 +70,9 @@ export default function CsvSettingsModal({
     onClose, csvColumns, onChangeColumns, separator, onChangeSeparator, maxPois, onChangeMaxPois, onAddJob, enrichedAddresses
 }: CsvSettingsModalProps) {
     const { state } = useApp();
+    const dialogRef = useRef<HTMLDivElement>(null);
+    const onCloseRef = useRef(onClose);
+    onCloseRef.current = onClose;
 
     const toggleCol = (key: CsvColumnKey) => {
         if (csvColumns.includes(key)) {
@@ -78,6 +81,46 @@ export default function CsvSettingsModal({
             onChangeColumns([...csvColumns, key]);
         }
     };
+
+    useEffect(() => {
+        const previousFocus = document.activeElement as HTMLElement | null;
+        const dialog = dialogRef.current;
+        const firstFocusable = dialog?.querySelector<HTMLElement>(
+            'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        );
+        (firstFocusable || dialog)?.focus();
+
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') {
+                e.stopPropagation();
+                onCloseRef.current();
+                return;
+            }
+            if (e.key === 'Tab' && dialogRef.current) {
+                const focusable = Array.from(dialogRef.current.querySelectorAll<HTMLElement>(
+                    'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+                )).filter((element) => element.offsetParent !== null);
+                if (focusable.length === 0) {
+                    e.preventDefault();
+                    return;
+                }
+                const first = focusable[0];
+                const last = focusable[focusable.length - 1];
+                if (e.shiftKey && document.activeElement === first) {
+                    e.preventDefault();
+                    last.focus();
+                } else if (!e.shiftKey && document.activeElement === last) {
+                    e.preventDefault();
+                    first.focus();
+                }
+            }
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => {
+            window.removeEventListener('keydown', handleKeyDown);
+            previousFocus?.focus?.();
+        };
+    }, []);
 
     const previewOptions: ExportPipelineOptions = {
         title: 'Carnet de Scout',
@@ -104,27 +147,44 @@ export default function CsvSettingsModal({
     }, [state, csvColumns, separator]);
 
     return (
-        <div className="modal-overlay" onClick={onClose} style={{ zIndex: 999999, position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(5px)' }}>
-            <div className="modal-content" onClick={e => e.stopPropagation()} style={{ background: 'var(--bg-panel, #11111b)', width: 'auto', minWidth: '600px', maxWidth: '95vw', maxHeight: '92vh', borderRadius: '12px', border: '1px solid var(--glass-border, rgba(255,255,255,0.1))', display: 'flex', flexDirection: 'column', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.8)', overflow: 'hidden' }}>
+        <div className="sr-csv-modal-overlay" onClick={onClose} style={{ zIndex: 999999 }}>
+            <div
+                className="sr-csv-modal"
+                ref={dialogRef}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="csv-settings-title"
+                tabIndex={-1}
+                onClick={e => e.stopPropagation()}
+            >
                 {/* Header */}
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 20px', borderBottom: '1px solid var(--glass-border)' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <Table2 size={18} color="var(--accent-default)" />
-                        <h2 style={{ fontSize: '15px', fontWeight: 600, margin: 0 }}>Paramètres d'export CSV</h2>
+                <div className="sr-csv-modal-header">
+                    <div className="sr-csv-modal-title">
+                        <Table2 size={18} color="var(--accent-default)" aria-hidden="true" />
+                        <h2 id="csv-settings-title">Paramètres d'export CSV</h2>
                     </div>
-                    <button onClick={onClose} style={{ background: 'transparent', border: 'none', color: 'var(--text-dim)', cursor: 'pointer' }}><X size={18} /></button>
+                    <button
+                        type="button"
+                        className="sr-csv-modal-close"
+                        onClick={onClose}
+                        aria-label="Fermer les paramètres d'export CSV"
+                        title="Fermer"
+                    >
+                        <X size={18} aria-hidden="true" />
+                    </button>
                 </div>
 
                 {/* Body */}
-                <div style={{ padding: '24px', display: 'flex', gap: '24px', flex: 1, minHeight: 0, overflow: 'hidden' }}>
+                <div className="sr-csv-modal-body">
                     {/* Settings column */}
-                    <div style={{ flex: '0 0 280px', display: 'flex', flexDirection: 'column', gap: '20px', overflowY: 'auto', paddingRight: '12px', borderRight: '1px solid rgba(255,255,255,0.05)' }}>
+                    <div className="sr-csv-settings">
                         <div>
-                            <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-dim)', textTransform: 'uppercase', marginBottom: '8px' }}>Séparateur</div>
-                            <select 
-                                value={separator} 
+                            <label className="sr-csv-section-label" htmlFor="csv-separator">Séparateur</label>
+                            <select
+                                id="csv-separator"
+                                className="sr-csv-field"
+                                value={separator}
                                 onChange={e => onChangeSeparator(e.target.value)}
-                                style={{ width: '100%', padding: '8px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', borderRadius: '6px', fontSize: '13px' }}
                             >
                                 <option value=";">Point-virgule (;)</option>
                                 <option value=",">Virgule (,)</option>
@@ -132,21 +192,28 @@ export default function CsvSettingsModal({
                             </select>
                         </div>
                         <div>
-                            <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-dim)', textTransform: 'uppercase', marginBottom: '8px' }}>Nombre max de POI</div>
-                            <input 
-                                type="number" 
-                                min={1} max={20}
-                                value={maxPois} 
+                            <label className="sr-csv-section-label" htmlFor="csv-max-pois">Nombre max de POI</label>
+                            <input
+                                id="csv-max-pois"
+                                className="sr-csv-field"
+                                type="number"
+                                inputMode="numeric"
+                                min={1}
+                                max={20}
+                                value={maxPois}
                                 onChange={e => onChangeMaxPois(parseInt(e.target.value) || 1)}
-                                style={{ width: '100%', padding: '8px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', borderRadius: '6px', fontSize: '13px' }}
                             />
                         </div>
                         <div>
-                            <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-dim)', textTransform: 'uppercase', marginBottom: '8px' }}>Colonnes à inclure</div>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '300px', overflowY: 'auto' }}>
+                            <div className="sr-csv-section-label">Colonnes à inclure</div>
+                            <div className="sr-csv-check-list">
                                 {CSV_COLUMNS.map(col => (
-                                    <label key={col.key} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', cursor: 'pointer', color: 'var(--text-main)' }}>
-                                        <input type="checkbox" checked={csvColumns.includes(col.key)} onChange={() => toggleCol(col.key)} style={{ accentColor: 'var(--accent-default)' }} />
+                                    <label key={col.key} className="sr-csv-check">
+                                        <input
+                                            type="checkbox"
+                                            checked={csvColumns.includes(col.key)}
+                                            onChange={() => toggleCol(col.key)}
+                                        />
                                         {col.label}
                                     </label>
                                 ))}
@@ -155,17 +222,22 @@ export default function CsvSettingsModal({
                     </div>
 
                     {/* Preview column */}
-                    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, minHeight: 0 }}>
-                        <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-dim)', textTransform: 'uppercase', marginBottom: '10px', flexShrink: 0, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div className="sr-csv-preview">
+                        <div className="sr-csv-preview-head">
                             <span>Aperçu ({previewData.length} lignes)</span>
-                            <span style={{ fontSize: '10px', opacity: 0.6, textTransform: 'none' }}>Défilement horizontal/vertical actif</span>
+                            <span className="sr-csv-preview-hint">Faites défiler pour voir toutes les colonnes</span>
                         </div>
-                        <div style={{ background: '#09090b', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', overflow: 'auto', flex: 1 }}>
-                            <table style={{ borderCollapse: 'collapse', width: 'max-content', fontSize: '11px', color: '#cdd6f4', fontFamily: 'Consolas, monospace' }}>
-                                <thead style={{ position: 'sticky', top: 0, background: '#181825', zIndex: 10 }}>
-                                    <tr style={{ borderBottom: '2px solid rgba(255,255,255,0.15)' }}>
+                        <div
+                            className="sr-csv-preview-scroll"
+                            tabIndex={0}
+                            role="region"
+                            aria-label="Aperçu du fichier CSV"
+                        >
+                            <table className="sr-csv-preview-table">
+                                <thead>
+                                    <tr>
                                         {previewData[3]?.map((h, i) => (
-                                            <th key={i} style={{ padding: '10px 14px', textAlign: 'left', fontWeight: 700, whiteSpace: 'nowrap', borderRight: '1px solid rgba(255,255,255,0.05)', color: 'var(--accent-default)' }}>
+                                            <th key={i}>
                                                 {h}
                                             </th>
                                         ))}
@@ -174,9 +246,9 @@ export default function CsvSettingsModal({
                                 <tbody>
                                     {/* Structure CSV: [0]=titre projet, [1]=date, [2]=vide, [3]=headers, [4+]=données */}
                                     {previewData.slice(4).map((row, rIdx) => (
-                                        <tr key={rIdx} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)', background: rIdx % 2 === 0 ? 'transparent' : 'rgba(255,255,255,0.01)' }}>
+                                        <tr key={rIdx}>
                                             {row.map((cell, cIdx) => (
-                                                <td key={cIdx} style={{ padding: '8px 14px', borderRight: '1px solid rgba(255,255,255,0.05)', whiteSpace: 'nowrap', maxWidth: '400px', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                                <td key={cIdx}>
                                                     {cell}
                                                 </td>
                                             ))}
@@ -184,7 +256,7 @@ export default function CsvSettingsModal({
                                     ))}
                                     {previewData.length <= 4 && (
                                         <tr>
-                                            <td colSpan={10} style={{ padding: '24px', textAlign: 'center', color: 'var(--text-dim)', fontStyle: 'italic' }}>
+                                            <td colSpan={10} className="sr-csv-preview-empty">
                                                 {previewData.length === 0 ? 'Chargement ou erreur...' : 'Aucune donnée à afficher'}
                                             </td>
                                         </tr>
@@ -196,9 +268,9 @@ export default function CsvSettingsModal({
                 </div>
 
                 {/* Footer */}
-                <div style={{ padding: '16px 20px', borderTop: '1px solid var(--glass-border)', display: 'flex', justifyContent: 'flex-end', gap: '10px', background: 'rgba(0,0,0,0.1)', borderBottomLeftRadius: '12px', borderBottomRightRadius: '12px' }}>
-                    <button onClick={onClose} className="btn" style={{ padding: '8px 16px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '6px', color: '#fff', cursor: 'pointer' }}>Annuler</button>
-                    <button onClick={() => { onAddJob(); onClose(); }} className="btn btn-primary" style={{ padding: '8px 16px', background: 'var(--accent-default)', border: 'none', borderRadius: '6px', color: 'var(--accent-primary-text)', cursor: 'pointer', fontWeight: 600 }}>Ajouter à la file d'export</button>
+                <div className="sr-csv-modal-footer">
+                    <button type="button" onClick={onClose} className="sr-csv-btn sr-csv-btn-secondary">Annuler</button>
+                    <button type="button" onClick={() => { onAddJob(); onClose(); }} className="sr-csv-btn sr-csv-btn-primary">Ajouter à la file d'export</button>
                 </div>
             </div>
         </div>

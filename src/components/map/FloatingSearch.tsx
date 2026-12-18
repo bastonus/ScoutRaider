@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { Search, Loader2, MapPin, Plus, ChevronUp, ChevronDown, Check, X } from 'lucide-react';
+import { Search, Loader2, MapPin, Plus, ChevronUp, ChevronDown, Check, X, Info, ShieldAlert, Route, FileText } from 'lucide-react';
 import { mapRef } from './MapComponent';
 import L from 'leaflet';
 import { useApp } from '../../AppContext';
@@ -30,6 +30,11 @@ function placeGeoMarker(lat: number, lon: number) {
 
 type GeoState = 'idle' | 'loading' | 'done' | 'failed';
 
+/**
+ * Rappel du parcours « itinéraire → carnet » : visible dans le panneau Étapes
+ * (desktop déployé, colonne ancrée et bottom sheet mobile). Il distingue ce qui
+ * est calculé automatiquement de ce que le chef doit ajouter ou vérifier.
+ */
 interface FloatingSearchProps {
     isSplitMode?: boolean;
     /** When true: component is inside the left column (not floating). */
@@ -359,6 +364,24 @@ export default function FloatingSearch({
         [state.anchor_stage_idx, state.small_roads_only, stages, routes, dispatch]
     );
 
+    // Entrée visible « Nouvel itinéraire » : crée un itinéraire vide et ouvre
+    // l'édition des étapes, sans passer par le clic droit / appui long.
+    const handleNewItinerary = useCallback(() => {
+        dispatch({ type: 'ADD_ITINERARY' });
+        dispatch({
+            type: 'ADD_NOTIFICATION',
+            message: 'Nouvel itinéraire créé — ajoutez le départ sur la carte ou par recherche.',
+            notifType: 'info',
+        });
+        setItinCtxMenu(null);
+        if (isMobile) {
+            setMobileSearchOpen(false);
+            setMobileItinOpen(true);
+        } else {
+            setIsRouteExpanded(true);
+        }
+    }, [dispatch, isMobile]);
+
     const selectResult = (r: SearchResult) => {
         if (effectiveExpanded) {
             addStageFromResult(r);
@@ -489,12 +512,12 @@ export default function FloatingSearch({
     const toolbarStyle: React.CSSProperties = {
         display: 'flex',
         alignItems: 'center',
-        gap: '2px',
-        padding: '3px',
+        gap: '4px',
+        padding: '4px',
         height: '40px',
         background: 'var(--bg-elevated)',
-        border: '1px solid var(--border-subtle)',
-        borderRadius: '14px',
+        border: 'none',
+        borderRadius: 'var(--sr-tb-outer-r)',
         pointerEvents: 'all',
         flexShrink: 0,
     };
@@ -502,15 +525,15 @@ export default function FloatingSearch({
     const tbBtnStyle = (active = false): React.CSSProperties => ({
         width: '32px',
         height: '32px',
-        border: active ? '1px solid var(--border-strong)' : '1px solid transparent',
-        background: active ? 'rgba(255,255,255,0.14)' : 'transparent',
-        borderRadius: '10px',
+        border: 'none',
+        background: active ? 'rgba(171, 241, 186, 0.16)' : 'transparent',
+        borderRadius: 'var(--sr-tb-inner-r)',
         cursor: 'pointer',
-        color: active ? 'var(--text-primary)' : geoState === 'failed' ? 'var(--semantic-danger)' : 'var(--text-secondary)',
+        color: active ? 'var(--accent-default)' : geoState === 'failed' ? 'var(--semantic-danger)' : 'var(--text-secondary)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        transition: 'all 100ms ease',
+        transition: 'background 100ms ease, color 100ms ease',
     });
 
     // ── Long-press drag to dock (fires custom events picked up by MapWorkspace) ─
@@ -615,10 +638,10 @@ export default function FloatingSearch({
     // ── Shared close-button style (same as LayerManagerPanel) ───────────────
     const closeBtnStyle: React.CSSProperties = {
         width: 28, height: 28, flexShrink: 0,
-        border: 'none', borderRadius: 8,
+        border: 'none', borderRadius: 'var(--sr-map-btn-r)',
         background: 'transparent', color: 'var(--text-dim)',
         cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
-        fontSize: 16, lineHeight: 1,
+        fontSize: 15, lineHeight: 1,
         transition: 'background 100ms, color 100ms',
     };
 
@@ -638,8 +661,7 @@ export default function FloatingSearch({
                 title="Maintenir et glisser pour déplacer ou remettre sur la carte"
                 style={{
                     display: 'flex', alignItems: 'center',
-                    padding: '0 10px 0 14px', height: 40, flexShrink: 0,
-                    borderBottom: '1px solid var(--border-subtle)',
+                    padding: '0 8px 0 12px', height: 40, flexShrink: 0,
                     gap: 8,
                     cursor: isDraggingBar ? 'grabbing' : 'grab',
                     userSelect: 'none',
@@ -653,12 +675,12 @@ export default function FloatingSearch({
                         <circle cx="2.5" cy="12" r="1.3"/><circle cx="7.5" cy="12" r="1.3"/>
                     </svg>
                 )}
-                <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '0.01em', flexShrink: 0 }}>
+                <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '0.01em', flexShrink: 0 }}>
                     Étapes
                 </span>
                 {activeItin && (
                     <>
-                        <span style={{ color: 'var(--border-strong)', fontSize: 11, flexShrink: 0 }}>·</span>
+                        <span style={{ color: 'var(--text-dim)', fontSize: 11, flexShrink: 0 }}>·</span>
                         {activeItin.color && (
                             <span aria-hidden="true" style={{
                                 width: 8, height: 8, borderRadius: '50%', flexShrink: 0,
@@ -676,9 +698,9 @@ export default function FloatingSearch({
                         {stages.length > 0 && (
                             <span className="tabular-nums" style={{
                                 fontSize: '10.5px', fontWeight: 700,
-                                padding: '1px 5px', borderRadius: '8px',
-                                background: 'rgba(255,255,255,0.14)',
-                                color: '#ffffff', lineHeight: 1.25,
+                                padding: '2px 7px', borderRadius: 'var(--sr-nested-pill-r)',
+                                background: 'rgba(171, 241, 186, 0.16)',
+                                color: 'var(--accent-default)', lineHeight: 1.25,
                                 fontFamily: 'var(--font-mono)', flexShrink: 0,
                             }}>
                                 {stages.length}
@@ -686,14 +708,40 @@ export default function FloatingSearch({
                         )}
                     </>
                 )}
+                <button
+                    type="button"
+                    onClick={handleNewItinerary}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    title="Démarrer un itinéraire de raid"
+                    aria-label="Nouvel itinéraire"
+                    style={{
+                        width: isMobile ? 44 : 28,
+                        height: isMobile ? 44 : 28,
+                        flexShrink: 0,
+                        border: 'none',
+                        borderRadius: 'var(--sr-map-btn-r)',
+                        background: 'var(--bg-surface)',
+                        color: 'var(--text-primary)',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        marginLeft: activeItin ? 0 : 'auto',
+                        transition: 'background 100ms ease',
+                    }}
+                    onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--bg-hover)'; }}
+                    onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'var(--bg-surface)'; }}
+                >
+                    <Plus size={14} strokeWidth={2.4} aria-hidden="true" />
+                </button>
                 {onUndock && (
                     <button
                         type="button"
                         onClick={onUndock}
                         title="Fermer le panneau"
                         aria-label="Fermer le panneau Étapes"
-                        style={{ ...closeBtnStyle, marginLeft: activeItin ? 0 : 'auto' }}
-                        onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.08)'; (e.currentTarget as HTMLElement).style.color = 'var(--text-primary)'; }}
+                        style={closeBtnStyle}
+                        onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--bg-hover)'; (e.currentTarget as HTMLElement).style.color = 'var(--text-primary)'; }}
                         onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent'; (e.currentTarget as HTMLElement).style.color = 'var(--text-dim)'; }}
                     >
                         ✕
@@ -703,23 +751,30 @@ export default function FloatingSearch({
         )}
         <div
             ref={searchBarRef}
+            className={docked || effectiveExpanded ? 'sr-map-search-field' : undefined}
             onPointerDown={!isMobile && !docked ? handleBarPointerDown : undefined}
             onMouseEnter={!isMobile && !docked ? () => setSearchIconHover(true) : undefined}
             onMouseLeave={!isMobile && !docked ? () => setSearchIconHover(false) : undefined}
             style={{
                 display: 'flex',
                 alignItems: 'center',
-                gap: effectiveExpanded ? '12px' : '15px',
-                padding: effectiveExpanded ? '0 4px 0 12px' : '0 4px 0 10px',
-                height: '40px',
+                gap: effectiveExpanded ? '10px' : '10px',
+                margin: docked ? '0 6px' : effectiveExpanded ? '6px 6px 0' : 0,
+                padding: docked
+                    ? '0 6px 0 10px'
+                    : effectiveExpanded
+                      ? '4px 4px 4px 10px'
+                      : '4px 4px 4px 12px',
+                height: docked ? '38px' : '40px',
                 flexShrink: 0,
-                borderBottom: effectiveExpanded ? '1px solid var(--border-subtle)' : 'none',
+                borderRadius: docked || effectiveExpanded ? 'var(--sr-map-row-r)' : 'var(--sr-tb-outer-r)',
+                background: docked || effectiveExpanded ? 'var(--bg-surface)' : 'transparent',
                 userSelect: 'none',
                 cursor: !isMobile && !docked ? (isDraggingBar ? 'grabbing' : 'grab') : undefined,
                 touchAction: 'none',
             }}
         >
-            <style>{`.sr-search-input::placeholder { color: #CBD5E1; opacity: 0.85; }`}</style>
+            <style>{`.sr-search-input::placeholder { color: var(--text-dim); opacity: 1; }`}</style>
 
             {/* Left icon: 6-dots on hover (drag hint) or letter/spinner */}
             {effectiveExpanded ? (
@@ -727,18 +782,19 @@ export default function FloatingSearch({
                     aria-hidden="true"
                     title={!isMobile && !docked ? `Prochaine étape : ${String.fromCharCode(65 + stages.length)} · maintenir pour déplacer` : `Prochaine étape : ${String.fromCharCode(65 + stages.length)}`}
                     style={{
-                        width: '20px', height: '20px', borderRadius: '6px',
-                        border: (!isMobile && !docked && searchIconHover) ? 'none' : '1.5px solid var(--border-strong)',
+                        width: '22px', height: '22px', borderRadius: 'var(--sr-map-seg-btn-r)',
+                        border: 'none',
+                        background: searchIconHover && !isMobile && !docked ? 'transparent' : 'rgba(255,255,255,0.07)',
                         color: 'var(--text-secondary)', fontWeight: 800,
                         fontSize: '10.5px', fontFamily: 'var(--font-mono)',
                         display: 'flex', alignItems: 'center', justifyContent: 'center',
                         flexShrink: 0,
                         cursor: !isMobile && !docked ? (isDraggingBar ? 'grabbing' : 'grab') : undefined,
-                        transition: 'border-color 120ms',
+                        transition: 'background 120ms',
                     }}
                 >
                     {isSearching ? (
-                        <Loader2 size={12} className="spin" color="#64748B" />
+                        <Loader2 size={12} className="spin" color="var(--text-dim)" />
                     ) : searchIconHover && !isMobile && !docked ? (
                         <svg width="11" height="13" viewBox="0 0 10 14" fill="currentColor" aria-hidden="true">
                             <circle cx="2.5" cy="2"  r="1.3"/><circle cx="7.5" cy="2"  r="1.3"/>
@@ -750,7 +806,7 @@ export default function FloatingSearch({
                     )}
                 </div>
             ) : isSearching ? (
-                <Loader2 size={15} className="spin" color="#64748B" style={{ flexShrink: 0 }} />
+                <Loader2 size={15} className="spin" color="var(--text-dim)" style={{ flexShrink: 0 }} />
             ) : (
                 <>
                     {!isMobile && !docked && searchIconHover
@@ -894,16 +950,16 @@ export default function FloatingSearch({
                 }}
                 onTouchEnd={clearItinLongPress}
                 onTouchCancel={clearItinLongPress}
-                title={activeItin ? `${activeItin.name} · clic droit pour changer d'itinéraire` : 'Étapes · clic droit pour créer un itinéraire'}
+                title={activeItin ? `${activeItin.name} · clic droit pour changer d'itinéraire` : 'Étapes · bouton + ou clic droit pour démarrer un itinéraire'}
                 style={{
                     display: 'flex',
                     alignItems: 'center',
                     gap: '5px',
                     height: '32px',
                     padding: isMobile ? '0 8px' : '0 10px',
-                    borderRadius: '10px',
+                    borderRadius: effectiveExpanded ? 'var(--sr-map-btn-r)' : 'var(--sr-tb-inner-r)',
                     border: 'none',
-                    background: 'transparent',
+                    background: effectiveExpanded ? 'rgba(255, 255, 255, 0.06)' : 'transparent',
                     color: effectiveExpanded || hasStages
                         ? 'var(--text-primary)'
                         : 'var(--text-secondary)',
@@ -947,10 +1003,10 @@ export default function FloatingSearch({
                         style={{
                             fontSize: '10.5px',
                             fontWeight: 700,
-                            padding: '1px 5px',
-                            borderRadius: '8px',
-                            background: effectiveExpanded ? 'rgba(255, 255, 255, 0.24)' : 'rgba(255, 255, 255, 0.14)',
-                            color: '#ffffff',
+                            padding: '1px 6px',
+                            borderRadius: 'var(--sr-nested-pill-r)',
+                            background: effectiveExpanded || stages.length > 0 ? 'rgba(171, 241, 186, 0.16)' : 'rgba(255, 255, 255, 0.10)',
+                            color: effectiveExpanded || stages.length > 0 ? 'var(--accent-default)' : 'var(--text-primary)',
                             lineHeight: 1.25,
                             fontFamily: 'var(--font-mono)',
                             flexShrink: 0,
@@ -962,7 +1018,31 @@ export default function FloatingSearch({
             </button>
             )}
 
-
+            {/* Entrée visible pour démarrer un itinéraire sans clic droit ni appui long */}
+            {!docked && !isMobile && (
+                <button
+                    type="button"
+                    onClick={handleNewItinerary}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    aria-label="Nouvel itinéraire"
+                title="Démarrer un itinéraire de raid"
+                    style={{
+                        width: '32px',
+                        height: '32px',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        borderRadius: effectiveExpanded ? 'var(--sr-map-btn-r)' : 'var(--sr-tb-inner-r)',
+                        border: 'none',
+                        background: 'var(--bg-hover)',
+                        color: 'var(--text-primary)',
+                        cursor: 'pointer',
+                        flexShrink: 0,
+                    }}
+                >
+                    <Plus size={15} strokeWidth={2.4} aria-hidden="true" />
+                </button>
+            )}
         </div>
         </>
     );
@@ -1009,11 +1089,12 @@ export default function FloatingSearch({
                 <>
                     <button
                         type="button"
+                        className="sr-map-fab"
                         aria-expanded={mobileItinOpen}
                         aria-label={activeItin
                             ? `Étapes de ${activeItin.name}, ${stages.length} étape${stages.length > 1 ? 's' : ''}`
-                            : 'Ouvrir les étapes et itinéraires'}
-                        title={activeItin ? `${activeItin.name} · appui long pour changer d'itinéraire` : 'Étapes · appui long pour créer un itinéraire'}
+                            : 'Ouvrir les étapes et démarrer un itinéraire'}
+                        title={activeItin ? `${activeItin.name} · appui long pour changer d'itinéraire` : 'Étapes · appui long pour changer d’itinéraire, ou Nouvel itinéraire dans le panneau'}
                         onClick={() => {
                             if (itinPillLongPressFired.current) {
                                 itinPillLongPressFired.current = false;
@@ -1059,10 +1140,10 @@ export default function FloatingSearch({
                             alignItems: 'center',
                             justifyContent: 'center',
                             borderRadius: '15px',
-                            border: mobileItinOpen ? '1px solid var(--accent-default)' : '1px solid var(--border-subtle)',
+                            border: 'none',
+                            outline: mobileItinOpen ? '1.5px solid var(--accent-default)' : 'none',
                             background: 'var(--bg-elevated)',
-                            color: 'var(--text-primary)',
-                            boxShadow: 'var(--shadow-md)',
+                            color: mobileItinOpen ? 'var(--accent-default)' : 'var(--text-primary)',
                             cursor: 'pointer',
                             pointerEvents: 'all',
                         }}
@@ -1169,9 +1250,12 @@ export default function FloatingSearch({
                                                 marginTop: '6px',
                                                 maxHeight: '174px',
                                                 overflowY: 'auto',
-                                                borderRadius: '10px',
-                                                border: '1px solid var(--border-subtle)',
+                                                borderRadius: 'var(--sr-map-row-r)',
                                                 background: 'var(--bg-surface)',
+                                                padding: '4px',
+                                                display: 'flex',
+                                                flexDirection: 'column',
+                                                gap: '2px',
                                                 overscrollBehavior: 'contain',
                                             }}
                                         >
@@ -1189,7 +1273,7 @@ export default function FloatingSearch({
                                                         padding: '7px 10px',
                                                         background: 'transparent',
                                                         border: 'none',
-                                                        borderBottom: i < itinResults.length - 1 ? '1px solid var(--border-subtle)' : 'none',
+                                                        borderRadius: 'var(--sr-map-btn-r)',
                                                         color: 'var(--text-primary)',
                                                         fontSize: '12px',
                                                         textAlign: 'left',
@@ -1239,18 +1323,15 @@ export default function FloatingSearch({
                     style={{
                         display: 'flex',
                         flexDirection: 'column',
-                        background: isMobile && !mobileSearchOpen ? 'transparent' : 'var(--bg-elevated)',
-                        border: docked
-                            ? 'none'
+                        background: docked
+                            ? 'transparent'
                             : isMobile && !mobileSearchOpen
-                              ? 'none'
-                              : '1px solid var(--border-subtle)',
-                        borderRadius: docked ? 0 : (isMobile ? '16px' : '14px'),
-                        boxShadow: docked
-                            ? 'none'
-                            : isMobile && !mobileSearchOpen
-                              ? 'none'
-                              : (effectiveExpanded ? 'var(--shadow-lg)' : 'var(--shadow-md)'),
+                              ? 'transparent'
+                              : effectiveExpanded
+                                ? 'var(--bg-panel)'
+                                : 'var(--bg-elevated)',
+                        border: 'none',
+                        borderRadius: docked ? 0 : (isMobile ? 'var(--sr-map-row-r)' : effectiveExpanded ? 'var(--sr-map-panel-r)' : 'var(--sr-tb-outer-r)'),
                         pointerEvents: 'all',
                         position: 'relative',
                         width: docked ? '100%' : (isMobile ? (mobileSearchOpen ? '100%' : 'auto') : 'var(--panel-width)'),
@@ -1275,6 +1356,7 @@ export default function FloatingSearch({
                     {isMobile && !docked && !mobileSearchOpen ? (
                         <button
                             type="button"
+                            className="sr-map-fab"
                             aria-label="Rechercher un lieu"
                             title="Rechercher un lieu"
                             onClick={() => {
@@ -1288,10 +1370,9 @@ export default function FloatingSearch({
                                 alignItems: 'center',
                                 justifyContent: 'center',
                                 borderRadius: '15px',
-                                border: '1px solid var(--border-subtle)',
+                                border: 'none',
                                 background: 'var(--bg-elevated)',
                                 color: 'var(--text-primary)',
-                                boxShadow: 'var(--shadow-md)',
                                 cursor: 'pointer',
                                 pointerEvents: 'all',
                             }}
@@ -1348,19 +1429,19 @@ export default function FloatingSearch({
                                     onPointerDown={handleDesktopResizeStart}
                                     onDoubleClick={() => setPanelHeight(null)}
                                     style={{
-                                        height: '16px',
+                                        height: '12px',
                                         display: 'flex',
                                         alignItems: 'center',
                                         justifyContent: 'center',
                                         cursor: 'ns-resize',
                                         touchAction: 'none',
-                                        borderTop: '1px solid var(--border-subtle)',
-                                        borderRadius: '0 0 13px 13px',
+                                        borderRadius: '0 0 var(--sr-map-panel-r) var(--sr-map-panel-r)',
                                         background: isResizing
-                                            ? 'rgba(255, 255, 255, 0.06)'
-                                            : 'rgba(255, 255, 255, 0.025)',
+                                            ? 'var(--bg-hover)'
+                                            : 'transparent',
                                         flexShrink: 0,
                                         userSelect: 'none',
+                                        transition: 'background 150ms ease',
                                     }}
                                 >
                                     <div
@@ -1369,8 +1450,8 @@ export default function FloatingSearch({
                                             height: '3px',
                                             borderRadius: '999px',
                                             background: isResizing
-                                                ? 'rgba(255, 255, 255, 0.55)'
-                                                : 'rgba(255, 255, 255, 0.24)',
+                                                ? 'var(--accent-default)'
+                                                : 'rgba(255, 255, 255, 0.22)',
                                             transition: 'background 150ms ease',
                                         }}
                                     />
@@ -1396,9 +1477,10 @@ export default function FloatingSearch({
                                     left: `${dropdownRect.left}px`,
                                     width: `${dropdownRect.width}px`,
                                     background: 'var(--bg-elevated)',
-                                    border: '1px solid var(--border-strong)',
-                                    borderRadius: '12px',
-                                    boxShadow: 'var(--shadow-lg)',
+                                    border: 'none',
+                                    borderRadius: 'var(--sr-map-panel-r)',
+                                    padding: '6px',
+                                    gap: '3px',
                                     maxHeight: `${
                                         dropdownRect.top !== undefined
                                             ? Math.max(160, Math.min(310, window.innerHeight - dropdownRect.top - 16))
@@ -1420,7 +1502,8 @@ export default function FloatingSearch({
                                         alignItems: 'center',
                                         width: '100%',
                                         minWidth: 0,
-                                        borderBottom: '1px solid var(--border-subtle)',
+                                        borderRadius: 'var(--sr-map-row-r)',
+                                        overflow: 'hidden',
                                     }}
                                 >
                                     <button
@@ -1430,12 +1513,12 @@ export default function FloatingSearch({
                                         style={{
                                             flex: 1,
                                             minWidth: 0,
-                                            minHeight: '40px',
-                                            padding: '6px 12px 6px 15px',
+                                            minHeight: '38px',
+                                            padding: '6px 10px',
                                             fontSize: '12px',
-                                            borderRadius: 0,
+                                            borderRadius: 'var(--sr-map-row-r)',
                                             display: 'flex',
-                                            gap: '15px',
+                                            gap: '10px',
                                             alignItems: 'center',
                                             justifyContent: 'flex-start',
                                             textAlign: 'left',
@@ -1443,7 +1526,7 @@ export default function FloatingSearch({
                                     >
                                         <MapPin
                                             size={14}
-                                            color="#64748B"
+                                            color="var(--text-dim)"
                                             style={{ flexShrink: 0 }}
                                             aria-hidden="true"
                                         />
@@ -1462,7 +1545,7 @@ export default function FloatingSearch({
                                                 <span
                                                     className="tabular-nums"
                                                     style={{
-                                                        color: '#CBD5E1',
+                                                        color: 'var(--text-dim)',
                                                         marginLeft: '6px',
                                                         fontFamily: 'var(--font-mono)',
                                                         fontSize: '11px',
@@ -1484,9 +1567,11 @@ export default function FloatingSearch({
                                                 else setIsRouteExpanded(true);
                                             }}
                                             style={{
-                                                width: '40px',
-                                                height: '40px',
+                                                width: '32px',
+                                                height: '32px',
+                                                marginRight: '3px',
                                                 border: 'none',
+                                                borderRadius: 'var(--sr-map-btn-r)',
                                                 background: 'transparent',
                                                 color: 'var(--text-secondary)',
                                                 display: 'flex',
@@ -1507,14 +1592,14 @@ export default function FloatingSearch({
                                 className="sr-menu-item"
                                 onClick={handlePickOnMap}
                                 style={{
-                                    minHeight: '40px',
-                                    padding: '6px 12px 6px 15px',
+                                    minHeight: '38px',
+                                    padding: '6px 10px',
                                     fontSize: '12px',
                                     fontWeight: 600,
-                                    color: 'var(--text-secondary)',
-                                    borderRadius: 0,
+                                    color: 'var(--accent-default)',
+                                    borderRadius: 'var(--sr-map-row-r)',
                                     display: 'flex',
-                                    gap: '15px',
+                                    gap: '10px',
                                     alignItems: 'center',
                                     justifyContent: 'flex-start',
                                     textAlign: 'left',
@@ -1540,6 +1625,7 @@ export default function FloatingSearch({
                         <div
                             ref={itinCtxRef}
                             role="menu"
+                            className={isMobile ? undefined : 'sr-map-ctx-menu'}
                             aria-label="Choisir l'itinéraire actif"
                             style={isMobile ? {
                                 position: 'fixed',
@@ -1549,10 +1635,9 @@ export default function FloatingSearch({
                                 zIndex: 10000,
                                 maxHeight: 'min(70dvh, calc(var(--sr-vvh, 100dvh) - 12px))',
                                 overflowY: 'auto',
-                                background: 'var(--bg-elevated)',
-                                borderTop: '1px solid var(--border-strong)',
+                                background: 'var(--bg-panel)',
+                                borderTop: 'none',
                                 borderRadius: '20px 20px 0 0',
-                                boxShadow: 'var(--shadow-lg)',
                                 padding: '10px 12px calc(12px + env(safe-area-inset-bottom, 0px))',
                                 display: 'flex',
                                 flexDirection: 'column',
@@ -1568,10 +1653,9 @@ export default function FloatingSearch({
                                 maxHeight: 300,
                                 overflowY: 'auto',
                                 background: 'var(--bg-elevated)',
-                                border: '1px solid var(--border-strong)',
-                                borderRadius: 11,
-                                boxShadow: 'var(--shadow-lg)',
-                                padding: 4,
+                                border: 'none',
+                                borderRadius: 'var(--sr-map-row-r)',
+                                padding: 6,
                                 zIndex: 10000,
                                 display: 'flex',
                                 flexDirection: 'column',
@@ -1605,10 +1689,8 @@ export default function FloatingSearch({
                             )}
                             <div style={{
                                 padding: '4px 8px 3px',
-                                fontSize: 10,
-                                fontWeight: 700,
-                                textTransform: 'uppercase',
-                                letterSpacing: '0.06em',
+                                fontSize: 11,
+                                fontWeight: 600,
                                 color: 'var(--text-dim)',
                             }}>
                                 Itinéraire actif
@@ -1626,8 +1708,8 @@ export default function FloatingSearch({
                                             dispatch({ type: 'SET_ACTIVE_ITINERARY', id: it.id });
                                             setItinCtxMenu(null);
                                         }}
-                                        onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.08)'; }}
-                                        onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = isActive ? 'rgba(255,255,255,0.05)' : 'transparent'; }}
+                                        onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = isActive ? 'rgba(171, 241, 186, 0.20)' : 'var(--bg-hover)'; }}
+                                        onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = isActive ? 'rgba(171, 241, 186, 0.14)' : 'transparent'; }}
                                         style={{
                                             display: 'flex',
                                             alignItems: 'center',
@@ -1635,9 +1717,9 @@ export default function FloatingSearch({
                                             width: '100%',
                                             padding: '6px 8px',
                                             border: 'none',
-                                            borderRadius: 7,
-                                            background: isActive ? 'rgba(255,255,255,0.05)' : 'transparent',
-                                            color: isActive ? 'var(--text-primary)' : 'var(--text-secondary)',
+                                            borderRadius: 'var(--sr-map-btn-r)',
+                                            background: isActive ? 'rgba(171, 241, 186, 0.14)' : 'transparent',
+                                            color: isActive ? 'var(--accent-default)' : 'var(--text-secondary)',
                                             fontSize: 12,
                                             fontWeight: isActive ? 600 : 500,
                                             cursor: 'pointer',
@@ -1652,23 +1734,20 @@ export default function FloatingSearch({
                                         <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                             {it.name}
                                         </span>
-                                        <span className="tabular-nums" style={{ fontSize: 10.5, color: 'var(--text-dim)', fontFamily: 'var(--font-mono)', flexShrink: 0 }}>
+                                        <span className="tabular-nums" style={{ fontSize: 10.5, color: isActive ? 'var(--accent-default)' : 'var(--text-dim)', fontFamily: 'var(--font-mono)', flexShrink: 0 }}>
                                             {stageCount}
                                         </span>
-                                        {isActive && <Check size={13} strokeWidth={2.5} style={{ flexShrink: 0, color: 'var(--text-primary)' }} />}
+                                        {isActive && <Check size={13} strokeWidth={2.5} style={{ flexShrink: 0, color: 'var(--accent-default)' }} />}
                                     </button>
                                 );
                             })}
-                            <div style={{ height: 1, background: 'var(--border-subtle)', margin: '2px 4px' }} />
+                            <div style={{ height: 4 }} aria-hidden="true" />
                             <button
                                 type="button"
                                 role="menuitem"
-                                onClick={() => {
-                                    dispatch({ type: 'ADD_ITINERARY' });
-                                    setItinCtxMenu(null);
-                                }}
-                                onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.08)'; }}
-                                onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
+                                onClick={handleNewItinerary}
+                                onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--bg-hover)'; (e.currentTarget as HTMLElement).style.color = 'var(--text-primary)'; }}
+                                onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent'; (e.currentTarget as HTMLElement).style.color = 'var(--text-secondary)'; }}
                                 style={{
                                     display: 'flex',
                                     alignItems: 'center',
@@ -1676,7 +1755,7 @@ export default function FloatingSearch({
                                     width: '100%',
                                     padding: '6px 8px',
                                     border: 'none',
-                                    borderRadius: 7,
+                                    borderRadius: 'var(--sr-map-btn-r)',
                                     background: 'transparent',
                                     color: 'var(--text-secondary)',
                                     fontSize: 12,
@@ -1717,8 +1796,6 @@ export default function FloatingSearch({
                             <path d="m20 14.285 1.5.845a1 1 0 0 1 0 1.74L13 21.74a2 2 0 0 1-2 0l-8.5-4.87a1 1 0 0 1 0-1.74l1.5-.845" />
                         </svg>
                     </button>
-
-                    <div style={{ width: '1px', height: '20px', background: 'var(--border-subtle)', margin: '0 1px' }} />
 
                     <button
                         type="button"

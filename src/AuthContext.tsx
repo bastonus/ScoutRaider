@@ -327,7 +327,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setCurrentProjectRole('owner');
         setShareToken(null);
         if (!isGuest && user) {
-            dispatch({ type: 'SET_LOADING', isLoading: true, text: 'Création de votre copie...' });
+            dispatch({ type: 'SET_LOADING', isLoading: true, text: 'Préparation de votre copie...' });
             try {
                 const saved = await CloudAuthService.saveProject(newTitle, copyState, null);
                 setCloudProjectId(saved.id);

@@ -25,7 +25,7 @@ Unified cryptographic marketplace and resource hub. The same `UnifiedResourceHub
 
 ## Design tokens
 
-Marketplace CSS lives at the end of `src/index.css` (`.sr-mkt-*`, `.sr-marketplace-card`, `.sr-install-btn`, `.sr-mkt-skeleton-shimmer`). New root tokens: `--neutral-active-*`, `--mkt-ref-green`, `--cta-green-*`.
+Marketplace CSS lives at the end of `src/index.css` (`.sr-mkt-*`, `.sr-marketplace-card`, `.sr-install-btn`, `.sr-mkt-skeleton-shimmer`). Root tokens: `--neutral-active-*`, `--mkt-ref-green`, `--cta-green-*`, plus squircle & concentric corner tokens (`--corner-squircle: superellipse(1.819)`, `--sr-card-corner-r`, `--sr-card-badge-r` enforcing `R_outer = R_inner + margin` and converting nested badges/pills to squircles).
 
 ## Verification
 

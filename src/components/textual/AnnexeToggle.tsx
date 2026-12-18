@@ -53,7 +53,7 @@ export default function AnnexeToggle({ moduleId, activeAnnexes, onToggle }: Anne
                             alignItems: 'center',
                             gap: '5px',
                             padding: '3px 10px',
-                            borderRadius: '20px',
+                            borderRadius: 'var(--radius-pill)',
                             border: active ? '1px solid var(--accent-default)' : '1px solid rgba(255,255,255,0.12)',
                             background: active ? 'var(--accent-transparent)' : 'transparent',
                             color: active ? 'var(--accent-default)' : 'var(--text-dim)',

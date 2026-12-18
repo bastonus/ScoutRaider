@@ -1331,6 +1331,73 @@ const DEFAULT_SPECIAL_CHAR_GROUPS = [
   },
 ];
 
+// Responsive rules scoped to the module settings form. Kept here (instead of
+// the global stylesheet) so the component stays self-contained; desktop is
+// untouched because everything is gated behind a mobile viewport query.
+const SR_MODULE_SETTINGS_MOBILE_CSS = `
+@media (max-width: 640px) {
+  .sr-module-settings .sr-setting-row {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 4px !important;
+  }
+  .sr-module-settings .sr-setting-label {
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    line-height: 1.35;
+  }
+  .sr-module-settings select.sr-setting-select,
+  .sr-module-settings .sr-setting-number,
+  .sr-module-settings .sr-font-picker-trigger,
+  .sr-module-settings .sr-decode-guide-trigger {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box;
+  }
+  .sr-module-settings select.sr-setting-select,
+  .sr-module-settings .sr-setting-number,
+  .sr-module-settings .sr-font-picker-trigger,
+  .sr-module-settings .sr-decode-guide-trigger {
+    min-height: 44px !important;
+    height: auto !important;
+    padding-top: 8px !important;
+    padding-bottom: 8px !important;
+  }
+  .sr-module-settings .sr-font-picker-content {
+    flex-wrap: wrap !important;
+    row-gap: 2px !important;
+  }
+  .sr-module-settings .sr-font-picker-value,
+  .sr-module-settings .sr-decode-guide-value {
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    overflow-wrap: anywhere;
+    line-height: 1.3;
+  }
+  .sr-module-settings .sr-font-picker-preview {
+    max-width: none !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    white-space: nowrap;
+  }
+  [data-sr-font-picker-menu="true"] button[role="option"],
+  [data-sr-decode-guide-menu="true"] button[role="option"] {
+    min-height: 44px !important;
+  }
+  [data-sr-font-picker-menu="true"] .sr-font-option-label,
+  [data-sr-decode-guide-menu="true"] .sr-decode-guide-option-label {
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    overflow-wrap: anywhere;
+    line-height: 1.3;
+  }
+}
+`;
+
 export function SrToggleSwitch({
   checked,
   onToggle,
@@ -1536,7 +1603,7 @@ function SrFontSelectDropdown({
           setOpen((prev) => !prev);
         }}
         onMouseDown={(e) => e.stopPropagation()}
-        className="sr-input"
+        className="sr-input sr-font-picker-trigger"
         style={{
           display: 'inline-flex',
           alignItems: 'center',
@@ -1553,6 +1620,7 @@ function SrFontSelectDropdown({
         }}
       >
         <span
+          className="sr-font-picker-content"
           style={{
             display: 'inline-flex',
             alignItems: 'center',
@@ -1562,6 +1630,7 @@ function SrFontSelectDropdown({
           }}
         >
           <span
+            className="sr-font-picker-value"
             style={{
               overflow: 'hidden',
               textOverflow: 'ellipsis',
@@ -1574,7 +1643,7 @@ function SrFontSelectDropdown({
           </span>
           {activeOpt?.fontClass && (
             <span
-              className={activeOpt.fontClass}
+              className={`${activeOpt.fontClass} sr-font-picker-preview`}
               style={{
                 fontSize: '12px',
                 lineHeight: 1.15,
@@ -1742,6 +1811,7 @@ function SrFontSelectDropdown({
                         }}
                       >
                         <span
+                          className="sr-font-option-label"
                           style={{
                             fontSize: '12px',
                             fontWeight: isSelected ? 600 : 500,
@@ -1928,6 +1998,7 @@ function SrDecodeGuideDropdown({
           setOpen((o) => !o);
         }}
         onMouseDown={(e) => e.stopPropagation()}
+        className="sr-decode-guide-trigger"
         style={{
           display: 'inline-flex',
           alignItems: 'center',
@@ -1944,7 +2015,10 @@ function SrDecodeGuideDropdown({
           cursor: 'pointer',
         }}
       >
-        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        <span
+          className="sr-decode-guide-value"
+          style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+        >
           {activeOpt?.label ?? String(value)}
         </span>
         <ChevronDown
@@ -2020,6 +2094,7 @@ function SrDecodeGuideDropdown({
                   }}
                 >
                   <span
+                    className="sr-decode-guide-option-label"
                     style={{
                       fontSize: '12px',
                       fontWeight: isSelected ? 600 : 500,
@@ -2158,6 +2233,7 @@ export function SrModuleSettingsForm({
       return (
         <div
           key={field.key}
+          className="sr-setting-row"
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -2167,6 +2243,7 @@ export function SrModuleSettingsForm({
           }}
         >
           <span
+            className="sr-setting-label"
             style={{
               fontSize: isInline ? '11.5px' : '12px',
               color: 'var(--text-secondary)',
@@ -2208,7 +2285,7 @@ export function SrModuleSettingsForm({
                     : e.target.value,
                 );
               }}
-              className="sr-input"
+              className="sr-input sr-setting-select"
               style={{
                 fontSize: '11.5px',
                 padding: isInline || compact ? '3px 7px' : '5px 9px',
@@ -2232,6 +2309,7 @@ export function SrModuleSettingsForm({
       return (
         <div
           key={field.key}
+          className="sr-setting-row"
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -2241,6 +2319,7 @@ export function SrModuleSettingsForm({
           }}
         >
           <span
+            className="sr-setting-label"
             style={{
               fontSize: isInline ? '11.5px' : '12px',
               color: 'var(--text-secondary)',
@@ -2264,7 +2343,7 @@ export function SrModuleSettingsForm({
               if (field.max !== undefined) next = Math.min(field.max, next);
               onChange(field.key, next);
             }}
-            className="sr-input font-mono tabular-nums"
+            className="sr-input sr-setting-number font-mono tabular-nums"
             style={{
               width: isInline ? '58px' : compact ? '72px' : '88px',
               fontSize: '11.5px',
@@ -2558,17 +2637,23 @@ export function SrModuleSettingsForm({
 
   if (groups.length <= 1) {
     return (
-      <div
-        onClick={(e) => e.stopPropagation()}
-        onMouseDown={(e) => e.stopPropagation()}
-      >
-        {renderFieldsAutoLayout(schema)}
-      </div>
+      <>
+        <style>{SR_MODULE_SETTINGS_MOBILE_CSS}</style>
+        <div
+          className="sr-module-settings"
+          onClick={(e) => e.stopPropagation()}
+          onMouseDown={(e) => e.stopPropagation()}
+        >
+          {renderFieldsAutoLayout(schema)}
+        </div>
+      </>
     );
   }
 
   return (
-    <div className="sr-accordion-list">
+    <>
+      <style>{SR_MODULE_SETTINGS_MOBILE_CSS}</style>
+      <div className="sr-accordion-list sr-module-settings">
       {groups.map((grp, idx) => {
         const isOpen = openGroups[grp.name] ?? idx === 0;
         return (
@@ -2615,7 +2700,8 @@ export function SrModuleSettingsForm({
           </div>
         );
       })}
-    </div>
+      </div>
+    </>
   );
 }
 
@@ -3053,6 +3139,8 @@ export interface SrContextMenuProps {
 
   // Extra block-specific actions
   extraActions?: SrContextMenuAction[];
+  /** Contenu additionnel rendu dans le menu (ex. paramètres de la carte). */
+  extraContent?: React.ReactNode;
 }
 
 export function SrContextMenu({
@@ -3093,6 +3181,7 @@ export function SrContextMenu({
   onChangeAnnexeConfig,
   onApplyAnnexeColorToAll,
   extraActions = [],
+  extraContent,
 }: SrContextMenuProps) {
   const { isMobile } = useViewport();
   const [activeSubmenu, setActiveSubmenu] = useState<'crypto' | 'params' | null>(null);
@@ -3329,6 +3418,14 @@ export function SrContextMenu({
                 onToggle={onToggleAnnexe}
               />
             </div>
+          )}
+
+          {/* 4B. CONTENU SPÉCIFIQUE AU BLOC (ex. paramètres de la carte) */}
+          {extraContent && (
+            <>
+              <SrMenuDivider />
+              {extraContent}
+            </>
           )}
 
           {/* 5. ACTIONS SPÉCIFIQUES */}

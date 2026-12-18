@@ -590,7 +590,7 @@ export default function SelectionBubble({
                         </div>
                     )}
 
-                    {/* Actions rapides propres au bloc (Régénérer, Détacher, Restaurer, Paramètres) */}
+                    {/* Actions rapides propres au bloc (recalcul, détachement, restauration, paramètres) */}
                     {blockContext.onRegenerate && (
                         <button
                             role="menuitem"
@@ -602,7 +602,7 @@ export default function SelectionBubble({
                         >
                             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
                                 <RefreshCw size={14} color="var(--text-secondary)" />
-                                <span>Régénérer</span>
+                                <span>Recalculer le texte</span>
                             </span>
                         </button>
                     )}
@@ -634,7 +634,7 @@ export default function SelectionBubble({
                         >
                             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
                                 <RotateCcw size={14} />
-                                <span>Restaurer le texte généré</span>
+                                <span>Revenir au texte calculé</span>
                             </span>
                         </button>
                     )}

@@ -2,20 +2,22 @@
   <img src="assets/logos/fleurdelyslogo%20rounded%20full.svg" width="160" alt="ScoutRaider Logo">
 </p>
 
-# ScoutRaider — Créateur d'énigmes & carnets de raid
+# ScoutRaider — Préparer des raids et des grands jeux
 
-> **Version 0.13.3** · L'éditeur de codes et d'énigmes pour les scouts, disponible sur navigateur et en application de bureau (Electron), avec un serveur MCP pour les agents IA.
+> **Version 0.14.0** · Outil de préparation pour les chefs scouts : raids, grands jeux, topographie, chiffrement et transmission. Disponible sur navigateur et en application de bureau (Electron), avec un serveur MCP pour les agents IA.
 
 ---
 
 ## System Overview
 
-ScoutRaider is a dual-target (Web Single-Page App & Electron Desktop) suite built around a Notion-style **enigma & code editor**. Scout leaders compose puzzle trails block by block, chain **370+ cipher, graphic & historical writing modules** (Morse, Vigenère, Avocat, Templier, Maritime, Cistercien, etc.), browse a unified Cryptographic Marketplace with live previews, saved resources and backend sync, and compile print-ready documents (*carnets de raid*) into PDF, HTML, and CSV. When a trail needs terrain, an optional mapping workspace adds hiking itineraries, topological navigation legs (distances, bearings, azimuths, elevation profiles) and route-generated instructions — the map is never required to create or share a puzzle.
+ScoutRaider is a web and Electron desktop suite for scout leaders, organized around four distinct workbenches: **codes and transmission** (standalone message encoding and SVG export), **cartography** (map backgrounds, editing and annotation), **raid and itinerary** (route segments, distances, azimuths and participant/solution booklets), and **advanced code editing and layout** (a separate Cardan-inspired direction). A *grand jeu* is a story-driven activity; a *raid* is a route-based topographic activity. Maps and coded challenges can be combined with either, but neither activity should force every tool into the same page layout. Advanced map composition and Cardan-like code layout remain product directions, not release claims until implemented.
+
+Vision produit et principes d’interface : [Manifeste ScoutRaider](./docs/MANIFESTE_PRODUIT.md).
 
 The same application is exposed to autonomous AI agents through a **Model Context Protocol server** (`/api/mcp`): project and block editing, cipher encoding, code search, previews, exports, Yjs versioning, temporary artifacts, PDF/image/SVG/map extraction, external connectors and AI generation. Account API keys and temporary guest sessions are both supported.
 
 The repository is organized into four primary architectural subsystems:
-1. **Frontend (`src/`)**: Modern React 18 + TypeScript + Vite SPA centered on the block editor and cipher marketplace, with optional interactive Leaflet/OpenLayers mapping, vector annotations, and client-side puzzle algorithms.
+1. **Frontend (`src/`)**: React 18 + TypeScript + Vite SPA with separate raid, cartography, code/transmission and document-editing workbenches, including interactive Leaflet/OpenLayers maps and client-side puzzle algorithms.
 2. **Desktop Runtime (`electron/`)**: Electron wrapper providing secure context isolation, offline filesystem persistence (`.srdoc`, `.scoutproj`), and desktop WeasyPrint execution.
 3. **Cloud Backend (`backend/`)**: Asynchronous FastAPI + PostgreSQL 16 + SQLAlchemy 2.0 + Garage S3 service providing optional cloud document synchronization, asset management, and server-side PDF generation.
 4. **Legacy Core (`legacy/`)**: Historical Python 3.9 + PySide6 desktop application providing reference algorithms for BRouter routing, polygonization, and classic raid themes.
@@ -34,7 +36,7 @@ extraction PDF/images/SVG/cartes/archives, recherche de code et exports.
 - Exports : SVG/PNG/PDF/HTML/CSV/`.srproj`/JSON/Markdown + classeur ZIP (`scout_get_export_options`)
 - Découverte : `GET /api/mcp/info` · schéma : `GET /api/mcp/schema`
 - Sans compte : `POST /api/mcp/session` puis `Authorization: Bearer sr_guest_…`
-- Avec compte : créer une clé dans **Mon compte → ScoutRaider**
+- Avec compte : obtenir une clé dans **Mon compte → ScoutRaider**
 
 ```json
 {

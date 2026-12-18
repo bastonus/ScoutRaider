@@ -1,5 +1,5 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
-import { Layers, Maximize2, Minimize2, Search } from 'lucide-react';
+import { Layers, Maximize2, Minimize2, Search, X } from 'lucide-react';
 import MapComponent from './MapComponent';
 import FloatingSearch from './FloatingSearch';
 import MapSatGeoBar from './MapSatGeoBar';
@@ -33,8 +33,8 @@ const SixDots = ({ size = 14 }: { size?: number }) => (
 
 const badgeStyle: React.CSSProperties = {
     fontSize: '10.5px', fontWeight: 700,
-    padding: '1px 5px', borderRadius: '8px',
-    background: 'rgba(255,255,255,0.14)', color: '#ffffff',
+    padding: '2px 7px', borderRadius: 'var(--sr-nested-pill-r)',
+    background: 'rgba(255,255,255,0.14)', color: 'var(--text-primary)',
     lineHeight: 1.25, fontFamily: 'var(--font-mono)',
 };
 
@@ -395,23 +395,23 @@ export default function MapWorkspace({ isSplitMode = false, onViewModeChange }: 
             <div key={`preview-${panel}`} style={{
                 flex: flexVal,
                 minHeight: 96,
-                padding: 10,
+                padding: 8,
                 display: 'flex',
                 alignItems: 'stretch',
                 justifyContent: 'stretch',
-                background: 'var(--bg-elevated)',
+                background: 'var(--bg-panel)',
             }}>
                 <div style={{
                     flex: 1,
-                    borderRadius: 10,
-                    border: '2px dashed rgba(171,241,186,0.85)',
-                    background: 'rgba(171,241,186,0.18)',
+                    borderRadius: 'var(--sr-map-row-r)',
+                    border: '2px dashed rgba(171,241,186,0.7)',
+                    background: 'rgba(171,241,186,0.12)',
                     display: 'flex',
                     flexDirection: 'column',
                     alignItems: 'center',
                     justifyContent: 'center',
                     gap: 8,
-                    color: 'rgb(171,241,186)',
+                    color: 'var(--accent-default)',
                 }}>
                     {panel === 'etapes' ? <Search size={20} strokeWidth={2} /> : <Layers size={20} strokeWidth={2} />}
                     <span style={{ fontSize: 12, fontWeight: 700 }}>
@@ -446,9 +446,7 @@ export default function MapWorkspace({ isSplitMode = false, onViewModeChange }: 
                     flexShrink: 0,
                     display: 'flex',
                     flexDirection: 'column',
-                    borderRight: isLeft ? '1px solid var(--border-subtle)' : undefined,
-                    borderLeft: !isLeft ? '1px solid var(--border-subtle)' : undefined,
-                    background: 'var(--bg-elevated)',
+                    background: 'var(--bg-panel)',
                     overflow: 'hidden',
                     transition: (isLeft ? isResizingLeftCol : isResizingRightCol) ? 'none' : 'width 200ms ease',
                     userSelect: isResizingLeftCol || isResizingRightCol || isResizingColSplit ? 'none' : undefined,
@@ -466,17 +464,16 @@ export default function MapWorkspace({ isSplitMode = false, onViewModeChange }: 
                                     onPointerDown={bothDocked ? handleColSplitPointerDown : undefined}
                                     onDoubleClick={bothDocked ? () => setColSplitRatio(0.5) : undefined}
                                     style={{
-                                        height: 10,
+                                        height: 12,
                                         cursor: bothDocked ? 'ns-resize' : 'default',
                                         flexShrink: 0,
-                                        background: isResizingColSplit ? 'rgba(255,255,255,0.16)' : 'rgba(0,0,0,0.35)',
-                                        borderTop: '1px solid var(--border-strong)',
-                                        borderBottom: '1px solid var(--border-strong)',
+                                        background: isResizingColSplit ? 'var(--bg-hover)' : 'var(--bg-base)',
                                         display: 'flex', alignItems: 'center', justifyContent: 'center',
                                         touchAction: 'none',
+                                        transition: 'background 150ms ease',
                                     }}
                                 >
-                                    <div style={{ width: 40, height: 3, borderRadius: 999, background: isResizingColSplit ? 'rgba(255,255,255,0.8)' : 'rgba(255,255,255,0.42)' }} />
+                                    <div style={{ width: 38, height: 3, borderRadius: 999, background: isResizingColSplit ? 'var(--accent-default)' : 'rgba(255,255,255,0.22)', transition: 'background 150ms ease' }} />
                                 </div>
                             )}
                             {renderSlot(panel, flexVal)}
@@ -533,21 +530,43 @@ export default function MapWorkspace({ isSplitMode = false, onViewModeChange }: 
                     </div>
                 )}
 
-                {/* Maximize / Minimize */}
+                {/* En-tête du panneau carte : agrandir / revenir au carnet, fermer */}
                 {onViewModeChange && !isMobile && (
-                    <div style={{
-                        position: 'absolute', top: 16, right: 16, height: 40,
-                        display: 'flex', alignItems: 'center',
-                        background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)',
-                        borderRadius: 14, padding: '3px 4px', zIndex: 1100, pointerEvents: 'all',
-                    }}>
+                    <div
+                        className="sr-panel-head-actions sr-map-head-actions"
+                        style={{
+                            position: 'absolute', top: 16, right: 16, height: 40,
+                            display: 'flex', alignItems: 'center', gap: 4,
+                            background: 'var(--bg-elevated)',
+                            borderRadius: 'var(--sr-tb-outer-r)', padding: '4px', zIndex: 1100, pointerEvents: 'all',
+                        }}
+                    >
                         <button
                             type="button"
+                            className="sr-panel-head-btn"
+                            data-sr-panel-action={isSplitMode ? 'map-maximize' : 'map-restore'}
                             onClick={() => onViewModeChange(isSplitMode ? 'map' : 'split')}
-                            title={isSplitMode ? 'Agrandir la carte' : 'Réduire la carte'}
-                            style={{ width: 32, height: 32, borderRadius: 10, border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', background: !isSplitMode ? 'rgba(255,255,255,0.14)' : 'transparent', color: !isSplitMode ? 'var(--text-primary)' : 'var(--text-dim)', transition: 'all 120ms ease' }}
+                            title={isSplitMode ? 'Agrandir la carte' : 'Afficher le carnet textuel'}
+                            aria-label={isSplitMode ? 'Agrandir la carte' : 'Afficher le carnet textuel'}
                         >
-                            {!isSplitMode ? <Minimize2 size={16} strokeWidth={2.2} /> : <Maximize2 size={16} strokeWidth={2.2} />}
+                            {isSplitMode ? (
+                                <Maximize2 size={16} strokeWidth={2} aria-hidden="true" />
+                            ) : (
+                                <>
+                                    <Minimize2 size={16} strokeWidth={2} aria-hidden="true" />
+                                    <span className="sr-panel-head-label">Afficher le carnet textuel</span>
+                                </>
+                            )}
+                        </button>
+                        <button
+                            type="button"
+                            className="sr-panel-head-btn"
+                            data-sr-panel-action="map-close"
+                            onClick={() => onViewModeChange('text')}
+                            title="Fermer la carte"
+                            aria-label="Fermer la carte"
+                        >
+                            <X size={16} strokeWidth={2} aria-hidden="true" />
                         </button>
                     </div>
                 )}
@@ -566,9 +585,9 @@ export default function MapWorkspace({ isSplitMode = false, onViewModeChange }: 
                             maxHeight: !etapesDocked && !etapesRightDocked && !showMetro && etapesExpanded && calquesFloatSide === 'left'
                                 ? `${Math.max(MIN_CALQUES_PANEL, Math.floor(getMapHeight() - FLOAT_VERTICAL_OVERHEAD - (etapesHeight ?? Math.min(260, getMapHeight() * 0.42))))}px`
                                 : calquesHeight !== null ? 'calc(100dvh - 130px)' : '60dvh',
-                            background: 'var(--bg-elevated)',
-                            border: '1px solid var(--border-subtle)',
-                            borderRadius: 14, boxShadow: 'var(--shadow-lg)',
+                            background: 'var(--bg-panel)',
+                            border: 'none',
+                            borderRadius: 'var(--sr-map-panel-r)',
                             zIndex: 1200, display: 'flex', flexDirection: 'column',
                             overflow: 'hidden', pointerEvents: 'all',
                         }}
@@ -580,14 +599,14 @@ export default function MapWorkspace({ isSplitMode = false, onViewModeChange }: 
                             onPointerDown={handleCalquesResizeStart}
                             onDoubleClick={() => setCalquesHeight(null)}
                             style={{
-                                height: 14, flexShrink: 0,
+                                height: 12, flexShrink: 0,
                                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                                 cursor: 'ns-resize', touchAction: 'none',
-                                borderBottom: '1px solid var(--border-subtle)',
-                                background: isResizingCalques ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.025)',
+                                background: isResizingCalques ? 'var(--bg-hover)' : 'transparent',
+                                transition: 'background 150ms ease',
                             }}
                         >
-                            <div style={{ width: 36, height: 3, borderRadius: 999, background: isResizingCalques ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.24)' }} />
+                            <div style={{ width: 36, height: 3, borderRadius: 999, background: isResizingCalques ? 'var(--accent-default)' : 'rgba(255,255,255,0.22)', transition: 'background 150ms ease' }} />
                         </div>
                         <div style={{ flex: 1, minHeight: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
                             <LayerManagerPanel isMobile={false} onClose={() => setCalquesOpen(false)} />
@@ -600,7 +619,7 @@ export default function MapWorkspace({ isSplitMode = false, onViewModeChange }: 
                     <>
                         <div className="bottom-sheet-backdrop" onClick={() => setMobileLayersOpen(false)} />
                         <div id="layers-panel-dialog" className="bottom-sheet-panel" role="dialog" aria-modal="true" aria-label="Calques"
-                            style={{ ...layersSheetDrag.sheetStyle, maxHeight: 'min(75dvh, calc(var(--sr-vvh, 100dvh) - 12px))', zIndex: 2600, background: 'var(--bg-elevated)' }}>
+                            style={{ ...layersSheetDrag.sheetStyle, maxHeight: 'min(75dvh, calc(var(--sr-vvh, 100dvh) - 12px))', zIndex: 2600, background: 'var(--bg-panel)' }}>
                             <button type="button" className="bottom-sheet-handle-zone" onClick={() => setMobileLayersOpen(false)}
                                 aria-label="Replier le panneau des calques" style={{ width: '100%', background: 'transparent', border: 'none' }}
                                 {...layersSheetDrag.handleProps}>
@@ -628,20 +647,17 @@ export default function MapWorkspace({ isSplitMode = false, onViewModeChange }: 
                         flexDirection: !isMobile && calquesFloatSide === 'left' ? 'row-reverse' : 'row',
                         padding: isMobile ? 0 : 4,
                         background: isMobile ? 'transparent' : 'var(--bg-elevated)',
-                        border: isMobile ? 'none' : '1px solid var(--border-subtle)',
-                        borderRadius: isMobile ? 0 : 14,
-                        boxShadow: isMobile ? 'none' : 'var(--shadow-md)',
+                        border: 'none',
+                        borderRadius: isMobile ? 0 : 'var(--sr-tb-outer-r)',
                     }}>
                         {!isMobile && calquesOpen && (
-                            <>
-                                <LayerAddButtons variant="bar" />
-                                <div style={{ width: 1, height: 18, background: 'var(--border-subtle)', margin: '0 2px', flexShrink: 0 }} />
-                            </>
+                            <LayerAddButtons variant="bar" />
                         )}
 
                         {/* Calques toggle — icon becomes 6-dots on hover (drag hint) */}
                         <button
                             type="button"
+                            className={isMobile ? 'sr-map-fab' : undefined}
                             aria-expanded={isMobile ? mobileLayersOpen : calquesOpen}
                             aria-controls="layers-panel-dialog"
                             aria-label={(isMobile ? mobileLayersOpen : calquesOpen) ? 'Replier les calques' : 'Afficher les calques'}
@@ -655,19 +671,20 @@ export default function MapWorkspace({ isSplitMode = false, onViewModeChange }: 
                                 width: isMobile ? 48 : undefined,
                                 height: isMobile ? 48 : 32,
                                 padding: isMobile ? 0 : '0 10px',
-                                border: isMobile ? '1px solid var(--border-subtle)' : 'none',
-                                borderRadius: isMobile ? 15 : 10,
+                                border: 'none',
+                                outline: isMobile && mobileLayersOpen ? '1.5px solid var(--accent-default)' : 'none',
+                                borderRadius: isMobile ? 15 : 'var(--sr-tb-inner-r)',
                                 background: isMobile
                                     ? 'var(--bg-elevated)'
-                                    : (calquesOpen ? 'rgba(255,255,255,0.12)' : 'transparent'),
-                                color: (isMobile ? mobileLayersOpen : calquesOpen) || totalLayersCount > 0 ? 'var(--text-primary)' : 'var(--text-secondary)',
+                                    : (calquesOpen ? 'rgba(171, 241, 186, 0.16)' : 'transparent'),
+                                color: (isMobile ? mobileLayersOpen : calquesOpen)
+                                    ? 'var(--accent-default)'
+                                    : totalLayersCount > 0 ? 'var(--text-primary)' : 'var(--text-secondary)',
                                 cursor: !isMobile ? 'grab' : 'pointer',
                                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
                                 fontSize: 12, fontWeight: 600,
-                                transition: 'background 100ms, color 100ms, border-color 100ms',
+                                transition: 'background 100ms, color 100ms',
                                 userSelect: 'none',
-                                boxShadow: isMobile ? 'var(--shadow-md)' : 'none',
-                                borderColor: isMobile && mobileLayersOpen ? 'var(--accent-default)' : undefined,
                             }}
                         >
                             {/* Icon: 6-dots on hover (drag hint), Layers icon otherwise */}
@@ -693,14 +710,14 @@ export default function MapWorkspace({ isSplitMode = false, onViewModeChange }: 
                                         lineHeight: '18px',
                                         fontFamily: 'var(--font-mono)',
                                         textAlign: 'center',
-                                        boxShadow: '0 1px 4px rgba(0,0,0,0.35)',
                                     }}>
                                         {totalLayersCount}
                                     </span>
                                 ) : (
                                     <span className="tabular-nums" style={{
                                         ...badgeStyle,
-                                        background: calquesOpen ? 'rgba(255,255,255,0.24)' : 'rgba(255,255,255,0.14)',
+                                        background: calquesOpen ? 'rgba(171, 241, 186, 0.22)' : 'rgba(255,255,255,0.12)',
+                                        color: calquesOpen ? 'var(--accent-default)' : 'var(--text-primary)',
                                     }}>
                                         {totalLayersCount}
                                     </span>
@@ -732,10 +749,10 @@ export default function MapWorkspace({ isSplitMode = false, onViewModeChange }: 
                             maxHeight: '60dvh',
                             display: 'flex',
                             flexDirection: 'column',
-                            background: 'var(--bg-elevated)',
-                            border: '1px solid var(--border-strong)',
-                            borderRadius: 16,
-                            boxShadow: '0 20px 48px rgba(0,0,0,0.5), 0 4px 12px rgba(0,0,0,0.3)',
+                            background: 'var(--bg-panel)',
+                            border: 'none',
+                            outline: '1.5px solid rgba(171, 241, 186, 0.35)',
+                            borderRadius: 'var(--sr-map-panel-r)',
                             overflow: 'hidden',
                             pointerEvents: 'none',
                         }}>
@@ -758,10 +775,10 @@ export default function MapWorkspace({ isSplitMode = false, onViewModeChange }: 
                         pointerEvents: 'none',
                         height: 40,
                         padding: '0 14px',
-                        borderRadius: 14,
-                        border: '2px dashed rgba(171,241,186,0.9)',
-                        background: 'rgba(171,241,186,0.22)',
-                        color: 'rgb(171,241,186)',
+                        borderRadius: 'var(--sr-tb-outer-r)',
+                        border: '2px dashed rgba(171,241,186,0.85)',
+                        background: 'rgba(171,241,186,0.16)',
+                        color: 'var(--accent-default)',
                         display: 'flex',
                         alignItems: 'center',
                         gap: 6,
@@ -779,7 +796,7 @@ export default function MapWorkspace({ isSplitMode = false, onViewModeChange }: 
                         position: 'absolute',
                         left: 16, right: 16, top: 16, bottom: 16,
                         zIndex: 8999, pointerEvents: 'none',
-                        borderRadius: 14,
+                        borderRadius: 'var(--sr-map-panel-r)',
                         border: '2px dashed rgba(171,241,186,0.7)',
                         background: 'rgba(171,241,186,0.08)',
                         display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -788,10 +805,9 @@ export default function MapWorkspace({ isSplitMode = false, onViewModeChange }: 
                         <span style={{
                             padding: '6px 12px',
                             borderRadius: 999,
-                            background: 'rgba(47,125,79,0.9)',
-                            color: '#ffffff',
-                            fontSize: 11, fontWeight: 600,
-                            border: '1px solid rgba(255,255,255,0.12)',
+                            background: 'var(--accent-default)',
+                            color: 'var(--accent-primary-text)',
+                            fontSize: 11.5, fontWeight: 700,
                         }}>
                             Détacher sur la carte
                         </span>

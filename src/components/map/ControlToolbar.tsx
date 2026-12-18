@@ -32,7 +32,7 @@ export default function ControlToolbar() {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        borderRadius: '10px',
+        borderRadius: 'var(--sr-tb-inner-r, 10px)',
         transition: 'all 100ms ease',
     };
 
@@ -42,7 +42,7 @@ export default function ControlToolbar() {
         padding: '4px',
         background: 'var(--bg-elevated)',
         border: '1px solid var(--border-subtle)',
-        borderRadius: '14px',
+        borderRadius: 'var(--sr-tb-outer-r, 14px)',
         boxShadow: 'none',
         pointerEvents: 'all',
     };

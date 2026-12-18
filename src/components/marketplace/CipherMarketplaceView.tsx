@@ -833,7 +833,7 @@ export function CipherModuleCard({
               letterSpacing: '-0.01em',
               lineHeight: 1,
               padding: '0 8px',
-              borderRadius: '6px',
+              borderRadius: 'var(--sr-card-corner-r, 6px)',
               color: 'var(--neutral-active-text)',
               background: 'var(--neutral-active-bg)',
               border: '1px solid var(--neutral-active-border)',
@@ -923,7 +923,7 @@ export function CipherModuleCard({
                 height: '26px',
                 fontSize: '11px',
                 padding: '0 8px',
-                borderRadius: '6px',
+                borderRadius: 'var(--sr-card-corner-r, 6px)',
               }}
             >
               <span>Insérer</span>

@@ -282,7 +282,7 @@ export default function TextualHeader({ onExport }: TextualHeaderProps = {}) {
     // ─── Styles inline constants (AVANT les helpers qui les utilisent) ────────
     const btnStyle: React.CSSProperties = {
         display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-        width: '28px', height: '32px', borderRadius: '8px',
+        width: '28px', height: '32px', borderRadius: 'var(--sr-ed-tb-inner-r, 8px)',
         border: 'none', background: 'transparent', color: 'var(--text-secondary)',
         cursor: 'pointer', transition: 'all 90ms ease', flexShrink: 0,
     };
@@ -315,7 +315,7 @@ export default function TextualHeader({ onExport }: TextualHeaderProps = {}) {
 
     const dropdownItemStyle: React.CSSProperties = {
         display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px',
-        padding: '6px 8px', borderRadius: '7px', border: 'none',
+        padding: '6px 8px', borderRadius: '8px', border: 'none',
         background: 'transparent', color: 'var(--text-primary)', fontSize: '11.5px', fontWeight: 600,
         cursor: 'pointer', textAlign: 'left', transition: 'background 80ms',
     };
@@ -736,8 +736,8 @@ export default function TextualHeader({ onExport }: TextualHeaderProps = {}) {
                 style={{
                     display: 'flex', alignItems: 'center', gap: '2px',
                     height: '40px', background: 'var(--bg-elevated)',
-                    border: '1px solid var(--border-subtle)', borderRadius: '14px',
-                    padding: '3px 4px', boxShadow: 'none',
+                    border: '1px solid var(--border-subtle)', borderRadius: 'var(--sr-ed-tb-outer-r, 14px)',
+                    padding: '4px', boxShadow: 'none',
                     userSelect: 'none', position: 'relative',
                     boxSizing: 'border-box', pointerEvents: 'all',
                     maxWidth: '100%', flexShrink: 0,
@@ -796,7 +796,7 @@ export default function TextualHeader({ onExport }: TextualHeaderProps = {}) {
                                                 onClick={(e) => { e.preventDefault(); handleOverflowItem(item.id); }}
                                                 style={{
                                                     display: 'flex', alignItems: 'center', gap: '8px',
-                                                    padding: '8px 10px', borderRadius: '7px', border: 'none',
+                                                    padding: '8px 10px', borderRadius: '8px', border: 'none',
                                                     background: 'transparent', color: 'var(--text-primary)',
                                                     fontSize: '12px', fontWeight: 500, cursor: 'pointer',
                                                     textAlign: 'left', width: '100%', transition: 'background 80ms'

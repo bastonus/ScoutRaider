@@ -211,7 +211,7 @@ export default function AccountPage() {
       await loadKeys();
       notify('Clé API créée. Copiez-la maintenant : elle ne sera plus affichée.', 'success');
     } catch (err: any) {
-      setError(err.message || 'Création de la clé impossible.');
+      setError(err.message || 'Impossible d’ajouter la clé.');
     } finally {
       setMcpBusy(null);
     }
@@ -239,7 +239,7 @@ export default function AccountPage() {
       setGuestSession(session);
       notify('Session invitée créée pour 24 h.', 'success');
     } catch (err: any) {
-      setError(err.message || 'Création de la session impossible.');
+      setError(err.message || 'Impossible d’ouvrir la session.');
     } finally {
       setMcpBusy(null);
     }
@@ -247,7 +247,19 @@ export default function AccountPage() {
 
   return (
     <div style={{ minHeight: '100dvh', background: 'var(--bg-base)', color: 'var(--text-default)', fontFamily: FONT, display: 'flex', flexDirection: 'column' }}>
-      <header style={{ height: '52px', flexShrink: 0, background: 'var(--bg-dark)', display: 'flex', alignItems: 'center' }}>
+      <header
+        style={{
+          height: '52px',
+          background: 'var(--bg-dark)',
+          display: 'flex',
+          alignItems: 'center',
+          position: 'fixed',
+          top: 'var(--sr-vv-top, 0px)',
+          left: 0,
+          right: 0,
+          zIndex: 100,
+        }}
+      >
         <div style={{ width: '100%', maxWidth: '1360px', margin: '0 auto', padding: '0 clamp(16px, 3vw, 28px)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
           <div
             style={{
@@ -262,8 +274,8 @@ export default function AccountPage() {
               type="button"
               onClick={() => navigate('/projects')}
               className="sr-btn-ghost"
-              title="Retour aux projets"
-              aria-label="Retour aux projets"
+              title="Retour aux carnets"
+              aria-label="Retour aux carnets"
               style={{ height: '30px', padding: '0 8px', gap: '5px', color: 'var(--text-primary)', flexShrink: 0 }}
             >
               <ArrowLeft size={14} style={{ color: 'var(--text-secondary)', flexShrink: 0 }} aria-hidden="true" />
@@ -279,6 +291,7 @@ export default function AccountPage() {
           <AccountButton />
         </div>
       </header>
+      <div aria-hidden="true" style={{ height: '52px', flexShrink: 0 }} />
 
       <main style={{ width: '100%', maxWidth: '960px', margin: '0 auto', padding: 'clamp(28px, 4vw, 44px) clamp(16px, 3vw, 28px) 56px', flex: 1, display: 'flex', flexDirection: 'column', gap: '16px' }}>
         <div>
@@ -412,7 +425,7 @@ export default function AccountPage() {
             </label>
             <button type="button" style={primaryButton} onClick={handleCreateKey} disabled={mcpBusy === 'create'}>
               <Plus size={13} style={{ verticalAlign: '-2px', marginRight: '5px' }} />
-              {mcpBusy === 'create' ? 'Création…' : 'Créer une clé API'}
+              {mcpBusy === 'create' ? 'Préparation…' : 'Ajouter une clé API'}
             </button>
             <button type="button" style={secondaryButton} onClick={handleGuestSession} disabled={mcpBusy === 'guest'}>
               <Sparkles size={13} style={{ verticalAlign: '-2px', marginRight: '5px' }} />

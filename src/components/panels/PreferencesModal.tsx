@@ -108,7 +108,7 @@ export default function PreferencesModal({ onClose, initialCategory = 'maps_api'
                                     <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)' }}>Configuration des API Cartographiques</h3>
                                     <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-dim)', lineHeight: 1.5 }}>
                                         La plupart des fonds IGN (Plan, orthophotos, cadastre, Cassini, Scan 50, État-Major) sont en libre accès via la Géoplateforme et ne demandent aucune clé. Seul le <span style={{ color: 'var(--text-primary)' }}>Scan 25</span> reste soumis à une clé de service.
-                                        Ces clés sont enregistrées <span style={{ color: 'var(--accent-hover)' }}>localement sur votre ordinateur</span> et ne sont jamais incluses dans les fichiers de projet (.srdoc).
+                                        Ces clés sont enregistrées <span style={{ color: 'var(--accent-hover)' }}>localement sur votre ordinateur</span> et ne sont jamais incluses dans les fichiers de carnet (.srdoc).
                                     </p>
                                 </div>
 

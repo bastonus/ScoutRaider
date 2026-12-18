@@ -31,6 +31,7 @@ import {
     DEFAULT_CARNET_PAGE_LAYOUT,
     DEFAULT_PAGE_FOOTER,
     DEFAULT_PAGE_HEADER,
+    resolveDefaultPageMode,
 } from '../../logic/carnetTypes';
 import {
     MM_TO_PX,
@@ -56,13 +57,26 @@ import L from 'leaflet';
 import type { ViewMode } from '../../App';
 import {
     AlertTriangle,
-    LayoutGrid, KeyRound, Shield,
+    KeyRound,
     CheckSquare, X, ChevronDown, Globe, Code2,
     ZoomIn, ZoomOut,
     Lightbulb, ArrowRight,
-    Smile, Image as ImageIcon, Mountain, Lock, FileText, MoreHorizontal, Sparkles,
+    Smile, Image as ImageIcon, Mountain, FileText, MoreHorizontal, Sparkles,
     Map as MapIcon,
+    LayoutGrid,
 } from 'lucide-react';
+
+/** Nom par défaut unique du carnet, utilisé pour le placeholder et les titres de secours. */
+const DEFAULT_DOCUMENT_TITLE = 'Carnet sans titre';
+/** Reconnaît l'ancien libellé par défaut encore présent dans les états persistés. */
+const DEFAULT_DOCUMENT_TITLE_RE = /^(document|carnet)\s+sans\s+titre$/i;
+
+/** Renvoie le titre saisi, ou une chaîne vide s'il s'agit du titre par défaut. */
+function normalizeDocumentTitle(raw: string | null | undefined): string {
+    const value = raw || '';
+    if (!value.trim() || DEFAULT_DOCUMENT_TITLE_RE.test(value.trim())) return '';
+    return value;
+}
 function createBlankCarnetDocument(title = ''): CarnetDocument {
     return {
         title,
@@ -128,8 +142,8 @@ function MultiSelectBatchBar({
                 height: '40px',
                 background: 'var(--bg-elevated)',
                 border: '1px solid var(--border-subtle)',
-                borderRadius: '14px',
-                padding: '3px 4px',
+                borderRadius: 'var(--sr-ed-tb-outer-r, 14px)',
+                padding: '4px',
                 boxShadow: 'var(--shadow-md)',
                 pointerEvents: 'all',
                 position: 'relative',
@@ -144,7 +158,7 @@ function MultiSelectBatchBar({
                 gap: '6px',
                 padding: '0 10px',
                 height: '32px',
-                borderRadius: '9px',
+                borderRadius: 'var(--sr-ed-tb-inner-r, 9px)',
                 background: 'rgba(171, 241, 186, 0.15)',
                 color: 'var(--accent-hover)',
                 fontSize: '11px',
@@ -166,7 +180,7 @@ function MultiSelectBatchBar({
                         gap: '5px',
                         height: '32px',
                         padding: '0 10px',
-                        borderRadius: '9px',
+                        borderRadius: 'var(--sr-ed-tb-inner-r, 9px)',
                         border: `1px solid ${moduleMenuOpen ? 'var(--accent-default)' : 'transparent'}`,
                         background: moduleMenuOpen ? 'var(--bg-hover)' : 'transparent',
                         color: 'var(--text-primary)',
@@ -191,7 +205,7 @@ function MultiSelectBatchBar({
                         border: '1px solid var(--border-strong)',
                         borderRadius: '12px',
                         boxShadow: 'var(--shadow-lg)',
-                        padding: '5px',
+                        padding: '6px',
                         minWidth: '200px',
                         maxHeight: '280px',
                         overflowY: 'auto',
@@ -215,7 +229,7 @@ function MultiSelectBatchBar({
                                         gap: '7px',
                                         width: '100%',
                                         padding: '6px 8px',
-                                        borderRadius: '7px',
+                                        borderRadius: '8px',
                                         border: 'none',
                                         background: 'transparent',
                                         color: 'var(--text-primary)',
@@ -245,7 +259,7 @@ function MultiSelectBatchBar({
                         gap: '5px',
                         height: '32px',
                         padding: '0 10px',
-                        borderRadius: '9px',
+                        borderRadius: 'var(--sr-ed-tb-inner-r, 9px)',
                         border: `1px solid ${langMenuOpen ? 'var(--accent-default)' : 'transparent'}`,
                         background: langMenuOpen ? 'var(--bg-hover)' : 'transparent',
                         color: 'var(--text-primary)',
@@ -270,7 +284,7 @@ function MultiSelectBatchBar({
                         border: '1px solid var(--border-strong)',
                         borderRadius: '12px',
                         boxShadow: 'var(--shadow-lg)',
-                        padding: '5px',
+                        padding: '6px',
                         minWidth: '180px',
                     }}>
                         <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-dim)', padding: '4px 6px', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
@@ -289,7 +303,7 @@ function MultiSelectBatchBar({
                                     alignItems: 'center',
                                     width: '100%',
                                     padding: '6px 8px',
-                                    borderRadius: '7px',
+                                    borderRadius: '8px',
                                     border: 'none',
                                     background: 'transparent',
                                     color: 'var(--text-primary)',
@@ -317,7 +331,7 @@ function MultiSelectBatchBar({
                     gap: '4px',
                     height: '32px',
                     padding: '0 10px',
-                    borderRadius: '10px',
+                    borderRadius: 'var(--sr-ed-tb-inner-r, 10px)',
                     border: '1px solid transparent',
                     background: 'transparent',
                     color: 'var(--text-dim)',
@@ -683,13 +697,13 @@ function CarnetDocumentTitle({
     const { state, dispatch } = useApp();
     const { isMobile } = useViewport();
     const textareaRef = useRef<HTMLTextAreaElement>(null);
-    const [title, setTitle] = useState(state.document_title === 'Document sans titre' ? '' : (state.document_title || ''));
+    const [title, setTitle] = useState(normalizeDocumentTitle(state.document_title));
     const [hovered, setHovered] = useState(false);
     const [iconIdx, setIconIdx] = useState<number | null>(null);
     const [showCover, setShowCover] = useState(false);
 
     useEffect(() => {
-        setTitle(state.document_title === 'Document sans titre' ? '' : (state.document_title || ''));
+        setTitle(normalizeDocumentTitle(state.document_title));
     }, [state.document_title]);
 
     const adjustHeight = () => {
@@ -890,7 +904,7 @@ function CarnetDocumentTitle({
                         onChange={handleChange}
                         onBlur={handleBlur}
                         onKeyDown={handleKeyDown}
-                        placeholder="Sans titre"
+                        placeholder={DEFAULT_DOCUMENT_TITLE}
                         aria-label="Titre du document"
                         rows={1}
                         spellCheck={false}
@@ -961,9 +975,14 @@ export default function TextualView({
     const steps = state.carnet_steps || [];
     const computedSteps = useMemo(() => steps.filter(s => !s.isManual), [steps]);
     const [isMobile, setIsMobile] = useState(typeof window !== 'undefined' ? window.innerWidth < 768 : false);
+    const [viewportWidth, setViewportWidth] = useState(typeof window !== 'undefined' ? window.innerWidth : 1280);
+    const [paneWidth, setPaneWidth] = useState<number | undefined>(undefined);
 
     useEffect(() => {
-        const handleResize = () => setIsMobile(window.innerWidth < 768);
+        const handleResize = () => {
+            setIsMobile(window.innerWidth < 768);
+            setViewportWidth(window.innerWidth);
+        };
         window.addEventListener('resize', handleResize);
         return () => window.removeEventListener('resize', handleResize);
     }, []);
@@ -1005,7 +1024,7 @@ export default function TextualView({
             // ignore
         }
         return syncAnnexeBlocks(
-            createBlankCarnetDocument(fallbackTitle === 'Document sans titre' ? '' : (fallbackTitle || '')),
+            createBlankCarnetDocument(normalizeDocumentTitle(fallbackTitle)),
             generatedStepModuleIdsRef.current,
         );
     }, []);
@@ -1251,7 +1270,7 @@ export default function TextualView({
 
     // Sync state.document_title -> doc.title
     useEffect(() => {
-        const cleanTitle = state.document_title === 'Document sans titre' ? '' : (state.document_title || '');
+        const cleanTitle = normalizeDocumentTitle(state.document_title);
         if (cleanTitle !== doc.title) {
             setHistory((prev) => ({
                 ...prev,
@@ -1589,10 +1608,31 @@ export default function TextualView({
     const scrollContainerRef = useRef<HTMLDivElement>(null);
     const pageContentRef = useRef<HTMLDivElement>(null);
 
-    const storedPageLayout: CarnetPageLayout = useMemo(
-        () => doc.pageLayout ?? DEFAULT_CARNET_PAGE_LAYOUT,
-        [doc.pageLayout],
-    );
+    // Largeur réellement disponible pour le carnet : sert à choisir le mode
+    // « avec pages » par défaut uniquement quand la place le permet.
+    useEffect(() => {
+        if (headless) return;
+        const el = scrollContainerRef.current;
+        if (!el) return;
+        const measure = () => setPaneWidth(el.clientWidth > 0 ? el.clientWidth : undefined);
+        measure();
+        const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+        ro?.observe(el);
+        window.addEventListener('resize', measure);
+        return () => {
+            ro?.disconnect();
+            window.removeEventListener('resize', measure);
+        };
+    }, [headless]);
+
+    const storedPageLayout: CarnetPageLayout = useMemo(() => {
+        // Préférence explicite mémorisée dans le document : toujours respectée.
+        if (doc.pageLayout) return doc.pageLayout;
+        return {
+            ...DEFAULT_CARNET_PAGE_LAYOUT,
+            mode: resolveDefaultPageMode(viewportWidth, paneWidth),
+        };
+    }, [doc.pageLayout, viewportWidth, paneWidth]);
     const pageLayout: CarnetPageLayout = useMemo(
         () =>
             layoutOverride
@@ -1889,7 +1929,21 @@ export default function TextualView({
         });
     }, [doc.blocks]);
 
-    const showQuickActions = !hasFilledEditorBlock && computedSteps.length === 0;
+    // Un bloc en cours d'édition masque les actions rapides, même encore vide.
+    const [isEditingBlock, setIsEditingBlock] = useState(false);
+    useEffect(() => {
+        if (headless) return;
+        const onEditing = (event: Event) => {
+            const editing = Boolean(
+                (event as CustomEvent<{ editing?: boolean }>).detail?.editing,
+            );
+            setIsEditingBlock(editing);
+        };
+        window.addEventListener('scoutraider:carnet-editing-changed', onEditing);
+        return () => window.removeEventListener('scoutraider:carnet-editing-changed', onEditing);
+    }, [headless]);
+
+    const showQuickActions = !hasFilledEditorBlock && computedSteps.length === 0 && !isEditingBlock;
 
     const handleEnterFromTitle = useCallback(() => {
         const firstBlk = doc.blocks[0];
@@ -1930,6 +1984,50 @@ export default function TextualView({
             insertActionIntoDoc({ kind: 'markdown', template: '' });
         }
     }, [doc.blocks, insertActionIntoDoc]);
+
+    const handleTraceOnMap = useCallback(() => {
+        if (viewMode !== 'split') {
+            onViewModeChange?.('split');
+        }
+        // Laisse la carte se monter / se redimensionner avant de lui donner le focus.
+        window.setTimeout(() => {
+            mapRef.current?.invalidateSize?.();
+            const mapEl = document.querySelector<HTMLElement>('.leaflet-container');
+            if (mapEl) {
+                if (!mapEl.hasAttribute('tabindex')) mapEl.setAttribute('tabindex', '-1');
+                mapEl.focus({ preventScroll: true });
+            }
+        }, viewMode === 'split' ? 0 : 180);
+    }, [viewMode, onViewModeChange]);
+
+    // Un clic dans la zone vide sous le titre (hors boutons) ouvre directement la saisie.
+    const handleQuickAreaClick = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+        e.stopPropagation();
+        const target = e.target as HTMLElement | null;
+        if (
+            target?.closest(
+                'button, a, input, textarea, select, [role="button"], [role="menu"], [role="listbox"], [contenteditable="true"]',
+            )
+        ) {
+            return;
+        }
+        triggerQuickText();
+    }, [triggerQuickText]);
+
+    // Zone vide de la page (sous les actions rapides) : même comportement de saisie directe.
+    const handleEmptySurfaceClick = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+        if (!showQuickActions) return;
+        const target = e.target as HTMLElement | null;
+        if (!target) return;
+        if (
+            target.closest(
+                'button, a, input, textarea, select, [role="button"], [role="menu"], [role="listbox"], [contenteditable="true"], [data-block-id], .sr-computed-line-group, .block-gutter, [data-sr-quick-actions="true"]',
+            )
+        ) {
+            return;
+        }
+        triggerQuickText();
+    }, [showQuickActions, triggerQuickText]);
 
     return (
         <div
@@ -1975,6 +2073,7 @@ export default function TextualView({
             <div
                 ref={scrollContainerRef}
                 data-sr-scroll-container="true"
+                onClick={handleEmptySurfaceClick}
                 style={{
                     flex: 1,
                     overflowY: 'auto',
@@ -1993,7 +2092,10 @@ export default function TextualView({
                     const totalStackHeightPx = isPageMode
                         ? pageCount * pageDims.heightPx + Math.max(0, pageCount - 1) * gapPx
                         : undefined;
-                    const docTitleForTokens = state.document_title || doc.title || 'Carnet';
+                    const docTitleForTokens =
+                        normalizeDocumentTitle(state.document_title) ||
+                        normalizeDocumentTitle(doc.title) ||
+                        DEFAULT_DOCUMENT_TITLE;
                     const headerCfg = pageLayout.header ?? DEFAULT_PAGE_HEADER;
                     const footerCfg = pageLayout.footer ?? DEFAULT_PAGE_FOOTER;
                     const footerEnabled = pageLayout.footer ? footerCfg.enabled : pageLayout.showPageNumbers !== false;
@@ -2241,7 +2343,7 @@ export default function TextualView({
                     <TextVisualEditor
                         doc={doc}
                         onChangeDoc={(next) => commitDocUpdate(next)}
-                        onResetSample={() => commitDocUpdate(createBlankCarnetDocument(state.document_title || ''), true)}
+                        onResetSample={() => commitDocUpdate(createBlankCarnetDocument(normalizeDocumentTitle(state.document_title)), true)}
                         onUndo={handleUndo}
                         onRedo={handleRedo}
                         onOpenCatalogEntry={(catalogId) =>
@@ -2358,117 +2460,187 @@ export default function TextualView({
                         })()}
                     />
 
-                    {/* ── Actions rapides déjà implémentées (quand aucun bloc rempli) ── */}
+                    {/* ── État vide utile : tracer sur la carte d'un côté, écrire ou chiffrer de l'autre ── */}
                     {showQuickActions && (
                         <div
                             data-no-export="true"
-                            style={{
-                                ...colStyle,
-                                marginTop: 'auto',
-                                paddingTop: '32px',
-                                paddingBottom: '8px',
-                            }}
-                            onClick={e => e.stopPropagation()}
+                            data-sr-quick-actions="true"
+                            style={
+                                isPageMode
+                                    ? {
+                                          width: '100%',
+                                          marginLeft: 'auto',
+                                          marginRight: 'auto',
+                                          marginTop: '4px',
+                                          paddingTop: '8px',
+                                          paddingBottom: '24px',
+                                          boxSizing: 'border-box',
+                                          cursor: 'text',
+                                      }
+                                    : {
+                                          maxWidth: '760px',
+                                          width: '100%',
+                                          marginLeft: 'auto',
+                                          marginRight: 'auto',
+                                          marginTop: '4px',
+                                          paddingLeft: 'clamp(14px, 4vw, 40px)',
+                                          paddingRight: 'clamp(14px, 4vw, 40px)',
+                                          paddingTop: '8px',
+                                          paddingBottom: '24px',
+                                          boxSizing: 'border-box',
+                                          cursor: 'text',
+                                      }
+                            }
+                            onClick={handleQuickAreaClick}
                         >
-                            <div style={{ paddingLeft: `${EDITOR_GUTTER_OFFSET}px` }}>
-                                <div style={{
-                                    fontSize: '12.5px',
-                                    color: 'var(--text-dim)',
-                                    marginBottom: '10px',
-                                }}>
-                                    Commencer avec
-                                </div>
-                                <div style={{
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    flexWrap: 'wrap',
-                                    gap: '8px',
-                                }}>
+                            <div style={{ paddingLeft: `${EDITOR_GUTTER_OFFSET}px`, display: 'flex', flexDirection: 'column', gap: '18px' }}>
+                                {onViewModeChange && (
+                                    <div
+                                        role="group"
+                                        aria-label="Tracer sur la carte"
+                                        style={{
+                                            display: 'flex',
+                                            flexWrap: 'wrap',
+                                            alignItems: 'center',
+                                            gap: '8px',
+                                            width: '100%',
+                                        }}
+                                    >
+                                        <button
+                                            type="button"
+                                            onClick={handleTraceOnMap}
+                                            aria-label="Tracer sur la carte"
+                                            title="Ouvrir la carte à côté du carnet pour tracer"
+                                            style={{
+                                                display: 'inline-flex',
+                                                alignItems: 'center',
+                                                gap: '8px',
+                                                height: isMobile ? '44px' : '40px',
+                                                maxWidth: '100%',
+                                                padding: '0 16px',
+                                                borderRadius: '10px',
+                                                border: 'none',
+                                                background: 'var(--accent-primary)',
+                                                color: 'var(--accent-primary-text)',
+                                                fontSize: '13.5px',
+                                                fontWeight: 600,
+                                                cursor: 'pointer',
+                                                boxShadow: 'none',
+                                                transition: 'background 120ms ease',
+                                            }}
+                                            onMouseEnter={e => (e.currentTarget.style.background = 'var(--accent-primary-hover)')}
+                                            onMouseLeave={e => (e.currentTarget.style.background = 'var(--accent-primary)')}
+                                        >
+                                            <MapIcon size={16} aria-hidden="true" />
+                                            <span>Tracer sur la carte</span>
+                                        </button>
+                                    </div>
+                                )}
+
+                                <div
+                                    role="group"
+                                    aria-label="Écrire ou chiffrer du texte"
+                                    style={{
+                                        display: 'flex',
+                                        flexWrap: 'wrap',
+                                        alignItems: 'center',
+                                        gap: '8px',
+                                        width: '100%',
+                                    }}
+                                >
                                     <button
                                         type="button"
                                         onClick={() => triggerQuickCode('morse')}
+                                        aria-label="Ajouter un message à chiffrer"
                                         style={{
-                                            display: 'inline-flex', alignItems: 'center', gap: '7px',
-                                            height: '32px', padding: '0 13px', borderRadius: '9999px',
-                                            background: 'rgba(171, 241, 186, 0.16)',
-                                            border: '1px solid rgba(171, 241, 186, 0.32)',
-                                            color: 'var(--accent-hover)', fontSize: '13px', fontWeight: 500,
-                                            cursor: 'pointer', transition: 'background 100ms ease',
+                                            display: 'inline-flex',
+                                            alignItems: 'center',
+                                            gap: '8px',
+                                            minHeight: isMobile ? '44px' : '38px',
+                                            maxWidth: '100%',
+                                            padding: isMobile ? '6px 14px' : '0 14px',
+                                            borderRadius: '10px',
+                                            border: 'none',
+                                            background: 'var(--accent-transparent)',
+                                            color: 'var(--accent-hover)',
+                                            fontSize: '13px',
+                                            fontWeight: 600,
+                                            lineHeight: 1.25,
+                                            textAlign: 'left',
+                                            cursor: 'pointer',
+                                            boxShadow: 'none',
+                                            transition: 'background 120ms ease',
                                         }}
-                                        onMouseEnter={e => (e.currentTarget.style.background = 'rgba(171, 241, 186, 0.24)')}
-                                        onMouseLeave={e => (e.currentTarget.style.background = 'rgba(171, 241, 186, 0.16)')}
+                                        onMouseEnter={e => (e.currentTarget.style.background = 'var(--accent-transparent-hover)')}
+                                        onMouseLeave={e => (e.currentTarget.style.background = 'var(--accent-transparent)')}
                                     >
-                                        <Lock size={14} />
-                                        <span>Message en Morse</span>
+                                        <KeyRound size={15} aria-hidden="true" />
+                                        <span>Ajouter un message à chiffrer</span>
                                     </button>
 
                                     <button
                                         type="button"
                                         onClick={triggerQuickText}
+                                        aria-label="Ajouter un bloc de texte libre"
                                         style={{
-                                            display: 'inline-flex', alignItems: 'center', gap: '7px',
-                                            height: '32px', padding: '0 13px', borderRadius: '9999px',
+                                            display: 'inline-flex',
+                                            alignItems: 'center',
+                                            gap: '8px',
+                                            height: isMobile ? '44px' : '38px',
+                                            maxWidth: '100%',
+                                            padding: '0 13px',
+                                            borderRadius: '10px',
+                                            border: 'none',
                                             background: 'var(--bg-surface)',
-                                            border: '1px solid var(--border-subtle)',
-                                            color: 'var(--text-primary)', fontSize: '13px', fontWeight: 500,
-                                            cursor: 'pointer', transition: 'background 100ms ease',
+                                            color: 'var(--text-primary)',
+                                            fontSize: '13px',
+                                            fontWeight: 500,
+                                            cursor: 'pointer',
+                                            boxShadow: 'none',
+                                            transition: 'background 120ms ease',
                                         }}
                                         onMouseEnter={e => (e.currentTarget.style.background = 'var(--bg-hover)')}
                                         onMouseLeave={e => (e.currentTarget.style.background = 'var(--bg-surface)')}
                                     >
-                                        <FileText size={14} color="var(--text-dim)" />
+                                        <FileText size={14} aria-hidden="true" color="var(--text-dim)" />
                                         <span>Texte libre</span>
                                     </button>
 
-                                    {viewMode === 'text' && onViewModeChange && (
+                                    {onToggleSidebar && (
                                         <button
                                             type="button"
-                                            onClick={() => onViewModeChange('split')}
-                                            aria-label="Ajouter une carte à ce document"
+                                            onClick={() => onToggleSidebar('right')}
+                                            aria-label="Voir plus de codes dans les ressources"
+                                            title="Codes, trames et éléments réutilisables"
                                             style={{
-                                                display: 'inline-flex', alignItems: 'center', gap: '7px',
-                                                height: '32px', padding: '0 13px', borderRadius: '9999px',
+                                                display: 'inline-flex',
+                                                alignItems: 'center',
+                                                gap: '8px',
+                                                height: isMobile ? '44px' : '38px',
+                                                maxWidth: '100%',
+                                                padding: '0 13px',
+                                                borderRadius: '10px',
+                                                border: 'none',
                                                 background: 'var(--bg-surface)',
-                                                border: '1px solid var(--border-subtle)',
-                                                color: 'var(--text-primary)', fontSize: '13px', fontWeight: 500,
-                                                cursor: 'pointer', transition: 'background 100ms ease',
+                                                color: 'var(--text-primary)',
+                                                fontSize: '13px',
+                                                fontWeight: 500,
+                                                cursor: 'pointer',
+                                                boxShadow: 'none',
+                                                transition: 'background 120ms ease',
                                             }}
                                             onMouseEnter={e => (e.currentTarget.style.background = 'var(--bg-hover)')}
                                             onMouseLeave={e => (e.currentTarget.style.background = 'var(--bg-surface)')}
                                         >
-                                            <MapIcon size={14} color="var(--text-dim)" />
-                                            <span>Ajouter une carte</span>
+                                            <LayoutGrid size={14} aria-hidden="true" color="var(--text-dim)" />
+                                            <span>Voir plus de codes</span>
                                         </button>
                                     )}
-
-                                    {([
-                                        { id: 'vigenere', label: 'Vigenère', Icon: KeyRound },
-                                        { id: 'polybe', label: 'Polybe', Icon: LayoutGrid },
-                                        { id: 'templier', label: 'Templier', Icon: Shield },
-                                    ] as const).map(({ id, label, Icon }) => (
-                                        <button
-                                            key={id}
-                                            type="button"
-                                            onClick={() => triggerQuickCode(id)}
-                                            style={{
-                                                display: 'inline-flex', alignItems: 'center', gap: '7px',
-                                                height: '32px', padding: '0 13px', borderRadius: '9999px',
-                                                background: 'var(--bg-surface)',
-                                                border: '1px solid var(--border-subtle)',
-                                                color: 'var(--text-primary)', fontSize: '13px', fontWeight: 500,
-                                                cursor: 'pointer', transition: 'background 100ms ease',
-                                            }}
-                                            onMouseEnter={e => (e.currentTarget.style.background = 'var(--bg-hover)')}
-                                            onMouseLeave={e => (e.currentTarget.style.background = 'var(--bg-surface)')}
-                                        >
-                                            <Icon size={14} color="var(--text-dim)" />
-                                            <span>{label}</span>
-                                        </button>
-                                    ))}
 
                                     <button
                                         type="button"
                                         aria-label="Plus de blocs et codes"
+                                        aria-expanded={quickSlashState.open}
                                         title="Tous les blocs et codes avancés (/)"
                                         onClick={(e) => {
                                             const rect = e.currentTarget.getBoundingClientRect();
@@ -2478,17 +2650,27 @@ export default function TextualView({
                                             });
                                         }}
                                         style={{
-                                            display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                                            width: '32px', height: '32px', borderRadius: '9999px',
+                                            display: 'inline-flex',
+                                            alignItems: 'center',
+                                            gap: '7px',
+                                            height: isMobile ? '44px' : '38px',
+                                            maxWidth: '100%',
+                                            padding: '0 13px',
+                                            borderRadius: '10px',
+                                            border: 'none',
                                             background: 'var(--bg-surface)',
-                                            border: '1px solid var(--border-subtle)',
                                             color: 'var(--text-secondary)',
-                                            cursor: 'pointer', transition: 'background 100ms ease',
+                                            fontSize: '13px',
+                                            fontWeight: 500,
+                                            cursor: 'pointer',
+                                            boxShadow: 'none',
+                                            transition: 'background 120ms ease',
                                         }}
                                         onMouseEnter={e => (e.currentTarget.style.background = 'var(--bg-hover)')}
                                         onMouseLeave={e => (e.currentTarget.style.background = 'var(--bg-surface)')}
                                     >
-                                        <MoreHorizontal size={15} />
+                                        <MoreHorizontal size={15} aria-hidden="true" />
+                                        <span>Plus</span>
                                     </button>
                                 </div>
                             </div>

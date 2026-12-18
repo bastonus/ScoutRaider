@@ -89,7 +89,7 @@ export default function VerifyEmailPage() {
             onClick={() => navigate(state === 'success' ? '/projects' : (isAuthenticated ? '/account' : '/login'))}
             style={{ marginTop: '4px', height: '32px', padding: '0 14px', borderRadius: '8px', border: 'none', background: 'var(--accent-default)', color: 'var(--accent-primary-text)', fontWeight: 600, fontSize: '12px', cursor: 'pointer' }}
           >
-            {state === 'success' ? 'Aller aux projets' : (isAuthenticated ? 'Mon compte' : 'Se connecter')}
+            {state === 'success' ? 'Aller aux carnets' : (isAuthenticated ? 'Mon compte' : 'Se connecter')}
           </button>
         </div>
       </main>

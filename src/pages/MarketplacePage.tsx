@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
   User,
@@ -12,7 +12,7 @@ import {
 import { useAuth } from '../AuthContext';
 import { useApp } from '../AppContext';
 import { useViewport } from '../hooks';
-import UnifiedResourceHub from '../components/panels/UnifiedResourceHub';
+import UnifiedResourceHub, { type UnifiedCategory } from '../components/panels/UnifiedResourceHub';
 import MarketplaceLogoIcon from '../components/marketplace/MarketplaceLogoIcon';
 import NotificationOverlay from '../components/map/NotificationOverlay';
 import AppFooter from '../components/layout/AppFooter';
@@ -20,6 +20,18 @@ import AccountButton from '../components/layout/AccountButton';
 
 export default function MarketplacePage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const requestedCategory = (location.state as { initialCategory?: UnifiedCategory } | null)?.initialCategory;
+  const isDedicatedMapsView = requestedCategory === 'maps';
+  const resourcePageTitleByCategory: Record<UnifiedCategory, string> = {
+    all: 'Ressources',
+    maps: 'Cartographie',
+    code: 'Codes & transmission',
+    orchestration: 'Trames & étapes',
+    theme: 'Thèmes & récits',
+    routing: 'Ressources',
+  };
+  const resourcePageTitle = resourcePageTitleByCategory[requestedCategory ?? 'all'] ?? 'Ressources';
   const { user, isGuest, logout, setAuthModalOpen } = useAuth();
   const { dispatch } = useApp();
   const { isMobile } = useViewport();
@@ -119,7 +131,7 @@ export default function MarketplacePage() {
             alignItems: 'center',
           }}
         >
-          Marketplace
+          {resourcePageTitle}
         </span>
       </button>
     </div>
@@ -188,6 +200,8 @@ export default function MarketplacePage() {
         <UnifiedResourceHub
           disposition="page"
           isCompact={false}
+          initialCategory={requestedCategory}
+          lockedCategory={isDedicatedMapsView ? 'maps' : undefined}
           headerLeftSlot={headerLeftSlot}
           headerRightSlot={headerRightSlot}
         />

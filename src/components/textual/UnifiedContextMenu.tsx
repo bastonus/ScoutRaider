@@ -37,6 +37,7 @@ import {
 } from '../../logic/mapLayout';
 import { getMapLayers } from '../../logic/MapConfig';
 import type { MiniMapPersist } from './MiniMap';
+import MapTraceImportSection from './MapTraceImportSection';
 
 export interface UnifiedContextMenuProps {
     blockType: 'html' | 'code' | 'computed' | 'map' | 'annexe' | 'title' | 'generic';
@@ -933,7 +934,7 @@ export default function UnifiedContextMenu({
                             </div>
                         )}
 
-                        {/* Entrées propres : Texte guidé (généré) */}
+                        {/* Entrées propres : texte guidé calculé depuis le parcours */}
                         {isComputedBlock && (blockType === 'computed' || blockType === 'code') && (
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
                                 {onRegenerate && (
@@ -945,7 +946,7 @@ export default function UnifiedContextMenu({
                                         onMouseEnter={e => (e.currentTarget.style.background = 'var(--bg-hover)')}
                                         onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
                                     >
-                                        <span style={{ fontSize: '12px', color: 'var(--text-primary)' }}>Régénérer</span>
+                                        <span style={{ fontSize: '12px', color: 'var(--text-primary)' }}>Recalculer le texte</span>
                                     </button>
                                 )}
                                 {onDetach && (
@@ -969,7 +970,7 @@ export default function UnifiedContextMenu({
                                         onMouseEnter={e => (e.currentTarget.style.background = 'var(--bg-hover)')}
                                         onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
                                     >
-                                        <span style={{ fontSize: '12px', color: 'var(--accent-hover)' }}>Restaurer le texte généré</span>
+                                        <span style={{ fontSize: '12px', color: 'var(--accent-hover)' }}>Revenir au texte calculé</span>
                                     </button>
                                 )}
                             </div>
@@ -1051,6 +1052,12 @@ export default function UnifiedContextMenu({
                                                         onChange={handleMapSettingChange}
                                                         compact
                                                     />
+
+                                                    <SrMenuDivider />
+
+                                                    <MapTraceImportSection isMobile={isMobile} />
+
+                                                    <SrMenuDivider />
 
                                                     <button
                                                         role="menuitem"
@@ -1178,7 +1185,7 @@ export default function UnifiedContextMenu({
                                 {onOpenOnMap && (
                                     <SrMenuRow
                                         icon={<MapPin size={14} />}
-                                        label="Ouvrir sur la carte"
+                                        label="Afficher sur la carte"
                                         onClick={() => { onOpenOnMap(); handleClose(); }}
                                     />
                                 )}
@@ -1227,10 +1234,10 @@ export default function UnifiedContextMenu({
                             </div>
                         )}
 
-                        {/* Thème narratif appliqué à l'ensemble des phrases générées */}
+                            {/* Thème narratif appliqué à l'ensemble des phrases calculées */}
                         {blockType === 'computed' && themeIds.length > 0 && (
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                                <div style={sectionLabelStyle}>Thème (toutes les phrases générées)</div>
+                                <div style={sectionLabelStyle}>Thème (toutes les phrases calculées)</div>
                                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '3px' }}>
                                     {themeIds.map(tId => {
                                         const isActive = state.theme_id === tId;

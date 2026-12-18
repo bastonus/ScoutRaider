@@ -42,8 +42,7 @@ function buildPhillipsSquares(key: string): string[][] {
   for (let r = 0; r < 5; r++) s1.push(base.slice(r * 5, r * 5 + 5));
   const shiftRow = (sq: string[], rowIdx: number) => {
     const next = [...sq];
-    const target = sq.splice(rowIdx, 1)[0];
-    next.splice(rowIdx, 1);
+    const [target] = next.splice(rowIdx, 1);
     next.splice(rowIdx + 1, 0, target);
     return next;
   };

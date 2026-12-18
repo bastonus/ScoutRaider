@@ -5,6 +5,28 @@ Tous les changements notables apportés à ce projet seront documentés dans ce 
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.14.0] - 2026-12-18
+
+### Vitrine publique & accueil
+- **Nouvelle page d'accueil publique (`/`)** : `PublicLandingPage` présente ScoutRaider (accessible connecté ou non), avec les trois raids prêts à ouvrir, une démonstration interactive de codage/chaînage et les visuels associés (`public/landing/`).
+- **Aperçus visuels partagés** : nouveau composant `ProjectVisualPreview` et `projectPreview.ts` enrichi affichant le titre, le texte réel et les codes encodés sur fond papier avec `CipherEncodedOutput`, ou le logo SR-Doc pour un carnet vide.
+- **Page Raids & Carnets refondue** : `ProjectsHomePage` et `ProjectsDashboardModal` remaniés pour aligner la navigation et les cartes de projets.
+
+### Cartographie & import de traces
+- **Import GPX / GeoJSON / KML** : nouveaux `traceImport.ts` et `MapTraceImportSection.tsx` pour détecter, analyser et importer des traces (avec dénivelé et waypoints) directement dans le carnet et sur la carte.
+- **Réglages de carte & calques** : refonte de `MapSettingsModal`, `MapSettings`, `LayerManagerPanel`, `RoutePanel` et `FloatingSearch`.
+- **Couleurs d'itinéraires plus lisibles** : palette d'itinéraires contrastée (`#1d4ed8`, `#ea580c`, `#15803d`, etc.) dans `routesReducer.ts`.
+
+### Éditeur, design & documentation
+- **Mode page par défaut** : `DEFAULT_CARNET_PAGE_LAYOUT.mode` passe à `'page'`.
+- **Système visuel squircle** : jeton `--corner-squircle: superellipse(1.819)` (issu de `public/favicon.svg`) et rayons concentriques appliqués dans `src/index.css` et les composants, documentés dans `docs/MARKETPLACE_UI_ARCHITECTURE.md`.
+- **Panneaux & ateliers** : mises à jour de `CipherEditPopup`, `TextualView`, `PageModeToolbar`, `UnifiedResourceHub`, `ExportModal`, `ShareModal`, `ModuleTestWorkbench`, `MenuBar`, `HelpModal`, `AccountButton` et `ContextMenuLibrary`.
+- **Manifeste produit & documentation** : ajout de `docs/MANIFESTE_PRODUIT.md`, mise à jour de `README.md`, `index.html`, `docs/README.md` et des compétences `.agents/skills/`.
+
+### Correctifs & qualité
+- **Chiffrement Phillips** : correction de `shiftRow` dans `src/modules/phillips/index.ts` (mutation involontaire du tableau source), couverte par un nouveau test d'aller-retour sur les huit grilles dans `ModuleLogic.test.ts`.
+- **Vérifications locales** : `tsc --noEmit` (0 erreur), `vitest run` (11 fichiers, 88 tests réussis), `vite build` (bundle `index-*.js` ~7,0 Mo / ~2,2 Mo gzip, `index-*.css` ~161 kB / ~35 kB gzip).
+
 ## [0.13.3] - 2026-12-09
 
 ### MCP plus explicite sur les textes éditables

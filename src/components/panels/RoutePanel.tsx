@@ -155,10 +155,13 @@ function SmartDropdown({
                 left: `${pos.left}px`,
                 width: `${pos.width}px`,
                 background: 'var(--bg-elevated)',
-                border: '1px solid var(--border-strong)',
-                borderRadius: '10px',
+                border: 'none',
+                borderRadius: 'var(--sr-map-row-r)',
+                padding: '4px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '2px',
                 zIndex: 9999,
-                boxShadow: 'var(--shadow-lg)',
                 maxHeight: '180px',
                 overflowY: 'auto',
             }}
@@ -166,16 +169,16 @@ function SmartDropdown({
             {isLoading ? (
                 <div
                     style={{
-                        minHeight: '40px',
+                        minHeight: '38px',
                         padding: '8px 10px',
                         display: 'flex',
                         alignItems: 'center',
                         gap: '8px',
                         fontSize: '12px',
-                        color: '#CBD5E1',
+                        color: 'var(--text-secondary)',
                     }}
                 >
-                    <Loader2 size={13} className="spin" color="#64748B" />
+                    <Loader2 size={13} className="spin" color="var(--text-dim)" />
                     <span>Recherche…</span>
                 </div>
             ) : (
@@ -193,11 +196,11 @@ function SmartDropdown({
                             style={{
                                 width: '100%',
                                 textAlign: 'left',
-                                minHeight: '40px',
+                                minHeight: '38px',
                                 padding: '6px 10px',
                                 background: 'transparent',
                                 border: 'none',
-                                borderBottom: i < Math.min(results.length, 3) - 1 ? '1px solid var(--border-subtle)' : 'none',
+                                borderRadius: 'var(--sr-map-btn-r)',
                                 cursor: 'pointer',
                                 display: 'flex',
                                 alignItems: 'center',
@@ -208,7 +211,7 @@ function SmartDropdown({
                         >
                             <Icon
                                 size={13}
-                                color={r.kind === 'poi' ? '#94A3B8' : '#64748B'}
+                                color={r.kind === 'poi' ? 'var(--text-secondary)' : 'var(--text-dim)'}
                                 style={{ flexShrink: 0 }}
                             />
                             <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '1px' }}>
@@ -225,7 +228,7 @@ function SmartDropdown({
                                     {r.label}
                                 </span>
                                 {r.postcode && !r.label.includes(r.postcode) && (
-                                    <span style={{ fontSize: '11px', color: '#94A3B8', fontFamily: 'var(--font-mono)' }}>
+                                    <span style={{ fontSize: '11px', color: 'var(--text-dim)', fontFamily: 'var(--font-mono)' }}>
                                         {r.postcode}
                                     </span>
                                 )}
@@ -302,9 +305,9 @@ function ModePickerPopover({
                         ? {
                               minHeight: '32px',
                               padding: '4px 10px',
-                              borderRadius: '8px',
-                              border: '1px solid var(--border-strong)',
-                              background: 'rgba(255, 255, 255, 0.06)',
+                              borderRadius: 'var(--sr-map-btn-r)',
+                              border: 'none',
+                              background: 'var(--bg-hover)',
                               color: 'var(--text-primary)',
                               fontSize: '11.5px',
                               fontWeight: 600,
@@ -318,10 +321,10 @@ function ModePickerPopover({
                               minWidth: '32px',
                               minHeight: '32px',
                               padding: '0 6px',
-                              borderRadius: '8px',
+                              borderRadius: 'var(--sr-map-btn-r)',
                               border: 'none',
                               background: 'transparent',
-                              color: currentMode === 'pedestrian' ? '#94A3B8' : '#94A3B8',
+                              color: 'var(--text-secondary)',
                               display: 'inline-flex',
                               alignItems: 'center',
                               justifyContent: 'center',
@@ -334,7 +337,7 @@ function ModePickerPopover({
                 {variant === 'chip' && (
                     <>
                         <span>{MODE_LABELS[currentMode]}</span>
-                        <ChevronDown size={12} aria-hidden="true" style={{ color: '#94A3B8' }} />
+                        <ChevronDown size={12} aria-hidden="true" style={{ color: 'var(--text-dim)' }} />
                     </>
                 )}
             </button>
@@ -344,6 +347,7 @@ function ModePickerPopover({
                     <div
                         ref={portalPickerRef}
                         role="menu"
+                        className="sr-map-ctx-menu"
                         onClick={(e) => e.stopPropagation()}
                         style={{
                             position: 'fixed',
@@ -351,10 +355,9 @@ function ModePickerPopover({
                             left: `${pickerPos.left}px`,
                             width: '184px',
                             background: 'var(--bg-elevated)',
-                            border: '1px solid var(--border-strong)',
-                            borderRadius: '10px',
-                            boxShadow: 'var(--shadow-lg)',
-                            padding: '4px',
+                            border: 'none',
+                            borderRadius: 'var(--sr-map-row-r)',
+                            padding: '6px',
                             zIndex: 9999,
                             display: 'flex',
                             flexDirection: 'column',
@@ -380,20 +383,20 @@ function ModePickerPopover({
                                         padding: '4px 10px',
                                         justifyContent: 'flex-start',
                                         textAlign: 'left',
-                                        background: active ? 'rgba(255, 255, 255, 0.08)' : 'transparent',
-                                        color: 'var(--text-primary)',
+                                        background: active ? 'rgba(171, 241, 186, 0.14)' : 'transparent',
+                                        color: active ? 'var(--accent-default)' : 'var(--text-primary)',
                                         fontWeight: active ? 600 : 500,
-                                        borderRadius: '7px',
+                                        borderRadius: 'var(--sr-map-btn-r)',
                                     }}
                                 >
-                                    <Icon size={14} style={{ color: '#CBD5E1', flexShrink: 0 }} />
+                                    <Icon size={14} style={{ color: active ? 'var(--accent-default)' : 'var(--text-secondary)', flexShrink: 0 }} />
                                     <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '1px' }}>
                                         <span>{MODE_LABELS[id]}</span>
-                                        <span style={{ fontSize: '10.5px', color: '#94A3B8', fontWeight: 400 }}>
+                                        <span style={{ fontSize: '10.5px', color: active ? 'var(--accent-default)' : 'var(--text-dim)', fontWeight: 400, opacity: active ? 0.85 : 1 }}>
                                             {MODE_HINTS[id]}
                                         </span>
                                     </div>
-                                    {active && <Check size={14} color="#CBD5E1" style={{ flexShrink: 0 }} />}
+                                    {active && <Check size={14} color="var(--accent-default)" style={{ flexShrink: 0 }} />}
                                 </button>
                             );
                         })}
@@ -681,12 +684,12 @@ function StageRow({
 
     const isFirst = idx === 0;
     const isLast = idx === total - 1 && total > 1;
-    const dotColor = isFirst ? 'var(--semantic-green)' : isLast ? 'var(--semantic-red)' : '#94A3B8';
-    const badgeBorderColor = isFirst
-        ? 'var(--semantic-green)'
+    const dotColor = isFirst ? 'var(--semantic-green)' : isLast ? 'var(--semantic-red)' : 'var(--text-secondary)';
+    const badgeBg = isFirst
+        ? 'var(--semantic-success-bg)'
         : isLast
-            ? 'var(--semantic-red)'
-            : 'rgba(148, 163, 184, 0.45)';
+            ? 'var(--semantic-danger-bg)'
+            : 'rgba(255, 255, 255, 0.07)';
     const parsedAddr = hasReadableAddress ? formatStageAddress(stage.address!) : { primary: `Étape ${stage.label}` };
     const shortTitle = parsedAddr.primary || `Étape ${stage.label}`;
     const fullTitle = parsedAddr.secondary ? `${parsedAddr.primary}, ${parsedAddr.secondary}` : parsedAddr.primary;
@@ -707,14 +710,14 @@ function StageRow({
                 overflow: 'hidden',
                 contentVisibility: isSelected ? 'visible' : 'auto',
                 containIntrinsicSize: isMobile ? 'auto 48px' : 'auto 40px',
-                borderBottom: '1px solid var(--border-subtle)',
+                borderRadius: 'var(--sr-map-row-r)',
                 background: isSelected
-                    ? 'rgba(255, 255, 255, 0.045)'
+                    ? 'var(--bg-elevated)'
                     : isMultiSelected
-                        ? 'rgba(255, 255, 255, 0.03)'
+                        ? 'rgba(171, 241, 186, 0.10)'
                         : isHovered
-                        ? 'rgba(255, 255, 255, 0.025)'
-                        : 'transparent',
+                        ? 'var(--bg-hover)'
+                        : 'var(--bg-surface)',
                 transition: 'background 150ms ease',
             }}
             onMouseEnter={() => {
@@ -789,12 +792,12 @@ function StageRow({
                     style={{
                         position: 'absolute',
                         inset: 0,
-                        background: 'rgba(239, 68, 68, 0.22)',
+                        background: 'var(--semantic-danger-bg)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'flex-end',
                         paddingRight: '16px',
-                        color: 'var(--semantic-red)',
+                        color: 'var(--semantic-danger)',
                         fontSize: '12px',
                         fontWeight: 600,
                         gap: '6px',
@@ -863,10 +866,10 @@ function StageRow({
                     style={{
                         display: 'flex',
                         alignItems: isSelected ? 'flex-start' : 'center',
-                        gap: '12px',
-                        padding: isEditing ? '6px 12px' : isSelected ? '10px 12px 0 12px' : '4px 12px 4px 12px',
+                        gap: '10px',
+                        padding: isEditing ? '6px 8px' : isSelected ? '10px 10px 0 8px' : '6px 10px 6px 8px',
                         minHeight: isSelected ? undefined : isMobile ? '48px' : '40px',
-                        background: isEditing ? 'rgba(255,255,255,0.04)' : 'transparent',
+                        background: 'transparent',
                         opacity: isDragged ? 0.25 : 1,
                         cursor: isEditing ? 'text' : isDraggingRow ? 'grabbing' : 'pointer',
                         transform: swipeX ? `translateX(${swipeX}px)` : undefined,
@@ -878,13 +881,13 @@ function StageRow({
                         aria-label={`Réordonner l'étape ${stage.label}`}
                         title="Glisser pour réordonner"
                         style={{
-                            width: '20px',
-                            height: '20px',
+                            width: '22px',
+                            height: '22px',
                             marginTop: isEditing ? '4px' : isSelected ? '1px' : 0,
-                            borderRadius: '6px',
-                            border: !isMobile && !isEditing && (isHovered || isDraggingRow) ? 'none' : `1.5px solid ${badgeBorderColor}`,
-                            background: 'transparent',
-                            color: !isMobile && !isEditing && (isHovered || isDraggingRow) ? '#94A3B8' : dotColor,
+                            borderRadius: 'var(--sr-map-seg-btn-r)',
+                            border: 'none',
+                            background: !isMobile && !isEditing && (isHovered || isDraggingRow) ? 'transparent' : badgeBg,
+                            color: !isMobile && !isEditing && (isHovered || isDraggingRow) ? 'var(--text-secondary)' : dotColor,
                             fontWeight: 800,
                             fontSize: '10.5px',
                             fontFamily: 'var(--font-mono)',
@@ -919,11 +922,11 @@ function StageRow({
                                 alignItems: 'center',
                                 width: '100%',
                                 boxSizing: 'border-box',
-                                minHeight: '28px',
-                                padding: '2px 4px 2px 6px',
-                                background: 'rgba(255, 255, 255, 0.06)',
-                                border: '1px solid var(--border-strong)',
-                                borderRadius: '7px',
+                                minHeight: '30px',
+                                padding: '3px 4px 3px 8px',
+                                background: 'var(--bg-panel)',
+                                outline: '1.5px solid rgba(171, 241, 186, 0.45)',
+                                borderRadius: 'var(--sr-map-btn-r)',
                             }}
                         >
                             <input
@@ -974,13 +977,13 @@ function StageRow({
                                     height: '22px',
                                     border: 'none',
                                     background: 'transparent',
-                                    color: '#94A3B8',
+                                    color: 'var(--text-dim)',
                                     display: 'flex',
                                     alignItems: 'center',
                                     justifyContent: 'center',
                                     cursor: 'pointer',
                                     flexShrink: 0,
-                                    borderRadius: '4px',
+                                    borderRadius: 'var(--sr-map-seg-btn-r)',
                                 }}
                             >
                                 <RotateCcw size={12} />
@@ -990,10 +993,10 @@ function StageRow({
                             className="tabular-nums"
                             style={{
                                 fontSize: '11px',
-                                color: '#94A3B8',
+                                color: 'var(--text-dim)',
                                 fontFamily: 'var(--font-mono)',
                                 lineHeight: 1.2,
-                                paddingLeft: '6px',
+                                paddingLeft: '8px',
                             }}
                         >
                             {coordsText}
@@ -1062,7 +1065,7 @@ function StageRow({
                                             border: 'none',
                                             padding: '0 2px',
                                             marginTop: isSelected ? '2px' : 0,
-                                            color: '#94A3B8',
+                                            color: 'var(--text-dim)',
                                             display: 'inline-flex',
                                             alignItems: 'center',
                                             cursor: 'pointer',
@@ -1081,7 +1084,7 @@ function StageRow({
                                         display: 'flex',
                                         alignItems: 'center',
                                         fontSize: '12px',
-                                        color: '#94A3B8',
+                                        color: 'var(--text-dim)',
                                         lineHeight: 1.25,
                                         overflow: 'hidden',
                                         whiteSpace: 'nowrap',
@@ -1099,7 +1102,7 @@ function StageRow({
                                                 background: 'transparent',
                                                 border: 'none',
                                                 fontSize: '11.5px',
-                                                color: copiedCoords ? '#CBD5E1' : '#94A3B8',
+                                                color: copiedCoords ? 'var(--accent-default)' : 'var(--text-secondary)',
                                                 fontFamily: 'var(--font-mono)',
                                                 lineHeight: 1.25,
                                                 whiteSpace: 'nowrap',
@@ -1135,7 +1138,7 @@ function StageRow({
                                         style={{
                                             whiteSpace: 'nowrap',
                                             fontSize: '11.5px',
-                                            color: '#CBD5E1',
+                                            color: 'var(--text-secondary)',
                                             fontWeight: 500,
                                         }}
                                     >
@@ -1159,7 +1162,7 @@ function StageRow({
                                                 alignItems: 'center',
                                                 gap: '5px',
                                                 fontSize: '12px',
-                                                color: '#CBD5E1',
+                                                color: 'var(--text-default)',
                                                 fontWeight: 500,
                                             }}
                                         >
@@ -1178,7 +1181,7 @@ function StageRow({
                                             )}
                                             {formatDistanceFr(legDist)}
                                         </span>
-                                        <span style={{ fontSize: '11.5px', color: '#94A3B8', fontWeight: 500 }}>
+                                        <span style={{ fontSize: '11.5px', color: 'var(--text-dim)', fontWeight: 500 }}>
                                             {formatDurationFr(legDurationS || 0)}
                                         </span>
                                     </div>
@@ -1206,7 +1209,7 @@ function StageRow({
                                         style={{
                                             whiteSpace: 'nowrap',
                                             fontSize: '12px',
-                                            color: '#94A3B8',
+                                            color: 'var(--text-secondary)',
                                             fontWeight: 500,
                                         }}
                                     >
@@ -1214,7 +1217,7 @@ function StageRow({
                                     </span>
                                 )}
                                 {isMobile && (
-                                    <span style={{ color: '#64748B', display: 'inline-flex' }} aria-hidden="true">
+                                    <span style={{ color: 'var(--text-dim)', display: 'inline-flex' }} aria-hidden="true">
                                         <GripVertical size={15} />
                                     </span>
                                 )}
@@ -1237,7 +1240,7 @@ function StageRow({
                 <div style={{ overflow: 'hidden' }}>
                     <div
                         style={{
-                            padding: '10px 12px 10px 12px',
+                            padding: '8px 10px 10px 10px',
                             display: 'flex',
                             flexDirection: 'column',
                             gap: '10px',
@@ -1264,10 +1267,9 @@ function StageRow({
                                         alignItems: 'center',
                                         boxSizing: 'border-box',
                                         height: isMobile ? '36px' : '30px',
-                                        padding: '2px',
-                                        borderRadius: '7px',
-                                        background: 'rgba(255, 255, 255, 0.05)',
-                                        border: '1px solid var(--border-subtle)',
+                                        padding: '3px',
+                                        borderRadius: 'var(--sr-map-btn-r)',
+                                        background: 'var(--bg-surface)',
                                         gap: '2px',
                                     }}
                                 >
@@ -1287,16 +1289,16 @@ function StageRow({
                                                 style={{
                                                     height: '100%',
                                                     padding: '0 6px',
-                                                    borderRadius: '5px',
+                                                    borderRadius: 'var(--sr-map-seg-btn-r)',
                                                     border: 'none',
-                                                    background: active ? 'rgba(255, 255, 255, 0.14)' : 'transparent',
-                                                    color: active ? '#ffffff' : '#94A3B8',
+                                                    background: active ? 'var(--accent-default)' : 'transparent',
+                                                    color: active ? 'var(--accent-primary-text)' : 'var(--text-secondary)',
                                                     display: 'inline-flex',
                                                     alignItems: 'center',
                                                     justifyContent: 'center',
                                                     gap: '5px',
                                                     fontSize: '11px',
-                                                    fontWeight: active ? 600 : 500,
+                                                    fontWeight: active ? 700 : 500,
                                                     whiteSpace: 'nowrap',
                                                     cursor: 'pointer',
                                                 }}
@@ -1319,10 +1321,10 @@ function StageRow({
                                     marginLeft: 'auto',
                                     width: isMobile ? '36px' : '30px',
                                     height: isMobile ? '36px' : '30px',
-                                    borderRadius: '6px',
+                                    borderRadius: 'var(--sr-map-btn-r)',
                                     border: 'none',
-                                    background: 'rgba(239, 68, 68, 0.12)',
-                                    color: 'var(--semantic-red)',
+                                    background: 'var(--semantic-danger-bg)',
+                                    color: 'var(--semantic-danger)',
                                     display: 'inline-flex',
                                     alignItems: 'center',
                                     justifyContent: 'center',
@@ -1353,6 +1355,7 @@ function StageRow({
                     <div
                         ref={portalMenuRef}
                         role="menu"
+                        className={isMobile ? undefined : 'sr-map-ctx-menu'}
                         onClick={(e) => e.stopPropagation()}
                         style={isMobile ? {
                             position: 'fixed',
@@ -1360,10 +1363,9 @@ function StageRow({
                             right: 0,
                             bottom: 'var(--sr-vv-bottom, 0px)',
                             zIndex: 9999,
-                            background: 'var(--bg-elevated)',
-                            borderTop: '1px solid var(--border-strong)',
+                            background: 'var(--bg-panel)',
+                            borderTop: 'none',
                             borderRadius: '20px 20px 0 0',
-                            boxShadow: 'var(--shadow-lg)',
                             padding: '10px 12px calc(12px + env(safe-area-inset-bottom, 0px))',
                             display: 'flex',
                             flexDirection: 'column',
@@ -1376,14 +1378,13 @@ function StageRow({
                             left: `${menuPos.left}px`,
                             width: '200px',
                             background: 'var(--bg-elevated)',
-                            border: '1px solid var(--border-strong)',
-                            borderRadius: '10px',
-                            boxShadow: 'var(--shadow-lg)',
-                            padding: '4px',
+                            border: 'none',
+                            borderRadius: 'var(--sr-map-row-r)',
+                            padding: '6px',
                             zIndex: 9999,
                             display: 'flex',
                             flexDirection: 'column',
-                            gap: '1px',
+                            gap: '2px',
                         }}
                     >
                         {isMobile && (
@@ -1439,7 +1440,7 @@ function StageRow({
                         </button>
                         {isMobile && (
                             <>
-                                <div style={{ height: '1px', background: 'var(--border-subtle)', margin: '2px 4px' }} />
+                                <div style={{ height: '4px' }} aria-hidden="true" />
                                 {/* Le glisser-déposer HTML5 ne fonctionne pas au doigt : on
                                     propose un déplacement explicite dans la feuille. */}
                                 <button
@@ -1478,7 +1479,7 @@ function StageRow({
                                 </button>
                             </>
                         )}
-                        <div style={{ height: '1px', background: 'var(--border-subtle)', margin: '2px 4px' }} />
+                        <div style={{ height: '4px' }} aria-hidden="true" />
                         <button
                             type="button"
                             className="sr-menu-item"
@@ -1533,22 +1534,21 @@ function StagePreviewRow({
                 display: 'flex',
                 alignItems: 'center',
                 flexShrink: 0,
-                gap: '12px',
-                margin: '3px 6px 3px 4px',
-                padding: '6px 8px 6px 8px',
+                gap: '10px',
+                padding: '6px 8px',
                 minHeight: '42px',
-                borderRadius: '8px',
-                background: 'rgba(148, 163, 184, 0.09)',
-                border: '1px dashed rgba(148, 163, 184, 0.45)',
+                borderRadius: 'var(--sr-map-row-r)',
+                background: 'rgba(171, 241, 186, 0.08)',
+                border: '1.5px dashed rgba(171, 241, 186, 0.45)',
             }}
         >
             <div
                 style={{
-                    width: '20px',
-                    height: '20px',
-                    borderRadius: '6px',
-                    border: '1.5px dashed rgba(148, 163, 184, 0.5)',
-                    color: '#94A3B8',
+                    width: '22px',
+                    height: '22px',
+                    borderRadius: 'var(--sr-map-seg-btn-r)',
+                    border: '1.5px dashed rgba(171, 241, 186, 0.5)',
+                    color: 'var(--accent-default)',
                     fontWeight: 800,
                     fontSize: '10.5px',
                     fontFamily: 'var(--font-mono)',
@@ -1565,7 +1565,7 @@ function StagePreviewRow({
                     style={{
                         fontSize: '12.5px',
                         fontWeight: 600,
-                        color: '#94A3B8',
+                        color: 'var(--text-secondary)',
                         whiteSpace: 'nowrap',
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',
@@ -1573,7 +1573,7 @@ function StagePreviewRow({
                 >
                     {title}
                 </div>
-                <div style={{ fontSize: '10.5px', color: 'rgba(148, 163, 184, 0.65)', fontFamily: 'var(--font-mono)' }}>
+                <div style={{ fontSize: '10.5px', color: 'var(--text-dim)', fontFamily: 'var(--font-mono)' }}>
                     {stage.coords[0].toFixed(4)}, {stage.coords[1].toFixed(4)}
                 </div>
             </div>
@@ -1881,7 +1881,7 @@ export default function RoutePanel({
                 maxHeight: '100%',
                 overflow: 'hidden',
                 background: embedded ? 'transparent' : 'var(--bg-panel)',
-                borderRight: embedded ? 'none' : '1px solid var(--bg-border)',
+                borderRight: 'none',
             }}
         >
             <style>{`
@@ -1932,9 +1932,11 @@ export default function RoutePanel({
                         flex: 1,
                         overflowY: 'auto',
                         overscrollBehavior: 'contain',
-                        paddingBottom: '16px',
+                        padding: '6px',
+                        paddingBottom: '12px',
                         display: 'flex',
                         flexDirection: 'column',
+                        gap: '4px',
                     }}
                 >
                     {displayIndices.map((origIdx) => {
@@ -2043,13 +2045,16 @@ export default function RoutePanel({
                             style={{
                                 display: 'flex',
                                 alignItems: 'center',
-                                gap: '8px',
+                                gap: '10px',
                                 padding: '14px 12px',
-                                color: '#CBD5E1',
+                                borderRadius: 'var(--sr-map-row-r)',
+                                background: 'rgba(255, 255, 255, 0.025)',
+                                color: 'var(--text-secondary)',
                                 fontSize: '12px',
+                                lineHeight: 1.45,
                             }}
                         >
-                            <MapPin size={15} style={{ opacity: 0.6, flexShrink: 0 }} />
+                            <MapPin size={15} style={{ color: 'var(--accent-default)', opacity: 0.75, flexShrink: 0 }} />
                             <span>Cliquez sur la carte ou recherchez un lieu ci-dessus.</span>
                         </div>
                     )}
@@ -2066,7 +2071,7 @@ export default function RoutePanel({
                             bottom: 0,
                             height: '22px',
                             pointerEvents: 'none',
-                            background: 'linear-gradient(to bottom, transparent, var(--bg-elevated))',
+                            background: 'linear-gradient(to bottom, transparent, var(--bg-panel))',
                         }}
                     />
                 )}
@@ -2088,11 +2093,10 @@ export default function RoutePanel({
                             width: '28px',
                             height: '28px',
                             borderRadius: '999px',
-                            border: '1px solid var(--border-subtle)',
+                            border: 'none',
                             background: 'var(--bg-elevated)',
-                            color: '#94A3B8',
+                            color: 'var(--text-secondary)',
                             cursor: 'pointer',
-                            boxShadow: '0 2px 8px rgba(0,0,0,0.3)',
                             zIndex: 10,
                         }}
                     >
@@ -2122,11 +2126,10 @@ export default function RoutePanel({
                             width: '28px',
                             height: '28px',
                             borderRadius: '999px',
-                            border: '1px solid var(--border-subtle)',
+                            border: 'none',
                             background: 'var(--bg-elevated)',
-                            color: '#94A3B8',
+                            color: 'var(--text-secondary)',
                             cursor: 'pointer',
-                            boxShadow: '0 2px 8px rgba(0,0,0,0.3)',
                             zIndex: 10,
                         }}
                     >
@@ -2141,14 +2144,15 @@ export default function RoutePanel({
                     style={{
                         display: 'flex',
                         alignItems: 'center',
-                        gap: '8px',
-                        padding: '7px 12px',
-                        borderTop: '1px solid var(--border-subtle)',
-                        background: 'rgba(255,255,255,0.04)',
+                        gap: '6px',
+                        margin: '0 6px 4px',
+                        padding: '6px 8px 6px 12px',
+                        borderRadius: 'var(--sr-map-row-r)',
+                        background: 'var(--bg-surface)',
                         flexShrink: 0,
                     }}
                 >
-                    <span style={{ flex: 1, fontSize: '12px', color: '#94A3B8', fontWeight: 500 }}>
+                    <span style={{ flex: 1, fontSize: '12px', color: 'var(--text-secondary)', fontWeight: 500 }}>
                         {multiStageSel.size} étapes sélectionnées
                     </span>
                     <button
@@ -2162,7 +2166,7 @@ export default function RoutePanel({
                             setMultiStageSel(new Set());
                             setSelectedStageId(null);
                         }}
-                        style={{ padding: '4px 6px', border: 'none', borderRadius: '6px', background: 'rgba(239,68,68,0.12)', color: 'var(--semantic-red)', cursor: 'pointer', display: 'inline-flex' }}
+                        style={{ padding: '5px 7px', border: 'none', borderRadius: 'var(--sr-map-btn-r)', background: 'var(--semantic-danger-bg)', color: 'var(--semantic-danger)', cursor: 'pointer', display: 'inline-flex' }}
                     >
                         <Trash2 size={13} />
                     </button>
@@ -2171,7 +2175,7 @@ export default function RoutePanel({
                         title="Désélectionner · Échap"
                         aria-label="Annuler la sélection"
                         onClick={() => setMultiStageSel(new Set())}
-                        style={{ padding: '4px 6px', border: 'none', borderRadius: '6px', background: 'transparent', color: '#64748B', cursor: 'pointer', display: 'inline-flex' }}
+                        style={{ padding: '5px 7px', border: 'none', borderRadius: 'var(--sr-map-btn-r)', background: 'transparent', color: 'var(--text-dim)', cursor: 'pointer', display: 'inline-flex' }}
                     >
                         ✕
                     </button>
@@ -2185,10 +2189,10 @@ export default function RoutePanel({
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     gap: '8px',
+                    margin: '0 6px 6px',
                     padding: '6px 8px 6px 12px',
-                    borderTop: '1px solid var(--border-subtle)',
-                    background: 'rgba(255, 255, 255, 0.035)',
-                    borderRadius: 0,
+                    background: 'var(--bg-surface)',
+                    borderRadius: 'var(--sr-map-row-r)',
                     flexShrink: 0,
                     minHeight: '38px',
                 }}
@@ -2213,14 +2217,14 @@ export default function RoutePanel({
                     </span>
                     {totalDistM > 0 && (
                         <>
-                            <span style={{ color: '#94A3B8' }}>·</span>
+                            <span style={{ color: 'var(--text-dim)' }}>·</span>
                             <span>{formatDistanceFr(totalDistM)}</span>
                         </>
                     )}
                     {totalDurationS > 0 && (
                         <>
-                            <span style={{ color: '#94A3B8' }}>·</span>
-                            <span style={{ color: '#CBD5E1' }}>{formatDurationFr(totalDurationS)}</span>
+                            <span style={{ color: 'var(--text-dim)' }}>·</span>
+                            <span style={{ color: 'var(--text-secondary)' }}>{formatDurationFr(totalDurationS)}</span>
                         </>
                     )}
                 </div>
@@ -2233,16 +2237,16 @@ export default function RoutePanel({
                             title="Inverser l'itinéraire (Ctrl+I)"
                             aria-label="Inverser l'itinéraire"
                             style={{
-                                height: '30px',
-                                padding: '0 8px',
-                                background: 'rgba(255, 255, 255, 0.06)',
-                                border: '1px solid var(--border-subtle)',
+                                height: '28px',
+                                padding: '0 10px',
+                                background: 'var(--bg-hover)',
+                                border: 'none',
                                 color: 'var(--text-primary)',
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 gap: '5px',
                                 cursor: 'pointer',
-                                borderRadius: '7px',
+                                borderRadius: 'var(--sr-map-btn-r)',
                                 fontSize: '11.5px',
                                 fontWeight: 600,
                             }}
@@ -2266,13 +2270,12 @@ export default function RoutePanel({
                             transform: 'translateX(-50%)',
                             zIndex: 9999,
                             background: 'var(--bg-elevated)',
-                            border: '1px solid var(--border-strong)',
-                            borderRadius: '12px',
-                            boxShadow: 'var(--shadow-lg)',
-                            padding: '8px 12px',
+                            border: 'none',
+                            borderRadius: 'var(--sr-map-row-r)',
+                            padding: '8px 10px 8px 12px',
                             display: 'flex',
                             alignItems: 'center',
-                            gap: '12px',
+                            gap: '10px',
                             fontSize: '12.5px',
                             color: 'var(--text-primary)',
                         }}
@@ -2289,10 +2292,10 @@ export default function RoutePanel({
                                 alignItems: 'center',
                                 gap: '5px',
                                 padding: '4px 10px',
-                                borderRadius: '8px',
-                                border: '1px solid var(--border-strong)',
-                                background: 'rgba(255,255,255,0.06)',
-                                color: 'var(--text-primary)',
+                                borderRadius: 'var(--sr-map-btn-r)',
+                                border: 'none',
+                                background: 'var(--bg-hover)',
+                                color: 'var(--accent-default)',
                                 fontWeight: 600,
                                 fontSize: '12px',
                                 cursor: 'pointer',
@@ -2319,9 +2322,8 @@ export default function RoutePanel({
                             transform: 'translateX(-50%)',
                             zIndex: 9999,
                             background: 'var(--bg-elevated)',
-                            border: '1px solid var(--border-strong)',
-                            borderRadius: '12px',
-                            boxShadow: 'var(--shadow-lg)',
+                            border: 'none',
+                            borderRadius: 'var(--sr-map-row-r)',
                             padding: '8px 12px',
                             display: 'flex',
                             alignItems: 'center',
@@ -2330,7 +2332,7 @@ export default function RoutePanel({
                             color: 'var(--text-primary)',
                         }}
                     >
-                        <Check size={13} style={{ color: 'var(--semantic-green)', flexShrink: 0 }} aria-hidden="true" />
+                        <Check size={13} style={{ color: 'var(--accent-default)', flexShrink: 0 }} aria-hidden="true" />
                         <span>{copyToast.text} copié</span>
                     </div>,
                     document.body

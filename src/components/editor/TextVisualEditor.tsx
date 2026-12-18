@@ -62,6 +62,7 @@ import WysiwygMarkdownEditor, {
 import CipherEditPopup from './CipherEditPopup';
 import type { SlashInsertAction } from './SlashPalette';
 import { BlockDropIndicator } from '../textual/BlockGutter';
+import MapTraceImportSection from '../textual/MapTraceImportSection';
 import AnnexeDrawer, {
   AnnexeBlockEditor,
   InactiveAnnexesPills,
@@ -2789,6 +2790,24 @@ export default function TextVisualEditor({
     return {
       blockType: singleMdOcc ? ('cipher' as const) : block.type,
       blockLabel: labelMap[block.type],
+      extraContent:
+        block.type === 'map_general' || block.type === 'map_print_zone' ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <div
+              style={{
+                fontSize: '9.5px',
+                fontWeight: 700,
+                color: 'var(--text-dim)',
+                textTransform: 'uppercase',
+                letterSpacing: '0.06em',
+                padding: '0 2px',
+              }}
+            >
+              Paramètres de la carte
+            </div>
+            <MapTraceImportSection />
+          </div>
+        ) : undefined,
       moduleId,
       annexeConfig: annexeBlockConfig,
       annexeDef: annexeBlockDef,
@@ -3928,7 +3947,7 @@ export default function TextVisualEditor({
           flexWrap: 'wrap',
           justifyContent: 'center',
           gap: '8px',
-          padding: '6px 10px',
+          padding: '6px',
           background: 'var(--bg-elevated)',
           border: '1px solid var(--border-strong)',
           borderRadius: '14px',
@@ -3936,7 +3955,7 @@ export default function TextVisualEditor({
           maxWidth: 'calc(100vw - 24px)',
         }}
       >
-        <div className="sr-chip-tabs" style={{ padding: '2px' }}>
+        <div className="sr-chip-tabs">
           {(
             [
               { id: 'participant', label: 'Participant' },

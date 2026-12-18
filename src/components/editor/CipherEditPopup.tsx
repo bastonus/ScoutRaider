@@ -10,13 +10,14 @@
  * - Entre deux cartes : flèche visible qui se transforme au survol en bouton "+ Chaîner un code".
  * - Code unique non-graphique : bouton permanent "+ Chaîner avec un autre code" sous la carte.
  */
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   ArrowDown,
   ArrowUp,
   ChevronDown,
   GripVertical,
+  Info,
   Lock,
   Maximize2,
   Minimize2,
@@ -80,6 +81,23 @@ export interface CipherEditPopupProps {
   onDownloadSvg?: () => void;
   onDelete?: () => void;
   onClose: () => void;
+  /** Rendu intégré dans le flux (ex. démonstration vitrine) sans portail ni overlay fixe. */
+  inline?: boolean;
+}
+
+/** Description courte (1–2 phrases) issue du catalogue des modules. */
+function getCipherHelpText(moduleId: string): string {
+  const raw = (MODULE_INFO_MAP[moduleId]?.shortDesc || '').trim();
+  if (!raw) return '';
+  const firstParagraph = raw.split(/\n+/)[0].trim();
+  const sentences = firstParagraph.match(/[^.!?]+[.!?]+(?:\s|$)|[^.!?]+$/g) ?? [firstParagraph];
+  let text = sentences.slice(0, 2).join(' ').replace(/\s+/g, ' ').trim();
+  if (text.length > 170) {
+    const cut = text.slice(0, 167);
+    const lastSpace = cut.lastIndexOf(' ');
+    text = `${cut.slice(0, lastSpace > 90 ? lastSpace : 167).trim()}…`;
+  }
+  return text;
 }
 
 function buildStepValues(
@@ -124,10 +142,12 @@ export default function CipherEditPopup({
   onConvertToPlain,
   onDelete,
   onClose,
+  inline = false,
 }: CipherEditPopupProps) {
   const stackWrapRef = useRef<HTMLDivElement>(null);
   const scrollListRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const didFocusOnOpenRef = useRef(false);
   const undoTimerRef = useRef<number | null>(null);
   const { isMobile } = useViewport();
   const sheetDrag = useBottomSheetDrag(onClose);
@@ -156,6 +176,17 @@ export default function CipherEditPopup({
     top?: number;
     bottom?: number;
   } | null>(null);
+
+  // Micro-aide contextuelle : affichée uniquement à la demande, dans la popup
+  // d'édition du code (jamais en permanence sur les blocs chiffrés).
+  const [helpPopup, setHelpPopup] = useState<{
+    idx: number;
+    left: number;
+    top?: number;
+    bottom?: number;
+  } | null>(null);
+  const helpPopupRef = useRef<HTMLDivElement | null>(null);
+  const helpRegionId = useId();
 
   const [pickerState, setPickerState] = useState<{
     mode: 'change' | 'stack';
@@ -264,6 +295,7 @@ export default function CipherEditPopup({
       setExpandedCardIdx(0);
       setHasPositioned(false);
       setUserActiveTextHeight(null);
+      setHelpPopup(null);
     }
   }, [isOpen]);
 
@@ -309,14 +341,39 @@ export default function CipherEditPopup({
     };
   }, [isOpen, normalizedStack, resolvedExpandedIdx, pos.width, pos.isPlacedBelow]);
 
+  // À l'ouverture, le champ « Texte en clair… » prend le focus une fois la
+  // popup réellement positionnée et visible (sinon le focus échoue en silence).
+  // On ne le reprend jamais ensuite : ni à la fermeture, ni si l'utilisateur
+  // travaille déjà dans un autre champ.
   useEffect(() => {
-    if (!isOpen || renderClearEditor || resolvedExpandedIdx !== 0) return;
+    if (!isOpen || inline) {
+      didFocusOnOpenRef.current = false;
+      return;
+    }
+    if (!hasPositioned || renderClearEditor || resolvedExpandedIdx !== 0) return;
+    if (didFocusOnOpenRef.current) return;
     const ta = textareaRef.current;
     if (!ta) return;
-    ta.focus();
-    const len = ta.value.length;
-    ta.setSelectionRange(len, len);
-  }, [isOpen, renderClearEditor, resolvedExpandedIdx]);
+    didFocusOnOpenRef.current = true;
+    const raf = window.requestAnimationFrame(() => {
+      const field = textareaRef.current;
+      if (!field) return;
+      const active = document.activeElement as HTMLElement | null;
+      const isEditableOutsidePopup =
+        active !== null &&
+        active !== document.body &&
+        (active.tagName === 'INPUT' ||
+          active.tagName === 'TEXTAREA' ||
+          active.tagName === 'SELECT' ||
+          active.isContentEditable) &&
+        !stackWrapRef.current?.contains(active);
+      if (isEditableOutsidePopup || stackWrapRef.current?.contains(active)) return;
+      field.focus({ preventScroll: true });
+      const len = field.value.length;
+      field.setSelectionRange(len, len);
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [isOpen, hasPositioned, renderClearEditor, resolvedExpandedIdx]);
 
   useEffect(() => {
     if (!isOpen || renderClearEditor) return;
@@ -456,7 +513,19 @@ export default function CipherEditPopup({
   }, [pickerState, paramsPopupState]);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!helpPopup) return;
+    const onOutsideHelp = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (helpPopupRef.current?.contains(target as Node)) return;
+      if (target?.closest('[data-sr-cipher-help-trigger="true"]')) return;
+      setHelpPopup(null);
+    };
+    document.addEventListener('mousedown', onOutsideHelp, true);
+    return () => document.removeEventListener('mousedown', onOutsideHelp, true);
+  }, [helpPopup]);
+
+  useEffect(() => {
+    if (!isOpen || inline) return;
     // Fermeture au clic (phase capture) : on intercepte avant le handler du
     // bloc de code pour qu'un deuxième clic sur le code ne rouvre pas la chaîne.
     const onOutsideClick = (e: MouseEvent) => {
@@ -489,24 +558,35 @@ export default function CipherEditPopup({
     if (!isOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      e.preventDefault();
-      e.stopPropagation();
+      if (helpPopup) {
+        e.preventDefault();
+        e.stopPropagation();
+        setHelpPopup(null);
+        return;
+      }
       if (pickerState || paramsPopupState) {
+        e.preventDefault();
+        e.stopPropagation();
         setPickerState(null);
         setParamsPopupState(null);
         return;
       }
-      onClose();
+      if (!inline) {
+        e.preventDefault();
+        e.stopPropagation();
+        onClose();
+      }
     };
     document.addEventListener('keydown', onKeyDown, true);
     return () => document.removeEventListener('keydown', onKeyDown, true);
-  }, [isOpen, pickerState, paramsPopupState, onClose]);
+  }, [isOpen, inline, helpPopup, pickerState, paramsPopupState, onClose]);
 
   if (!isOpen || typeof document === 'undefined') return null;
 
-  const isPlacedBelow = pos.isPlacedBelow;
-  const handleAtTop = pos.handleAtTop;
-  const marginGutterPx = 30;
+  const isPlacedBelow = inline ? false : pos.isPlacedBelow;
+  const handleAtTop = inline ? false : pos.handleAtTop;
+  const marginGutterPx = inline ? 0 : 30;
+  const showMobileSheet = isMobile && !inline;
 
   // Quand la poignée agrandit la zone de texte au-delà de la demi-page, la
   // popup entière doit grandir avec la chaîne pour ne pas la couper.
@@ -675,16 +755,20 @@ export default function CipherEditPopup({
     // L'étape dépliée est suivie par référence : son index est recalculé automatiquement.
   };
 
+  const btnH = isMobile ? '32px' : '28px';
+  const btnR = 'var(--sr-cipher-btn-r, 7px)';
+  const cardR = 'var(--sr-cipher-card-r, 13px)';
+
   const cardStyle: React.CSSProperties = {
     position: 'relative',
-    borderRadius: '11px',
+    borderRadius: cardR,
     background: 'var(--bg-elevated)',
-    border: '1px solid var(--border-strong)',
+    border: 'none',
     boxShadow: 'none',
-    padding: '8px 10px',
+    padding: '6px',
     display: 'flex',
     flexDirection: 'column',
-    gap: '6px',
+    gap: '4px',
   };
 
   const renderCodeButton = (
@@ -693,6 +777,7 @@ export default function CipherEditPopup({
     fullWidth = false,
   ) => {
     const isActiveCode = resolvedExpandedIdx === idx;
+    const isPrimary = idx === 0;
     return (
       <button
         type="button"
@@ -710,27 +795,93 @@ export default function CipherEditPopup({
           display: 'inline-flex',
           alignItems: 'center',
           justifyContent: fullWidth ? 'space-between' : 'center',
-          gap: '4px',
-          height: '24px',
+          gap: '5px',
+          height: btnH,
           padding: '0 10px',
-          borderRadius: '8px',
+          borderRadius: btnR,
           boxSizing: 'border-box',
-          // Le premier code (celui appliqué au texte en clair) reste entièrement vert.
-          background: idx === 0 ? 'var(--accent-default)' : '#ffffff',
-          border: idx === 0 ? '1px solid var(--accent-default)' : '1px solid rgba(255, 255, 255, 0.10)',
-          color: idx === 0 ? 'var(--accent-primary-text)' : '#111827',
+          // Le premier code (celui appliqué au texte en clair) reste vert ;
+          // les étapes chaînées utilisent une surface neutre cohérente (ou teintée si dépliée).
+          background: isPrimary
+            ? 'var(--accent-default)'
+            : isActiveCode
+              ? 'rgba(171, 241, 186, 0.16)'
+              : 'var(--bg-hover)',
+          border: 'none',
+          color: isPrimary
+            ? 'var(--accent-primary-text)'
+            : isActiveCode
+              ? 'var(--accent-hover)'
+              : 'var(--text-primary)',
           boxShadow: 'none',
-          fontSize: '11.5px',
-          fontWeight: 600,
+          fontSize: '12px',
+          fontWeight: isPrimary || isActiveCode ? 650 : 600,
           cursor: 'pointer',
           whiteSpace: 'nowrap',
+          transition: 'background-color 120ms ease, color 120ms ease',
           ...(fullWidth ? { flex: 1, minWidth: 0 } : {}),
         }}
       >
         <span style={fullWidth ? { overflow: 'hidden', textOverflow: 'ellipsis' } : undefined}>
           {stLabel}
         </span>
-        <ChevronDown size={12} style={{ flexShrink: 0 }} />
+        <ChevronDown size={12} style={{ flexShrink: 0, opacity: 0.8 }} />
+      </button>
+    );
+  };
+
+  const renderHelpButton = (idx: number, stLabel: string) => {
+    const desc = getCipherHelpText(normalizedStack[idx]?.moduleId ?? moduleId);
+    if (!desc) return null;
+    const isHelpOpen = helpPopup?.idx === idx;
+    return (
+      <button
+        type="button"
+        data-sr-cipher-help-trigger="true"
+        aria-expanded={isHelpOpen}
+        aria-controls={`${helpRegionId}-${idx}`}
+        aria-label={isHelpOpen ? `Masquer l'aide sur ${stLabel}` : `Afficher l'aide sur ${stLabel}`}
+        title={`À propos de ${stLabel}`}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (isHelpOpen) {
+            setHelpPopup(null);
+            return;
+          }
+          setPickerState(null);
+          setParamsPopupState(null);
+          const r = e.currentTarget.getBoundingClientRect();
+          const vw = window.innerWidth;
+          const vh = window.innerHeight;
+          const popW = Math.min(300, vw - 24);
+          const left = Math.max(12, Math.min(r.left, vw - popW - 12));
+          const openAbove = vh - r.bottom - 16 < 130 && r.top - 16 > vh - r.bottom - 16;
+          setHelpPopup({
+            idx,
+            left,
+            ...(openAbove
+              ? { bottom: Math.max(12, vh - r.top + 6) }
+              : { top: Math.min(vh - 140, r.bottom + 6) }),
+          });
+        }}
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          width: btnH,
+          height: btnH,
+          padding: 0,
+          borderRadius: btnR,
+          border: 'none',
+          background: isHelpOpen ? 'var(--accent-transparent)' : 'rgba(255, 255, 255, 0.05)',
+          color: isHelpOpen ? 'var(--accent-hover)' : 'var(--text-secondary)',
+          cursor: 'pointer',
+          boxShadow: 'none',
+          flexShrink: 0,
+          transition: 'background-color 120ms ease, color 120ms ease',
+        }}
+      >
+        <Info size={13} aria-hidden="true" />
       </button>
     );
   };
@@ -744,6 +895,7 @@ export default function CipherEditPopup({
         type="button"
         onClick={(e) => {
           setPickerState(null);
+          setHelpPopup(null);
           if (typeof window !== 'undefined') {
             window.dispatchEvent(
               new CustomEvent('textual:close-menus', { detail: { except: 'cipher-edit-params' } }),
@@ -771,19 +923,20 @@ export default function CipherEditPopup({
           display: 'inline-flex',
           alignItems: 'center',
           gap: '5px',
-          height: '24px',
-          padding: '0 9px',
-          borderRadius: '9999px',
+          height: btnH,
+          padding: '0 10px',
+          borderRadius: btnR,
           border: 'none',
-          background: paramsPopupState?.idx === idx ? 'var(--bg-hover)' : 'var(--bg-surface)',
-          color: paramsPopupState?.idx === idx ? 'var(--text-primary)' : 'var(--text-secondary)',
-          fontSize: '11.5px',
+          background: paramsPopupState?.idx === idx ? 'var(--accent-transparent)' : 'rgba(255, 255, 255, 0.05)',
+          color: paramsPopupState?.idx === idx ? 'var(--accent-hover)' : 'var(--text-secondary)',
+          fontSize: '12px',
           fontWeight: 500,
           cursor: 'pointer',
           whiteSpace: 'nowrap',
+          transition: 'background-color 120ms ease, color 120ms ease',
         }}
       >
-        <SlidersHorizontal size={12} />
+        <SlidersHorizontal size={12.5} />
         <span>Paramètres</span>
       </button>
     ) : null;
@@ -801,19 +954,20 @@ export default function CipherEditPopup({
           display: 'inline-flex',
           alignItems: 'center',
           justifyContent: 'center',
-          width: '24px',
-          height: '24px',
+          width: btnH,
+          height: btnH,
           padding: 0,
-          borderRadius: '9999px',
+          borderRadius: btnR,
           border: 'none',
           background:
-            hoveredDeleteIdx === idx ? 'rgba(239, 68, 68, 0.22)' : 'var(--bg-surface)',
-          color: hoveredDeleteIdx === idx ? '#ef4444' : 'var(--text-secondary)',
+            hoveredDeleteIdx === idx ? 'var(--semantic-danger-bg)' : 'rgba(255, 255, 255, 0.05)',
+          color: hoveredDeleteIdx === idx ? 'var(--semantic-red)' : 'var(--text-secondary)',
           cursor: 'pointer',
-          transition: 'background 100ms ease, color 100ms ease',
+          flexShrink: 0,
+          transition: 'background-color 120ms ease, color 120ms ease',
         }}
       >
-        <Trash2 size={12.5} />
+        <Trash2 size={13} />
       </button>
     ) : null;
 
@@ -827,18 +981,27 @@ export default function CipherEditPopup({
         display: 'inline-flex',
         alignItems: 'center',
         justifyContent: 'center',
-        width: '24px',
-        height: '24px',
+        width: btnH,
+        height: btnH,
         padding: 0,
-        borderRadius: '8px',
+        borderRadius: btnR,
         border: 'none',
-        background: '#ffffff',
-        color: '#111827',
+        background: 'rgba(255, 255, 255, 0.05)',
+        color: 'var(--text-secondary)',
         cursor: 'pointer',
         flexShrink: 0,
+        transition: 'background-color 120ms ease, color 120ms ease',
+      }}
+      onMouseEnter={(e) => {
+        e.currentTarget.style.background = 'rgba(255, 255, 255, 0.10)';
+        e.currentTarget.style.color = 'var(--text-primary)';
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.background = 'rgba(255, 255, 255, 0.05)';
+        e.currentTarget.style.color = 'var(--text-secondary)';
       }}
     >
-      <Maximize2 size={12} />
+      <Maximize2 size={12.5} />
     </button>
   );
 
@@ -857,19 +1020,20 @@ export default function CipherEditPopup({
       }}
       title={canDragStep ? 'Glisser pour réordonner' : 'Étape'}
       style={{
-        width: '22px',
-        height: '24px',
-        borderRadius: '6px',
-        background: 'var(--bg-surface)',
+        width: isMobile ? '26px' : '22px',
+        height: btnH,
+        borderRadius: btnR,
+        background: 'transparent',
         display: 'inline-flex',
         alignItems: 'center',
         justifyContent: 'center',
         color: 'var(--text-dim)',
         cursor: canDragStep ? 'grab' : 'default',
         flexShrink: 0,
+        transition: 'background-color 120ms ease, color 120ms ease',
       }}
     >
-      <GripVertical size={12} />
+      <GripVertical size={13} />
     </div>
   );
 
@@ -898,12 +1062,12 @@ export default function CipherEditPopup({
             display: 'inline-flex',
             alignItems: 'center',
             justifyContent: 'center',
-            width: '28px',
-            height: '26px',
+            width: btnH,
+            height: btnH,
             padding: 0,
-            borderRadius: '8px',
+            borderRadius: btnR,
             border: 'none',
-            background: 'var(--bg-surface)',
+            background: 'rgba(255, 255, 255, 0.05)',
             color: idx === 0 ? 'var(--text-dim)' : 'var(--text-secondary)',
             opacity: idx === 0 ? 0.4 : 1,
             cursor: idx === 0 ? 'default' : 'pointer',
@@ -921,12 +1085,12 @@ export default function CipherEditPopup({
             display: 'inline-flex',
             alignItems: 'center',
             justifyContent: 'center',
-            width: '28px',
-            height: '26px',
+            width: btnH,
+            height: btnH,
             padding: 0,
-            borderRadius: '8px',
+            borderRadius: btnR,
             border: 'none',
-            background: 'var(--bg-surface)',
+            background: 'rgba(255, 255, 255, 0.05)',
             color: idx === normalizedStack.length - 1 ? 'var(--text-dim)' : 'var(--text-secondary)',
             opacity: idx === normalizedStack.length - 1 ? 0.4 : 1,
             cursor: idx === normalizedStack.length - 1 ? 'default' : 'pointer',
@@ -938,12 +1102,13 @@ export default function CipherEditPopup({
     );
   };
 
-  const renderActivePillControls = (
+  const renderStepControls = (
     idx: number,
     stLabel: string,
     schema: ReturnType<typeof getModuleSettingsSchema>,
     canDragStep: boolean,
     isStepGraphic: boolean,
+    expanded: boolean,
   ) => (
     <div
       data-sr-card-controls="true"
@@ -951,32 +1116,20 @@ export default function CipherEditPopup({
       onClick={(e) => e.stopPropagation()}
       style={{
         display: 'flex',
+        flexWrap: 'wrap',
+        alignItems: 'center',
         justifyContent: 'flex-start',
-        marginBottom: 0,
+        gap: '4px',
+        width: '100%',
       }}
     >
-      <div
-        style={{
-          display: 'inline-flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          gap: '4px',
-          minHeight: '30px',
-          padding: '4px 5px 6px',
-          borderRadius: '10px 10px 0 0',
-          border: '1px solid var(--border-strong)',
-          borderBottom: 'none',
-          background: 'var(--bg-elevated)',
-          marginBottom: '-1px',
-          position: 'relative',
-          zIndex: 1,
-        }}
-      >
-        {!isStepGraphic && (isMobile ? renderMoveButtons(idx, canDragStep) : renderGrip(idx, canDragStep))}
-        {renderCodeButton(idx, stLabel, false)}
-        {renderParamsButton(idx, schema)}
-        {renderDeleteButton(idx, stLabel)}
-        {isStacked && (
+      {!isStepGraphic && (isMobile ? renderMoveButtons(idx, canDragStep) : renderGrip(idx, canDragStep))}
+      {renderCodeButton(idx, stLabel, false)}
+      {renderHelpButton(idx, stLabel)}
+      {renderParamsButton(idx, schema)}
+      {renderDeleteButton(idx, stLabel)}
+      {isStacked && (
+        expanded ? (
           <button
             type="button"
             onClick={() => expandCard(-1)}
@@ -986,47 +1139,33 @@ export default function CipherEditPopup({
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
-              width: '24px',
-              height: '24px',
+              width: btnH,
+              height: btnH,
               padding: 0,
-              borderRadius: '8px',
+              borderRadius: btnR,
               border: 'none',
-              background: '#ffffff',
-              color: '#111827',
+              background: 'rgba(255, 255, 255, 0.05)',
+              color: 'var(--text-secondary)',
               cursor: 'pointer',
+              flexShrink: 0,
+              marginLeft: 'auto',
+              transition: 'background-color 120ms ease, color 120ms ease',
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.10)';
+              e.currentTarget.style.color = 'var(--text-primary)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.05)';
+              e.currentTarget.style.color = 'var(--text-secondary)';
             }}
           >
-            <Minimize2 size={12} />
+            <Minimize2 size={12.5} />
           </button>
-        )}
-      </div>
-    </div>
-  );
-
-  const renderCompactControls = (
-    idx: number,
-    stLabel: string,
-    schema: ReturnType<typeof getModuleSettingsSchema>,
-    canDragStep: boolean,
-    isStepGraphic: boolean,
-  ) => (
-    <div
-      data-sr-card-controls="true"
-      onMouseDown={(e) => e.stopPropagation()}
-      onClick={(e) => e.stopPropagation()}
-      style={{
-        display: 'inline-flex',
-        flexWrap: 'wrap',
-        alignItems: 'center',
-        justifyContent: 'flex-start',
-        gap: '4px',
-      }}
-    >
-      {!isStepGraphic && (isMobile ? renderMoveButtons(idx, canDragStep) : renderGrip(idx, canDragStep))}
-      {renderCodeButton(idx, stLabel, false)}
-      {renderParamsButton(idx, schema)}
-      {renderDeleteButton(idx, stLabel)}
-      {isStacked && renderExpandButton(idx)}
+        ) : (
+          renderExpandButton(idx)
+        )
+      )}
     </div>
   );
 
@@ -1086,10 +1225,10 @@ export default function CipherEditPopup({
           e.currentTarget.style.color = 'var(--text-secondary)';
         }}
         style={{
-          height: '30px',
+          height: isMobile ? '34px' : '30px',
           padding: '0 12px',
-          borderRadius: '8px',
-          border: '1px solid var(--border-strong)',
+          borderRadius: btnR,
+          border: 'none',
           background: 'var(--bg-elevated)',
           color: 'var(--text-secondary)',
           fontSize: '12px',
@@ -1100,7 +1239,7 @@ export default function CipherEditPopup({
           gap: '6px',
           cursor: 'pointer',
           boxShadow: 'none',
-          transition: 'background 120ms ease, color 120ms ease',
+          transition: 'background-color 120ms ease, color 120ms ease',
         }}
       >
         <Plus size={13} />
@@ -1109,9 +1248,9 @@ export default function CipherEditPopup({
     </div>
   );
 
-  return createPortal(
+  const popupTree = (
     <>
-      {isMobile && (
+      {showMobileSheet && (
         <div
           className="bottom-sheet-backdrop"
           style={{ zIndex: 4400 }}
@@ -1131,7 +1270,15 @@ export default function CipherEditPopup({
             setParamsPopupState(null);
           }
         }}
-        style={isMobile ? {
+        style={inline ? {
+          position: 'relative',
+          width: '100%',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 0,
+          padding: 0,
+          boxSizing: 'border-box',
+        } : isMobile ? {
           position: 'fixed',
           left: 0,
           right: 0,
@@ -1165,7 +1312,7 @@ export default function CipherEditPopup({
           animation: 'islandPopoverIn 110ms cubic-bezier(0.16, 1, 0.3, 1)',
         }}
       >
-        {isMobile && (
+        {showMobileSheet && (
           <div className="sr-cipher-sheet-header">
             <button
               type="button"
@@ -1201,11 +1348,12 @@ export default function CipherEditPopup({
             minHeight: 0,
             display: 'flex',
             flexDirection: isPlacedBelow ? 'column-reverse' : 'column',
+            alignItems: 'flex-start',
             gap: 0,
-            overflowY: 'auto',
+            overflowY: inline ? 'visible' : 'auto',
             overflowX: 'hidden',
             scrollbarWidth: 'none',
-            padding: isMobile ? 0 : `0 2px 0 ${marginGutterPx}px`,
+            padding: (isMobile || inline) ? 0 : `0 2px 0 ${marginGutterPx}px`,
             boxSizing: 'border-box',
           }}
         >
@@ -1246,7 +1394,8 @@ export default function CipherEditPopup({
                 }}
                 title={onAddStackStep ? 'Chaîner un autre code ici' : undefined}
                 style={{
-                  height: isMobile ? '26px' : '14px',
+                  width: '100%',
+                  height: isMobile ? '28px' : '16px',
                   position: 'relative',
                   display: 'flex',
                   alignItems: 'center',
@@ -1266,12 +1415,12 @@ export default function CipherEditPopup({
                         left: centerLeft,
                         top: '50%',
                         transform: `translate(calc(-50% + ${tx}px), -50%)`,
-                        height: isMobile ? '26px' : '22px',
-                        minWidth: isMobile ? 'auto' : '22px',
+                        height: showConnLabel ? (isMobile ? '28px' : '24px') : '22px',
+                        minWidth: showConnLabel ? undefined : '22px',
                         padding: showConnLabel ? '0 10px' : '0',
-                        borderRadius: '9999px',
-                        background: showConnLabel ? 'var(--accent-default)' : 'var(--bg-elevated)',
-                        border: showConnLabel ? '1px solid var(--accent-default)' : '1px solid var(--border-strong)',
+                        borderRadius: btnR,
+                        background: showConnLabel ? 'var(--accent-default)' : 'var(--bg-surface)',
+                        border: 'none',
                         color: showConnLabel ? 'var(--accent-primary-text)' : 'var(--text-secondary)',
                         fontSize: '11.5px',
                         fontWeight: 600,
@@ -1282,7 +1431,7 @@ export default function CipherEditPopup({
                         whiteSpace: 'nowrap',
                         pointerEvents: 'none',
                         transition:
-                          'transform 160ms cubic-bezier(0.16, 1, 0.3, 1), padding 160ms ease, background 140ms ease, border-color 140ms ease, color 140ms ease',
+                          'transform 160ms cubic-bezier(0.16, 1, 0.3, 1), padding 160ms ease, background 140ms ease, color 140ms ease',
                       }}
                     >
                       {showConnLabel ? (
@@ -1327,22 +1476,14 @@ export default function CipherEditPopup({
                 }}
                 style={{
                   ...cardStyle,
-                  ...(isCondensed
-                    ? {
-                        width: 'fit-content',
-                        maxWidth: '100%',
-                        margin: 0,
-                        alignSelf: 'flex-start',
-                        flexShrink: 0,
-                        padding: '5px 8px',
-                        gap: 0,
-                      }
-                    : {
-                        width: '100%',
-                        flexShrink: 0,
-                        boxSizing: 'border-box',
-                        borderTopLeftRadius: 0,
-                      }),
+                  width: 'fit-content',
+                  minWidth: !isCondensed && renderClearEditor ? 'min(100%, 340px)' : undefined,
+                  maxWidth: '100%',
+                  margin: 0,
+                  alignSelf: 'flex-start',
+                  flexShrink: 0,
+                  boxSizing: 'border-box',
+                  ...(isCondensed ? { gap: 0 } : {}),
                   opacity: dragIdx === idx ? 0.55 : 1,
                   cursor: isStacked && isCondensed ? 'pointer' : undefined,
                 }}
@@ -1381,16 +1522,15 @@ export default function CipherEditPopup({
                 {showDropBefore && <BlockDropIndicator position="before" leftPx={0} />}
                 {showDropAfter && <BlockDropIndicator position="after" leftPx={0} />}
 
-                {isCondensed ? (
-                  <div style={{ position: 'relative' }}>
-                    {renderCompactControls(idx, stLabel, schema, canDragStep, isStepGraphic)}
-                  </div>
-                ) : isFirst ? (
+                {renderStepControls(idx, stLabel, schema, canDragStep, isStepGraphic, isActiveExpanded)}
+
+                {isCondensed ? null : isFirst ? (
                   <div
                     style={{
                       position: 'relative',
                       display: 'flex',
                       flexDirection: 'column',
+                      padding: '4px 6px 4px',
                       maxHeight: `${effectiveActiveTextHeight}px`,
                       ...(userActiveTextHeight !== null ? { height: `${effectiveActiveTextHeight}px` } : {}),
                       overflow: 'hidden',
@@ -1401,45 +1541,77 @@ export default function CipherEditPopup({
                       {renderClearEditor ? (
                         <div style={{ width: '100%' }}>{renderClearEditor()}</div>
                       ) : (
-                        <textarea
-                          ref={textareaRef}
-                          rows={1}
-                          value={clearText}
-                          placeholder="Texte en clair…"
-                          onChange={(e) => {
-                            e.target.style.height = 'auto';
-                            e.target.style.height = `${e.target.scrollHeight}px`;
-                            onChangeClearText?.(e.target.value);
-                          }}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Escape') {
-                              e.preventDefault();
-                              onClose();
-                            } else if (
-                              e.key === 'Delete' &&
-                              onDelete &&
-                              (e.ctrlKey || e.metaKey || clearText.length === 0)
-                            ) {
-                              e.preventDefault();
-                              onDelete();
-                            }
-                          }}
-                          className="sr-notion-textarea"
+                        <div
                           style={{
+                            display: 'inline-grid',
                             width: '100%',
-                            minHeight: '24px',
-                            fontSize: '14.5px',
-                            lineHeight: 1.5,
-                            textAlign,
-                            color: 'var(--text-primary)',
-                            background: 'transparent',
-                            border: 'none',
-                            borderRadius: 0,
-                            padding: 0,
-                            boxSizing: 'border-box',
-                            outline: 'none',
+                            maxWidth: '100%',
+                            minWidth: 'min(100%, 16ch)',
                           }}
-                        />
+                        >
+                          <span
+                            aria-hidden="true"
+                            style={{
+                              gridArea: '1 / 1',
+                              visibility: 'hidden',
+                              pointerEvents: 'none',
+                              whiteSpace: 'pre-wrap',
+                              overflowWrap: 'anywhere',
+                              wordBreak: 'break-word',
+                              fontFamily: 'var(--font-ui)',
+                              fontSize: '14.5px',
+                              lineHeight: 1.5,
+                              textAlign,
+                              minHeight: '24px',
+                              paddingRight: '1ch',
+                              boxSizing: 'border-box',
+                            }}
+                          >
+                            {(clearText || 'Texte en clair…') + (clearText.endsWith('\n') ? ' ' : '')}
+                          </span>
+                          <textarea
+                            ref={textareaRef}
+                            rows={1}
+                            value={clearText}
+                            placeholder="Texte en clair…"
+                            onChange={(e) => {
+                              e.target.style.height = 'auto';
+                              e.target.style.height = `${e.target.scrollHeight}px`;
+                              onChangeClearText?.(e.target.value);
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Escape') {
+                                e.preventDefault();
+                                onClose();
+                              } else if (
+                                e.key === 'Delete' &&
+                                onDelete &&
+                                (e.ctrlKey || e.metaKey || clearText.length === 0)
+                              ) {
+                                e.preventDefault();
+                                onDelete();
+                              }
+                            }}
+                            className="sr-notion-textarea"
+                            style={{
+                              gridArea: '1 / 1',
+                              width: '100%',
+                              minWidth: 0,
+                              minHeight: '24px',
+                              fontSize: '14.5px',
+                              lineHeight: 1.5,
+                              textAlign,
+                              color: 'var(--text-primary)',
+                              background: 'transparent',
+                              border: 'none',
+                              borderRadius: 0,
+                              padding: 0,
+                              paddingRight: '1ch',
+                              boxSizing: 'border-box',
+                              outline: 'none',
+                            }}
+                          />
+                        </div>
                       )}
                     </div>
                     {!handleAtTop && renderTextResizeHandle()}
@@ -1452,6 +1624,7 @@ export default function CipherEditPopup({
                       position: 'relative',
                       display: 'flex',
                       flexDirection: 'column',
+                      padding: '4px 6px 4px',
                       maxHeight: `${effectiveActiveTextHeight}px`,
                       ...(userActiveTextHeight !== null ? { height: `${effectiveActiveTextHeight}px` } : {}),
                       overflow: 'hidden',
@@ -1500,7 +1673,7 @@ export default function CipherEditPopup({
                               alignItems: 'center',
                               gap: '5px',
                               padding: '4px 12px',
-                              borderRadius: '9999px',
+                              borderRadius: 'var(--sr-nested-pill-r, 9999px)',
                               background: 'rgba(171, 241, 186, 0.92)',
                               color: 'var(--accent-primary-text)',
                               fontSize: '11px',
@@ -1523,14 +1696,6 @@ export default function CipherEditPopup({
               </div>
             );
 
-            if (isActiveExpanded) {
-              return (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
-                  {renderActivePillControls(idx, stLabel, schema, canDragStep, isStepGraphic)}
-                  {cardElement}
-                </div>
-              );
-            }
             return cardElement;
           };
 
@@ -1581,11 +1746,11 @@ export default function CipherEditPopup({
                 maxWidth: isMobile ? 'none' : '420px',
                 overflowY: 'auto',
                 zIndex: 5500,
-                borderRadius: isMobile ? '16px' : '11px',
+                borderRadius: isMobile ? '22px' : cardR,
                 background: 'var(--bg-elevated)',
-                border: '1px solid var(--border-strong)',
+                border: 'none',
                 boxShadow: isMobile ? 'var(--shadow-lg)' : 'none',
-                padding: '10px 12px',
+                padding: '12px',
               }}
             >
               <div
@@ -1623,10 +1788,65 @@ export default function CipherEditPopup({
           );
         })()}
 
+      {helpPopup &&
+        (() => {
+          const hStep = normalizedStack[helpPopup.idx];
+          if (!hStep) return null;
+          const hInfo = MODULE_INFO_MAP[hStep.moduleId];
+          const hLabel = (hInfo?.label || hStep.moduleId).split(' (')[0];
+          const hDesc = getCipherHelpText(hStep.moduleId);
+          if (!hDesc) return null;
+          return createPortal(
+            <div
+              ref={helpPopupRef}
+              id={`${helpRegionId}-${helpPopup.idx}`}
+              data-sr-cipher-edit-portal="true"
+              data-sr-cipher-help="true"
+              data-no-export="true"
+              role="region"
+              aria-label={`Aide sur ${hLabel}`}
+              onMouseDown={(e) => e.stopPropagation()}
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                position: 'fixed',
+                left: `${helpPopup.left}px`,
+                ...(helpPopup.top !== undefined ? { top: `${helpPopup.top}px` } : {}),
+                ...(helpPopup.bottom !== undefined ? { bottom: `${helpPopup.bottom}px` } : {}),
+                width: `min(300px, calc(100vw - 24px))`,
+                boxSizing: 'border-box',
+                padding: '8px 10px',
+                borderRadius: '9px',
+                border: 'none',
+                background: 'var(--bg-hover)',
+                color: 'var(--text-secondary)',
+                fontSize: '12px',
+                lineHeight: 1.45,
+                zIndex: 5600,
+                boxShadow: 'none',
+                overflowWrap: 'anywhere',
+              }}
+            >
+              <span
+                style={{
+                  display: 'block',
+                  marginBottom: '2px',
+                  fontSize: '11.5px',
+                  fontWeight: 600,
+                  color: 'var(--text-primary)',
+                }}
+              >
+                {hLabel}
+              </span>
+              <span style={{ display: 'block' }}>{hDesc}</span>
+            </div>,
+            document.body,
+          );
+        })()}
+
       {pickerState &&
         createPortal(
           <>
-            {isMobile && (
+            {showMobileSheet && (
               <div
                 className="bottom-sheet-backdrop"
                 style={{ zIndex: 5450 }}
@@ -1707,10 +1927,10 @@ export default function CipherEditPopup({
               display: 'inline-flex',
               alignItems: 'center',
               gap: '10px',
-              padding: '7px 12px',
-              borderRadius: '8px',
+              padding: '6px 6px 6px 12px',
+              borderRadius: cardR,
               background: 'var(--bg-elevated)',
-              border: '1px solid var(--border-strong)',
+              border: 'none',
               color: 'var(--text-primary)',
               fontSize: '12px',
             }}
@@ -1728,9 +1948,10 @@ export default function CipherEditPopup({
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '4px',
-                padding: '3px 8px',
-                borderRadius: '6px',
-                border: '1px solid rgba(171, 241, 186, 0.45)',
+                padding: '0 10px',
+                height: '28px',
+                borderRadius: btnR,
+                border: 'none',
                 background: 'rgba(171, 241, 186, 0.16)',
                 color: 'var(--accent-hover)',
                 fontSize: '11.5px',
@@ -1744,7 +1965,8 @@ export default function CipherEditPopup({
           </div>,
           document.body,
         )}
-    </>,
-    document.body,
+    </>
   );
+
+  return inline ? popupTree : createPortal(popupTree, document.body);
 }

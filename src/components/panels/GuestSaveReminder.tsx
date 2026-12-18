@@ -206,7 +206,7 @@ export default function GuestSaveReminder() {
             type="button"
             className="sr-guest-reminder-connect"
             onClick={connect}
-            title="Créer un compte ou se connecter pour synchroniser ce document"
+            title="S’inscrire ou se connecter pour synchroniser ce document"
           >
             <LogIn size={14} aria-hidden="true" />
             Se connecter
